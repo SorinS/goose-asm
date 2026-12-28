@@ -1,0 +1,143 @@
+# goose-asm Makefile
+# The tests, the differential tests and the benchmark against nasm, the
+# goose-asm program, and the regression baseline.
+
+# ------------------------------------------------------------------------------
+# Configuration
+# ------------------------------------------------------------------------------
+
+ROOT    := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+BIN     ?= $(ROOT)/bin
+
+# The compiler: GOOSE, else goose on PATH, else ../goose.git/build/goose.
+GOOSE   ?= $(or $(shell command -v goose 2>/dev/null),$(abspath $(ROOT)/../goose.git/build/goose))
+export GOOSE
+
+# The tests that need nothing but goose, and the optimization levels and
+# checks each runs under (--debug: overflow, range and bounds checks).
+TESTS   := table units regression
+MODES   ?= -O0 -O2 --debug
+
+# Every program with a main, for check.
+CHECKED := $(shell cd $(ROOT) && grep -l '^fn main' test/*.goose tools/*.goose examples/*.goose scripts/bench/*.goose 2>/dev/null)
+
+# ------------------------------------------------------------------------------
+# Helpers
+# ------------------------------------------------------------------------------
+
+# Print a message in bold (no commas in it: $(call) splits there)
+define echo
+	@printf "\033[1m>> %s\033[0m\n" $(1)
+endef
+
+# ------------------------------------------------------------------------------
+# Default target
+# ------------------------------------------------------------------------------
+
+.PHONY: help
+help: ## Show this help message
+	@grep -E '^[a-zA-Z0-9_%-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@echo
+	@echo "  The compiler is $(GOOSE); programs go to $(BIN)."
+
+# ------------------------------------------------------------------------------
+# Build
+# ------------------------------------------------------------------------------
+
+.PHONY: build
+build: $(BIN)/goose-asm ## Build goose-asm into BIN
+
+$(BIN)/goose-asm: tools/goose-asm.goose $(wildcard $(ROOT)/*.goose)
+	$(call echo,"Building goose-asm")
+	@mkdir -p $(BIN)
+	$(GOOSE) build -o $@ $(ROOT)/tools/goose-asm.goose
+
+# ------------------------------------------------------------------------------
+# Checks
+# ------------------------------------------------------------------------------
+
+.PHONY: check
+check: ## Type-check every test, tool, example and the benchmark
+	$(call echo,"Type-checking $(words $(CHECKED)) programs")
+	@cd $(ROOT) && fail=0; for f in $(CHECKED); do \
+		if out=$$($(GOOSE) check $$f 2>&1); then echo "  ok    $$f"; \
+		else echo "  FAIL  $$f"; echo "$$out" | grep -v warning; fail=1; fi; \
+	done; exit $$fail
+
+.PHONY: fmt
+fmt: ## Rewrite the .goose files in goose format's layout
+	$(call echo,"Formatting")
+	cd $(ROOT) && $(GOOSE) format $(wildcard *.goose) test tools examples scripts
+
+.PHONY: fmt-check
+fmt-check: ## List the .goose files goose format would change
+	$(call echo,"Checking formatting")
+	cd $(ROOT) && $(GOOSE) format --check $(wildcard *.goose) test tools examples scripts
+
+# ------------------------------------------------------------------------------
+# Tests
+# ------------------------------------------------------------------------------
+
+.PHONY: test
+test: ## Run the tests (MODES) and the example; no nasm needed
+	$(call echo,"Running the tests: $(TESTS) under $(MODES)")
+	@cd $(ROOT) && fail=0; for t in $(TESTS); do for m in $(MODES); do \
+		if out=$$($(GOOSE) run $$m test/$$t.goose 2>&1); then \
+			printf "  ok    %-10s %-8s %s\n" $$t $$m "$$(echo "$$out" | grep -av '^ok ' | tail -1)"; \
+		else printf "  FAIL  %-10s %s\n" $$t $$m; echo "$$out" | grep -av '^ok ' | tail -40; fail=1; fi; \
+	done; done; \
+	if out=$$($(GOOSE) run examples/hello.goose 2>&1); then echo "  ok    examples/hello"; \
+	else echo "  FAIL  examples/hello"; echo "$$out" | tail -20; fail=1; fi; \
+	exit $$fail
+
+.PHONY: test-native
+test-native: ## Build the tests with the C compiler (GOOSE_CC) and run them
+	$(call echo,"Building and running the tests natively")
+	@mkdir -p $(ROOT)/build/test
+	@cd $(ROOT) && fail=0; for t in $(TESTS); do \
+		if $(GOOSE) build -o build/test/$$t test/$$t.goose >/dev/null 2>&1 && out=$$(build/test/$$t 2>&1); then \
+			printf "  ok    %-10s %s\n" $$t "$$(echo "$$out" | grep -av '^ok ' | tail -1)"; \
+		else printf "  FAIL  %s\n" $$t; echo "$$out" | grep -av '^ok ' | tail -40; fail=1; fi; \
+	done; exit $$fail
+
+.PHONY: difftest
+difftest: ## Against nasm: the differential tests, the coverage sweep, the whole corpus (NASM=path; REPORT=file)
+	$(call echo,"Differential tests against nasm")
+	cd $(ROOT) && $(GOOSE) run test/difftest.goose -- $(if $(NASM),--nasm $(NASM)) $(if $(REPORT),--report $(REPORT))
+
+# ------------------------------------------------------------------------------
+# Speed
+# ------------------------------------------------------------------------------
+
+# goose-asm's command against nasm -f bin, end to end, and its library call
+# (scripts/bench/bench.goose): BENCH_BLOCKS sizes, BENCH_RUNS runs each.
+BENCH_BLOCKS ?= 0,500,2000
+BENCH_RUNS   ?= 5
+
+.PHONY: bench
+bench: build ## Time goose-asm against nasm -f bin on generated programs (NASM=path), and assemble_program
+	$(call echo,"Benchmark against nasm")
+	@mkdir -p $(ROOT)/build/bench
+	@cd $(ROOT) && $(GOOSE) build -O2 -o build/bench/bench scripts/bench/bench.goose >/dev/null
+	@cd $(ROOT) && build/bench/bench --goose-asm $(BIN)/goose-asm --runs $(BENCH_RUNS) --blocks $(BENCH_BLOCKS) $(if $(NASM),--nasm $(NASM))
+
+# ------------------------------------------------------------------------------
+# The regression baseline
+# ------------------------------------------------------------------------------
+
+# The regression baseline, rewritten from goose-asm's own results: after a
+# change that means to alter them, read the diff before committing it.
+.PHONY: baseline
+baseline: ## Rewrite test/fixtures/expected.txt and table.txt from goose-asm's results
+	$(call echo,"Rewriting the regression baseline")
+	cd $(ROOT) && $(GOOSE) run test/regression.goose -- --update
+	cd $(ROOT) && $(GOOSE) run test/table.goose -- --update | grep -a 'rewrote'
+
+# ------------------------------------------------------------------------------
+# Clean
+# ------------------------------------------------------------------------------
+
+.PHONY: clean
+clean: ## Remove bin and build
+	rm -rf $(BIN) $(ROOT)/build
