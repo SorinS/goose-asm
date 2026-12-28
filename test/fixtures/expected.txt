@@ -5015,6 +5015,402 @@ S SAR ecx, 7
 S SAR rdx, 7
 = 48c1fa07
 .
+S RORX ecx, ecx, 7
+E asm "RORX ecx, ecx, 7": unsupported code token "vex.lz.f2.0f3a.w0" (in "vex.lz.f2.0f3a.w0 f0 /r ib")
+.
+S SHLX ecx, ecx, bl
+E asm "SHLX ecx, ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHLX ecx, bl
+E asm "SHLX ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, ecx, bl
+E asm "SALX ecx, ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, bl
+E asm "SALX ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SARX ecx, ecx, bl
+E asm "SARX ecx, ecx, bl": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SARX ecx, bl
+E asm "SARX ecx, bl": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHRX ecx, ecx, bl
+E asm "SHRX ecx, ecx, bl": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHRX ecx, bl
+E asm "SHRX ecx, bl": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHLX ecx, ecx, cx
+E asm "SHLX ecx, ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHLX ecx, cx
+E asm "SHLX ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, ecx, cx
+E asm "SALX ecx, ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, cx
+E asm "SALX ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SARX ecx, ecx, cx
+E asm "SARX ecx, ecx, cx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SARX ecx, cx
+E asm "SARX ecx, cx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHRX ecx, ecx, cx
+E asm "SHRX ecx, ecx, cx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHRX ecx, cx
+E asm "SHRX ecx, cx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHLX ecx, ecx, ecx
+E asm "SHLX ecx, ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHLX ecx, ecx
+E asm "SHLX ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, ecx, ecx
+E asm "SALX ecx, ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, ecx
+E asm "SALX ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SARX ecx, ecx, ecx
+E asm "SARX ecx, ecx, ecx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SARX ecx, ecx
+E asm "SARX ecx, ecx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHRX ecx, ecx, ecx
+E asm "SHRX ecx, ecx, ecx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHRX ecx, ecx
+E asm "SHRX ecx, ecx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHLX ecx, ecx, rdx
+E asm "SHLX ecx, ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHLX ecx, rdx
+E asm "SHLX ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, ecx, rdx
+E asm "SALX ecx, ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SALX ecx, rdx
+E asm "SALX ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SARX ecx, ecx, rdx
+E asm "SARX ecx, ecx, rdx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SARX ecx, rdx
+E asm "SARX ecx, rdx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHRX ecx, ecx, rdx
+E asm "SHRX ecx, ecx, rdx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHRX ecx, rdx
+E asm "SHRX ecx, rdx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S RORX rdx, rdx, 7
+E asm "RORX rdx, rdx, 7": unsupported code token "vex.lz.f2.0f3a.w1" (in "vex.lz.f2.0f3a.w1 f0 /r ib")
+.
+S SHLX rdx, rdx, bl
+E asm "SHLX rdx, rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHLX rdx, bl
+E asm "SHLX rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, rdx, bl
+E asm "SALX rdx, rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, bl
+E asm "SALX rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SARX rdx, rdx, bl
+E asm "SARX rdx, rdx, bl": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SARX rdx, bl
+E asm "SARX rdx, bl": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHRX rdx, rdx, bl
+E asm "SHRX rdx, rdx, bl": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHRX rdx, bl
+E asm "SHRX rdx, bl": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHLX rdx, rdx, cx
+E asm "SHLX rdx, rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHLX rdx, cx
+E asm "SHLX rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, rdx, cx
+E asm "SALX rdx, rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, cx
+E asm "SALX rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SARX rdx, rdx, cx
+E asm "SARX rdx, rdx, cx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SARX rdx, cx
+E asm "SARX rdx, cx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHRX rdx, rdx, cx
+E asm "SHRX rdx, rdx, cx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHRX rdx, cx
+E asm "SHRX rdx, cx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHLX rdx, rdx, ecx
+E asm "SHLX rdx, rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHLX rdx, ecx
+E asm "SHLX rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, rdx, ecx
+E asm "SALX rdx, rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, ecx
+E asm "SALX rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SARX rdx, rdx, ecx
+E asm "SARX rdx, rdx, ecx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SARX rdx, ecx
+E asm "SARX rdx, ecx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHRX rdx, rdx, ecx
+E asm "SHRX rdx, rdx, ecx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHRX rdx, ecx
+E asm "SHRX rdx, ecx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHLX rdx, rdx, rdx
+E asm "SHLX rdx, rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHLX rdx, rdx
+E asm "SHLX rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, rdx, rdx
+E asm "SALX rdx, rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SALX rdx, rdx
+E asm "SALX rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SARX rdx, rdx, rdx
+E asm "SARX rdx, rdx, rdx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SARX rdx, rdx
+E asm "SARX rdx, rdx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHRX rdx, rdx, rdx
+E asm "SHRX rdx, rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHRX rdx, rdx
+E asm "SHRX rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S ROR ecx, ecx, 7
+E asm "ROR ecx, ecx, 7": unsupported code token "vex.lz.f2.0f3a.w0" (in "vex.lz.f2.0f3a.w0 f0 /r ib")
+.
+S SHL ecx, ecx, bl
+E asm "SHL ecx, ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHL ecx, bl
+E asm "SHL ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, ecx, bl
+E asm "SAL ecx, ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, bl
+E asm "SAL ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAR ecx, ecx, bl
+E asm "SAR ecx, ecx, bl": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SAR ecx, bl
+E asm "SAR ecx, bl": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHR ecx, ecx, bl
+E asm "SHR ecx, ecx, bl": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHR ecx, bl
+E asm "SHR ecx, bl": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHL ecx, ecx, cx
+E asm "SHL ecx, ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHL ecx, cx
+E asm "SHL ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, ecx, cx
+E asm "SAL ecx, ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, cx
+E asm "SAL ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAR ecx, ecx, cx
+E asm "SAR ecx, ecx, cx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SAR ecx, cx
+E asm "SAR ecx, cx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHR ecx, ecx, cx
+E asm "SHR ecx, ecx, cx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHR ecx, cx
+E asm "SHR ecx, cx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHL ecx, ecx, ecx
+E asm "SHL ecx, ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHL ecx, ecx
+E asm "SHL ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, ecx, ecx
+E asm "SAL ecx, ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, ecx
+E asm "SAL ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAR ecx, ecx, ecx
+E asm "SAR ecx, ecx, ecx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SAR ecx, ecx
+E asm "SAR ecx, ecx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHR ecx, ecx, ecx
+E asm "SHR ecx, ecx, ecx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHR ecx, ecx
+E asm "SHR ecx, ecx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHL ecx, ecx, rdx
+E asm "SHL ecx, ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SHL ecx, rdx
+E asm "SHL ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, ecx, rdx
+E asm "SAL ecx, ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAL ecx, rdx
+E asm "SAL ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+.
+S SAR ecx, ecx, rdx
+E asm "SAR ecx, ecx, rdx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SAR ecx, rdx
+E asm "SAR ecx, rdx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+.
+S SHR ecx, ecx, rdx
+E asm "SHR ecx, ecx, rdx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S SHR ecx, rdx
+E asm "SHR ecx, rdx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+.
+S ROR rdx, rdx, 7
+E asm "ROR rdx, rdx, 7": unsupported code token "vex.lz.f2.0f3a.w1" (in "vex.lz.f2.0f3a.w1 f0 /r ib")
+.
+S SHL rdx, rdx, bl
+E asm "SHL rdx, rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHL rdx, bl
+E asm "SHL rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, rdx, bl
+E asm "SAL rdx, rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, bl
+E asm "SAL rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAR rdx, rdx, bl
+E asm "SAR rdx, rdx, bl": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SAR rdx, bl
+E asm "SAR rdx, bl": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHR rdx, rdx, bl
+E asm "SHR rdx, rdx, bl": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHR rdx, bl
+E asm "SHR rdx, bl": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHL rdx, rdx, cx
+E asm "SHL rdx, rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHL rdx, cx
+E asm "SHL rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, rdx, cx
+E asm "SAL rdx, rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, cx
+E asm "SAL rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAR rdx, rdx, cx
+E asm "SAR rdx, rdx, cx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SAR rdx, cx
+E asm "SAR rdx, cx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHR rdx, rdx, cx
+E asm "SHR rdx, rdx, cx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHR rdx, cx
+E asm "SHR rdx, cx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHL rdx, rdx, ecx
+E asm "SHL rdx, rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHL rdx, ecx
+E asm "SHL rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, rdx, ecx
+E asm "SAL rdx, rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, ecx
+E asm "SAL rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAR rdx, rdx, ecx
+E asm "SAR rdx, rdx, ecx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SAR rdx, ecx
+E asm "SAR rdx, ecx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHR rdx, rdx, ecx
+E asm "SHR rdx, rdx, ecx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHR rdx, ecx
+E asm "SHR rdx, ecx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHL rdx, rdx, rdx
+E asm "SHL rdx, rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SHL rdx, rdx
+E asm "SHL rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, rdx, rdx
+E asm "SAL rdx, rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAL rdx, rdx
+E asm "SAL rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+.
+S SAR rdx, rdx, rdx
+E asm "SAR rdx, rdx, rdx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SAR rdx, rdx
+E asm "SAR rdx, rdx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+.
+S SHR rdx, rdx, rdx
+E asm "SHR rdx, rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
+S SHR rdx, rdx
+E asm "SHR rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+.
 S INC cx
 = 66ffc1
 .
@@ -5124,25 +5520,31 @@ S MUL rdx
 = 48f7e2
 .
 S MULX ecx, ecx, ecx
-E asm "MULX ecx, ecx, ecx": unsupported code token "vex+.ndd.lz.f2.0f38.w32" (in "vex+.ndd.lz.f2.0f38.w32 f6 /r")
+E asm "MULX ecx, ecx, ecx": unsupported code token "vex.ndd.lz.f2.0f38.w0" (in "vex.ndd.lz.f2.0f38.w0 f6 /r")
+.
+S MULX ecx, ecx
+E asm "MULX ecx, ecx": unsupported code token "vex.ndd.lz.f2.0f38.w0" (in "vex.ndd.lz.f2.0f38.w0 f6 /r")
 .
 S MULX rdx, rdx, rdx
-E asm "MULX rdx, rdx, rdx": unsupported code token "vex+.ndd.lz.f2.0f38.w64" (in "vex+.ndd.lz.f2.0f38.w64 f6 /r")
+E asm "MULX rdx, rdx, rdx": unsupported code token "vex.ndd.lz.f2.0f38.w1" (in "vex.ndd.lz.f2.0f38.w1 f6 /r")
+.
+S MULX rdx, rdx
+E asm "MULX rdx, rdx": unsupported code token "vex.ndd.lz.f2.0f38.w1" (in "vex.ndd.lz.f2.0f38.w1 f6 /r")
 .
 S MUL ecx, ecx, ecx
-E asm "MUL ecx, ecx, ecx": unsupported code token "vex.ndd.lz.f2.0f38.w32" (in "vex.ndd.lz.f2.0f38.w32 f6 /r")
-.
-S MUL rdx, rdx, rdx
-E asm "MUL rdx, rdx, rdx": unsupported code token "vex.ndd.lz.f2.0f38.w64" (in "vex.ndd.lz.f2.0f38.w64 f6 /r")
-.
-S MUL cx, cx
-= 660fafc9
+E asm "MUL ecx, ecx, ecx": unsupported code token "vex.ndd.lz.f2.0f38.w0" (in "vex.ndd.lz.f2.0f38.w0 f6 /r")
 .
 S MUL ecx, ecx
 = 0fafc9
 .
+S MUL rdx, rdx, rdx
+E asm "MUL rdx, rdx, rdx": unsupported code token "vex.ndd.lz.f2.0f38.w1" (in "vex.ndd.lz.f2.0f38.w1 f6 /r")
+.
 S MUL rdx, rdx
 = 480fafd2
+.
+S MUL cx, cx
+= 660fafc9
 .
 S MUL cx, cx, 7
 = 666bc907
@@ -5238,28 +5640,28 @@ S NOT rdx, rdx
 E asm "NOT rdx, rdx": unsupported code token "evex.nf0.ndx.l0.m4.o64" (in "evex.nf0.ndx.l0.m4.o64 f7 /2")
 .
 S ADCX ecx, ecx
-E asm "ADCX ecx, ecx": unsupported code token "w32" (in "66 w32 0f38 f6 /r")
+E asm "ADCX ecx, ecx": unsupported code token "w0" (in "66 w0 0f38 f6 /r")
 .
 S ADCX rdx, rdx
-E asm "ADCX rdx, rdx": unsupported code token "w64" (in "66 w64 0f38 f6 /r")
+E asm "ADCX rdx, rdx": unsupported code token "w1" (in "66 w1 0f38 f6 /r")
 .
 S ADCX ecx, ecx, ecx
-E asm "ADCX ecx, ecx, ecx": unsupported code token "evex.ndx.l0.66.m4.w32" (in "evex.ndx.l0.66.m4.w32 66 /r")
+E asm "ADCX ecx, ecx, ecx": unsupported code token "evex.ndx.l0.66.m4.w0" (in "evex.ndx.l0.66.m4.w0 66 /r")
 .
 S ADCX rdx, rdx, rdx
-E asm "ADCX rdx, rdx, rdx": unsupported code token "evex.ndx.l0.66.m4.w64" (in "evex.ndx.l0.66.m4.w64 66 /r")
+E asm "ADCX rdx, rdx, rdx": unsupported code token "evex.ndx.l0.66.m4.w1" (in "evex.ndx.l0.66.m4.w1 66 /r")
 .
 S ADOX ecx, ecx
-E asm "ADOX ecx, ecx": unsupported code token "!osp" (in "f3 !osp w32 0f38 f6 /r")
+E asm "ADOX ecx, ecx": unsupported code token "!osp" (in "f3 !osp w0 0f38 f6 /r")
 .
 S ADOX rdx, rdx
-E asm "ADOX rdx, rdx": unsupported code token "!osp" (in "f3 !osp w64 0f38 f6 /r")
+E asm "ADOX rdx, rdx": unsupported code token "!osp" (in "f3 !osp w1 0f38 f6 /r")
 .
 S ADOX ecx, ecx, ecx
-E asm "ADOX ecx, ecx, ecx": unsupported code token "evex.ndx.l0.f3.m4.w32" (in "evex.ndx.l0.f3.m4.w32 66 /r")
+E asm "ADOX ecx, ecx, ecx": unsupported code token "evex.ndx.l0.f3.m4.w0" (in "evex.ndx.l0.f3.m4.w0 66 /r")
 .
 S ADOX rdx, rdx, rdx
-E asm "ADOX rdx, rdx, rdx": unsupported code token "evex.ndx.l0.f3.m4.w64" (in "evex.ndx.l0.f3.m4.w64 66 /r")
+E asm "ADOX rdx, rdx, rdx": unsupported code token "evex.ndx.l0.f3.m4.w1" (in "evex.ndx.l0.f3.m4.w1 66 /r")
 .
 S SHLD cx, cx, 7
 = 660fa4c907
@@ -5454,112 +5856,148 @@ S TZCNT rdx, rdx
 = f3480fbcd2
 .
 S ANDN ecx, ecx, ecx
-E asm "ANDN ecx, ecx, ecx": unsupported code token "vex.nds.lz.0f38.w32" (in "vex.nds.lz.0f38.w32 f2 /r")
+E asm "ANDN ecx, ecx, ecx": unsupported code token "vex.nds.lz.0f38.w0" (in "vex.nds.lz.0f38.w0 f2 /r")
+.
+S ANDN ecx, ecx
+E asm "ANDN ecx, ecx": unsupported code token "vex.nds.lz.0f38.w0" (in "vex.nds.lz.0f38.w0 f2 /r")
 .
 S ANDN rdx, rdx, rdx
-E asm "ANDN rdx, rdx, rdx": unsupported code token "vex.nds.lz.0f38.w64" (in "vex.nds.lz.0f38.w64 f2 /r")
+E asm "ANDN rdx, rdx, rdx": unsupported code token "vex.nds.lz.0f38.w1" (in "vex.nds.lz.0f38.w1 f2 /r")
+.
+S ANDN rdx, rdx
+E asm "ANDN rdx, rdx": unsupported code token "vex.nds.lz.0f38.w1" (in "vex.nds.lz.0f38.w1 f2 /r")
 .
 S BEXTR ecx, ecx, ecx
-E asm "BEXTR ecx, ecx, ecx": unsupported code token "vex.nds.lz.0f38.w32" (in "vex.nds.lz.0f38.w32 f7 /r")
+E asm "BEXTR ecx, ecx, ecx": unsupported code token "vex.nds.lz.0f38.w0" (in "vex.nds.lz.0f38.w0 f7 /r")
+.
+S BEXTR ecx, ecx
+E asm "BEXTR ecx, ecx": unsupported code token "vex.nds.lz.0f38.w0" (in "vex.nds.lz.0f38.w0 f7 /r")
 .
 S BEXTR rdx, rdx, rdx
-E asm "BEXTR rdx, rdx, rdx": unsupported code token "vex.nds.lz.0f38.w64" (in "vex.nds.lz.0f38.w64 f7 /r")
+E asm "BEXTR rdx, rdx, rdx": unsupported code token "vex.nds.lz.0f38.w1" (in "vex.nds.lz.0f38.w1 f7 /r")
+.
+S BEXTR rdx, rdx
+E asm "BEXTR rdx, rdx": unsupported code token "vex.nds.lz.0f38.w1" (in "vex.nds.lz.0f38.w1 f7 /r")
 .
 S BLSMSK ecx, ecx
-E asm "BLSMSK ecx, ecx": unsupported code token "vex.ndd.lz.0f38.w32" (in "vex.ndd.lz.0f38.w32 f3 /2")
+E asm "BLSMSK ecx, ecx": unsupported code token "vex.ndd.lz.0f38.w0" (in "vex.ndd.lz.0f38.w0 f3 /2")
 .
 S BLSMSK rdx, rdx
-E asm "BLSMSK rdx, rdx": unsupported code token "vex.ndd.lz.0f38.w64" (in "vex.ndd.lz.0f38.w64 f3 /2")
+E asm "BLSMSK rdx, rdx": unsupported code token "vex.ndd.lz.0f38.w1" (in "vex.ndd.lz.0f38.w1 f3 /2")
 .
 S BLSR ecx, ecx
-E asm "BLSR ecx, ecx": unsupported code token "vex.ndd.lz.0f38.w32" (in "vex.ndd.lz.0f38.w32 f3 /1")
+E asm "BLSR ecx, ecx": unsupported code token "vex.ndd.lz.0f38.w0" (in "vex.ndd.lz.0f38.w0 f3 /1")
 .
 S BLSR rdx, rdx
-E asm "BLSR rdx, rdx": unsupported code token "vex.ndd.lz.0f38.w64" (in "vex.ndd.lz.0f38.w64 f3 /1")
+E asm "BLSR rdx, rdx": unsupported code token "vex.ndd.lz.0f38.w1" (in "vex.ndd.lz.0f38.w1 f3 /1")
 .
 S BLSI ecx, ecx
-E asm "BLSI ecx, ecx": unsupported code token "vex.ndd.lz.0f38.w32" (in "vex.ndd.lz.0f38.w32 f3 /3")
+E asm "BLSI ecx, ecx": unsupported code token "vex.ndd.lz.0f38.w0" (in "vex.ndd.lz.0f38.w0 f3 /3")
 .
 S BLSI rdx, rdx
-E asm "BLSI rdx, rdx": unsupported code token "vex.ndd.lz.0f38.w64" (in "vex.ndd.lz.0f38.w64 f3 /3")
+E asm "BLSI rdx, rdx": unsupported code token "vex.ndd.lz.0f38.w1" (in "vex.ndd.lz.0f38.w1 f3 /3")
 .
 S BZHI ecx, ecx, ecx
-E asm "BZHI ecx, ecx, ecx": unsupported code token "vex.nds.lz.0f38.w32" (in "vex.nds.lz.0f38.w32 f5 /r")
+E asm "BZHI ecx, ecx, ecx": unsupported code token "vex.nds.lz.0f38.w0" (in "vex.nds.lz.0f38.w0 f5 /r")
+.
+S BZHI ecx, ecx
+E asm "BZHI ecx, ecx": unsupported code token "vex.nds.lz.0f38.w0" (in "vex.nds.lz.0f38.w0 f5 /r")
 .
 S BZHI rdx, rdx, rdx
-E asm "BZHI rdx, rdx, rdx": unsupported code token "vex.nds.lz.0f38.w64" (in "vex.nds.lz.0f38.w64 f5 /r")
+E asm "BZHI rdx, rdx, rdx": unsupported code token "vex.nds.lz.0f38.w1" (in "vex.nds.lz.0f38.w1 f5 /r")
+.
+S BZHI rdx, rdx
+E asm "BZHI rdx, rdx": unsupported code token "vex.nds.lz.0f38.w1" (in "vex.nds.lz.0f38.w1 f5 /r")
 .
 S PDEP ecx, ecx, ecx
-E asm "PDEP ecx, ecx, ecx": unsupported code token "vex+.nds.lz.f2.0f38.w32" (in "vex+.nds.lz.f2.0f38.w32 f5 /r")
+E asm "PDEP ecx, ecx, ecx": unsupported code token "vex.nds.lz.f2.0f38.w0" (in "vex.nds.lz.f2.0f38.w0 f5 /r")
+.
+S PDEP ecx, ecx
+E asm "PDEP ecx, ecx": unsupported code token "vex.nds.lz.f2.0f38.w0" (in "vex.nds.lz.f2.0f38.w0 f5 /r")
 .
 S PDEP rdx, rdx, rdx
-E asm "PDEP rdx, rdx, rdx": unsupported code token "vex+.nds.lz.f2.0f38.w64" (in "vex+.nds.lz.f2.0f38.w64 f5 /r")
+E asm "PDEP rdx, rdx, rdx": unsupported code token "vex.nds.lz.f2.0f38.w1" (in "vex.nds.lz.f2.0f38.w1 f5 /r")
+.
+S PDEP rdx, rdx
+E asm "PDEP rdx, rdx": unsupported code token "vex.nds.lz.f2.0f38.w1" (in "vex.nds.lz.f2.0f38.w1 f5 /r")
 .
 S PEXT ecx, ecx, ecx
-E asm "PEXT ecx, ecx, ecx": unsupported code token "vex+.nds.lz.f3.0f38.w32" (in "vex+.nds.lz.f3.0f38.w32 f5 /r")
+E asm "PEXT ecx, ecx, ecx": unsupported code token "vex.nds.lz.f3.0f38.w0" (in "vex.nds.lz.f3.0f38.w0 f5 /r")
+.
+S PEXT ecx, ecx
+E asm "PEXT ecx, ecx": unsupported code token "vex.nds.lz.f3.0f38.w0" (in "vex.nds.lz.f3.0f38.w0 f5 /r")
 .
 S PEXT rdx, rdx, rdx
-E asm "PEXT rdx, rdx, rdx": unsupported code token "vex+.nds.lz.f3.0f38.w64" (in "vex+.nds.lz.f3.0f38.w64 f5 /r")
+E asm "PEXT rdx, rdx, rdx": unsupported code token "vex.nds.lz.f3.0f38.w1" (in "vex.nds.lz.f3.0f38.w1 f5 /r")
+.
+S PEXT rdx, rdx
+E asm "PEXT rdx, rdx": unsupported code token "vex.nds.lz.f3.0f38.w1" (in "vex.nds.lz.f3.0f38.w1 f5 /r")
 .
 S BEXTR ecx, ecx, 0x1234
-E asm "BEXTR ecx, ecx, 0x1234": unsupported code token "xop.m10.lz.w32" (in "xop.m10.lz.w32 10 /r id")
+E asm "BEXTR ecx, ecx, 0x1234": unsupported code token "xop.m10.lz.w0" (in "xop.m10.lz.w0 10 /r id")
+.
+S BEXTR ecx, 0x1234
+E asm "BEXTR ecx, 0x1234": unsupported code token "xop.m10.lz.w0" (in "xop.m10.lz.w0 10 /r id")
 .
 S BEXTR rdx, rdx, 0x1234
-E asm "BEXTR rdx, rdx, 0x1234": unsupported code token "xop.m10.lz.w64" (in "xop.m10.lz.w64 10 /r id")
+E asm "BEXTR rdx, rdx, 0x1234": unsupported code token "xop.m10.lz.w1" (in "xop.m10.lz.w1 10 /r id")
+.
+S BEXTR rdx, 0x1234
+E asm "BEXTR rdx, 0x1234": unsupported code token "xop.m10.lz.w1" (in "xop.m10.lz.w1 10 /r id")
 .
 S BLCI ecx, ecx
-E asm "BLCI ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 02 /6")
+E asm "BLCI ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 02 /6")
 .
 S BLCI rdx, rdx
-E asm "BLCI rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 02 /6")
+E asm "BLCI rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 02 /6")
 .
 S BLCIC ecx, ecx
-E asm "BLCIC ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /5")
+E asm "BLCIC ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /5")
 .
 S BLCIC rdx, rdx
-E asm "BLCIC rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /5")
+E asm "BLCIC rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /5")
 .
 S BLSIC ecx, ecx
-E asm "BLSIC ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /6")
+E asm "BLSIC ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /6")
 .
 S BLSIC rdx, rdx
-E asm "BLSIC rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /6")
+E asm "BLSIC rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /6")
 .
 S BLCFILL ecx, ecx
-E asm "BLCFILL ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /1")
+E asm "BLCFILL ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /1")
 .
 S BLCFILL rdx, rdx
-E asm "BLCFILL rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /1")
+E asm "BLCFILL rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /1")
 .
 S BLSFILL ecx, ecx
-E asm "BLSFILL ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /2")
+E asm "BLSFILL ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /2")
 .
 S BLSFILL rdx, rdx
-E asm "BLSFILL rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /2")
+E asm "BLSFILL rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /2")
 .
 S BLCMSK ecx, ecx
-E asm "BLCMSK ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 02 /1")
+E asm "BLCMSK ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 02 /1")
 .
 S BLCMSK rdx, rdx
-E asm "BLCMSK rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 02 /1")
+E asm "BLCMSK rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 02 /1")
 .
 S BLCS ecx, ecx
-E asm "BLCS ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /3")
+E asm "BLCS ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /3")
 .
 S BLCS rdx, rdx
-E asm "BLCS rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /3")
+E asm "BLCS rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /3")
 .
 S TZMSK ecx, ecx
-E asm "TZMSK ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /4")
+E asm "TZMSK ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /4")
 .
 S TZMSK rdx, rdx
-E asm "TZMSK rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /4")
+E asm "TZMSK rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /4")
 .
 S T1MSKC ecx, ecx
-E asm "T1MSKC ecx, ecx": unsupported code token "xop.ndd.lz.m9.w32" (in "xop.ndd.lz.m9.w32 01 /7")
+E asm "T1MSKC ecx, ecx": unsupported code token "xop.ndd.lz.m9.w0" (in "xop.ndd.lz.m9.w0 01 /7")
 .
 S T1MSKC rdx, rdx
-E asm "T1MSKC rdx, rdx": unsupported code token "xop.ndd.lz.m9.w64" (in "xop.ndd.lz.m9.w64 01 /7")
+E asm "T1MSKC rdx, rdx": unsupported code token "xop.ndd.lz.m9.w1" (in "xop.ndd.lz.m9.w1 01 /7")
 .
 S AAA
 E asm "AAA": no matching encoding form
@@ -6279,13 +6717,13 @@ S RDMSR
 = 0f32
 .
 S RDMSR rdx, 0x1234
-E asm "RDMSR rdx, 0x1234": unsupported code token "vex+.128.f2.m7.w0" (in "vex+.128.f2.m7.w0 f6 /0 id")
+E asm "RDMSR rdx, 0x1234": unsupported code token "vex.128.f2.m7.w0" (in "vex.128.f2.m7.w0 f6 /0 id")
 .
 S WRMSRNS
 = 0f01c6
 .
 S WRMSRNS 0x1234, rdx
-E asm "WRMSRNS 0x1234, rdx": unsupported code token "vex+.128.f3.m7.w0" (in "vex+.128.f3.m7.w0 f6 /0 id")
+E asm "WRMSRNS 0x1234, rdx": unsupported code token "vex.128.f3.m7.w0" (in "vex.128.f3.m7.w0 f6 /0 id")
 .
 S RDMSRLIST
 = f20f01c6
@@ -6297,13 +6735,13 @@ S URDMSR rdx, rdx
 = f20f38f8d2
 .
 S URDMSR rdx, 0x1234
-E asm "URDMSR rdx, 0x1234": unsupported code token "vex+.128.f2.m7.w0" (in "vex+.128.f2.m7.w0 f8 /0 id")
+E asm "URDMSR rdx, 0x1234": unsupported code token "vex.128.f2.m7.w0" (in "vex.128.f2.m7.w0 f8 /0 id")
 .
 S UWRMSR rdx, rdx
 = f30f38f8d2
 .
 S UWRMSR 0x1234, rdx
-E asm "UWRMSR 0x1234, rdx": unsupported code token "vex+.128.f3.m7.w0" (in "vex+.128.f3.m7.w0 f8 /0 id")
+E asm "UWRMSR 0x1234, rdx": unsupported code token "vex.128.f3.m7.w0" (in "vex.128.f3.m7.w0 f8 /0 id")
 .
 S UMOV bl, bl
 E asm "UMOV bl, bl": no matching encoding form
@@ -6483,28 +6921,28 @@ S LSS rdx, qword [rax]
 = 480fb210
 .
 S RDFSBASE ecx
-E asm "RDFSBASE ecx": unsupported code token "w32" (in "w32 f3 0f ae /0")
+E asm "RDFSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /0")
 .
 S RDFSBASE rdx
-E asm "RDFSBASE rdx": unsupported code token "w64" (in "w64 f3 0f ae /0")
+E asm "RDFSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /0")
 .
 S RDGSBASE ecx
-E asm "RDGSBASE ecx": unsupported code token "w32" (in "w32 f3 0f ae /1")
+E asm "RDGSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /1")
 .
 S RDGSBASE rdx
-E asm "RDGSBASE rdx": unsupported code token "w64" (in "w64 f3 0f ae /1")
+E asm "RDGSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /1")
 .
 S WRFSBASE ecx
-E asm "WRFSBASE ecx": unsupported code token "w32" (in "w32 f3 0f ae /2")
+E asm "WRFSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /2")
 .
 S WRFSBASE rdx
-E asm "WRFSBASE rdx": unsupported code token "w64" (in "w64 f3 0f ae /2")
+E asm "WRFSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /2")
 .
 S WRGSBASE ecx
-E asm "WRGSBASE ecx": unsupported code token "w32" (in "w32 f3 0f ae /3")
+E asm "WRGSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /3")
 .
 S WRGSBASE rdx
-E asm "WRGSBASE rdx": unsupported code token "w64" (in "w64 f3 0f ae /3")
+E asm "WRGSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /3")
 .
 S ARPL cx, cx
 E asm "ARPL cx, cx": no matching encoding form
@@ -7534,6 +7972,186 @@ S SETG bl
 .
 S SETNLE bl
 = 0f9fc3
+.
+S CMPOXADD dword [rax], ecx, ecx
+E asm "CMPOXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e0 /r")
+.
+S CMPNOXADD dword [rax], ecx, ecx
+E asm "CMPNOXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e1 /r")
+.
+S CMPBXADD dword [rax], ecx, ecx
+E asm "CMPBXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e2 /r")
+.
+S CMPCXADD dword [rax], ecx, ecx
+E asm "CMPCXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e2 /r")
+.
+S CMPNAEXADD dword [rax], ecx, ecx
+E asm "CMPNAEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e2 /r")
+.
+S CMPAEXADD dword [rax], ecx, ecx
+E asm "CMPAEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e3 /r")
+.
+S CMPNBXADD dword [rax], ecx, ecx
+E asm "CMPNBXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e3 /r")
+.
+S CMPNCXADD dword [rax], ecx, ecx
+E asm "CMPNCXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e3 /r")
+.
+S CMPEXADD dword [rax], ecx, ecx
+E asm "CMPEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e4 /r")
+.
+S CMPZXADD dword [rax], ecx, ecx
+E asm "CMPZXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e4 /r")
+.
+S CMPNEXADD dword [rax], ecx, ecx
+E asm "CMPNEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e5 /r")
+.
+S CMPNZXADD dword [rax], ecx, ecx
+E asm "CMPNZXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e5 /r")
+.
+S CMPBEXADD dword [rax], ecx, ecx
+E asm "CMPBEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e6 /r")
+.
+S CMPNAXADD dword [rax], ecx, ecx
+E asm "CMPNAXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e6 /r")
+.
+S CMPAXADD dword [rax], ecx, ecx
+E asm "CMPAXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e7 /r")
+.
+S CMPNBEXADD dword [rax], ecx, ecx
+E asm "CMPNBEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e7 /r")
+.
+S CMPSXADD dword [rax], ecx, ecx
+E asm "CMPSXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e8 /r")
+.
+S CMPNSXADD dword [rax], ecx, ecx
+E asm "CMPNSXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 e9 /r")
+.
+S CMPPXADD dword [rax], ecx, ecx
+E asm "CMPPXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ea /r")
+.
+S CMPPEXADD dword [rax], ecx, ecx
+E asm "CMPPEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ea /r")
+.
+S CMPNPXADD dword [rax], ecx, ecx
+E asm "CMPNPXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 eb /r")
+.
+S CMPPOXADD dword [rax], ecx, ecx
+E asm "CMPPOXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 eb /r")
+.
+S CMPLXADD dword [rax], ecx, ecx
+E asm "CMPLXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ec /r")
+.
+S CMPNGEXADD dword [rax], ecx, ecx
+E asm "CMPNGEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ec /r")
+.
+S CMPGEXADD dword [rax], ecx, ecx
+E asm "CMPGEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ed /r")
+.
+S CMPNLXADD dword [rax], ecx, ecx
+E asm "CMPNLXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ed /r")
+.
+S CMPLEXADD dword [rax], ecx, ecx
+E asm "CMPLEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ee /r")
+.
+S CMPNGXADD dword [rax], ecx, ecx
+E asm "CMPNGXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ee /r")
+.
+S CMPGXADD dword [rax], ecx, ecx
+E asm "CMPGXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ef /r")
+.
+S CMPNLEXADD dword [rax], ecx, ecx
+E asm "CMPNLEXADD dword [rax], ecx, ecx": unsupported code token "vex.128.66.0f38.w0" (in "vex.128.66.0f38.w0 ef /r")
+.
+S CMPOXADD qword [rax], rdx, rdx
+E asm "CMPOXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e0 /r")
+.
+S CMPNOXADD qword [rax], rdx, rdx
+E asm "CMPNOXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e1 /r")
+.
+S CMPBXADD qword [rax], rdx, rdx
+E asm "CMPBXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e2 /r")
+.
+S CMPCXADD qword [rax], rdx, rdx
+E asm "CMPCXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e2 /r")
+.
+S CMPNAEXADD qword [rax], rdx, rdx
+E asm "CMPNAEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e2 /r")
+.
+S CMPAEXADD qword [rax], rdx, rdx
+E asm "CMPAEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e3 /r")
+.
+S CMPNBXADD qword [rax], rdx, rdx
+E asm "CMPNBXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e3 /r")
+.
+S CMPNCXADD qword [rax], rdx, rdx
+E asm "CMPNCXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e3 /r")
+.
+S CMPEXADD qword [rax], rdx, rdx
+E asm "CMPEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e4 /r")
+.
+S CMPZXADD qword [rax], rdx, rdx
+E asm "CMPZXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e4 /r")
+.
+S CMPNEXADD qword [rax], rdx, rdx
+E asm "CMPNEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e5 /r")
+.
+S CMPNZXADD qword [rax], rdx, rdx
+E asm "CMPNZXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e5 /r")
+.
+S CMPBEXADD qword [rax], rdx, rdx
+E asm "CMPBEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e6 /r")
+.
+S CMPNAXADD qword [rax], rdx, rdx
+E asm "CMPNAXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e6 /r")
+.
+S CMPAXADD qword [rax], rdx, rdx
+E asm "CMPAXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e7 /r")
+.
+S CMPNBEXADD qword [rax], rdx, rdx
+E asm "CMPNBEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e7 /r")
+.
+S CMPSXADD qword [rax], rdx, rdx
+E asm "CMPSXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e8 /r")
+.
+S CMPNSXADD qword [rax], rdx, rdx
+E asm "CMPNSXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 e9 /r")
+.
+S CMPPXADD qword [rax], rdx, rdx
+E asm "CMPPXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ea /r")
+.
+S CMPPEXADD qword [rax], rdx, rdx
+E asm "CMPPEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ea /r")
+.
+S CMPNPXADD qword [rax], rdx, rdx
+E asm "CMPNPXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 eb /r")
+.
+S CMPPOXADD qword [rax], rdx, rdx
+E asm "CMPPOXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 eb /r")
+.
+S CMPLXADD qword [rax], rdx, rdx
+E asm "CMPLXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ec /r")
+.
+S CMPNGEXADD qword [rax], rdx, rdx
+E asm "CMPNGEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ec /r")
+.
+S CMPGEXADD qword [rax], rdx, rdx
+E asm "CMPGEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ed /r")
+.
+S CMPNLXADD qword [rax], rdx, rdx
+E asm "CMPNLXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ed /r")
+.
+S CMPLEXADD qword [rax], rdx, rdx
+E asm "CMPLEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ee /r")
+.
+S CMPNGXADD qword [rax], rdx, rdx
+E asm "CMPNGXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ee /r")
+.
+S CMPGXADD qword [rax], rdx, rdx
+E asm "CMPGXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ef /r")
+.
+S CMPNLEXADD qword [rax], rdx, rdx
+E asm "CMPNLEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ef /r")
 .
 S LDMXCSR dword [rax]
 = 0fae10

@@ -28,10 +28,12 @@ fn join(xs: const u8[..20][:], sep: const u8[:]) -> u8[>..] {
 }
 
 // dump writes a form as table.txt holds it: mnemonic|operands|encoding
-// order|code|flags|macro, lists comma-separated.
+// order|code|flags|macro, lists comma-separated, and an EVEX form's tuple
+// type after its encoding order (rvm:fv).
 fn dump(out: u8[>..]&, f: const asm::Form&) {
-    format(out, f.mnemonic, "|", join(f.operands, ","), "|", f.enc_order, "|", f.code, "|",
-           join(f.flags, ","), "|", f.macro, "\n");
+    format(out, f.mnemonic, "|", join(f.operands, ","), "|", f.enc_order);
+    if f.tuple.len > 0 { format(out, ":", f.tuple); }
+    format(out, "|", f.code, "|", join(f.flags, ","), "|", f.macro, "\n");
 }
 
 // The parser ingests the entire NASM table and recovers the four fields
@@ -133,7 +135,7 @@ fn test_table_recorded(update: bool) {
         check(false, "read test/fixtures/table.txt (run from the repository's top)");
         return;
     }
-    check(asm::table().len == 6393, str(asm::table().len, " forms (6393)"));
+    check(asm::table().len == 8567, str(asm::table().len, " forms (8567)"));
     check(got == want, "the expanded table is the recorded one, form for form");
     if got != want {
         // The first line that differs.
@@ -146,7 +148,7 @@ fn test_table_recorded(update: bool) {
             }
         }
     }
-    check(asm::skipped_macros.len == 48, str(asm::skipped_macros.len, " skipped macro lines (48)"));
+    check(asm::skipped_macros.len == 23, str(asm::skipped_macros.len, " skipped macro lines (23)"));
 }
 
 // A Form's fields are inline strings; the longest of insns.dat must fit, raw
@@ -160,7 +162,9 @@ fn test_capacities() {
     var nflags = 0;
     var flag = 0;
     var mac = 0;
+    var tup = 0;
     fn measure(f: const asm::Form&) {
+        tup = max(tup, f.tuple.len);
         mnem = max(mnem, f.mnemonic.len);
         nops = max(nops, f.operands.len);
         for o in f.operands { op = max(op, o.len); }
@@ -173,10 +177,10 @@ fn test_capacities() {
     for &f in asm::parse_table(asm::insns_dat) { measure(f); }
     for &f in asm::table() { measure(f); }
     print("     longest: mnemonic ", mnem, ", ", nops, " operands of ", op, ", encoding order ", enc,
-          ", code ", code, ", ", nflags, " flags of ", flag, ", macro ", mac);
+          ", code ", code, ", ", nflags, " flags of ", flag, ", macro ", mac, ", tuple ", tup);
     let f0 = asm::Form { .. };
     check(mnem < f0.mnemonic.cap && nops < f0.operands.cap && op < 20 && enc < f0.enc_order.cap &&
-          code < f0.code.cap && nflags < f0.flags.cap && flag < 20 && mac < f0.macro.cap,
+          code < f0.code.cap && nflags < f0.flags.cap && flag < 20 && mac < f0.macro.cap && tup < f0.tuple.cap,
           "every field of insns.dat's forms fits its inline capacity, with room to spare");
 }
 

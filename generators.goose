@@ -101,18 +101,15 @@ fn gen_br(out: Form[>..]&) {
 // Two families are deliberately left as templates. Jcc is excluded because
 // gen_br already emits the concrete branch forms — expanding it here would
 // place an APX/EVEX variant ahead of the working ones. The APX cc families
-// (CCMPscc, CTESTscc, CFCMOVcc, SETccZU, CMPccXADD) are excluded because
-// their prefix tokens are not encodable yet; expanding them would fill the
-// table with forms that can only fail to match.
+// (CCMPscc, CTESTscc, CFCMOVcc, SETccZU, the EVEX CMPccXADD) are excluded
+// because APX is not encoded; expanding them would fill the table with
+// forms that can only fail to match. The VEX CMPccXADD is expanded.
 //
 // It appends the forms to out and returns true, or appends nothing and
 // returns false when f is not an expandable template, meaning "keep as is".
 fn expand_cc(out: Form[>..]&, f: const Form&) -> bool {
     if !str_contains(f.mnemonic, "cc") || f.mnemonic == "Jcc" { return false; }
-    let pfxs: const u8[:][3] = ["evex", "vex", "xop"];
-    for pfx in pfxs {
-        if str_contains(f.code, pfx) { return false; }
-    }
+    if str_contains(f.code, "evex") || str_contains(f.code, "xop") { return false; }
     let base, ok = cc_opcode_base(f.code);
     if !ok { return false; }
     for c in cond_codes {
@@ -174,3 +171,205 @@ fn gen_eightfold(out: Form[>..]&, members: const EightfoldMember[:], templates: 
         }
     }
 }
+
+// is_vex_code reports whether a code string is VEX, EVEX or XOP encoded:
+// whether a token starts with "vex", "evex" or "xop".
+fn is_vex_code(code: const u8[:]) -> bool {
+    var i = 0;
+    while i + 3 <= code.len {
+        if i == 0 || code[i - 1] == ' ' {
+            if code[i] == 'e' { i++; }
+            if i + 3 <= code.len && ((code[i] == 'v' && code[i + 1] == 'e' && code[i + 2] == 'x') ||
+                                     (code[i] == 'x' && code[i + 1] == 'o' && code[i + 2] == 'p')) {
+                return true;
+            }
+        }
+        i++;
+    }
+    return false;
+}
+
+// relax_form appends f's forms as nasm's insns.pl makes them from a VEX,
+// EVEX or XOP form (relaxed_forms, apx_evex_forms): an operand marked '*'
+// may be left out, and the operand before it is then encoded in its place
+// too ("vaddps xmm0, xmm1" is "vaddps xmm0, xmm0, xmm1", encoding order
+// "r+vm"); "vex+" (VEX, or EVEX for APX's registers) is the VEX form. Other
+// forms, and the APX forms with an optional destination ('?'), are appended
+// as they are.
+fn relax_form(out: Form[>..]&, f: const Form&) {
+    if !is_vex_code(f.code) {
+        out.push(f);
+        return;
+    }
+    var g = f;
+    if str_contains(f.code, "vex+") {
+        g.code.clear();
+        g.code.append(replace_all(f.code, "vex+", "vex"));
+    }
+    var opmask = 0;
+    for o, i in g.operands {
+        if has_suffix(o, "?") { out.push(g); return; }
+        if i > 0 && has_suffix(o, "*") { opmask |= 1 << i; }
+    }
+    if opmask == 0 {
+        out.push(g);
+        return;
+    }
+    let n = g.operands.len;
+    for oi in 0..(1 << n) {
+        if oi & ~opmask != 0 { continue; }
+        var h = g;
+        h.operands.clear();
+        h.enc_order.clear();
+        for o, j in g.operands {
+            if oi & (1 << j) != 0 {
+                h.enc_order.push('+');
+            } else {
+                h.operands.push(trim_suffix(o, "*"));
+            }
+            if j < g.enc_order.len { h.enc_order.push(g.enc_order[j]); }
+        }
+        if oi != 0 {
+            h.flags.clear();
+            relax_flags(h.flags, g.flags, oi);
+            var nd = false;
+            for fl in h.flags { if fl == "ND" { nd = true; } }
+            if !nd { h.flags.push("ND"); }
+        }
+        out.push(h);
+    }
+}
+
+// relax_flags copies flags, renumbering the per-operand ARn and SMn flags
+// for the operands that dropped leaves out (insns.pl's relaxed_forms).
+fn relax_flags(out: u8[..20][..12]&, flags: const u8[..20][:], dropped: i64) {
+    let ar = operand_flags(flags, "AR");
+    let sm = operand_flags(flags, "SM");
+    for fl in flags {
+        if is_operand_flag(fl, "AR") || is_operand_flag(fl, "SM") { continue; }
+        out.push(fl);
+    }
+    fn renumber(mask: i64, name: const u8[:]) {
+        var nd = 0;
+        for i in 5 {
+            if dropped & (1 << i) != 0 { nd++; continue; }
+            if mask & (1 << i) != 0 { out.push(str(name, i - nd)); }
+        }
+    }
+    renumber(ar, "AR");
+    renumber(sm, "SM");
+}
+
+// is_operand_flag reports whether fl is a numbered per-operand flag of the
+// family name ("SM0", "SM0-1", "AR2"), not the unnumbered "SM".
+fn is_operand_flag(fl: const u8[:], name: const u8[:]) -> bool {
+    return fl.len > name.len && has_prefix(fl, name) && fl[name.len] >= '0' && fl[name.len] <= '9';
+}
+
+// operand_flags is the set of operands that numbered flags of the family
+// name cover, as bits: "SM0-1" is 3, "AR2" is 4. nasm's split_flags reads
+// "a-b" as a range and "a+b" as a list.
+fn operand_flags(flags: const u8[..20][:], name: const u8[:]) -> i64 {
+    var mask = 0;
+    for fl in flags {
+        if !is_operand_flag(fl, name) { continue; }
+        var i = name.len;
+        var prev = -1;
+        var range = false;
+        while i < fl.len {
+            var v = 0;
+            while i < fl.len && fl[i] >= '0' && fl[i] <= '9' {
+                v = v * 10 + (fl[i] as i64 - '0');
+                i++;
+            }
+            if range && prev >= 0 {
+                var k = prev;
+                while k <= v { mask |= 1 << k; k++; }
+            } else {
+                mask |= 1 << v;
+            }
+            prev = v;
+            range = i < fl.len && fl[i] == '-';
+            i++;
+        }
+    }
+    return mask;
+}
+
+// gen_xshift appends the forms of "$xshift evex=0", as nasm's preinsns.pl
+// writes them: RORX, ROLX (RORX with the count reflected), SHLX, SALX, SARX
+// and SHRX, the shift count in a register of any size, and the same
+// without the X, which nasm takes only with {nf} (NF!). The evex=1 forms
+// are APX's, and skipped.
+fn gen_xshift(out: Form[>..]&) {
+    for x in 2 {
+        let sfx = if x == 0 { "X" } else { "" };
+        let fl = if x == 0 { "" } else { ",ND,NF!,OPT" };
+        for os in [32, 64] {
+            let w = if os == 32 { "w0" } else { "w1" };
+            let ixor = hex2(os - 1);
+            add_line(out, str("ROR", sfx, " reg", os, ",rm", os, ",imm8 [rmi: vex.lz.f2.0f3a.", w, " f0 /r ib] BMI2,SM0-1", fl));
+            add_line(out, str("ROL", sfx, " reg", os, ",rm", os, ",imm_known8 [rmi: vex.lz.f2.0f3a.", w,
+                              " f0 /r ib^", ixor, "] BMI2,SM0-1", fl));
+            for ss in [8, 16, 32, 64] {
+                let ops: const u8[:][4] = ["SHL", "SAL", "SAR", "SHR"];
+                let pps: const u8[:][4] = ["66", "66", "f3", "f2"];
+                for op, k in ops {
+                    let nd = if ss == os && op != "SAL" { "" } else { ",ND" };
+                    add_line(out, str(op, sfx, " reg", os, ",rm", os, "*,reg", ss, " [rmv: vex.lz.", pps[k], ".0f38.", w,
+                                      " f7 /r] BMI2,SM0-1", fl, nd));
+                }
+            }
+        }
+    }
+}
+
+// gen_k appends the forms of a "$k" line (the AVX-512 mask instructions), as
+// nasm's preinsns.pl makes them: the line as written but for its SM flags,
+// the line without its size suffix ("KMOV kreg8,krm8"), and when it has two
+// ("KUNPCK%%") without both; each of those also without the leading K
+// ("ANDB k1, k2, k3" is KANDB), and KSHIFT also as KSH. All but the first
+// are marked ND, and every one ZU. The lines are size macros themselves.
+fn gen_k(out: Form[>..]&, args: const u8[:]) {
+    let ins = str(args, ",ZU");
+    var lines: u8[..256][>..] = [];
+    lines.push(remove_first_sm(ins));
+    let x1 = replace_n(ins, "%", "", 1);
+    lines.push(x1);
+    if str_contains(x1, "%") { lines.push(replace_n(x1, "%", "", 1)); }
+    let nk = lines.len;
+    for i in nk { lines.push(remove_first_k(lines[i])); }
+    if str_contains(ins, "SHIFT") {
+        let ns = lines.len;
+        for i in ns { lines.push(replace_n(lines[i], "SHIFT", "SH", 1)); }
+    }
+    for l, i in lines {
+        if i == 0 { add_line(out, l); } else { add_line(out, str(l, ",ND")); }
+    }
+}
+
+// remove_first_sm removes the first SM flag, with the comma after it
+// (preinsns.pl: s/\bSM[0-9-]*,?//).
+fn remove_first_sm(s: const u8[:]) -> u8[>..] {
+    var i = 0;
+    while i + 1 < s.len {
+        if s[i] == 'S' && s[i + 1] == 'M' && (i == 0 || !is_word_byte(s[i - 1])) {
+            var j = i + 2;
+            while j < s.len && ((s[j] >= '0' && s[j] <= '9') || s[j] == '-') { j++; }
+            if j < s.len && s[j] == ',' { j++; }
+            return str(s[..i], s[j..]);
+        }
+        i++;
+    }
+    return str(s);
+}
+
+// remove_first_k removes the first K that starts a word (s/\bK//).
+fn remove_first_k(s: const u8[:]) -> u8[>..] {
+    for c, i in s {
+        if c == 'K' && (i == 0 || !is_word_byte(s[i - 1])) { return str(s[..i], s[i + 1..]); }
+    }
+    return str(s);
+}
+
+fn is_word_byte(c: u8) -> bool { (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' }

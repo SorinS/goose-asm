@@ -593,8 +593,11 @@ fn encode_rel_jump(out: u8[>..]&, mnem: const u8[:], target: i64, addr: i64, mod
 // find_branch_form is the table index of mnem's one-operand form whose
 // operand is kind ("short" or "near"), or -1.
 fn find_branch_form(mnem: const u8[:], kind: const u8[:]) -> i64 {
-    for &f, i in table {
-        if f.mnemonic == mnem && f.operands.len == 1 && f.operands[0] == kind { return i; }
+    var i = first_form(mnem);
+    while i >= 0 {
+        let f = &table[i];
+        if f.operands.len == 1 && f.operands[0] == kind { return i; }
+        i = next_form(i);
     }
     return -1;
 }

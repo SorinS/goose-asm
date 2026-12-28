@@ -60,6 +60,7 @@ fn expand_form(out: Form[>..]&, f: const Form&) {
         subst_word(m, f.mnemonic, i, s);
         nf.mnemonic.append(m);
         nf.enc_order.append(f.enc_order);
+        nf.tuple.append(f.tuple);
         for fl in f.flags { nf.flags.push(fl); }
         for op in f.operands {
             var w: u8[>..] = [];
@@ -234,6 +235,30 @@ recursive fn subst_hash(out: u8[>..]&, t: const u8[:], i: i64, s: i64) {
     if bar >= 0 {
         subst_hash(out, t[..bar], i, s);
         out.append(t[bar..]);
+        return;
+    }
+    // A VEX, EVEX or XOP field list ("vex.nds.lz.0f38.w#"): nasm's
+    // substitution works on words, and a '.' ends one, so each field is
+    // substituted on its own.
+    if str_contains(t, ".") {
+        var start = 0;
+        for j in t.len + 1 {
+            if j < t.len && t[j] != '.' { continue; }
+            if start > 0 { out.push('.'); }
+            subst_hash(out, t[start..j], i, s);
+            start = j + 1;
+        }
+        return;
+    }
+    // w#: VEX/EVEX.W, or REX.W in a legacy form, set for 64-bit operands
+    // (w0, w1; ww for no size, W then follows the operand size); w##: set
+    // for the w and q sizes (KSHIFTLW, KSHIFTLQ).
+    if t == "w#" {
+        if i == 0 { out.append("ww"); } else if s >= 64 { out.append("w1"); } else { out.append("w0"); }
+        return;
+    }
+    if t == "w##" {
+        out.append(if (i - 1) & 1 != 0 { "w1" } else { "w0" });
         return;
     }
     let is_op, plus_r, double = match_opcode(t);

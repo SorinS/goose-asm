@@ -33,38 +33,46 @@ import program;
 let insns_dat: const u8[:] = embed_file("insns.dat");
 
 // build_table parses insns.dat, dispatching the generator macros ($arith,
-// $shift) and size-expanding the rest. Generator/modifier macros not yet
-// reimplemented ($br jumps, $eshift/$xshift APX, $k mask, $hint) are skipped
-// here rather than mis-expanded — tracked by skipped_macros for visibility.
+// $shift, $xshift, $k) and size-expanding the rest. Generator macros not
+// reimplemented ($br jumps, $eshift and $xshift evex=1 for APX, $hint) are
+// skipped here rather than mis-expanded, tracked by skipped_macros for
+// visibility.
 var skipped_macros: const u8[:][>..];
 
 // table is the complete, macro-expanded instruction table, parsed once.
 let table: Form[>..] = build_table(insns_dat);
 
+// table_links indexes the table by mnemonic. Its first HEAD_SLOTS entries
+// are an open-addressed hash of the mnemonics, each slot the table index of
+// a mnemonic's first form (or -1); entry HEAD_SLOTS + k is the next form
+// after form k with its mnemonic (or -1). first_form and next_form walk a
+// mnemonic's forms in table order.
+let HEAD_SLOTS = 16384;
+let table_links: i64[>..] = build_links(table);
+
 fn build_table(data: const u8[:]) -> Form[>..] {
     var forms: Form[>..] = [];
-    for raw in split(data, '\n') {
+    var pos = 0;
+    while pos < data.len {
+        let nl = index_byte(data[pos..], '\n');
+        let end = if nl < 0 { data.len } else { pos + nl };
+        let raw = data[pos..end];
+        pos = end + 1;
         let line = trim_right_set(raw, " \t\r");
         if line.len == 0 || line[0] == ';' { continue; }
         if has_prefix(line, "$arith") {
             gen_eightfold(forms, arith_members, arith_templates);
         } else if has_prefix(line, "$shift") {
             gen_eightfold(forms, shift_members, shift_templates);
+        } else if has_prefix(line, "$xshift") && str_contains(line, "evex=0") {
+            gen_xshift(forms);
+        } else if has_prefix(line, "$k ") {
+            gen_k(forms, trim_space(line[3..]));
         } else if has_prefix(line, "$eshift") || has_prefix(line, "$xshift") ||
-                  has_prefix(line, "$br") || has_prefix(line, "$k ") ||
-                  has_prefix(line, "$hint") {
+                  has_prefix(line, "$br") || has_prefix(line, "$hint") {
             skipped_macros.push(line);
         } else {
-            let f, ok = parse_line(line);
-            if ok {
-                var sized: Form[>..] = [];
-                if f.macro.len == 0 { sized.push(f); } else { expand_form(sized, f); }
-                for &g in sized {
-                    // A cc template expands into one form per condition;
-                    // anything else is kept as parsed.
-                    if !expand_cc(forms, g) { forms.push(g); }
-                }
-            }
+            add_line(forms, line);
         }
     }
     // The relative-branch forms ($br: JMP/Jcc/CALL) are generated here rather
@@ -72,6 +80,71 @@ fn build_table(data: const u8[:]) -> Form[>..] {
     gen_br(forms);
     return forms;
 }
+
+// add_line parses one table line and appends its forms: one per size of a
+// size macro, the relaxed forms of a VEX, EVEX or XOP form (relax_form), and
+// one per condition of a cc template.
+fn add_line(forms: Form[>..]&, line: const u8[:]) {
+    // Most lines are one form, as parsed: parsed into its place.
+    forms.push(Form { .. });
+    let last = forms.len - 1;
+    if !parse_line_into(forms[last], line) {
+        forms.pop();
+        return;
+    }
+    let pf = &forms[last];
+    if pf.macro.len == 0 && !is_vex_code(pf.code) && !str_contains(pf.mnemonic, "cc") { return; }
+    let f = forms.pop();
+    var sized: Form[>..] = [];
+    if f.macro.len == 0 { sized.push(f); } else { expand_form(sized, f); }
+    for &g in sized {
+        var relaxed: Form[>..] = [];
+        relax_form(relaxed, g);
+        for &h in relaxed {
+            // A cc template expands into one form per condition;
+            // anything else is kept as parsed.
+            if !expand_cc(forms, h) { forms.push(h); }
+        }
+    }
+}
+
+// mnem_hash is a mnemonic's slot to start probing at.
+fn mnem_hash(m: const u8[:]) -> i64 {
+    var h: u64 = 14695981039346656037;
+    for c in m { h = (h ^ c) * 1099511628211; }
+    return ((h >> 20) as! i64) & (HEAD_SLOTS - 1);
+}
+
+// build_links builds table_links: the hash of each mnemonic's first form,
+// then the links from each form to the next with its mnemonic.
+fn build_links(forms: const Form[:]) -> i64[>..] {
+    var links: i64[>..] = [];
+    var last: i64[>..] = [];
+    for i in HEAD_SLOTS { links.push(-1); last.push(-1); }
+    for &f, k in forms {
+        links.push(-1);
+        var s = mnem_hash(f.mnemonic);
+        while links[s] >= 0 && forms[links[s]].mnemonic != f.mnemonic { s = (s + 1) & (HEAD_SLOTS - 1); }
+        if links[s] < 0 { links[s] = k; } else { links[HEAD_SLOTS + last[s]] = k; }
+        last[s] = k;
+    }
+    return links;
+}
+
+// first_form is the table index of mnem's first form, or -1; next_form
+// gives the rest in turn.
+fn first_form(mnem: const u8[:]) -> i64 {
+    var s = mnem_hash(mnem);
+    while table_links[s] >= 0 {
+        if table[table_links[s]].mnemonic == mnem { return table_links[s]; }
+        s = (s + 1) & (HEAD_SLOTS - 1);
+    }
+    return -1;
+}
+
+// next_form is the table index of the next form after form k with its
+// mnemonic, or -1.
+fn next_form(k: i64) -> i64 { table_links[HEAD_SLOTS + k] }
 
 // table returns the complete set of x86/x86-64 encoding forms from NASM's
 // instruction table, with all size-macro families expanded. The slice is
@@ -85,16 +158,16 @@ fn table() -> const Form[:] { return table; }
 // concrete per-size forms.
 //
 // The fields are inline strings so that the table is an array that can be
-// indexed. insns.dat's longest are a mnemonic of 17, 4 operands of 16, an
-// encoding order of 4, a code string of 39, 9 flags of 19 and a macro name
-// of 7 (test/table.goose checks them); a field that outgrew its capacity
-// would abort the table's construction rather than be cut short.
+// indexed. test/table.goose checks that insns.dat's longest fields fit with
+// room to spare; a field that outgrew its capacity would abort the table's
+// construction rather than be cut short.
 struct Form {
     mnemonic:  u8[..20]       = "",    // e.g. "MOV"
     operands:  u8[..20][..5]  = [],    // operand-type tokens, e.g. ["reg64", "rm64"]; empty = void
-    enc_order: u8[..6]        = "",    // operand-encoding order ("mr", "rm", "mi", …); "" if none
-    code:      u8[..48]       = "",    // space-normalized byte-code tokens, e.g. "o64 89 /r"
-    flags:     u8[..20][..10] = [],    // e.g. ["X64", "SM"]
+    enc_order: u8[..8]        = "",    // operand-encoding order ("mr", "rm", "mi", "r+vm", …); "" if none
+    tuple:     u8[..6]        = "",    // EVEX tuple type for disp8*N ("fv", "t1s", …); "" if none
+    code:      u8[..48]       = "",    // space-normalized, lower-case byte-code tokens, e.g. "o64 89 /r"
+    flags:     u8[..20][..12] = [],    // e.g. ["X64", "SM"]
     macro:     u8[..10]       = "",    // size-macro prefix if a template line (e.g. "$bwdq"); else ""
 }
 
@@ -117,55 +190,102 @@ fn parse_table(data: const u8[:]) -> Form[>..] {
 // whitespace. A leading "$macro" token marks a size-macro template.
 fn parse_line(line: const u8[:]) -> Form, bool {
     var f = Form { .. };
+    let ok = parse_line_into(f, line);
+    return f, ok;
+}
 
-    var hf: const u8[:][>..] = [];
+// parse_line_into is parse_line into a fresh form (in place, which spares
+// the table's construction a copy of each form).
+fn parse_line_into(f: Form&, line: const u8[:]) -> bool {
+    var head = line;
     var code = line[0..0];
     var tail = line[0..0];
     let open = index_byte(line, '[');
     if open >= 0 {
         let rel = index_byte(line[open..], ']');
-        if rel < 0 { return f, false; }
+        if rel < 0 { return false; }
         let close_idx = open + rel;
-        hf.append(fields(line[..open]));
+        head = line[..open];
         code = line[open + 1..close_idx];
         tail = line[close_idx + 1..];
     } else {
         // No code-string: pseudo-ops ("DB … ignore …"). Treat the field
         // after the mnemonic as operands; the rest is flags.
         let fs = fields(line);
-        if fs.len < 2 { return f, false; }
-        hf.push(fs[0]);
-        hf.push(fs[1]);
-        if fs.len >= 4 { tail = fs[fs.len - 1]; }
-        code = line[0..0]; // pseudo / "ignore"
+        if fs.len < 2 { return false; }
+        if has_prefix(fs[0], "$") {
+            // A generator line read as a template ("$xshift evex=0").
+            f.macro.append(fs[0]);
+            f.mnemonic.append(fs[1]);
+        } else {
+            f.mnemonic.append(fs[0]);
+            if fs[1] != "void" { push_list(f.operands, fs[1]); }
+        }
+        if fs.len >= 4 { push_list(f.flags, fs[fs.len - 1]); }
+        return true;
     }
 
-    var idx = 0;
-    if hf.len > 0 && has_prefix(hf[0], "$") {
-        f.macro.append(hf[0]);
-        idx = 1;
+    // The fields before the code-string: a size macro ("$bwdq") or not,
+    // the mnemonic, and the operands (one field, comma-separated).
+    var a, b = next_field(head, 0);
+    if b == a { return false; }
+    if head[a] == '$' {
+        f.macro.append(head[a..b]);
+        a, b = next_field(head, b);
+        if b == a { return false; }
     }
-    if hf.len <= idx { return f, false; }
-    f.mnemonic.append(hf[idx]);
-    if hf.len > idx + 1 && hf[idx + 1] != "void" {
-        for p in split_list(hf[idx + 1], ',') { f.operands.push(p); }
-    }
+    f.mnemonic.append(head[a..b]);
+    let oa, ob = next_field(head, b);
+    if ob > oa && head[oa..ob] != "void" { push_list(f.operands, head[oa..ob]); }
 
     // The code-string may carry an "enc:" prefix (mr/rm/mi/…) giving the
-    // operand-encoding order; the remainder is the byte-code token stream.
+    // operand-encoding order, and an EVEX form a tuple type after it
+    // ("rvm:fv:"); the remainder is the byte-code token stream, which nasm
+    // reads in lower case.
     code = trim_space(code);
     let c = index_byte(code, ':');
     if c >= 0 {
         f.enc_order.append(trim_space(code[..c]));
         code = code[c + 1..];
+        let c2 = index_byte(code, ':');
+        if c2 > 0 && index_any(code[..c2], " \t") < 0 {
+            for ch in code[..c2] { f.tuple.push(lower_byte(ch)); }
+            code = code[c2 + 1..];
+        }
     }
-    for t, i in fields(code) {
-        if i > 0 { f.code.push(' '); }
-        f.code.append(t);
+    var ta, tb = next_field(code, 0);
+    while tb > ta {
+        if f.code.len > 0 { f.code.push(' '); }
+        var upper = false;
+        for ch in code[ta..tb] { if ch >= 'A' && ch <= 'Z' { upper = true; } }
+        if upper { for ch in code[ta..tb] { f.code.push(lower_byte(ch)); } } else { f.code.append(code[ta..tb]); }
+        ta, tb = next_field(code, tb);
     }
-    for p in split_list(trim_space(tail), ',') { f.flags.push(p); }
+    push_list(f.flags, tail);
 
-    return f, true;
+    return true;
+}
+
+// next_field finds the next field of s separated by spaces or tabs, at or
+// after i: its start and end, equal when there is none.
+fn next_field(s: const u8[:], i: i64) -> i64, i64 {
+    var a = i;
+    while a < s.len && (s[a] == ' ' || s[a] == '\t') { a++; }
+    var b = a;
+    while b < s.len && s[b] != ' ' && s[b] != '\t' { b++; }
+    return a, b;
+}
+
+// push_list pushes the comma-separated items of s, trimmed, empty ones
+// dropped.
+fn push_list<L>(out: L&, s: const u8[:]) {
+    var start = 0;
+    for j in s.len + 1 {
+        if j < s.len && s[j] != ',' { continue; }
+        let t = trim_space(s[start..j]);
+        if t.len > 0 { out.push(t); }
+        start = j + 1;
+    }
 }
 
 // split_list splits s on sep, trimming whitespace and dropping empties.

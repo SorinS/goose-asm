@@ -110,8 +110,11 @@ fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operan
     }
 
     var first_err: u8[>..] = [];
-    for &f in table {
-        if f.mnemonic != mnem || f.operands.len != ops.len { continue; }
+    var k = first_form(mnem);
+    while k >= 0 {
+        let f = &table[k];
+        k = next_form(k);
+        if f.operands.len != ops.len { continue; }
         if !match_form(f, ops, mode) { continue; }
         let b, err = encode_form(f, ops, mode);
         if err.len == 0 {
