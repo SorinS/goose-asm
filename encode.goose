@@ -134,6 +134,9 @@ fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operan
             out.append(b);
             return "";
         }
+        // The first SIMD form that matches is the one, as in nasm: an error
+        // encoding it is the instruction's error.
+        if is_simd_form(f) { return str("asm ", quoted(src), ": ", err); }
         if first_err.len == 0 { first_err.append(err); }
     }
     if first_err.len > 0 { return str("asm ", quoted(src), ": ", first_err); }
@@ -203,12 +206,16 @@ fn split_operands(s: const u8[:]) -> const u8[:][>..] {
 
 fn match_form(f: const Form&, ops: const operand[:], mode: Mode) -> bool {
     if f.operands.len != ops.len { return false; }
+    // nasm takes an NF! form only with APX's {nf} prefix ("ror ecx, edx, 7"
+    // as RORX), which goose-asm does not take.
+    if has_flag(f, "NF!") { return false; }
     for fl in f.flags {
         // NOLONG: not valid in 64-bit (long) mode. LONG: valid only in long
         // mode (i.e. not in 32-bit). Filter by the target mode.
         if fl == "NOLONG" && mode == BITS64 { return false; }
         if fl == "LONG" && mode != BITS64 { return false; }
     }
+    if is_simd_form(f) { return match_simd(f, ops); }
     for tok, i in f.operands {
         if decorated(ops[i]) || !match_operand(strip_mods(tok), ops[i]) { return false; }
     }
@@ -272,37 +279,44 @@ fn is_silent_token(tok: const u8[:]) -> bool {
         has_prefix(tok, "norex") || has_prefix(tok, "nof") || has_prefix(tok, "norep") ||
         tok == "repe" || tok == "repne" || tok == "rep" ||
         tok == "nohi" || tok == "np" || tok == "hle" || tok == "hlexr" || has_prefix(tok, "hlen") ||
-        tok == "wait" || tok == "resb";
+        tok == "wait" || tok == "resb" || tok == "!osp" || tok == "!asp";
 }
 
 // encode_form interprets a form's code-string into machine code for the
 // given operands. Operand roles come from the form's enc_order ("mr", "rm",
-// "mi", …).
+// "mi", …; a '+' gives the operand before it a second role, as in "r+vm").
 fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8[>..] {
+    // Each role's operand, by index: a role letter takes the next operand,
+    // and a '+' steps back so that the next letter takes the same one.
+    var ri = -1;
+    var mi = -1;
+    var ii = -1;
+    var ji = -1;
+    var k = 0;
+    for role in f.enc_order {
+        if role == '+' { k--; continue; }
+        if role == 'r' { ri = k; }
+        else if role == 'm' { mi = k; }
+        else if role == 'i' { ii = k; }
+        // The second immediate. Four shapes in insns.dat carry one: ENTER
+        // (iw ib,u), far JMP and CALL ptr16:16/32 (i# iw), and EXTRQ/INSERTQ
+        // (ib,u ib,u). Until this case existed the role was unhandled, every
+        // immediate token read the first operand, and each of those
+        // instructions assembled with its first immediate emitted twice —
+        // `enter 16, 3` became `enter 16, 16`, a working instruction with the
+        // wrong nesting level, which is the kind of wrong that runs.
+        else if role == 'j' { ji = k; }
+        k++;
+    }
     var reg_op:  const operand? = null;
     var rm_op:   const operand? = null;
     var imm_op:  const operand? = null;
     var imm2_op: const operand? = null;
     for &o, i in ops {
-        var role: u8 = '-';
-        if i < f.enc_order.len { role = f.enc_order[i]; }
-        if role == 'r' {
-            reg_op .= o;
-        } else if role == 'm' {
-            rm_op .= o;
-        } else if role == 'i' {
-            imm_op .= o;
-        } else if role == 'j' {
-            // The second immediate. Four shapes in insns.dat carry one:
-            // ENTER (iw ib,u), far JMP and CALL ptr16:16/32 (i# iw), and
-            // EXTRQ/INSERTQ (ib,u ib,u). Until this case existed the role was
-            // unhandled, every immediate token read the first operand, and
-            // each of those instructions assembled with its first immediate
-            // emitted twice — `enter 16, 3` became `enter 16, 16`, a working
-            // instruction with the wrong nesting level, which is the kind of
-            // wrong that runs.
-            imm2_op .= o;
-        }
+        if i == ri { reg_op .= o; }
+        if i == mi { rm_op .= o; }
+        if i == ii { imm_op .= o; }
+        if i == ji { imm2_op .= o; }
     }
 
     // Immediate tokens consume these in order. The fallback when the queue
@@ -320,7 +334,12 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         return imm_val(imm_op);
     }
 
-    var legacy: u8[>..] = [];
+    // The legacy prefixes, in nasm's order: 67, 66, then F2 or F3. A 66,
+    // F2 or F3 written before the opcode (and its map) is a mandatory
+    // prefix of the instruction, and goes before REX with the others.
+    var p67 = false;
+    var p66 = false;
+    var prep: u8 = 0;
     var rex_w = false;
     var rex_r = false;
     var rex_x = false;
@@ -330,6 +349,9 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
     var imm:    u8[>..] = [];
     var have_modrm = false;
     var reg_field: u8 = 0;
+    var rm_fixed = -1;          // /mrb: the r/m field fixed, mod 3
+    var prefix_ok = true;       // no opcode byte or map yet
+    let is_simd = is_simd_form(f);
 
     var no_w = false;
     for t in fields(f.code) {
@@ -337,15 +359,25 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
     }
 
     for tok in fields(f.code) {
-        if is_hex_byte(tok) {
+        if prefix_ok && (tok == "66" || tok == "f2" || tok == "f3") {
+            if tok == "66" { p66 = true; } else if tok == "f2" { prep = 0xF2; } else { prep = 0xF3; }
+        } else if is_hex_byte(tok) {
+            // A byte after the ModRM (the predicate of CMPEQPS, "0f c2 /r
+            // 00") follows it, as nasm writes the code in order.
             let b, _ = parse_uint(tok, 16, 8);
-            opcode.push(b as! u8);
+            if have_modrm { imm.push(b as! u8); } else { opcode.push(b as! u8); }
+            prefix_ok = false;
+        } else if tok == "0f" {
+            opcode.push(0x0f);
+            prefix_ok = false;
         } else if tok == "0f38" {
             opcode.push(0x0f);
             opcode.push(0x38);
+            prefix_ok = false;
         } else if tok == "0f3a" {
             opcode.push(0x0f);
             opcode.push(0x3a);
+            prefix_ok = false;
         } else if tok == "wait" {
             opcode.push(0x9b); // x87 FWAIT prefix (F-variant of FNxxx)
         } else if tok.len == 4 && tok[2..] == "+r" && is_hex_byte(tok[..2]) {
@@ -356,6 +388,7 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
             opcode.push((b + (r.reg & 7) as u64) as! u8);
             if r.reg >= 8 { rex_b = true; }
             if r.need_rex { rex_forced = true; }
+            prefix_ok = false;
         } else if tok == "/r" {
             let r = reg_op;
             guard r else { return [], "/r needs a reg operand"; }
@@ -363,27 +396,45 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
             reg_field = (r.reg & 7) as u8;
             if r.reg >= 8 { rex_r = true; }
             if r.need_rex { rex_forced = true; }
+            prefix_ok = false;
         } else if tok.len == 2 && tok[0] == '/' && tok[1] >= '0' && tok[1] <= '7' {
             have_modrm = true;
             reg_field = tok[1] - '0';
+            prefix_ok = false;
+        } else if tok.len == 4 && tok[0] == '/' && tok[1] == '3' && tok[2] == 'r' && tok[3] >= '0' && tok[3] <= '7' {
+            // /3rN: a ModRM of mod 3, the reg field from the r operand and
+            // the r/m field N (TILEZERO).
+            let r = reg_op;
+            guard r else { return [], "/r needs a reg operand"; }
+            have_modrm = true;
+            reg_field = (r.reg & 7) as u8;
+            if r.reg >= 8 { rex_r = true; }
+            rm_fixed = tok[3] - '0';
+            prefix_ok = false;
         } else if tok == "o16" {
-            legacy.push(0x66);
-        } else if tok == "o64" {
+            p66 = true;
+        } else if tok == "o64" || tok == "w1" {
             rex_w = true;
+        } else if tok == "w0" {
+            // REX.W not used (nasm's norexw): no byte.
         } else if tok == "f3i" {
-            legacy.push(0xF3);
+            prep = 0xF3;
         } else if tok == "f2i" {
-            legacy.push(0xF2);
+            prep = 0xF2;
         } else if tok == "66i" {
-            legacy.push(0x66);
+            p66 = true;
         } else if tok == "ib" || tok == "ib,s" || tok == "ib,u" {
             imm.push(next_imm() as! u8);
+            prefix_ok = false;
         } else if tok == "iw" {
             append_le(imm, next_imm(), 2);
+            prefix_ok = false;
         } else if tok == "id" || tok == "id,s" {
             append_le(imm, next_imm(), 4);
+            prefix_ok = false;
         } else if tok == "iq" {
             append_le(imm, next_imm(), 8);
+            prefix_ok = false;
         } else if tok == "rel8" {
             imm.push(imm_val(imm_op) as! u8); // branch displacement (rel8)
         } else if tok == "rel" || tok == "rel32" {
@@ -397,30 +448,41 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         }
     }
 
+    // A vector register numbered 16-31 needs EVEX.
+    for &o in ops {
+        if o.kind == OP_REG && o.cls != RC_GPR && o.reg >= 16 {
+            return [], "registers 16-31 need an EVEX encoding";
+        }
+    }
+
     // ModRM (+ SIB + displacement), built once the reg field and rm operand
     // are known.
     var modrm: u8[>..] = [];
     if have_modrm {
         let m = rm_op;
-        guard m else { return [], "ModRM needs an rm operand"; }
-        if m.kind == OP_REG {
-            modrm.push(0xC0 | reg_field << 3 | (m.reg & 7) as u8);
-            if m.reg >= 8 { rex_b = true; }
-            if m.need_rex { rex_forced = true; }
+        if rm_fixed >= 0 {
+            modrm.push(0xC0 | reg_field << 3 | rm_fixed as! u8);
         } else {
-            let rx, rb, err = encode_mem(modrm, m, reg_field, mode);
-            if err.len > 0 { return [], copy(err); }
-            rex_x = rex_x || rx;
-            rex_b = rex_b || rb;
-            // Address-size override (0x67) is needed when the memory operand's
-            // register width differs from the mode's default address size:
-            // 32-bit registers in 64-bit mode, or 16-bit in 32-bit mode (the
-            // latter unsupported here).
-            if mode == BITS64 && m.base_size == 32 {
-                legacy.insert_at(0, 0x67 as u8);
+            guard m else { return [], "ModRM needs an rm operand"; }
+            if m.kind == OP_REG {
+                modrm.push(0xC0 | reg_field << 3 | (m.reg & 7) as u8);
+                if m.reg >= 8 { rex_b = true; }
+                if m.need_rex { rex_forced = true; }
+            } else {
+                let rx, rb, err = encode_mem(modrm, m, reg_field, mode, 0, is_simd, has_flag(f, "SIB"));
+                if err.len > 0 { return [], copy(err); }
+                rex_x = rex_x || rx;
+                rex_b = rex_b || rb;
+                // Address-size override (0x67) is needed when the memory operand's
+                // register width differs from the mode's default address size:
+                // 32-bit registers in 64-bit mode, or 16-bit in 32-bit mode (the
+                // latter unsupported here).
+                if mode == BITS64 && m.base_size == 32 { p67 = true; }
             }
         }
     }
+
+    var out: u8[>..] = [];
 
     if no_w { rex_w = false; }
     // 32-bit protected mode has no REX prefix: a form that needs one (a
@@ -429,8 +491,9 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
     if mode != BITS64 && (rex_w || rex_r || rex_x || rex_b || rex_forced) {
         return [], "form requires REX (64-bit only), not valid in 32-bit mode";
     }
-    var out: u8[>..] = [];
-    out.append(legacy);
+    if p67 { out.push(0x67); }
+    if p66 { out.push(0x66); }
+    if prep != 0 { out.push(prep); }
     if rex_w || rex_r || rex_x || rex_b || rex_forced {
         var rex: u8 = 0x40;
         if rex_w { rex |= 0x08; }
@@ -447,22 +510,31 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
 
 // encode_mem appends the ModRM (+ SIB + displacement) bytes for a memory
 // operand, given the ModRM.reg field value, and reports whether REX.X /
-// REX.B are needed, and an error or "".
-fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode) -> bool, bool, u8[>..] {
+// REX.B are needed, and an error or "". vsib is the class of vector index a
+// VSIB form takes (0 for none: a vector index is then an error, as in nasm).
+// is_simd selects nasm's rule for a zero displacement, [rax+0] with no
+// displacement byte, for the SIMD forms; the integer forms keep theirs.
+// force_sib is for a form that takes its memory operand through a SIB
+// byte only (the AMX loads and stores, nasm's SIB flag).
+fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode, vsib: i64, is_simd: bool, force_sib: bool = false)
+    -> bool, bool, u8[>..] {
     var rex_x = false;
     var rex_b = false;
-    if m.mem_index >= 0 && m.index_cls != RC_GPR {
+    let vector_index = m.mem_index >= 0 && m.index_cls != RC_GPR;
+    if vector_index != (vsib != 0) || (vsib != 0 && m.index_cls != vsib) {
         return false, false, str("invalid ", if mode == BITS64 { 64 } else { 32 }, "-bit effective address");
     }
     if m.mem_rip {
         if mode != BITS64 { return false, false, "RIP-relative addressing is 64-bit only"; }
+        if vsib != 0 { return false, false, "invalid 64-bit effective address"; }
+        if force_sib { return false, false, "instruction requires SIB encoding, cannot be RIP-relative"; }
         out.push(reg << 3 | 0x05); // mod=00, rm=101 → RIP-relative disp32
         append_le(out, m.mem_disp, 4);
         return false, false, "";
     }
     let base = m.mem_base;
     let index = m.mem_index;
-    if index == 4 { return false, false, "rsp cannot be an index register"; }
+    if index == 4 && !vector_index { return false, false, "rsp cannot be an index register"; }
     if index >= 0 && m.index_rex { rex_x = true; }
     if base >= 0 && m.base_rex { rex_b = true; }
 
@@ -476,13 +548,14 @@ fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode) -> bool, bo
         return rex_x, rex_b, "";
     }
 
-    let use_sib = index >= 0 || base < 0 || (base & 7) == 4;
+    let use_sib = index >= 0 || base < 0 || (base & 7) == 4 || force_sib;
 
     var mod:  u8      = 0;
     var disp: u8[>..] = [];
+    let no_disp = if is_simd { m.mem_disp == 0 } else { !m.mem_has_disp };
     if base < 0 {
         append_le(disp, m.mem_disp, 4); // disp32, no base
-    } else if !m.mem_has_disp && (base & 7) != 5 {
+    } else if no_disp && (base & 7) != 5 {
         mod = 0;
     } else if fits_signed(m.mem_disp, 8) {
         mod = 1;

@@ -114,6 +114,26 @@ fn lenient(name: const u8[:], insns: const u8[:][:]) {
     else { print("ok   ", name, ": ", pass, " match nasm, ", bad, " miss/diff"); }
 }
 
+// rejects checks that nasm and goose-asm both refuse each line: the
+// combinations nasm reports as errors must be errors here too.
+fn rejects(name: const u8[:], insns: const u8[:][:], bits: i64) {
+    var pass = 0;
+    for src in insns {
+        let want, ok = nasm_assemble(src, bits);
+        if ok {
+            fail(str(name, ": nasm takes ", asm::quoted(src), " (", hexs(want), ")"));
+            continue;
+        }
+        let got, err = asm::assemble_mode(src, bits);
+        if err.len == 0 {
+            fail(str(name, ": goose-asm takes ", asm::quoted(src), " (", hexs(got), "), which nasm refuses"));
+            continue;
+        }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", insns.len, " refused by both");
+}
+
 // programs checks programs against nasm, failing on any difference.
 fn programs(name: const u8[:], progs: const u8[:][:], bits32: bool) {
     var pass = 0;
@@ -202,16 +222,192 @@ fn test_go_lists() {
     strict("RepLockPrefix 32", ["rep stosb", "rep stosd", "rep movsb", "rep movsd",
         "repe cmpsb", "repne scasb", "lock add dword [eax], 1",
         "lock xadd [edi], eax", "lock inc dword [eax]"], 32);
+    // The legacy-encoded SIMD instructions: SSE to SSE4.2, MMX, AES-NI,
+    // PCLMULQDQ, SHA, GFNI, CRC32, POPCNT, LZCNT, ADX; registers 8-15, SIB
+    // and displacements, mandatory prefixes before REX, a fixed byte after
+    // the ModRM (the CMPccPS and PCLMUL aliases).
+    strict("LegacySIMD", ["aesenc xmm8, [r9+rcx*4+0x10]", "aesdeclast xmm1, xmm15", "aeskeygenassist xmm2, xmm3, 0x1b",
+        "aesimc xmm9, [rax]", "pclmulqdq xmm9, [rax], 0x11", "pclmulhqhqdq xmm1, xmm2", "sha1rnds4 xmm1, xmm2, 3",
+        "sha256rnds2 xmm1, [rsp+8]", "sha256rnds2 xmm1, xmm2, xmm0", "sha256msg1 xmm8, xmm9", "sha1nexte xmm3, [r12]",
+        "gf2p8affineinvqb xmm1, xmm2, 0x10", "gf2p8mulb xmm10, [rbp]", "crc32 r8d, byte [r9]", "crc32 rax, qword [rbx]",
+        "crc32 eax, word [eax]", "popcnt r10, [rax+rbx*8]", "lzcnt ax, bx", "adcx r9, [rax]", "adox eax, ecx",
+        "pshufb xmm12, xmm13", "palignr mm1, mm2, 3", "palignr xmm1, xmm2, 15", "pinsrq xmm1, rax, 1",
+        "pextrd [rax], xmm2, 1", "movq rax, mm1", "movq xmm8, r9", "movd mm1, [rax]", "cvtsi2sd xmm1, qword [rax]",
+        "cvttsd2si r8, xmm9", "ptest xmm1, xmm2", "pcmpistri xmm1, [rax], 0x0c", "movntdqa xmm1, [rax]",
+        "maskmovdqu xmm1, xmm2", "cmpltps xmm1, xmm2", "cmpneqsd xmm9, [rax+8]", "cmpps xmm1, xmm2, 7",
+        "addpd xmm0, qword [rax]", "blendvps xmm1, xmm2, xmm0", "pshufd xmm0, xmm1, 300", "movq2dq xmm0, mm1",
+        "extrq xmm1, 4, 8", "insertq xmm1, xmm2", "movntsd [rax], xmm1", "ldmxcsr [rax]", "emms"], 64);
+    strict("LegacySIMD 32", ["addps xmm1, [eax]", "aesenc xmm7, xmm6", "pshufb mm1, [ebx+ecx*4]", "crc32 eax, byte [esi]",
+        "movd xmm0, eax", "pextrw eax, xmm1, 2", "pclmulqdq xmm0, [esp+4], 1", "sha256msg2 xmm1, xmm2"], 32);
+    rejects("LegacySIMD refused", ["addps xmm16, xmm1", "addps ymm0, ymm1", "addps xmm0, [rax+xmm1*4]", "pshufb mm8, mm1",
+        "addps xmm0{k1}, xmm1", "paddb mm1, xmm2", "crc32 eax, xmm1", "aesenc xmm1, ymm2", "movq xmm0, mm1",
+        "addps xmm0, dword [rax]"], 64);
+    rejects("LegacySIMD 32 refused", ["addps xmm8, xmm1", "movq xmm0, rax"], 32);
     // A prefixed instruction before a branch, which must count its prefix.
     programs("RepPrefixProgram", ["BITS 64\nstart:\n  mov rcx, 4\n  xor eax, eax\n  rep stosb\n  dec rbx\n  jnz start\n  ret\n"], false);
 }
 
-// The coverage sweep synthesizes a concrete instruction for every
-// GPR-integer form in the table and assembles it with both the encoder and nasm,
-// reporting the match rate and the most common gaps. nasm-rejected lines
-// (e.g. 16-bit-only forms invalid in long mode) are excluded, not counted
-// against us.
+// The nasm side of the coverage sweep: every entry assembled by nasm, in
+// batches of a few thousand lines to a run. Each entry sits on its own line
+// between two labels and a table of their differences ends the file, so
+// that one run gives every entry's bytes. A line nasm refuses is reported
+// by number; it is taken out and the batch assembled again.
+root struct NasmResults {
+    ok:  bool[>..] = [],
+    at:  i64[>..]  = [],
+    len: i64[>..]  = [],
+    buf: u8[>..]   = [],
+}
+
+fn nasm_sweep(sw: const Sweep&, r: NasmResults&) {
+    let n = sw.entries.len;
+    for i in n { r.ok.push(false); r.at.push(0); r.len.push(0); }
+    var lo = 0;
+    while lo < n {
+        let hi = min(n, lo + 3000);
+        nasm_batch(sw, lo, hi, r);
+        lo = hi;
+    }
+}
+
+// entry_line writes entry i as a line of a batch: its label, and for a
+// program its RIP target renamed to that label.
+fn entry_line(text: u8[>..]&, sw: const Sweep&, i: i64) {
+    let e = sw.entries[i];
+    let t = sweep_text(sw, e);
+    format(text, "ls", i, ": ");
+    if e.prog { text.append(asm::replace_all(t[7..], "rip_l", str("ls", i))); } else { text.append(t); }
+    format(text, "\nle", i, ":\n");
+}
+
+fn nasm_batch(sw: const Sweep&, lo: i64, hi: i64, r: NasmResults&) {
+    var active: i64[>..] = [];
+    for i in lo..hi { active.push(i); }
+    let in_path = str(tmp, "/batch.asm");
+    let out_path = str(tmp, "/batch.bin");
+    for attempt in 50 {
+        if active.len == 0 { return; }
+        var text: u8[>..] = [];
+        text.append("BITS 64\n");
+        for i in active { entry_line(text, sw, i); }
+        text.append("dd ");
+        for i, j in active {
+            if j > 0 { text.push(','); }
+            format(text, "le", i, "-ls", i);
+        }
+        text.push('\n');
+        delete_file(out_path);
+        if !write_file(in_path, text) { abort(str("cannot write ", in_path)); }
+        var c = process::Cmd { .. };
+        c.path.append(nasm);
+        process::args(c, ["nasm", "-f", "bin", "-o", out_path, in_path]);
+        c.stderr = process::STDOUT;
+        var msgs: u8[>..] = [];
+        var e: i64 = 0;
+        let code = process::output(c, msgs, e);
+        if e != 0 { abort(str("cannot run ", nasm, ": ", sys::error_text(e))); }
+        if code == 0 {
+            var out: u8[>..] = [];
+            if !read_file(out_path, out) { abort(str("cannot read ", out_path)); }
+            let tab = out.len - 4 * active.len;
+            var pos = 0;
+            for i, j in active {
+                let p = tab + 4 * j;
+                let n = out[p] as i64 | out[p + 1] as i64 << 8 | out[p + 2] as i64 << 16 | out[p + 3] as i64 << 24;
+                r.ok[i] = true;
+                r.at[i] = r.buf.len;
+                r.len[i] = n;
+                r.buf.append(out[pos..pos + n]);
+                pos += n;
+            }
+            return;
+        }
+        // The lines nasm refused: line 2 + 2j is active entry j.
+        var bad = dictionary<i64, bool> {};
+        for m in split(msgs, '\n') {
+            let k = find(m, ".asm:");
+            if k < 0 { continue; }
+            var q = k + 5;
+            var ln = 0;
+            while q < m.len && m[q] >= '0' && m[q] <= '9' { ln = ln * 10 + (m[q] as i64 - '0'); q++; }
+            if !has_prefix_s(m[q..], ": error:") && !has_prefix_s(m[q..], ": fatal:") { continue; }
+            if ln >= 2 && (ln - 2) % 2 == 0 && (ln - 2) / 2 < active.len { bad.insert((ln - 2) / 2, true); }
+        }
+        if bad.count == 0 {
+            // Nothing to take out: assemble this batch's lines one at a time.
+            for i in active {
+                var one: u8[>..] = [];
+                one.append("BITS 64\n");
+                entry_line(one, sw, i);
+                let b, ok = run_nasm(one);
+                if ok {
+                    r.ok[i] = true;
+                    r.at[i] = r.buf.len;
+                    r.len[i] = b.len;
+                    r.buf.append(b);
+                }
+            }
+            return;
+        }
+        var kept: i64[>..] = [];
+        for i, j in active {
+            if !bad.contains(j) { kept.push(i); }
+        }
+        active.clear();
+        active.append(kept);
+    }
+}
+
+// A family's counts: forms, and of those the ones goose-asm encodes (every
+// line nasm takes), encodes the same as nasm, encodes differently, cannot
+// encode, and the ones nasm refuses; and lines goose-asm takes that nasm
+// refuses.
+struct FamilyCount {
+    forms: i64 = 0, encoded: i64 = 0, same: i64 = 0, differ: i64 = 0, missing: i64 = 0, refused: i64 = 0,
+    extra: i64 = 0,
+}
+
+// The coverage sweep assembles every line of the sweep (sweep.goose) with
+// goose-asm and with nasm. The integer forms' samples are counted as they
+// always were (a match rate, the most common reasons goose-asm fails, a
+// regression floor); the SIMD families are counted per family and per form.
 fn test_coverage_sweep() {
+    var sw = Sweep { .. };
+    build_sweep(sw);
+    let n = sw.entries.len;
+    var nr = NasmResults { .. };
+    nasm_sweep(sw, nr);
+
+    // goose-asm, entry by entry.
+    var mine_ok: bool[>..] = [];
+    var mine_at: i64[>..] = [];
+    var mine_len: i64[>..] = [];
+    var mine_buf: u8[>..] = [];
+    var errs: u8[>..] = [];      // the errors back to back
+    var err_at: i64[>..] = [];
+    for &e in sw.entries {
+        let t = sweep_text(sw, e);
+        var b: u8[>..] = [];
+        var err: u8[>..] = [];
+        if e.prog {
+            let b1, e1 = asm::assemble_program(t);
+            b.append(b1);
+            err.append(e1);
+        } else {
+            let b1, e1 = asm::assemble(t);
+            b.append(b1);
+            err.append(e1);
+        }
+        mine_ok.push(err.len == 0);
+        mine_at.push(mine_buf.len);
+        mine_len.push(b.len);
+        mine_buf.append(b);
+        err_at.push(errs.len);
+        errs.append(err);
+    }
+    err_at.push(errs.len);
+
+    // The integer samples, as the sweep always counted them.
     var total = 0;
     var pass = 0;
     var miss = 0;
@@ -219,19 +415,20 @@ fn test_coverage_sweep() {
     var nrej = 0;
     var diff_ex = 0;
     var keys: u8[>..] = [];   // the miss reasons, which miss_tok's keys view
-    var miss_tok = dictionary<const u8[:], i64> {};
-    let srcs = sweep_sources();
-    for src in split(srcs, '\n') {
-        if src.len == 0 { continue; }
-        let want, nok = nasm_assemble(src, 64);
-        if !nok {
+    var reasons: u8[>..] = [];
+    var reason_ends: i64[>..] = [];
+    for &e, i in sw.entries {
+        if !e.sample { continue; }
+        let src = sweep_text(sw, e);
+        if !nr.ok[i] {
             nrej++;
             continue;
         }
         total++;
-        let got, err = asm::assemble(src);
-        if err.len > 0 {
+        let want = nr.buf[nr.at[i]..nr.at[i] + nr.len[i]];
+        if !mine_ok[i] {
             miss++;
+            let err = errs[err_at[i]..err_at[i + 1]];
             var key: u8[>..] = [];
             let t = find(err, "unsupported code token \"");
             if t >= 0 {
@@ -244,14 +441,12 @@ fn test_coverage_sweep() {
             } else {
                 key.append("other");
             }
-            if !miss_tok.contains(key) {
-                let k0 = keys.len;
-                keys.append(key);
-                miss_tok.insert(keys[k0..], 0);
-            }
-            let cnt = miss_tok.get(key);
-            if cnt { cnt += 1; }
-        } else if got != want {
+            reasons.append(key);
+            reason_ends.push(reasons.len);
+            continue;
+        }
+        let got = mine_buf[mine_at[i]..mine_at[i] + mine_len[i]];
+        if got != want {
             diff++;
             format(report, "DIFF sweep  ", src, "  got ", hexs(got), "  nasm ", hexs(want), "\n");
             if diff_ex < 15 {
@@ -269,20 +464,26 @@ fn test_coverage_sweep() {
     format(report, "coverage sweep: ", total, " GPR forms, ", pass, " match nasm (", pct, "%), ", miss, " miss, ", diff,
            " diff  [", nrej, " nasm-rejected, excluded]\n");
     // The most common gaps, by count, ties by name.
+    var miss_tok = dictionary<const u8[:], i64> {};
+    var start = 0;
+    for end in reason_ends {
+        let key = reasons[start..end];
+        start = end;
+        if !miss_tok.contains(key) { miss_tok.insert(key, 0); }
+        let cnt = miss_tok.get(key);
+        if cnt { cnt += 1; }
+    }
     var top: Kv[>..] = [];
     miss_tok.each() { k, v => top.push(Kv { k, v }); };
     sort(top) { a, b => a.v > b.v || (a.v == b.v && compare(a.k, b.k) < 0) };
-    for e, n in top {
-        if n >= 15 { break; }
+    for e, m in top {
+        if m >= 15 { break; }
         var key: u8[>..] = [];
         key.append(e.k);
         while key.len < 22 { key.push(' '); }
         print("       miss ", key, " ", e.v);
     }
     // Regression floor: GPR-integer coverage and the (edge-case) diff count.
-    // The remaining misses are deferred XOP/EVEX/APX encodings; the diffs are
-    // known edge cases (nasm's small-imm-to-32-bit optimization, IRET default
-    // size, system-instruction address-size prefixes).
     if pass < 870 { fail(str("coverage regressed: ", pass, " match nasm, want >= 870")); }
     if diff > 35 {
         // nasm's encoding of a handful of forms is version-dependent, so the
@@ -299,7 +500,108 @@ fn test_coverage_sweep() {
             fail(str("byte-diff count rose to ", diff, " (want <= 35) — encoder regression?"));
         }
     }
+
+    // The SIMD families, per form: a form is identical when every line of it
+    // nasm takes goose-asm encodes to the same bytes, differs when one is
+    // encoded otherwise, is missing when goose-asm cannot encode one, and is
+    // refused when nasm takes none of its lines.
+    var fams: FamilyCount[62] = [FamilyCount { .. }; 62];
+    var k = 0;
+    var lines_same = 0;
+    var lines_diff = 0;
+    var lines_miss = 0;
+    var lines_extra = 0;
+    var lines_both = 0;
+    while k < n {
+        let form = sw.entries[k].form;
+        var j = k;
+        while j < n && sw.entries[j].form == form { j++; }
+        let fam = form_family(asm::table()[form]);
+        var fi = -1;
+        for name, x in families { if name == fam { fi = x; } }
+        if fi >= 0 {
+            var taken = 0;
+            var same = 0;
+            var differ = 0;
+            var missing = 0;
+            for i in k..j {
+                let src = sweep_text(sw, sw.entries[i]);
+                let kind = if sw.entries[i].prog { "P" } else { "L" };
+                if !nr.ok[i] {
+                    if mine_ok[i] {
+                        fams[fi].extra++;
+                        lines_extra++;
+                        format(report, "EXTRA ", fam, " ", kind, " ", src, "  got ",
+                               hexs(mine_buf[mine_at[i]..mine_at[i] + mine_len[i]]), "  (nasm refuses)\n");
+                    } else {
+                        lines_both++;
+                    }
+                    continue;
+                }
+                taken++;
+                let want = nr.buf[nr.at[i]..nr.at[i] + nr.len[i]];
+                if !mine_ok[i] {
+                    missing++;
+                    lines_miss++;
+                    format(report, "MISS ", fam, " ", kind, " ", src, "  nasm ", hexs(want), "  (", errs[err_at[i]..err_at[i + 1]],
+                           ")\n");
+                    continue;
+                }
+                let got = mine_buf[mine_at[i]..mine_at[i] + mine_len[i]];
+                if got == want { same++; lines_same++; continue; }
+                differ++;
+                lines_diff++;
+                format(report, "DIFF ", fam, " ", kind, " ", src, "  got ", hexs(got), "  nasm ", hexs(want), "\n");
+            }
+            fams[fi].forms++;
+            if taken == 0 { fams[fi].refused++; }
+            else if missing > 0 { fams[fi].missing++; }
+            else if differ > 0 { fams[fi].differ++; fams[fi].encoded++; }
+            else { fams[fi].same++; fams[fi].encoded++; }
+        }
+        k = j;
+    }
+    print("     SIMD families (forms):        forms  encoded  identical  differ  not encoded  nasm refuses  extra lines");
+    format(report, "SIMD families (forms): family | forms | encoded | identical | differ | not encoded | nasm refuses | extra lines\n");
+    var tf = FamilyCount { .. };
+    for name, x in families {
+        let c = fams[x];
+        if c.forms == 0 { continue; }
+        var label: u8[>..] = [];
+        label.append(name);
+        while label.len < 22 { label.push(' '); }
+        print("       ", label, rjust(c.forms, 11), rjust(c.encoded, 9), rjust(c.same, 11), rjust(c.differ, 8), rjust(c.missing, 13),
+              rjust(c.refused, 14), rjust(c.extra, 13));
+        format(report, name, " | ", c.forms, " | ", c.encoded, " | ", c.same, " | ", c.differ, " | ", c.missing, " | ",
+               c.refused, " | ", c.extra, "\n");
+        tf.forms += c.forms;
+        tf.encoded += c.encoded;
+        tf.same += c.same;
+        tf.differ += c.differ;
+        tf.missing += c.missing;
+        tf.refused += c.refused;
+        tf.extra += c.extra;
+    }
+    print("       all                   ", rjust(tf.forms, 11), rjust(tf.encoded, 9), rjust(tf.same, 11), rjust(tf.differ, 8),
+          rjust(tf.missing, 13), rjust(tf.refused, 14), rjust(tf.extra, 13));
+    format(report, "all | ", tf.forms, " | ", tf.encoded, " | ", tf.same, " | ", tf.differ, " | ", tf.missing, " | ",
+           tf.refused, " | ", tf.extra, "\n");
+    print("     SIMD lines: ", lines_same + lines_diff + lines_miss, " nasm takes: ", lines_same, " identical, ", lines_diff,
+          " differ, ", lines_miss, " not encoded; ", lines_extra, " goose-asm takes that nasm refuses; ", lines_both,
+          " both refuse");
+    format(report, "SIMD lines: ", lines_same, " identical, ", lines_diff, " differ, ", lines_miss, " not encoded, ",
+           lines_extra, " taken by goose-asm and refused by nasm, ", lines_both, " refused by both\n");
     if failed == 0 || pass >= 870 { print("ok   CoverageSweep"); }
+}
+
+// rjust writes v right-aligned in a field of w.
+fn rjust(v: i64, w: i64) -> u8[>..] {
+    var s: u8[>..] = [];
+    format(s, v);
+    var out: u8[>..] = [];
+    while out.len + s.len < w { out.push(' '); }
+    out.append(s);
+    return out;
 }
 
 // The corpus: every L64, L32 and origin-0 P and I record of the baseline

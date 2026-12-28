@@ -2991,6 +2991,245 @@ E asm "mov rax, xmm0": no matching encoding form
 P 0 mov rax, xmm0
 E asm "mov rax, xmm0": no matching encoding form
 .
+L64 aesenc xmm8, [r9+rcx*4+0x10]
+= 66450f38dc448910
+.
+P 0 aesenc xmm8, [r9+rcx*4+0x10]
+= 66450f38dc448910
+s 0 0 8
+n 0 
+.
+L64 aeskeygenassist xmm2, xmm3, 0x1b
+= 660f3adfd31b
+.
+P 0 aeskeygenassist xmm2, xmm3, 0x1b
+= 660f3adfd31b
+s 0 0 6
+n 0 
+.
+L64 pclmulqdq xmm9, [rax], 0x11
+= 66440f3a440811
+.
+P 0 pclmulqdq xmm9, [rax], 0x11
+= 66440f3a440811
+s 0 0 7
+n 0 
+.
+L64 pclmulhqhqdq xmm1, xmm2
+= 660f3a44ca11
+.
+P 0 pclmulhqhqdq xmm1, xmm2
+= 660f3a44ca11
+s 0 0 6
+n 0 
+.
+L64 sha256rnds2 xmm1, xmm2, xmm0
+= 0f38cbca
+.
+P 0 sha256rnds2 xmm1, xmm2, xmm0
+= 0f38cbca
+s 0 0 4
+n 0 
+.
+L64 sha1rnds4 xmm1, xmm2, 3
+= 0f3accca03
+.
+P 0 sha1rnds4 xmm1, xmm2, 3
+= 0f3accca03
+s 0 0 5
+n 0 
+.
+L64 gf2p8affineinvqb xmm1, xmm2, 0x10
+= 660f3acfca10
+.
+P 0 gf2p8affineinvqb xmm1, xmm2, 0x10
+= 660f3acfca10
+s 0 0 6
+n 0 
+.
+L64 crc32 rax, qword [rbx]
+= f2480f38f103
+.
+P 0 crc32 rax, qword [rbx]
+= f2480f38f103
+s 0 0 6
+n 0 
+.
+L64 crc32 eax, word [eax]
+= 6766f20f38f100
+.
+P 0 crc32 eax, word [eax]
+= 6766f20f38f100
+s 0 0 7
+n 0 
+.
+L64 popcnt r10, [rax+rbx*8]
+= f34c0fb814d8
+.
+P 0 popcnt r10, [rax+rbx*8]
+= f34c0fb814d8
+s 0 0 6
+n 0 
+.
+L64 lzcnt ax, bx
+= 66f30fbdc3
+.
+P 0 lzcnt ax, bx
+= 66f30fbdc3
+s 0 0 5
+n 0 
+.
+L64 adcx r9, [rax]
+= 664c0f38f608
+.
+P 0 adcx r9, [rax]
+= 664c0f38f608
+s 0 0 6
+n 0 
+.
+L64 adox eax, ecx
+= f30f38f6c1
+.
+P 0 adox eax, ecx
+= f30f38f6c1
+s 0 0 5
+n 0 
+.
+L64 pshufb xmm12, xmm13
+= 66450f3800e5
+.
+P 0 pshufb xmm12, xmm13
+= 66450f3800e5
+s 0 0 6
+n 0 
+.
+L64 palignr mm1, mm2, 3
+= 0f3a0fca03
+.
+P 0 palignr mm1, mm2, 3
+= 0f3a0fca03
+s 0 0 5
+n 0 
+.
+L64 pinsrq xmm1, rax, 1
+= 66480f3a22c801
+.
+P 0 pinsrq xmm1, rax, 1
+= 66480f3a22c801
+s 0 0 7
+n 0 
+.
+L64 movq rax, mm1
+= 480f7ec8
+.
+P 0 movq rax, mm1
+= 480f7ec8
+s 0 0 4
+n 0 
+.
+L64 cvttsd2si r8, xmm9
+= f24d0f2cc1
+.
+P 0 cvttsd2si r8, xmm9
+= f24d0f2cc1
+s 0 0 5
+n 0 
+.
+L64 pcmpistri xmm1, [rax], 0x0c
+= 660f3a63080c
+.
+P 0 pcmpistri xmm1, [rax], 0x0c
+= 660f3a63080c
+s 0 0 6
+n 0 
+.
+L64 cmpneqsd xmm9, [rax+8]
+= f2440fc2480804
+.
+P 0 cmpneqsd xmm9, [rax+8]
+= f2440fc2480804
+s 0 0 7
+n 0 
+.
+L64 addpd xmm0, qword [rax]
+= 660f5800
+.
+P 0 addpd xmm0, qword [rax]
+= 660f5800
+s 0 0 4
+n 0 
+.
+L64 addps xmm0, dword [rax]
+E asm "addps xmm0, dword [rax]": no matching encoding form
+.
+P 0 addps xmm0, dword [rax]
+E asm "addps xmm0, dword [rax]": no matching encoding form
+.
+L64 addps xmm16, xmm1
+E asm "addps xmm16, xmm1": no matching encoding form
+.
+P 0 addps xmm16, xmm1
+E asm "addps xmm16, xmm1": no matching encoding form
+.
+L64 addps xmm0, [rax+xmm1*4]
+E asm "addps xmm0, [rax+xmm1*4]": invalid 64-bit effective address
+.
+P 0 addps xmm0, [rax+xmm1*4]
+E asm "addps xmm0, [rax+xmm1*4]": invalid 64-bit effective address
+.
+L64 addps xmm0{k1}, xmm1
+E asm "addps xmm0{k1}, xmm1": no matching encoding form
+.
+P 0 addps xmm0{k1}, xmm1
+E asm "addps xmm0{k1}, xmm1": no matching encoding form
+.
+L64 pshufd xmm0, xmm1, 300
+= 660f70c12c
+.
+P 0 pshufd xmm0, xmm1, 300
+= 660f70c12c
+s 0 0 5
+n 0 
+.
+L64 movq2dq xmm0, mm1
+= f30fd6c1
+.
+P 0 movq2dq xmm0, mm1
+= f30fd6c1
+s 0 0 4
+n 0 
+.
+L32 addps xmm1, [eax]
+= 0f5808
+.
+P 0 BITS 32\naddps xmm1, [eax]
+= 0f5808
+s 1 0 3
+n 0 
+.
+L32 pshufb mm1, [ebx+ecx*4]
+= 0f38000c8b
+.
+P 0 BITS 32\npshufb mm1, [ebx+ecx*4]
+= 0f38000c8b
+s 1 0 5
+n 0 
+.
+L32 addps xmm8, xmm1
+E asm "addps xmm8, xmm1": form requires REX (64-bit only), not valid in 32-bit mode
+.
+P 0 BITS 32\naddps xmm8, xmm1
+E asm "addps xmm8, xmm1": form requires REX (64-bit only), not valid in 32-bit mode
+.
+P 0   movdqa xmm0, [rel data]\n  pxor xmm0, [rel data + 16]\n  aesenc xmm0, xmm1\n  ret\ndata: dq 1, 2, 3, 4
+= 660f6f050e000000660fef0516000000660f38dcc1c30100000000000000020000000000000003000000000000000400000000000000
+s 0 0 8
+s 1 8 8
+s 2 16 5
+s 3 21 1
+s 4 22 32
+n 0 
+.
 L64 REP STOSB
 = f3aa
 .
@@ -5214,202 +5453,202 @@ S SHRX rdx, rdx
 E asm "SHRX rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
 .
 S ROR ecx, ecx, 7
-E asm "ROR ecx, ecx, 7": unsupported code token "vex.lz.f2.0f3a.w0" (in "vex.lz.f2.0f3a.w0 f0 /r ib")
+E asm "ROR ecx, ecx, 7": no matching encoding form
 .
 S SHL ecx, ecx, bl
-E asm "SHL ecx, ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, ecx, bl": no matching encoding form
 .
 S SHL ecx, bl
-E asm "SHL ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, bl": no matching encoding form
 .
 S SAL ecx, ecx, bl
-E asm "SAL ecx, ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, ecx, bl": no matching encoding form
 .
 S SAL ecx, bl
-E asm "SAL ecx, bl": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, bl": no matching encoding form
 .
 S SAR ecx, ecx, bl
-E asm "SAR ecx, ecx, bl": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, ecx, bl": no matching encoding form
 .
 S SAR ecx, bl
-E asm "SAR ecx, bl": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, bl": no matching encoding form
 .
 S SHR ecx, ecx, bl
-E asm "SHR ecx, ecx, bl": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, ecx, bl": no matching encoding form
 .
 S SHR ecx, bl
-E asm "SHR ecx, bl": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, bl": no matching encoding form
 .
 S SHL ecx, ecx, cx
-E asm "SHL ecx, ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, ecx, cx": no matching encoding form
 .
 S SHL ecx, cx
-E asm "SHL ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, cx": no matching encoding form
 .
 S SAL ecx, ecx, cx
-E asm "SAL ecx, ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, ecx, cx": no matching encoding form
 .
 S SAL ecx, cx
-E asm "SAL ecx, cx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, cx": no matching encoding form
 .
 S SAR ecx, ecx, cx
-E asm "SAR ecx, ecx, cx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, ecx, cx": no matching encoding form
 .
 S SAR ecx, cx
-E asm "SAR ecx, cx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, cx": no matching encoding form
 .
 S SHR ecx, ecx, cx
-E asm "SHR ecx, ecx, cx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, ecx, cx": no matching encoding form
 .
 S SHR ecx, cx
-E asm "SHR ecx, cx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, cx": no matching encoding form
 .
 S SHL ecx, ecx, ecx
-E asm "SHL ecx, ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, ecx, ecx": no matching encoding form
 .
 S SHL ecx, ecx
-E asm "SHL ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, ecx": no matching encoding form
 .
 S SAL ecx, ecx, ecx
-E asm "SAL ecx, ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, ecx, ecx": no matching encoding form
 .
 S SAL ecx, ecx
-E asm "SAL ecx, ecx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, ecx": no matching encoding form
 .
 S SAR ecx, ecx, ecx
-E asm "SAR ecx, ecx, ecx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, ecx, ecx": no matching encoding form
 .
 S SAR ecx, ecx
-E asm "SAR ecx, ecx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, ecx": no matching encoding form
 .
 S SHR ecx, ecx, ecx
-E asm "SHR ecx, ecx, ecx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, ecx, ecx": no matching encoding form
 .
 S SHR ecx, ecx
-E asm "SHR ecx, ecx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, ecx": no matching encoding form
 .
 S SHL ecx, ecx, rdx
-E asm "SHL ecx, ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, ecx, rdx": no matching encoding form
 .
 S SHL ecx, rdx
-E asm "SHL ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SHL ecx, rdx": no matching encoding form
 .
 S SAL ecx, ecx, rdx
-E asm "SAL ecx, ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, ecx, rdx": no matching encoding form
 .
 S SAL ecx, rdx
-E asm "SAL ecx, rdx": unsupported code token "vex.lz.66.0f38.w0" (in "vex.lz.66.0f38.w0 f7 /r")
+E asm "SAL ecx, rdx": no matching encoding form
 .
 S SAR ecx, ecx, rdx
-E asm "SAR ecx, ecx, rdx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, ecx, rdx": no matching encoding form
 .
 S SAR ecx, rdx
-E asm "SAR ecx, rdx": unsupported code token "vex.lz.f3.0f38.w0" (in "vex.lz.f3.0f38.w0 f7 /r")
+E asm "SAR ecx, rdx": no matching encoding form
 .
 S SHR ecx, ecx, rdx
-E asm "SHR ecx, ecx, rdx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, ecx, rdx": no matching encoding form
 .
 S SHR ecx, rdx
-E asm "SHR ecx, rdx": unsupported code token "vex.lz.f2.0f38.w0" (in "vex.lz.f2.0f38.w0 f7 /r")
+E asm "SHR ecx, rdx": no matching encoding form
 .
 S ROR rdx, rdx, 7
-E asm "ROR rdx, rdx, 7": unsupported code token "vex.lz.f2.0f3a.w1" (in "vex.lz.f2.0f3a.w1 f0 /r ib")
+E asm "ROR rdx, rdx, 7": no matching encoding form
 .
 S SHL rdx, rdx, bl
-E asm "SHL rdx, rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, rdx, bl": no matching encoding form
 .
 S SHL rdx, bl
-E asm "SHL rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, bl": no matching encoding form
 .
 S SAL rdx, rdx, bl
-E asm "SAL rdx, rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, rdx, bl": no matching encoding form
 .
 S SAL rdx, bl
-E asm "SAL rdx, bl": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, bl": no matching encoding form
 .
 S SAR rdx, rdx, bl
-E asm "SAR rdx, rdx, bl": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, rdx, bl": no matching encoding form
 .
 S SAR rdx, bl
-E asm "SAR rdx, bl": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, bl": no matching encoding form
 .
 S SHR rdx, rdx, bl
-E asm "SHR rdx, rdx, bl": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, rdx, bl": no matching encoding form
 .
 S SHR rdx, bl
-E asm "SHR rdx, bl": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, bl": no matching encoding form
 .
 S SHL rdx, rdx, cx
-E asm "SHL rdx, rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, rdx, cx": no matching encoding form
 .
 S SHL rdx, cx
-E asm "SHL rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, cx": no matching encoding form
 .
 S SAL rdx, rdx, cx
-E asm "SAL rdx, rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, rdx, cx": no matching encoding form
 .
 S SAL rdx, cx
-E asm "SAL rdx, cx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, cx": no matching encoding form
 .
 S SAR rdx, rdx, cx
-E asm "SAR rdx, rdx, cx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, rdx, cx": no matching encoding form
 .
 S SAR rdx, cx
-E asm "SAR rdx, cx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, cx": no matching encoding form
 .
 S SHR rdx, rdx, cx
-E asm "SHR rdx, rdx, cx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, rdx, cx": no matching encoding form
 .
 S SHR rdx, cx
-E asm "SHR rdx, cx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, cx": no matching encoding form
 .
 S SHL rdx, rdx, ecx
-E asm "SHL rdx, rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, rdx, ecx": no matching encoding form
 .
 S SHL rdx, ecx
-E asm "SHL rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, ecx": no matching encoding form
 .
 S SAL rdx, rdx, ecx
-E asm "SAL rdx, rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, rdx, ecx": no matching encoding form
 .
 S SAL rdx, ecx
-E asm "SAL rdx, ecx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, ecx": no matching encoding form
 .
 S SAR rdx, rdx, ecx
-E asm "SAR rdx, rdx, ecx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, rdx, ecx": no matching encoding form
 .
 S SAR rdx, ecx
-E asm "SAR rdx, ecx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, ecx": no matching encoding form
 .
 S SHR rdx, rdx, ecx
-E asm "SHR rdx, rdx, ecx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, rdx, ecx": no matching encoding form
 .
 S SHR rdx, ecx
-E asm "SHR rdx, ecx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, ecx": no matching encoding form
 .
 S SHL rdx, rdx, rdx
-E asm "SHL rdx, rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, rdx, rdx": no matching encoding form
 .
 S SHL rdx, rdx
-E asm "SHL rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SHL rdx, rdx": no matching encoding form
 .
 S SAL rdx, rdx, rdx
-E asm "SAL rdx, rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, rdx, rdx": no matching encoding form
 .
 S SAL rdx, rdx
-E asm "SAL rdx, rdx": unsupported code token "vex.lz.66.0f38.w1" (in "vex.lz.66.0f38.w1 f7 /r")
+E asm "SAL rdx, rdx": no matching encoding form
 .
 S SAR rdx, rdx, rdx
-E asm "SAR rdx, rdx, rdx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, rdx, rdx": no matching encoding form
 .
 S SAR rdx, rdx
-E asm "SAR rdx, rdx": unsupported code token "vex.lz.f3.0f38.w1" (in "vex.lz.f3.0f38.w1 f7 /r")
+E asm "SAR rdx, rdx": no matching encoding form
 .
 S SHR rdx, rdx, rdx
-E asm "SHR rdx, rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, rdx, rdx": no matching encoding form
 .
 S SHR rdx, rdx
-E asm "SHR rdx, rdx": unsupported code token "vex.lz.f2.0f38.w1" (in "vex.lz.f2.0f38.w1 f7 /r")
+E asm "SHR rdx, rdx": no matching encoding form
 .
 S INC cx
 = 66ffc1
@@ -5532,13 +5771,13 @@ S MULX rdx, rdx
 E asm "MULX rdx, rdx": unsupported code token "vex.ndd.lz.f2.0f38.w1" (in "vex.ndd.lz.f2.0f38.w1 f6 /r")
 .
 S MUL ecx, ecx, ecx
-E asm "MUL ecx, ecx, ecx": unsupported code token "vex.ndd.lz.f2.0f38.w0" (in "vex.ndd.lz.f2.0f38.w0 f6 /r")
+E asm "MUL ecx, ecx, ecx": unsupported code token "evex.nf.ndx.l0.m4.o32" (in "evex.nf.ndx.l0.m4.o32 af /r")
 .
 S MUL ecx, ecx
 = 0fafc9
 .
 S MUL rdx, rdx, rdx
-E asm "MUL rdx, rdx, rdx": unsupported code token "vex.ndd.lz.f2.0f38.w1" (in "vex.ndd.lz.f2.0f38.w1 f6 /r")
+E asm "MUL rdx, rdx, rdx": unsupported code token "evex.nf.ndx.l0.m4.o64" (in "evex.nf.ndx.l0.m4.o64 af /r")
 .
 S MUL rdx, rdx
 = 480fafd2
@@ -5640,10 +5879,40 @@ S NOT rdx, rdx
 E asm "NOT rdx, rdx": unsupported code token "evex.nf0.ndx.l0.m4.o64" (in "evex.nf0.ndx.l0.m4.o64 f7 /2")
 .
 S ADCX ecx, ecx
-E asm "ADCX ecx, ecx": unsupported code token "w0" (in "66 w0 0f38 f6 /r")
+= 660f38f6c9
+.
+S ADCX ecx, edx
+= 660f38f6ca
+.
+S ADCX r9d, r10d
+= 66450f38f6ca
+.
+S ADCX ecx, dword [rax+rcx*4+64]
+= 660f38f64c8840
+.
+S ADCX r9d, dword [r13+74565]
+= 66450f38f68d45230100
+.
+SP rip_l: ADCX ecx, dword [rel rip_l]
+= 660f38f60df7ffffff
 .
 S ADCX rdx, rdx
-E asm "ADCX rdx, rdx": unsupported code token "w1" (in "66 w1 0f38 f6 /r")
+= 66480f38f6d2
+.
+S ADCX rcx, rdx
+= 66480f38f6ca
+.
+S ADCX r9, r10
+= 664d0f38f6ca
+.
+S ADCX rcx, qword [rax+rcx*4+64]
+= 66480f38f64c8840
+.
+S ADCX r9, qword [r13+74565]
+= 664d0f38f68d45230100
+.
+SP rip_l: ADCX rcx, qword [rel rip_l]
+= 66480f38f60df6ffffff
 .
 S ADCX ecx, ecx, ecx
 E asm "ADCX ecx, ecx, ecx": unsupported code token "evex.ndx.l0.66.m4.w0" (in "evex.ndx.l0.66.m4.w0 66 /r")
@@ -5652,10 +5921,40 @@ S ADCX rdx, rdx, rdx
 E asm "ADCX rdx, rdx, rdx": unsupported code token "evex.ndx.l0.66.m4.w1" (in "evex.ndx.l0.66.m4.w1 66 /r")
 .
 S ADOX ecx, ecx
-E asm "ADOX ecx, ecx": unsupported code token "!osp" (in "f3 !osp w0 0f38 f6 /r")
+= f30f38f6c9
+.
+S ADOX ecx, edx
+= f30f38f6ca
+.
+S ADOX r9d, r10d
+= f3450f38f6ca
+.
+S ADOX ecx, dword [rax+rcx*4+64]
+= f30f38f64c8840
+.
+S ADOX r9d, dword [r13+74565]
+= f3450f38f68d45230100
+.
+SP rip_l: ADOX ecx, dword [rel rip_l]
+= f30f38f60df7ffffff
 .
 S ADOX rdx, rdx
-E asm "ADOX rdx, rdx": unsupported code token "!osp" (in "f3 !osp w1 0f38 f6 /r")
+= f3480f38f6d2
+.
+S ADOX rcx, rdx
+= f3480f38f6ca
+.
+S ADOX r9, r10
+= f34d0f38f6ca
+.
+S ADOX rcx, qword [rax+rcx*4+64]
+= f3480f38f64c8840
+.
+S ADOX r9, qword [r13+74565]
+= f34d0f38f68d45230100
+.
+SP rip_l: ADOX rcx, qword [rel rip_l]
+= f3480f38f60df6ffffff
 .
 S ADOX ecx, ecx, ecx
 E asm "ADOX ecx, ecx, ecx": unsupported code token "evex.ndx.l0.f3.m4.w0" (in "evex.ndx.l0.f3.m4.w0 66 /r")
@@ -5840,11 +6139,56 @@ E asm "XBTS ecx, ecx": no matching encoding form
 S LZCNT cx, cx
 = 66f30fbdc9
 .
+S LZCNT cx, dx
+= 66f30fbdca
+.
+S LZCNT r9w, r10w
+= 66f3450fbdca
+.
+S LZCNT cx, word [rax+rcx*4+64]
+= 66f30fbd4c8840
+.
+S LZCNT r9w, word [r13+74565]
+= 66f3450fbd8d45230100
+.
+SP rip_l: LZCNT cx, word [rel rip_l]
+= 66f30fbd0df7ffffff
+.
 S LZCNT ecx, ecx
 = f30fbdc9
 .
+S LZCNT ecx, edx
+= f30fbdca
+.
+S LZCNT r9d, r10d
+= f3450fbdca
+.
+S LZCNT ecx, dword [rax+rcx*4+64]
+= f30fbd4c8840
+.
+S LZCNT r9d, dword [r13+74565]
+= f3450fbd8d45230100
+.
+SP rip_l: LZCNT ecx, dword [rel rip_l]
+= f30fbd0df8ffffff
+.
 S LZCNT rdx, rdx
 = f3480fbdd2
+.
+S LZCNT rcx, rdx
+= f3480fbdca
+.
+S LZCNT r9, r10
+= f34d0fbdca
+.
+S LZCNT rcx, qword [rax+rcx*4+64]
+= f3480fbd4c8840
+.
+S LZCNT r9, qword [r13+74565]
+= f34d0fbd8d45230100
+.
+SP rip_l: LZCNT rcx, qword [rel rip_l]
+= f3480fbd0df7ffffff
 .
 S TZCNT cx, cx
 = 66f30fbcc9
@@ -6614,6 +6958,21 @@ S SERIALIZE
 S CLFLUSH [rax]
 = 0fae38
 .
+S CLFLUSH [rax+64]
+= 0fae7840
+.
+S CLFLUSH [r9+64]
+= 410fae7940
+.
+S CLFLUSH [rax+rcx*4+64]
+= 0fae7c8840
+.
+S CLFLUSH [r13+74565]
+= 410faebd45230100
+.
+SP rip_l: CLFLUSH [rel rip_l]
+= 0fae3df9ffffff
+.
 S CLFLUSHOPT [rax]
 = 660fae38
 .
@@ -6690,7 +7049,7 @@ S RDPID rdx
 = f30fc7fa
 .
 S RDPID ecx
-E asm "RDPID ecx": unsupported code token "!osp" (in "f3 !osp o32 0f c7 /7")
+= f30fc7f9
 .
 S CLTS
 = 0f06
@@ -6921,28 +7280,28 @@ S LSS rdx, qword [rax]
 = 480fb210
 .
 S RDFSBASE ecx
-E asm "RDFSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /0")
+= f30faec1
 .
 S RDFSBASE rdx
-E asm "RDFSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /0")
+= f3480faec2
 .
 S RDGSBASE ecx
-E asm "RDGSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /1")
+= f30faec9
 .
 S RDGSBASE rdx
-E asm "RDGSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /1")
+= f3480faeca
 .
 S WRFSBASE ecx
-E asm "WRFSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /2")
+= f30faed1
 .
 S WRFSBASE rdx
-E asm "WRFSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /2")
+= f3480faed2
 .
 S WRGSBASE ecx
-E asm "WRGSBASE ecx": unsupported code token "w0" (in "w0 f3 0f ae /3")
+= f30faed9
 .
 S WRGSBASE rdx
-E asm "WRGSBASE rdx": unsupported code token "w1" (in "w1 f3 0f ae /3")
+= f3480faeda
 .
 S ARPL cx, cx
 E asm "ARPL cx, cx": no matching encoding form
@@ -7412,11 +7771,980 @@ S FYL2XP1
 S EMMS
 = 0f77
 .
+S MOVD mm1, edx
+= 0f6eca
+.
+S MOVD mm5, r10d
+= 410f6eea
+.
+S MOVD mm1, dword [rax+rcx*4+64]
+= 0f6e4c8840
+.
+S MOVD mm5, dword [r13+74565]
+= 410f6ead45230100
+.
+SP rip_l: MOVD mm1, dword [rel rip_l]
+= 0f6e0df9ffffff
+.
+S MOVD ecx, mm2
+= 0f7ed1
+.
+S MOVD r9d, mm6
+= 410f7ef1
+.
+S MOVD dword [rax+rcx*4+64], mm2
+= 0f7e548840
+.
+S MOVD dword [r13+74565], mm6
+= 410f7eb545230100
+.
+SP rip_l: MOVD dword [rel rip_l], mm2
+= 0f7e15f9ffffff
+.
+S MOVD mm1, rdx
+= 480f6eca
+.
+S MOVD mm5, r10
+= 490f6eea
+.
+S MOVD mm1, qword [rax+rcx*4+64]
+= 480f6e4c8840
+.
+S MOVD mm5, qword [r13+74565]
+= 490f6ead45230100
+.
+SP rip_l: MOVD mm1, qword [rel rip_l]
+= 480f6e0df8ffffff
+.
+S MOVD rcx, mm2
+= 480f7ed1
+.
+S MOVD r9, mm6
+= 490f7ef1
+.
+S MOVD qword [rax+rcx*4+64], mm2
+= 480f7e548840
+.
+S MOVD qword [r13+74565], mm6
+= 490f7eb545230100
+.
+SP rip_l: MOVD qword [rel rip_l], mm2
+= 480f7e15f8ffffff
+.
+S MOVQ mm1, mm2
+= 0f6fca
+.
+S MOVQ mm5, mm6
+= 0f6fee
+.
+S MOVQ mm1, qword [rax+rcx*4+64]
+= 0f6f4c8840
+.
+S MOVQ mm5, qword [r13+74565]
+= 410f6fad45230100
+.
+SP rip_l: MOVQ mm1, qword [rel rip_l]
+= 0f6f0df9ffffff
+.
+S MOVQ qword [rax+rcx*4+64], mm2
+= 0f7f548840
+.
+S MOVQ qword [r13+74565], mm6
+= 410f7fb545230100
+.
+SP rip_l: MOVQ qword [rel rip_l], mm2
+= 0f7f15f9ffffff
+.
+S MOVQ mm1, rdx
+= 480f6eca
+.
+S MOVQ mm5, r10
+= 490f6eea
+.
+S MOVQ rcx, mm2
+= 480f7ed1
+.
+S MOVQ r9, mm6
+= 490f7ef1
+.
+S PACKSSDW mm1, mm2
+= 0f6bca
+.
+S PACKSSDW mm5, mm6
+= 0f6bee
+.
+S PACKSSDW mm1, [rax+rcx*4+64]
+= 0f6b4c8840
+.
+S PACKSSDW mm5, [r13+74565]
+= 410f6bad45230100
+.
+SP rip_l: PACKSSDW mm1, [rel rip_l]
+= 0f6b0df9ffffff
+.
+S PACKSSWB mm1, mm2
+= 0f63ca
+.
+S PACKSSWB mm5, mm6
+= 0f63ee
+.
+S PACKSSWB mm1, [rax+rcx*4+64]
+= 0f634c8840
+.
+S PACKSSWB mm5, [r13+74565]
+= 410f63ad45230100
+.
+SP rip_l: PACKSSWB mm1, [rel rip_l]
+= 0f630df9ffffff
+.
+S PACKUSWB mm1, mm2
+= 0f67ca
+.
+S PACKUSWB mm5, mm6
+= 0f67ee
+.
+S PACKUSWB mm1, [rax+rcx*4+64]
+= 0f674c8840
+.
+S PACKUSWB mm5, [r13+74565]
+= 410f67ad45230100
+.
+SP rip_l: PACKUSWB mm1, [rel rip_l]
+= 0f670df9ffffff
+.
+S PADDB mm1, mm2
+= 0ffcca
+.
+S PADDB mm5, mm6
+= 0ffcee
+.
+S PADDB mm1, [rax+rcx*4+64]
+= 0ffc4c8840
+.
+S PADDB mm5, [r13+74565]
+= 410ffcad45230100
+.
+SP rip_l: PADDB mm1, [rel rip_l]
+= 0ffc0df9ffffff
+.
+S PADDD mm1, mm2
+= 0ffeca
+.
+S PADDD mm5, mm6
+= 0ffeee
+.
+S PADDD mm1, [rax+rcx*4+64]
+= 0ffe4c8840
+.
+S PADDD mm5, [r13+74565]
+= 410ffead45230100
+.
+SP rip_l: PADDD mm1, [rel rip_l]
+= 0ffe0df9ffffff
+.
+S PADDSB mm1, mm2
+= 0fecca
+.
+S PADDSB mm5, mm6
+= 0fecee
+.
+S PADDSB mm1, [rax+rcx*4+64]
+= 0fec4c8840
+.
+S PADDSB mm5, [r13+74565]
+= 410fecad45230100
+.
+SP rip_l: PADDSB mm1, [rel rip_l]
+= 0fec0df9ffffff
+.
+S PADDSIW mm1, mm2
+= 0f51ca
+.
+S PADDSIW mm5, mm6
+= 0f51ee
+.
+S PADDSIW mm1, [rax+rcx*4+64]
+= 0f514c8840
+.
+S PADDSIW mm5, [r13+74565]
+= 410f51ad45230100
+.
+SP rip_l: PADDSIW mm1, [rel rip_l]
+= 0f510df9ffffff
+.
+S PADDSW mm1, mm2
+= 0fedca
+.
+S PADDSW mm5, mm6
+= 0fedee
+.
+S PADDSW mm1, [rax+rcx*4+64]
+= 0fed4c8840
+.
+S PADDSW mm5, [r13+74565]
+= 410fedad45230100
+.
+SP rip_l: PADDSW mm1, [rel rip_l]
+= 0fed0df9ffffff
+.
+S PADDUSB mm1, mm2
+= 0fdcca
+.
+S PADDUSB mm5, mm6
+= 0fdcee
+.
+S PADDUSB mm1, [rax+rcx*4+64]
+= 0fdc4c8840
+.
+S PADDUSB mm5, [r13+74565]
+= 410fdcad45230100
+.
+SP rip_l: PADDUSB mm1, [rel rip_l]
+= 0fdc0df9ffffff
+.
+S PADDUSW mm1, mm2
+= 0fddca
+.
+S PADDUSW mm5, mm6
+= 0fddee
+.
+S PADDUSW mm1, [rax+rcx*4+64]
+= 0fdd4c8840
+.
+S PADDUSW mm5, [r13+74565]
+= 410fddad45230100
+.
+SP rip_l: PADDUSW mm1, [rel rip_l]
+= 0fdd0df9ffffff
+.
+S PADDW mm1, mm2
+= 0ffdca
+.
+S PADDW mm5, mm6
+= 0ffdee
+.
+S PADDW mm1, [rax+rcx*4+64]
+= 0ffd4c8840
+.
+S PADDW mm5, [r13+74565]
+= 410ffdad45230100
+.
+SP rip_l: PADDW mm1, [rel rip_l]
+= 0ffd0df9ffffff
+.
+S PAND mm1, mm2
+= 0fdbca
+.
+S PAND mm5, mm6
+= 0fdbee
+.
+S PAND mm1, [rax+rcx*4+64]
+= 0fdb4c8840
+.
+S PAND mm5, [r13+74565]
+= 410fdbad45230100
+.
+SP rip_l: PAND mm1, [rel rip_l]
+= 0fdb0df9ffffff
+.
+S PANDN mm1, mm2
+= 0fdfca
+.
+S PANDN mm5, mm6
+= 0fdfee
+.
+S PANDN mm1, [rax+rcx*4+64]
+= 0fdf4c8840
+.
+S PANDN mm5, [r13+74565]
+= 410fdfad45230100
+.
+SP rip_l: PANDN mm1, [rel rip_l]
+= 0fdf0df9ffffff
+.
+S PAVEB mm1, mm2
+= 0f50ca
+.
+S PAVEB mm5, mm6
+= 0f50ee
+.
+S PAVEB mm1, [rax+rcx*4+64]
+= 0f504c8840
+.
+S PAVEB mm5, [r13+74565]
+= 410f50ad45230100
+.
+SP rip_l: PAVEB mm1, [rel rip_l]
+= 0f500df9ffffff
+.
+S PCMPEQB mm1, mm2
+= 0f74ca
+.
+S PCMPEQB mm5, mm6
+= 0f74ee
+.
+S PCMPEQB mm1, [rax+rcx*4+64]
+= 0f744c8840
+.
+S PCMPEQB mm5, [r13+74565]
+= 410f74ad45230100
+.
+SP rip_l: PCMPEQB mm1, [rel rip_l]
+= 0f740df9ffffff
+.
+S PCMPEQD mm1, mm2
+= 0f76ca
+.
+S PCMPEQD mm5, mm6
+= 0f76ee
+.
+S PCMPEQD mm1, [rax+rcx*4+64]
+= 0f764c8840
+.
+S PCMPEQD mm5, [r13+74565]
+= 410f76ad45230100
+.
+SP rip_l: PCMPEQD mm1, [rel rip_l]
+= 0f760df9ffffff
+.
+S PCMPEQW mm1, mm2
+= 0f75ca
+.
+S PCMPEQW mm5, mm6
+= 0f75ee
+.
+S PCMPEQW mm1, [rax+rcx*4+64]
+= 0f754c8840
+.
+S PCMPEQW mm5, [r13+74565]
+= 410f75ad45230100
+.
+SP rip_l: PCMPEQW mm1, [rel rip_l]
+= 0f750df9ffffff
+.
+S PCMPGTB mm1, mm2
+= 0f64ca
+.
+S PCMPGTB mm5, mm6
+= 0f64ee
+.
+S PCMPGTB mm1, [rax+rcx*4+64]
+= 0f644c8840
+.
+S PCMPGTB mm5, [r13+74565]
+= 410f64ad45230100
+.
+SP rip_l: PCMPGTB mm1, [rel rip_l]
+= 0f640df9ffffff
+.
+S PCMPGTD mm1, mm2
+= 0f66ca
+.
+S PCMPGTD mm5, mm6
+= 0f66ee
+.
+S PCMPGTD mm1, [rax+rcx*4+64]
+= 0f664c8840
+.
+S PCMPGTD mm5, [r13+74565]
+= 410f66ad45230100
+.
+SP rip_l: PCMPGTD mm1, [rel rip_l]
+= 0f660df9ffffff
+.
+S PCMPGTW mm1, mm2
+= 0f65ca
+.
+S PCMPGTW mm5, mm6
+= 0f65ee
+.
+S PCMPGTW mm1, [rax+rcx*4+64]
+= 0f654c8840
+.
+S PCMPGTW mm5, [r13+74565]
+= 410f65ad45230100
+.
+SP rip_l: PCMPGTW mm1, [rel rip_l]
+= 0f650df9ffffff
+.
+S PDISTIB mm1, [rax+64]
+= 0f544840
+.
+S PDISTIB mm5, [r9+64]
+= 410f546940
+.
+S PDISTIB mm1, [rax+rcx*4+64]
+= 0f544c8840
+.
+S PDISTIB mm5, [r13+74565]
+= 410f54ad45230100
+.
+SP rip_l: PDISTIB mm1, [rel rip_l]
+= 0f540df9ffffff
+.
+S PMACHRIW mm1, [rax+64]
+= 0f5e4840
+.
+S PMACHRIW mm5, [r9+64]
+= 410f5e6940
+.
+S PMACHRIW mm1, [rax+rcx*4+64]
+= 0f5e4c8840
+.
+S PMACHRIW mm5, [r13+74565]
+= 410f5ead45230100
+.
+SP rip_l: PMACHRIW mm1, [rel rip_l]
+= 0f5e0df9ffffff
+.
+S PMADDWD mm1, mm2
+= 0ff5ca
+.
+S PMADDWD mm5, mm6
+= 0ff5ee
+.
+S PMADDWD mm1, [rax+rcx*4+64]
+= 0ff54c8840
+.
+S PMADDWD mm5, [r13+74565]
+= 410ff5ad45230100
+.
+SP rip_l: PMADDWD mm1, [rel rip_l]
+= 0ff50df9ffffff
+.
+S PMAGW mm1, mm2
+= 0f52ca
+.
+S PMAGW mm5, mm6
+= 0f52ee
+.
+S PMAGW mm1, [rax+rcx*4+64]
+= 0f524c8840
+.
+S PMAGW mm5, [r13+74565]
+= 410f52ad45230100
+.
+SP rip_l: PMAGW mm1, [rel rip_l]
+= 0f520df9ffffff
+.
+S PMULHRIW mm1, mm2
+= 0f5dca
+.
+S PMULHRIW mm5, mm6
+= 0f5dee
+.
+S PMULHRIW mm1, [rax+rcx*4+64]
+= 0f5d4c8840
+.
+S PMULHRIW mm5, [r13+74565]
+= 410f5dad45230100
+.
+SP rip_l: PMULHRIW mm1, [rel rip_l]
+= 0f5d0df9ffffff
+.
+S PMULHRWC mm1, mm2
+= 0f59ca
+.
+S PMULHRWC mm5, mm6
+= 0f59ee
+.
+S PMULHRWC mm1, [rax+rcx*4+64]
+= 0f594c8840
+.
+S PMULHRWC mm5, [r13+74565]
+= 410f59ad45230100
+.
+SP rip_l: PMULHRWC mm1, [rel rip_l]
+= 0f590df9ffffff
+.
+S PMULHW mm1, mm2
+= 0fe5ca
+.
+S PMULHW mm5, mm6
+= 0fe5ee
+.
+S PMULHW mm1, [rax+rcx*4+64]
+= 0fe54c8840
+.
+S PMULHW mm5, [r13+74565]
+= 410fe5ad45230100
+.
+SP rip_l: PMULHW mm1, [rel rip_l]
+= 0fe50df9ffffff
+.
+S PMULLW mm1, mm2
+= 0fd5ca
+.
+S PMULLW mm5, mm6
+= 0fd5ee
+.
+S PMULLW mm1, [rax+rcx*4+64]
+= 0fd54c8840
+.
+S PMULLW mm5, [r13+74565]
+= 410fd5ad45230100
+.
+SP rip_l: PMULLW mm1, [rel rip_l]
+= 0fd50df9ffffff
+.
+S PMVGEZB mm1, [rax+64]
+= 0f5c4840
+.
+S PMVGEZB mm5, [r9+64]
+= 410f5c6940
+.
+S PMVGEZB mm1, [rax+rcx*4+64]
+= 0f5c4c8840
+.
+S PMVGEZB mm5, [r13+74565]
+= 410f5cad45230100
+.
+SP rip_l: PMVGEZB mm1, [rel rip_l]
+= 0f5c0df9ffffff
+.
+S PMVLZB mm1, [rax+64]
+= 0f5b4840
+.
+S PMVLZB mm5, [r9+64]
+= 410f5b6940
+.
+S PMVLZB mm1, [rax+rcx*4+64]
+= 0f5b4c8840
+.
+S PMVLZB mm5, [r13+74565]
+= 410f5bad45230100
+.
+SP rip_l: PMVLZB mm1, [rel rip_l]
+= 0f5b0df9ffffff
+.
+S PMVNZB mm1, [rax+64]
+= 0f5a4840
+.
+S PMVNZB mm5, [r9+64]
+= 410f5a6940
+.
+S PMVNZB mm1, [rax+rcx*4+64]
+= 0f5a4c8840
+.
+S PMVNZB mm5, [r13+74565]
+= 410f5aad45230100
+.
+SP rip_l: PMVNZB mm1, [rel rip_l]
+= 0f5a0df9ffffff
+.
+S PMVZB mm1, [rax+64]
+= 0f584840
+.
+S PMVZB mm5, [r9+64]
+= 410f586940
+.
+S PMVZB mm1, [rax+rcx*4+64]
+= 0f584c8840
+.
+S PMVZB mm5, [r13+74565]
+= 410f58ad45230100
+.
+SP rip_l: PMVZB mm1, [rel rip_l]
+= 0f580df9ffffff
+.
+S POR mm1, mm2
+= 0febca
+.
+S POR mm5, mm6
+= 0febee
+.
+S POR mm1, [rax+rcx*4+64]
+= 0feb4c8840
+.
+S POR mm5, [r13+74565]
+= 410febad45230100
+.
+SP rip_l: POR mm1, [rel rip_l]
+= 0feb0df9ffffff
+.
 S PREFETCH [rax]
 = 0f0d00
 .
 S PREFETCHW [rax]
 = 0f0d08
+.
+S PSLLD mm1, mm2
+= 0ff2ca
+.
+S PSLLD mm5, mm6
+= 0ff2ee
+.
+S PSLLD mm1, [rax+rcx*4+64]
+= 0ff24c8840
+.
+S PSLLD mm5, [r13+74565]
+= 410ff2ad45230100
+.
+SP rip_l: PSLLD mm1, [rel rip_l]
+= 0ff20df9ffffff
+.
+S PSLLD mm1, 7
+= 0f72f107
+.
+S PSLLD mm5, 0x85
+= 0f72f585
+.
+S PSLLQ mm1, mm2
+= 0ff3ca
+.
+S PSLLQ mm5, mm6
+= 0ff3ee
+.
+S PSLLQ mm1, [rax+rcx*4+64]
+= 0ff34c8840
+.
+S PSLLQ mm5, [r13+74565]
+= 410ff3ad45230100
+.
+SP rip_l: PSLLQ mm1, [rel rip_l]
+= 0ff30df9ffffff
+.
+S PSLLQ mm1, 7
+= 0f73f107
+.
+S PSLLQ mm5, 0x85
+= 0f73f585
+.
+S PSLLW mm1, mm2
+= 0ff1ca
+.
+S PSLLW mm5, mm6
+= 0ff1ee
+.
+S PSLLW mm1, [rax+rcx*4+64]
+= 0ff14c8840
+.
+S PSLLW mm5, [r13+74565]
+= 410ff1ad45230100
+.
+SP rip_l: PSLLW mm1, [rel rip_l]
+= 0ff10df9ffffff
+.
+S PSLLW mm1, 7
+= 0f71f107
+.
+S PSLLW mm5, 0x85
+= 0f71f585
+.
+S PSRAD mm1, mm2
+= 0fe2ca
+.
+S PSRAD mm5, mm6
+= 0fe2ee
+.
+S PSRAD mm1, [rax+rcx*4+64]
+= 0fe24c8840
+.
+S PSRAD mm5, [r13+74565]
+= 410fe2ad45230100
+.
+SP rip_l: PSRAD mm1, [rel rip_l]
+= 0fe20df9ffffff
+.
+S PSRAD mm1, 7
+= 0f72e107
+.
+S PSRAD mm5, 0x85
+= 0f72e585
+.
+S PSRAW mm1, mm2
+= 0fe1ca
+.
+S PSRAW mm5, mm6
+= 0fe1ee
+.
+S PSRAW mm1, [rax+rcx*4+64]
+= 0fe14c8840
+.
+S PSRAW mm5, [r13+74565]
+= 410fe1ad45230100
+.
+SP rip_l: PSRAW mm1, [rel rip_l]
+= 0fe10df9ffffff
+.
+S PSRAW mm1, 7
+= 0f71e107
+.
+S PSRAW mm5, 0x85
+= 0f71e585
+.
+S PSRLD mm1, mm2
+= 0fd2ca
+.
+S PSRLD mm5, mm6
+= 0fd2ee
+.
+S PSRLD mm1, [rax+rcx*4+64]
+= 0fd24c8840
+.
+S PSRLD mm5, [r13+74565]
+= 410fd2ad45230100
+.
+SP rip_l: PSRLD mm1, [rel rip_l]
+= 0fd20df9ffffff
+.
+S PSRLD mm1, 7
+= 0f72d107
+.
+S PSRLD mm5, 0x85
+= 0f72d585
+.
+S PSRLQ mm1, mm2
+= 0fd3ca
+.
+S PSRLQ mm5, mm6
+= 0fd3ee
+.
+S PSRLQ mm1, [rax+rcx*4+64]
+= 0fd34c8840
+.
+S PSRLQ mm5, [r13+74565]
+= 410fd3ad45230100
+.
+SP rip_l: PSRLQ mm1, [rel rip_l]
+= 0fd30df9ffffff
+.
+S PSRLQ mm1, 7
+= 0f73d107
+.
+S PSRLQ mm5, 0x85
+= 0f73d585
+.
+S PSRLW mm1, mm2
+= 0fd1ca
+.
+S PSRLW mm5, mm6
+= 0fd1ee
+.
+S PSRLW mm1, [rax+rcx*4+64]
+= 0fd14c8840
+.
+S PSRLW mm5, [r13+74565]
+= 410fd1ad45230100
+.
+SP rip_l: PSRLW mm1, [rel rip_l]
+= 0fd10df9ffffff
+.
+S PSRLW mm1, 7
+= 0f71d107
+.
+S PSRLW mm5, 0x85
+= 0f71d585
+.
+S PSUBB mm1, mm2
+= 0ff8ca
+.
+S PSUBB mm5, mm6
+= 0ff8ee
+.
+S PSUBB mm1, [rax+rcx*4+64]
+= 0ff84c8840
+.
+S PSUBB mm5, [r13+74565]
+= 410ff8ad45230100
+.
+SP rip_l: PSUBB mm1, [rel rip_l]
+= 0ff80df9ffffff
+.
+S PSUBD mm1, mm2
+= 0ffaca
+.
+S PSUBD mm5, mm6
+= 0ffaee
+.
+S PSUBD mm1, [rax+rcx*4+64]
+= 0ffa4c8840
+.
+S PSUBD mm5, [r13+74565]
+= 410ffaad45230100
+.
+SP rip_l: PSUBD mm1, [rel rip_l]
+= 0ffa0df9ffffff
+.
+S PSUBSB mm1, mm2
+= 0fe8ca
+.
+S PSUBSB mm5, mm6
+= 0fe8ee
+.
+S PSUBSB mm1, [rax+rcx*4+64]
+= 0fe84c8840
+.
+S PSUBSB mm5, [r13+74565]
+= 410fe8ad45230100
+.
+SP rip_l: PSUBSB mm1, [rel rip_l]
+= 0fe80df9ffffff
+.
+S PSUBSIW mm1, mm2
+= 0f55ca
+.
+S PSUBSIW mm5, mm6
+= 0f55ee
+.
+S PSUBSIW mm1, [rax+rcx*4+64]
+= 0f554c8840
+.
+S PSUBSIW mm5, [r13+74565]
+= 410f55ad45230100
+.
+SP rip_l: PSUBSIW mm1, [rel rip_l]
+= 0f550df9ffffff
+.
+S PSUBSW mm1, mm2
+= 0fe9ca
+.
+S PSUBSW mm5, mm6
+= 0fe9ee
+.
+S PSUBSW mm1, [rax+rcx*4+64]
+= 0fe94c8840
+.
+S PSUBSW mm5, [r13+74565]
+= 410fe9ad45230100
+.
+SP rip_l: PSUBSW mm1, [rel rip_l]
+= 0fe90df9ffffff
+.
+S PSUBUSB mm1, mm2
+= 0fd8ca
+.
+S PSUBUSB mm5, mm6
+= 0fd8ee
+.
+S PSUBUSB mm1, [rax+rcx*4+64]
+= 0fd84c8840
+.
+S PSUBUSB mm5, [r13+74565]
+= 410fd8ad45230100
+.
+SP rip_l: PSUBUSB mm1, [rel rip_l]
+= 0fd80df9ffffff
+.
+S PSUBUSW mm1, mm2
+= 0fd9ca
+.
+S PSUBUSW mm5, mm6
+= 0fd9ee
+.
+S PSUBUSW mm1, [rax+rcx*4+64]
+= 0fd94c8840
+.
+S PSUBUSW mm5, [r13+74565]
+= 410fd9ad45230100
+.
+SP rip_l: PSUBUSW mm1, [rel rip_l]
+= 0fd90df9ffffff
+.
+S PSUBW mm1, mm2
+= 0ff9ca
+.
+S PSUBW mm5, mm6
+= 0ff9ee
+.
+S PSUBW mm1, [rax+rcx*4+64]
+= 0ff94c8840
+.
+S PSUBW mm5, [r13+74565]
+= 410ff9ad45230100
+.
+SP rip_l: PSUBW mm1, [rel rip_l]
+= 0ff90df9ffffff
+.
+S PUNPCKHBW mm1, mm2
+= 0f68ca
+.
+S PUNPCKHBW mm5, mm6
+= 0f68ee
+.
+S PUNPCKHBW mm1, [rax+rcx*4+64]
+= 0f684c8840
+.
+S PUNPCKHBW mm5, [r13+74565]
+= 410f68ad45230100
+.
+SP rip_l: PUNPCKHBW mm1, [rel rip_l]
+= 0f680df9ffffff
+.
+S PUNPCKHDQ mm1, mm2
+= 0f6aca
+.
+S PUNPCKHDQ mm5, mm6
+= 0f6aee
+.
+S PUNPCKHDQ mm1, [rax+rcx*4+64]
+= 0f6a4c8840
+.
+S PUNPCKHDQ mm5, [r13+74565]
+= 410f6aad45230100
+.
+SP rip_l: PUNPCKHDQ mm1, [rel rip_l]
+= 0f6a0df9ffffff
+.
+S PUNPCKHWD mm1, mm2
+= 0f69ca
+.
+S PUNPCKHWD mm5, mm6
+= 0f69ee
+.
+S PUNPCKHWD mm1, [rax+rcx*4+64]
+= 0f694c8840
+.
+S PUNPCKHWD mm5, [r13+74565]
+= 410f69ad45230100
+.
+SP rip_l: PUNPCKHWD mm1, [rel rip_l]
+= 0f690df9ffffff
+.
+S PUNPCKLBW mm1, mm2
+= 0f60ca
+.
+S PUNPCKLBW mm5, mm6
+= 0f60ee
+.
+S PUNPCKLBW mm1, [rax+rcx*4+64]
+= 0f604c8840
+.
+S PUNPCKLBW mm5, [r13+74565]
+= 410f60ad45230100
+.
+SP rip_l: PUNPCKLBW mm1, [rel rip_l]
+= 0f600df9ffffff
+.
+S PUNPCKLDQ mm1, mm2
+= 0f62ca
+.
+S PUNPCKLDQ mm5, mm6
+= 0f62ee
+.
+S PUNPCKLDQ mm1, [rax+rcx*4+64]
+= 0f624c8840
+.
+S PUNPCKLDQ mm5, [r13+74565]
+= 410f62ad45230100
+.
+SP rip_l: PUNPCKLDQ mm1, [rel rip_l]
+= 0f620df9ffffff
+.
+S PUNPCKLWD mm1, mm2
+= 0f61ca
+.
+S PUNPCKLWD mm5, mm6
+= 0f61ee
+.
+S PUNPCKLWD mm1, [rax+rcx*4+64]
+= 0f614c8840
+.
+S PUNPCKLWD mm5, [r13+74565]
+= 410f61ad45230100
+.
+SP rip_l: PUNPCKLWD mm1, [rel rip_l]
+= 0f610df9ffffff
 .
 S PUSH cx
 = 6651
@@ -7534,6 +8862,21 @@ E asm "POP2 rdx, rdx": unsupported code token "evex.nd1.l0.np.m4.w0" (in "o64nw 
 .
 S POP2P rdx, rdx
 E asm "POP2P rdx, rdx": unsupported code token "evex.nd1.l0.np.m4.w1" (in "o64nw evex.nd1.l0.np.m4.w1 8f /0")
+.
+S PXOR mm1, mm2
+= 0fefca
+.
+S PXOR mm5, mm6
+= 0fefee
+.
+S PXOR mm1, [rax+rcx*4+64]
+= 0fef4c8840
+.
+S PXOR mm5, [r13+74565]
+= 410fefad45230100
+.
+SP rip_l: PXOR mm1, [rel rip_l]
+= 0fef0df9ffffff
 .
 S SKINIT
 = 0f01de
@@ -8153,23 +9496,1094 @@ E asm "CMPGXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.
 S CMPNLEXADD qword [rax], rdx, rdx
 E asm "CMPNLEXADD qword [rax], rdx, rdx": unsupported code token "vex.128.66.0f38.w1" (in "vex.128.66.0f38.w1 ef /r")
 .
+S ADDPS xmm1, xmm2
+= 0f58ca
+.
+S ADDPS xmm9, xmm10
+= 450f58ca
+.
+S ADDPS xmm1, oword [rax+rcx*4+64]
+= 0f584c8840
+.
+S ADDPS xmm9, oword [r13+74565]
+= 450f588d45230100
+.
+SP rip_l: ADDPS xmm1, oword [rel rip_l]
+= 0f580df9ffffff
+.
+S ADDSS xmm1, xmm2
+= f30f58ca
+.
+S ADDSS xmm9, xmm10
+= f3450f58ca
+.
+S ADDSS xmm1, dword [rax+rcx*4+64]
+= f30f584c8840
+.
+S ADDSS xmm9, dword [r13+74565]
+= f3450f588d45230100
+.
+SP rip_l: ADDSS xmm1, dword [rel rip_l]
+= f30f580df8ffffff
+.
+S ANDNPS xmm1, xmm2
+= 0f55ca
+.
+S ANDNPS xmm9, xmm10
+= 450f55ca
+.
+S ANDNPS xmm1, oword [rax+rcx*4+64]
+= 0f554c8840
+.
+S ANDNPS xmm9, oword [r13+74565]
+= 450f558d45230100
+.
+SP rip_l: ANDNPS xmm1, oword [rel rip_l]
+= 0f550df9ffffff
+.
+S ANDPS xmm1, xmm2
+= 0f54ca
+.
+S ANDPS xmm9, xmm10
+= 450f54ca
+.
+S ANDPS xmm1, oword [rax+rcx*4+64]
+= 0f544c8840
+.
+S ANDPS xmm9, oword [r13+74565]
+= 450f548d45230100
+.
+SP rip_l: ANDPS xmm1, oword [rel rip_l]
+= 0f540df9ffffff
+.
+S CMPEQPS xmm1, xmm2
+= 0fc2ca00
+.
+S CMPEQPS xmm9, xmm10
+= 450fc2ca00
+.
+S CMPEQPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884000
+.
+S CMPEQPS xmm9, oword [r13+74565]
+= 450fc28d4523010000
+.
+SP rip_l: CMPEQPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff00
+.
+S CMPEQSS xmm1, xmm2
+= f30fc2ca00
+.
+S CMPEQSS xmm9, xmm10
+= f3450fc2ca00
+.
+S CMPEQSS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884000
+.
+S CMPEQSS xmm9, dword [r13+74565]
+= f3450fc28d4523010000
+.
+SP rip_l: CMPEQSS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff00
+.
+S CMPLEPS xmm1, xmm2
+= 0fc2ca02
+.
+S CMPLEPS xmm9, xmm10
+= 450fc2ca02
+.
+S CMPLEPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884002
+.
+S CMPLEPS xmm9, oword [r13+74565]
+= 450fc28d4523010002
+.
+SP rip_l: CMPLEPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff02
+.
+S CMPLESS xmm1, xmm2
+= f30fc2ca02
+.
+S CMPLESS xmm9, xmm10
+= f3450fc2ca02
+.
+S CMPLESS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884002
+.
+S CMPLESS xmm9, dword [r13+74565]
+= f3450fc28d4523010002
+.
+SP rip_l: CMPLESS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff02
+.
+S CMPLTPS xmm1, xmm2
+= 0fc2ca01
+.
+S CMPLTPS xmm9, xmm10
+= 450fc2ca01
+.
+S CMPLTPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884001
+.
+S CMPLTPS xmm9, oword [r13+74565]
+= 450fc28d4523010001
+.
+SP rip_l: CMPLTPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff01
+.
+S CMPLTSS xmm1, xmm2
+= f30fc2ca01
+.
+S CMPLTSS xmm9, xmm10
+= f3450fc2ca01
+.
+S CMPLTSS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884001
+.
+S CMPLTSS xmm9, dword [r13+74565]
+= f3450fc28d4523010001
+.
+SP rip_l: CMPLTSS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff01
+.
+S CMPNEQPS xmm1, xmm2
+= 0fc2ca04
+.
+S CMPNEQPS xmm9, xmm10
+= 450fc2ca04
+.
+S CMPNEQPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884004
+.
+S CMPNEQPS xmm9, oword [r13+74565]
+= 450fc28d4523010004
+.
+SP rip_l: CMPNEQPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff04
+.
+S CMPNEQSS xmm1, xmm2
+= f30fc2ca04
+.
+S CMPNEQSS xmm9, xmm10
+= f3450fc2ca04
+.
+S CMPNEQSS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884004
+.
+S CMPNEQSS xmm9, dword [r13+74565]
+= f3450fc28d4523010004
+.
+SP rip_l: CMPNEQSS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff04
+.
+S CMPNLEPS xmm1, xmm2
+= 0fc2ca06
+.
+S CMPNLEPS xmm9, xmm10
+= 450fc2ca06
+.
+S CMPNLEPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884006
+.
+S CMPNLEPS xmm9, oword [r13+74565]
+= 450fc28d4523010006
+.
+SP rip_l: CMPNLEPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff06
+.
+S CMPNLESS xmm1, xmm2
+= f30fc2ca06
+.
+S CMPNLESS xmm9, xmm10
+= f3450fc2ca06
+.
+S CMPNLESS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884006
+.
+S CMPNLESS xmm9, dword [r13+74565]
+= f3450fc28d4523010006
+.
+SP rip_l: CMPNLESS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff06
+.
+S CMPNLTPS xmm1, xmm2
+= 0fc2ca05
+.
+S CMPNLTPS xmm9, xmm10
+= 450fc2ca05
+.
+S CMPNLTPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884005
+.
+S CMPNLTPS xmm9, oword [r13+74565]
+= 450fc28d4523010005
+.
+SP rip_l: CMPNLTPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff05
+.
+S CMPNLTSS xmm1, xmm2
+= f30fc2ca05
+.
+S CMPNLTSS xmm9, xmm10
+= f3450fc2ca05
+.
+S CMPNLTSS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884005
+.
+S CMPNLTSS xmm9, dword [r13+74565]
+= f3450fc28d4523010005
+.
+SP rip_l: CMPNLTSS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff05
+.
+S CMPORDPS xmm1, xmm2
+= 0fc2ca07
+.
+S CMPORDPS xmm9, xmm10
+= 450fc2ca07
+.
+S CMPORDPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884007
+.
+S CMPORDPS xmm9, oword [r13+74565]
+= 450fc28d4523010007
+.
+SP rip_l: CMPORDPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff07
+.
+S CMPORDSS xmm1, xmm2
+= f30fc2ca07
+.
+S CMPORDSS xmm9, xmm10
+= f3450fc2ca07
+.
+S CMPORDSS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884007
+.
+S CMPORDSS xmm9, dword [r13+74565]
+= f3450fc28d4523010007
+.
+SP rip_l: CMPORDSS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff07
+.
+S CMPUNORDPS xmm1, xmm2
+= 0fc2ca03
+.
+S CMPUNORDPS xmm9, xmm10
+= 450fc2ca03
+.
+S CMPUNORDPS xmm1, oword [rax+rcx*4+64]
+= 0fc24c884003
+.
+S CMPUNORDPS xmm9, oword [r13+74565]
+= 450fc28d4523010003
+.
+SP rip_l: CMPUNORDPS xmm1, oword [rel rip_l]
+= 0fc20df8ffffff03
+.
+S CMPUNORDSS xmm1, xmm2
+= f30fc2ca03
+.
+S CMPUNORDSS xmm9, xmm10
+= f3450fc2ca03
+.
+S CMPUNORDSS xmm1, dword [rax+rcx*4+64]
+= f30fc24c884003
+.
+S CMPUNORDSS xmm9, dword [r13+74565]
+= f3450fc28d4523010003
+.
+SP rip_l: CMPUNORDSS xmm1, dword [rel rip_l]
+= f30fc20df7ffffff03
+.
+S CMPPS xmm1, xmm2, 7
+= 0fc2ca07
+.
+S CMPPS xmm9, xmm10, 0x85
+= 450fc2ca85
+.
+S CMPPS xmm1, oword [rax+rcx*4+64], 7
+= 0fc24c884007
+.
+S CMPPS xmm9, oword [r13+74565], 0x85
+= 450fc28d4523010085
+.
+SP rip_l: CMPPS xmm1, oword [rel rip_l], 7
+= 0fc20df8ffffff07
+.
+S CMPSS xmm1, xmm2, 7
+= f30fc2ca07
+.
+S CMPSS xmm9, xmm10, 0x85
+= f3450fc2ca85
+.
+S CMPSS xmm1, dword [rax+rcx*4+64], 7
+= f30fc24c884007
+.
+S CMPSS xmm9, dword [r13+74565], 0x85
+= f3450fc28d4523010085
+.
+SP rip_l: CMPSS xmm1, dword [rel rip_l], 7
+= f30fc20df7ffffff07
+.
+S COMISS xmm1, xmm2
+= 0f2fca
+.
+S COMISS xmm9, xmm10
+= 450f2fca
+.
+S COMISS xmm1, dword [rax+rcx*4+64]
+= 0f2f4c8840
+.
+S COMISS xmm9, dword [r13+74565]
+= 450f2f8d45230100
+.
+SP rip_l: COMISS xmm1, dword [rel rip_l]
+= 0f2f0df9ffffff
+.
+S CVTPI2PS xmm1, mm2
+= 0f2aca
+.
+S CVTPI2PS xmm9, mm6
+= 440f2ace
+.
+S CVTPI2PS xmm1, qword [rax+rcx*4+64]
+= 0f2a4c8840
+.
+S CVTPI2PS xmm9, qword [r13+74565]
+= 450f2a8d45230100
+.
+SP rip_l: CVTPI2PS xmm1, qword [rel rip_l]
+= 0f2a0df9ffffff
+.
+S CVTPS2PI mm1, xmm2
+= 0f2dca
+.
+S CVTPS2PI mm5, xmm10
+= 410f2dea
+.
+S CVTPS2PI mm1, qword [rax+rcx*4+64]
+= 0f2d4c8840
+.
+S CVTPS2PI mm5, qword [r13+74565]
+= 410f2dad45230100
+.
+SP rip_l: CVTPS2PI mm1, qword [rel rip_l]
+= 0f2d0df9ffffff
+.
+S CVTSI2SS xmm1, edx
+= f30f2aca
+.
+S CVTSI2SS xmm9, r10d
+= f3450f2aca
+.
+S CVTSI2SS xmm1, dword [rax+rcx*4+64]
+= f30f2a4c8840
+.
+S CVTSI2SS xmm9, dword [r13+74565]
+= f3450f2a8d45230100
+.
+SP rip_l: CVTSI2SS xmm1, dword [rel rip_l]
+= f30f2a0df8ffffff
+.
+S CVTSI2SS xmm1, rdx
+= f3480f2aca
+.
+S CVTSI2SS xmm9, r10
+= f34d0f2aca
+.
+S CVTSI2SS xmm1, qword [rax+rcx*4+64]
+= f3480f2a4c8840
+.
+S CVTSI2SS xmm9, qword [r13+74565]
+= f34d0f2a8d45230100
+.
+SP rip_l: CVTSI2SS xmm1, qword [rel rip_l]
+= f3480f2a0df7ffffff
+.
+S CVTSS2SI ecx, xmm2
+= f30f2dca
+.
+S CVTSS2SI r9d, xmm10
+= f3450f2dca
+.
+S CVTSS2SI ecx, dword [rax+rcx*4+64]
+= f30f2d4c8840
+.
+S CVTSS2SI r9d, dword [r13+74565]
+= f3450f2d8d45230100
+.
+SP rip_l: CVTSS2SI ecx, dword [rel rip_l]
+= f30f2d0df8ffffff
+.
+S CVTSS2SI rcx, xmm2
+= f3480f2dca
+.
+S CVTSS2SI r9, xmm10
+= f34d0f2dca
+.
+S CVTSS2SI rcx, dword [rax+rcx*4+64]
+= f3480f2d4c8840
+.
+S CVTSS2SI r9, dword [r13+74565]
+= f34d0f2d8d45230100
+.
+SP rip_l: CVTSS2SI rcx, dword [rel rip_l]
+= f3480f2d0df7ffffff
+.
+S CVTTPS2PI mm1, xmm2
+= 0f2cca
+.
+S CVTTPS2PI mm5, xmm10
+= 410f2cea
+.
+S CVTTPS2PI mm1, qword [rax+rcx*4+64]
+= 0f2c4c8840
+.
+S CVTTPS2PI mm5, qword [r13+74565]
+= 410f2cad45230100
+.
+SP rip_l: CVTTPS2PI mm1, qword [rel rip_l]
+= 0f2c0df9ffffff
+.
+S CVTTSS2SI ecx, xmm2
+= f30f2cca
+.
+S CVTTSS2SI r9d, xmm10
+= f3450f2cca
+.
+S CVTTSS2SI ecx, dword [rax+rcx*4+64]
+= f30f2c4c8840
+.
+S CVTTSS2SI r9d, dword [r13+74565]
+= f3450f2c8d45230100
+.
+SP rip_l: CVTTSS2SI ecx, dword [rel rip_l]
+= f30f2c0df8ffffff
+.
+S CVTTSS2SI rcx, xmm2
+= f3480f2cca
+.
+S CVTTSS2SI r9, xmm10
+= f34d0f2cca
+.
+S CVTTSS2SI rcx, dword [rax+rcx*4+64]
+= f3480f2c4c8840
+.
+S CVTTSS2SI r9, dword [r13+74565]
+= f34d0f2c8d45230100
+.
+SP rip_l: CVTTSS2SI rcx, dword [rel rip_l]
+= f3480f2c0df7ffffff
+.
+S DIVPS xmm1, xmm2
+= 0f5eca
+.
+S DIVPS xmm9, xmm10
+= 450f5eca
+.
+S DIVPS xmm1, oword [rax+rcx*4+64]
+= 0f5e4c8840
+.
+S DIVPS xmm9, oword [r13+74565]
+= 450f5e8d45230100
+.
+SP rip_l: DIVPS xmm1, oword [rel rip_l]
+= 0f5e0df9ffffff
+.
+S DIVSS xmm1, xmm2
+= f30f5eca
+.
+S DIVSS xmm9, xmm10
+= f3450f5eca
+.
+S DIVSS xmm1, dword [rax+rcx*4+64]
+= f30f5e4c8840
+.
+S DIVSS xmm9, dword [r13+74565]
+= f3450f5e8d45230100
+.
+SP rip_l: DIVSS xmm1, dword [rel rip_l]
+= f30f5e0df8ffffff
+.
 S LDMXCSR dword [rax]
 = 0fae10
+.
+S LDMXCSR dword [rax+64]
+= 0fae5040
+.
+S LDMXCSR dword [r9+64]
+= 410fae5140
+.
+S LDMXCSR dword [rax+rcx*4+64]
+= 0fae548840
+.
+S LDMXCSR dword [r13+74565]
+= 410fae9545230100
+.
+SP rip_l: LDMXCSR dword [rel rip_l]
+= 0fae15f9ffffff
+.
+S MAXPS xmm1, xmm2
+= 0f5fca
+.
+S MAXPS xmm9, xmm10
+= 450f5fca
+.
+S MAXPS xmm1, oword [rax+rcx*4+64]
+= 0f5f4c8840
+.
+S MAXPS xmm9, oword [r13+74565]
+= 450f5f8d45230100
+.
+SP rip_l: MAXPS xmm1, oword [rel rip_l]
+= 0f5f0df9ffffff
+.
+S MAXSS xmm1, xmm2
+= f30f5fca
+.
+S MAXSS xmm9, xmm10
+= f3450f5fca
+.
+S MAXSS xmm1, dword [rax+rcx*4+64]
+= f30f5f4c8840
+.
+S MAXSS xmm9, dword [r13+74565]
+= f3450f5f8d45230100
+.
+SP rip_l: MAXSS xmm1, dword [rel rip_l]
+= f30f5f0df8ffffff
+.
+S MINPS xmm1, xmm2
+= 0f5dca
+.
+S MINPS xmm9, xmm10
+= 450f5dca
+.
+S MINPS xmm1, oword [rax+rcx*4+64]
+= 0f5d4c8840
+.
+S MINPS xmm9, oword [r13+74565]
+= 450f5d8d45230100
+.
+SP rip_l: MINPS xmm1, oword [rel rip_l]
+= 0f5d0df9ffffff
+.
+S MINSS xmm1, xmm2
+= f30f5dca
+.
+S MINSS xmm9, xmm10
+= f3450f5dca
+.
+S MINSS xmm1, dword [rax+rcx*4+64]
+= f30f5d4c8840
+.
+S MINSS xmm9, dword [r13+74565]
+= f3450f5d8d45230100
+.
+SP rip_l: MINSS xmm1, dword [rel rip_l]
+= f30f5d0df8ffffff
+.
+S MOVAPS xmm1, xmm2
+= 0f28ca
+.
+S MOVAPS xmm9, xmm10
+= 450f28ca
+.
+S MOVAPS xmm1, oword [rax+rcx*4+64]
+= 0f284c8840
+.
+S MOVAPS xmm9, oword [r13+74565]
+= 450f288d45230100
+.
+SP rip_l: MOVAPS xmm1, oword [rel rip_l]
+= 0f280df9ffffff
+.
+S MOVAPS oword [rax+rcx*4+64], xmm2
+= 0f29548840
+.
+S MOVAPS oword [r13+74565], xmm10
+= 450f299545230100
+.
+SP rip_l: MOVAPS oword [rel rip_l], xmm2
+= 0f2915f9ffffff
+.
+S MOVHPS xmm1, qword [rax+64]
+= 0f164840
+.
+S MOVHPS xmm9, qword [r9+64]
+= 450f164940
+.
+S MOVHPS xmm1, qword [rax+rcx*4+64]
+= 0f164c8840
+.
+S MOVHPS xmm9, qword [r13+74565]
+= 450f168d45230100
+.
+SP rip_l: MOVHPS xmm1, qword [rel rip_l]
+= 0f160df9ffffff
+.
+S MOVHPS qword [rax+64], xmm2
+= 0f175040
+.
+S MOVHPS qword [r9+64], xmm10
+= 450f175140
+.
+S MOVHPS qword [rax+rcx*4+64], xmm2
+= 0f17548840
+.
+S MOVHPS qword [r13+74565], xmm10
+= 450f179545230100
+.
+SP rip_l: MOVHPS qword [rel rip_l], xmm2
+= 0f1715f9ffffff
+.
+S MOVLHPS xmm1, xmm2
+= 0f16ca
+.
+S MOVLHPS xmm9, xmm10
+= 450f16ca
+.
+S MOVLPS xmm1, qword [rax+64]
+= 0f124840
+.
+S MOVLPS xmm9, qword [r9+64]
+= 450f124940
+.
+S MOVLPS xmm1, qword [rax+rcx*4+64]
+= 0f124c8840
+.
+S MOVLPS xmm9, qword [r13+74565]
+= 450f128d45230100
+.
+SP rip_l: MOVLPS xmm1, qword [rel rip_l]
+= 0f120df9ffffff
+.
+S MOVLPS qword [rax+64], xmm2
+= 0f135040
+.
+S MOVLPS qword [r9+64], xmm10
+= 450f135140
+.
+S MOVLPS qword [rax+rcx*4+64], xmm2
+= 0f13548840
+.
+S MOVLPS qword [r13+74565], xmm10
+= 450f139545230100
+.
+SP rip_l: MOVLPS qword [rel rip_l], xmm2
+= 0f1315f9ffffff
+.
+S MOVHLPS xmm1, xmm2
+= 0f12ca
+.
+S MOVHLPS xmm9, xmm10
+= 450f12ca
+.
+S MOVMSKPS ecx, xmm2
+= 0f50ca
+.
+S MOVMSKPS r9d, xmm10
+= 450f50ca
+.
+S MOVMSKPS rcx, xmm2
+= 480f50ca
+.
+S MOVMSKPS r9, xmm10
+= 4d0f50ca
+.
+S MOVNTPS oword [rax+64], xmm2
+= 0f2b5040
+.
+S MOVNTPS oword [r9+64], xmm10
+= 450f2b5140
+.
+S MOVNTPS oword [rax+rcx*4+64], xmm2
+= 0f2b548840
+.
+S MOVNTPS oword [r13+74565], xmm10
+= 450f2b9545230100
+.
+SP rip_l: MOVNTPS oword [rel rip_l], xmm2
+= 0f2b15f9ffffff
+.
+S MOVSS xmm1, xmm2
+= f30f10ca
+.
+S MOVSS xmm9, xmm10
+= f3450f10ca
+.
+S MOVSS xmm1, dword [rax+rcx*4+64]
+= f30f104c8840
+.
+S MOVSS xmm9, dword [r13+74565]
+= f3450f108d45230100
+.
+SP rip_l: MOVSS xmm1, dword [rel rip_l]
+= f30f100df8ffffff
+.
+S MOVSS dword [rax+rcx*4+64], xmm2
+= f30f11548840
+.
+S MOVSS dword [r13+74565], xmm10
+= f3450f119545230100
+.
+SP rip_l: MOVSS dword [rel rip_l], xmm2
+= f30f1115f8ffffff
+.
+S MOVUPS xmm1, xmm2
+= 0f10ca
+.
+S MOVUPS xmm9, xmm10
+= 450f10ca
+.
+S MOVUPS xmm1, oword [rax+rcx*4+64]
+= 0f104c8840
+.
+S MOVUPS xmm9, oword [r13+74565]
+= 450f108d45230100
+.
+SP rip_l: MOVUPS xmm1, oword [rel rip_l]
+= 0f100df9ffffff
+.
+S MOVUPS oword [rax+rcx*4+64], xmm2
+= 0f11548840
+.
+S MOVUPS oword [r13+74565], xmm10
+= 450f119545230100
+.
+SP rip_l: MOVUPS oword [rel rip_l], xmm2
+= 0f1115f9ffffff
+.
+S MULPS xmm1, xmm2
+= 0f59ca
+.
+S MULPS xmm9, xmm10
+= 450f59ca
+.
+S MULPS xmm1, oword [rax+rcx*4+64]
+= 0f594c8840
+.
+S MULPS xmm9, oword [r13+74565]
+= 450f598d45230100
+.
+SP rip_l: MULPS xmm1, oword [rel rip_l]
+= 0f590df9ffffff
+.
+S MULSS xmm1, xmm2
+= f30f59ca
+.
+S MULSS xmm9, xmm10
+= f3450f59ca
+.
+S MULSS xmm1, dword [rax+rcx*4+64]
+= f30f594c8840
+.
+S MULSS xmm9, dword [r13+74565]
+= f3450f598d45230100
+.
+SP rip_l: MULSS xmm1, dword [rel rip_l]
+= f30f590df8ffffff
+.
+S ORPS xmm1, xmm2
+= 0f56ca
+.
+S ORPS xmm9, xmm10
+= 450f56ca
+.
+S ORPS xmm1, oword [rax+rcx*4+64]
+= 0f564c8840
+.
+S ORPS xmm9, oword [r13+74565]
+= 450f568d45230100
+.
+SP rip_l: ORPS xmm1, oword [rel rip_l]
+= 0f560df9ffffff
+.
+S RCPPS xmm1, xmm2
+= 0f53ca
+.
+S RCPPS xmm9, xmm10
+= 450f53ca
+.
+S RCPPS xmm1, oword [rax+rcx*4+64]
+= 0f534c8840
+.
+S RCPPS xmm9, oword [r13+74565]
+= 450f538d45230100
+.
+SP rip_l: RCPPS xmm1, oword [rel rip_l]
+= 0f530df9ffffff
+.
+S RCPSS xmm1, xmm2
+= f30f53ca
+.
+S RCPSS xmm9, xmm10
+= f3450f53ca
+.
+S RCPSS xmm1, dword [rax+rcx*4+64]
+= f30f534c8840
+.
+S RCPSS xmm9, dword [r13+74565]
+= f3450f538d45230100
+.
+SP rip_l: RCPSS xmm1, dword [rel rip_l]
+= f30f530df8ffffff
+.
+S RSQRTPS xmm1, xmm2
+= 0f52ca
+.
+S RSQRTPS xmm9, xmm10
+= 450f52ca
+.
+S RSQRTPS xmm1, oword [rax+rcx*4+64]
+= 0f524c8840
+.
+S RSQRTPS xmm9, oword [r13+74565]
+= 450f528d45230100
+.
+SP rip_l: RSQRTPS xmm1, oword [rel rip_l]
+= 0f520df9ffffff
+.
+S RSQRTSS xmm1, xmm2
+= f30f52ca
+.
+S RSQRTSS xmm9, xmm10
+= f3450f52ca
+.
+S RSQRTSS xmm1, dword [rax+rcx*4+64]
+= f30f524c8840
+.
+S RSQRTSS xmm9, dword [r13+74565]
+= f3450f528d45230100
+.
+SP rip_l: RSQRTSS xmm1, dword [rel rip_l]
+= f30f520df8ffffff
+.
+S SHUFPS xmm1, xmm2, 7
+= 0fc6ca07
+.
+S SHUFPS xmm9, xmm10, 0x85
+= 450fc6ca85
+.
+S SHUFPS xmm1, oword [rax+rcx*4+64], 7
+= 0fc64c884007
+.
+S SHUFPS xmm9, oword [r13+74565], 0x85
+= 450fc68d4523010085
+.
+SP rip_l: SHUFPS xmm1, oword [rel rip_l], 7
+= 0fc60df8ffffff07
+.
+S SQRTPS xmm1, xmm2
+= 0f51ca
+.
+S SQRTPS xmm9, xmm10
+= 450f51ca
+.
+S SQRTPS xmm1, oword [rax+rcx*4+64]
+= 0f514c8840
+.
+S SQRTPS xmm9, oword [r13+74565]
+= 450f518d45230100
+.
+SP rip_l: SQRTPS xmm1, oword [rel rip_l]
+= 0f510df9ffffff
+.
+S SQRTSS xmm1, xmm2
+= f30f51ca
+.
+S SQRTSS xmm9, xmm10
+= f3450f51ca
+.
+S SQRTSS xmm1, dword [rax+rcx*4+64]
+= f30f514c8840
+.
+S SQRTSS xmm9, dword [r13+74565]
+= f3450f518d45230100
+.
+SP rip_l: SQRTSS xmm1, dword [rel rip_l]
+= f30f510df8ffffff
 .
 S STMXCSR dword [rax]
 = 0fae18
 .
+S STMXCSR dword [rax+64]
+= 0fae5840
+.
+S STMXCSR dword [r9+64]
+= 410fae5940
+.
+S STMXCSR dword [rax+rcx*4+64]
+= 0fae5c8840
+.
+S STMXCSR dword [r13+74565]
+= 410fae9d45230100
+.
+SP rip_l: STMXCSR dword [rel rip_l]
+= 0fae1df9ffffff
+.
+S SUBPS xmm1, xmm2
+= 0f5cca
+.
+S SUBPS xmm9, xmm10
+= 450f5cca
+.
+S SUBPS xmm1, oword [rax+rcx*4+64]
+= 0f5c4c8840
+.
+S SUBPS xmm9, oword [r13+74565]
+= 450f5c8d45230100
+.
+SP rip_l: SUBPS xmm1, oword [rel rip_l]
+= 0f5c0df9ffffff
+.
+S SUBSS xmm1, xmm2
+= f30f5cca
+.
+S SUBSS xmm9, xmm10
+= f3450f5cca
+.
+S SUBSS xmm1, dword [rax+rcx*4+64]
+= f30f5c4c8840
+.
+S SUBSS xmm9, dword [r13+74565]
+= f3450f5c8d45230100
+.
+SP rip_l: SUBSS xmm1, dword [rel rip_l]
+= f30f5c0df8ffffff
+.
+S UCOMISS xmm1, xmm2
+= 0f2eca
+.
+S UCOMISS xmm9, xmm10
+= 450f2eca
+.
+S UCOMISS xmm1, dword [rax+rcx*4+64]
+= 0f2e4c8840
+.
+S UCOMISS xmm9, dword [r13+74565]
+= 450f2e8d45230100
+.
+SP rip_l: UCOMISS xmm1, dword [rel rip_l]
+= 0f2e0df9ffffff
+.
+S UNPCKHPS xmm1, xmm2
+= 0f15ca
+.
+S UNPCKHPS xmm9, xmm10
+= 450f15ca
+.
+S UNPCKHPS xmm1, oword [rax+rcx*4+64]
+= 0f154c8840
+.
+S UNPCKHPS xmm9, oword [r13+74565]
+= 450f158d45230100
+.
+SP rip_l: UNPCKHPS xmm1, oword [rel rip_l]
+= 0f150df9ffffff
+.
+S UNPCKLPS xmm1, xmm2
+= 0f14ca
+.
+S UNPCKLPS xmm9, xmm10
+= 450f14ca
+.
+S UNPCKLPS xmm1, oword [rax+rcx*4+64]
+= 0f144c8840
+.
+S UNPCKLPS xmm9, oword [r13+74565]
+= 450f148d45230100
+.
+SP rip_l: UNPCKLPS xmm1, oword [rel rip_l]
+= 0f140df9ffffff
+.
+S XORPS xmm1, xmm2
+= 0f57ca
+.
+S XORPS xmm9, xmm10
+= 450f57ca
+.
+S XORPS xmm1, oword [rax+rcx*4+64]
+= 0f574c8840
+.
+S XORPS xmm9, oword [r13+74565]
+= 450f578d45230100
+.
+SP rip_l: XORPS xmm1, oword [rel rip_l]
+= 0f570df9ffffff
+.
 S FXRSTOR [rax]
 = 0fae08
+.
+S FXRSTOR [rax+64]
+= 0fae4840
+.
+S FXRSTOR [r9+64]
+= 410fae4940
+.
+S FXRSTOR [rax+rcx*4+64]
+= 0fae4c8840
+.
+S FXRSTOR [r13+74565]
+= 410fae8d45230100
+.
+SP rip_l: FXRSTOR [rel rip_l]
+= 0fae0df9ffffff
 .
 S FXRSTOR64 [rax]
 = 480fae08
 .
+S FXRSTOR64 [rax+64]
+= 480fae4840
+.
+S FXRSTOR64 [r9+64]
+= 490fae4940
+.
+S FXRSTOR64 [rax+rcx*4+64]
+= 480fae4c8840
+.
+S FXRSTOR64 [r13+74565]
+= 490fae8d45230100
+.
+SP rip_l: FXRSTOR64 [rel rip_l]
+= 480fae0df8ffffff
+.
 S FXSAVE [rax]
 = 0fae00
 .
+S FXSAVE [rax+64]
+= 0fae4040
+.
+S FXSAVE [r9+64]
+= 410fae4140
+.
+S FXSAVE [rax+rcx*4+64]
+= 0fae448840
+.
+S FXSAVE [r13+74565]
+= 410fae8545230100
+.
+SP rip_l: FXSAVE [rel rip_l]
+= 0fae05f9ffffff
+.
 S FXSAVE64 [rax]
 = 480fae00
+.
+S FXSAVE64 [rax+64]
+= 480fae4040
+.
+S FXSAVE64 [r9+64]
+= 490fae4140
+.
+S FXSAVE64 [rax+rcx*4+64]
+= 480fae448840
+.
+S FXSAVE64 [r13+74565]
+= 490fae8545230100
+.
+SP rip_l: FXSAVE64 [rel rip_l]
+= 480fae05f8ffffff
 .
 S XGETBV
 = 0f01d0
@@ -8231,11 +10645,2720 @@ S PREFETCHIT0 byte [rax]
 S PREFETCHIT1 byte [rax]
 = 0f1830
 .
+S MASKMOVQ mm1, mm2
+= 0ff7ca
+.
+S MASKMOVQ mm5, mm6
+= 0ff7ee
+.
+S MOVNTQ [rax+64], mm2
+= 0fe75040
+.
+S MOVNTQ [r9+64], mm6
+= 410fe77140
+.
+S MOVNTQ [rax+rcx*4+64], mm2
+= 0fe7548840
+.
+S MOVNTQ [r13+74565], mm6
+= 410fe7b545230100
+.
+SP rip_l: MOVNTQ [rel rip_l], mm2
+= 0fe715f9ffffff
+.
+S PAVGB mm1, mm2
+= 0fe0ca
+.
+S PAVGB mm5, mm6
+= 0fe0ee
+.
+S PAVGB mm1, [rax+rcx*4+64]
+= 0fe04c8840
+.
+S PAVGB mm5, [r13+74565]
+= 410fe0ad45230100
+.
+SP rip_l: PAVGB mm1, [rel rip_l]
+= 0fe00df9ffffff
+.
+S PAVGW mm1, mm2
+= 0fe3ca
+.
+S PAVGW mm5, mm6
+= 0fe3ee
+.
+S PAVGW mm1, [rax+rcx*4+64]
+= 0fe34c8840
+.
+S PAVGW mm5, [r13+74565]
+= 410fe3ad45230100
+.
+SP rip_l: PAVGW mm1, [rel rip_l]
+= 0fe30df9ffffff
+.
+S PEXTRW ecx, mm2, 7
+= 0fc5ca07
+.
+S PEXTRW r9d, mm6, 0x85
+= 440fc5ce85
+.
+S PINSRW mm1, [rax+64], 7
+= 0fc4484007
+.
+S PINSRW mm5, [r9+64], 0x85
+= 410fc4694085
+.
+S PINSRW mm1, [rax+rcx*4+64], 7
+= 0fc44c884007
+.
+S PINSRW mm5, [r13+74565], 0x85
+= 410fc4ad4523010085
+.
+SP rip_l: PINSRW mm1, [rel rip_l], 7
+= 0fc40df8ffffff07
+.
+S PINSRW mm1, dx, 7
+= 0fc4ca07
+.
+S PINSRW mm5, r10w, 0x85
+= 410fc4ea85
+.
+S PINSRW mm1, word [rax+rcx*4+64], 7
+= 0fc44c884007
+.
+S PINSRW mm5, word [r13+74565], 0x85
+= 410fc4ad4523010085
+.
+SP rip_l: PINSRW mm1, word [rel rip_l], 7
+= 0fc40df8ffffff07
+.
+S PINSRW mm1, edx, 7
+= 0fc4ca07
+.
+S PINSRW mm5, r10d, 0x85
+= 410fc4ea85
+.
+S PMAXSW mm1, mm2
+= 0feeca
+.
+S PMAXSW mm5, mm6
+= 0feeee
+.
+S PMAXSW mm1, [rax+rcx*4+64]
+= 0fee4c8840
+.
+S PMAXSW mm5, [r13+74565]
+= 410feead45230100
+.
+SP rip_l: PMAXSW mm1, [rel rip_l]
+= 0fee0df9ffffff
+.
+S PMAXUB mm1, mm2
+= 0fdeca
+.
+S PMAXUB mm5, mm6
+= 0fdeee
+.
+S PMAXUB mm1, [rax+rcx*4+64]
+= 0fde4c8840
+.
+S PMAXUB mm5, [r13+74565]
+= 410fdead45230100
+.
+SP rip_l: PMAXUB mm1, [rel rip_l]
+= 0fde0df9ffffff
+.
+S PMINSW mm1, mm2
+= 0feaca
+.
+S PMINSW mm5, mm6
+= 0feaee
+.
+S PMINSW mm1, [rax+rcx*4+64]
+= 0fea4c8840
+.
+S PMINSW mm5, [r13+74565]
+= 410feaad45230100
+.
+SP rip_l: PMINSW mm1, [rel rip_l]
+= 0fea0df9ffffff
+.
+S PMINUB mm1, mm2
+= 0fdaca
+.
+S PMINUB mm5, mm6
+= 0fdaee
+.
+S PMINUB mm1, [rax+rcx*4+64]
+= 0fda4c8840
+.
+S PMINUB mm5, [r13+74565]
+= 410fdaad45230100
+.
+SP rip_l: PMINUB mm1, [rel rip_l]
+= 0fda0df9ffffff
+.
+S PMOVMSKB ecx, mm2
+= 0fd7ca
+.
+S PMOVMSKB r9d, mm6
+= 440fd7ce
+.
+S PMULHUW mm1, mm2
+= 0fe4ca
+.
+S PMULHUW mm5, mm6
+= 0fe4ee
+.
+S PMULHUW mm1, [rax+rcx*4+64]
+= 0fe44c8840
+.
+S PMULHUW mm5, [r13+74565]
+= 410fe4ad45230100
+.
+SP rip_l: PMULHUW mm1, [rel rip_l]
+= 0fe40df9ffffff
+.
+S PSADBW mm1, mm2
+= 0ff6ca
+.
+S PSADBW mm5, mm6
+= 0ff6ee
+.
+S PSADBW mm1, [rax+rcx*4+64]
+= 0ff64c8840
+.
+S PSADBW mm5, [r13+74565]
+= 410ff6ad45230100
+.
+SP rip_l: PSADBW mm1, [rel rip_l]
+= 0ff60df9ffffff
+.
+S PSHUFW mm1, mm2, 7
+= 0f70ca07
+.
+S PSHUFW mm5, mm6, 0x85
+= 0f70ee85
+.
+S PSHUFW mm1, [rax+rcx*4+64], 7
+= 0f704c884007
+.
+S PSHUFW mm5, [r13+74565], 0x85
+= 410f70ad4523010085
+.
+SP rip_l: PSHUFW mm1, [rel rip_l], 7
+= 0f700df8ffffff07
+.
+S MASKMOVDQU xmm1, xmm2
+= 660ff7ca
+.
+S MASKMOVDQU xmm9, xmm10
+= 66450ff7ca
+.
+S MOVNTDQ [rax+64], xmm2
+= 660fe75040
+.
+S MOVNTDQ [r9+64], xmm10
+= 66450fe75140
+.
+S MOVNTDQ [rax+rcx*4+64], xmm2
+= 660fe7548840
+.
+S MOVNTDQ [r13+74565], xmm10
+= 66450fe79545230100
+.
+SP rip_l: MOVNTDQ [rel rip_l], xmm2
+= 660fe715f8ffffff
+.
 S MOVNTI [rax], ecx
 = 0fc308
 .
 S MOVNTI [rax], rdx
 = 480fc310
+.
+S MOVNTPD [rax+64], xmm2
+= 660f2b5040
+.
+S MOVNTPD [r9+64], xmm10
+= 66450f2b5140
+.
+S MOVNTPD [rax+rcx*4+64], xmm2
+= 660f2b548840
+.
+S MOVNTPD [r13+74565], xmm10
+= 66450f2b9545230100
+.
+SP rip_l: MOVNTPD [rel rip_l], xmm2
+= 660f2b15f8ffffff
+.
+S MOVD [rax+64], xmm2
+= 660f7e5040
+.
+S MOVD [r9+64], xmm10
+= 66450f7e5140
+.
+S MOVD [rax+rcx*4+64], xmm2
+= 660f7e548840
+.
+S MOVD [r13+74565], xmm10
+= 66450f7e9545230100
+.
+SP rip_l: MOVD [rel rip_l], xmm2
+= 660f7e15f8ffffff
+.
+S MOVD xmm1, [rax+64]
+= 660f6e4840
+.
+S MOVD xmm9, [r9+64]
+= 66450f6e4940
+.
+S MOVD xmm1, [rax+rcx*4+64]
+= 660f6e4c8840
+.
+S MOVD xmm9, [r13+74565]
+= 66450f6e8d45230100
+.
+SP rip_l: MOVD xmm1, [rel rip_l]
+= 660f6e0df8ffffff
+.
+S MOVD xmm1, edx
+= 660f6eca
+.
+S MOVD xmm9, r10d
+= 66450f6eca
+.
+S MOVD xmm1, dword [rax+rcx*4+64]
+= 660f6e4c8840
+.
+S MOVD xmm9, dword [r13+74565]
+= 66450f6e8d45230100
+.
+SP rip_l: MOVD xmm1, dword [rel rip_l]
+= 660f6e0df8ffffff
+.
+S MOVD ecx, xmm2
+= 660f7ed1
+.
+S MOVD r9d, xmm10
+= 66450f7ed1
+.
+S MOVD dword [rax+rcx*4+64], xmm2
+= 660f7e548840
+.
+S MOVD dword [r13+74565], xmm10
+= 66450f7e9545230100
+.
+SP rip_l: MOVD dword [rel rip_l], xmm2
+= 660f7e15f8ffffff
+.
+S MOVDQA xmm1, xmm2
+= 660f6fca
+.
+S MOVDQA xmm9, xmm10
+= 66450f6fca
+.
+S MOVDQA xmm1, oword [rax+rcx*4+64]
+= 660f6f4c8840
+.
+S MOVDQA xmm9, oword [r13+74565]
+= 66450f6f8d45230100
+.
+SP rip_l: MOVDQA xmm1, oword [rel rip_l]
+= 660f6f0df8ffffff
+.
+S MOVDQA oword [rax+rcx*4+64], xmm2
+= 660f7f548840
+.
+S MOVDQA oword [r13+74565], xmm10
+= 66450f7f9545230100
+.
+SP rip_l: MOVDQA oword [rel rip_l], xmm2
+= 660f7f15f8ffffff
+.
+S MOVDQU xmm1, xmm2
+= f30f6fca
+.
+S MOVDQU xmm9, xmm10
+= f3450f6fca
+.
+S MOVDQU xmm1, oword [rax+rcx*4+64]
+= f30f6f4c8840
+.
+S MOVDQU xmm9, oword [r13+74565]
+= f3450f6f8d45230100
+.
+SP rip_l: MOVDQU xmm1, oword [rel rip_l]
+= f30f6f0df8ffffff
+.
+S MOVDQU oword [rax+rcx*4+64], xmm2
+= f30f7f548840
+.
+S MOVDQU oword [r13+74565], xmm10
+= f3450f7f9545230100
+.
+SP rip_l: MOVDQU oword [rel rip_l], xmm2
+= f30f7f15f8ffffff
+.
+S MOVDQ2Q mm1, xmm2
+= f20fd6ca
+.
+S MOVDQ2Q mm5, xmm10
+= f2410fd6ea
+.
+S MOVQ xmm1, xmm2
+= f30f7eca
+.
+S MOVQ xmm9, xmm10
+= f3450f7eca
+.
+S MOVQ [rax+64], xmm2
+= 660fd65040
+.
+S MOVQ [r9+64], xmm10
+= 66450fd65140
+.
+S MOVQ [rax+rcx*4+64], xmm2
+= 660fd6548840
+.
+S MOVQ [r13+74565], xmm10
+= 66450fd69545230100
+.
+SP rip_l: MOVQ [rel rip_l], xmm2
+= 660fd615f8ffffff
+.
+S MOVQ xmm1, [rax+64]
+= f30f7e4840
+.
+S MOVQ xmm9, [r9+64]
+= f3450f7e4940
+.
+S MOVQ xmm1, [rax+rcx*4+64]
+= f30f7e4c8840
+.
+S MOVQ xmm9, [r13+74565]
+= f3450f7e8d45230100
+.
+SP rip_l: MOVQ xmm1, [rel rip_l]
+= f30f7e0df8ffffff
+.
+S MOVQ xmm1, rdx
+= 66480f6eca
+.
+S MOVQ xmm9, r10
+= 664d0f6eca
+.
+S MOVQ xmm1, qword [rax+rcx*4+64]
+= f30f7e4c8840
+.
+S MOVQ xmm9, qword [r13+74565]
+= f3450f7e8d45230100
+.
+SP rip_l: MOVQ xmm1, qword [rel rip_l]
+= f30f7e0df8ffffff
+.
+S MOVQ rcx, xmm2
+= 66480f7ed1
+.
+S MOVQ r9, xmm10
+= 664d0f7ed1
+.
+S MOVQ qword [rax+rcx*4+64], xmm2
+= 660fd6548840
+.
+S MOVQ qword [r13+74565], xmm10
+= 66450fd69545230100
+.
+SP rip_l: MOVQ qword [rel rip_l], xmm2
+= 660fd615f8ffffff
+.
+S MOVQ2DQ xmm1, mm2
+= f30fd6ca
+.
+S MOVQ2DQ xmm9, mm6
+= f3440fd6ce
+.
+S PACKSSWB xmm1, xmm2
+= 660f63ca
+.
+S PACKSSWB xmm9, xmm10
+= 66450f63ca
+.
+S PACKSSWB xmm1, [rax+rcx*4+64]
+= 660f634c8840
+.
+S PACKSSWB xmm9, [r13+74565]
+= 66450f638d45230100
+.
+SP rip_l: PACKSSWB xmm1, [rel rip_l]
+= 660f630df8ffffff
+.
+S PACKSSDW xmm1, xmm2
+= 660f6bca
+.
+S PACKSSDW xmm9, xmm10
+= 66450f6bca
+.
+S PACKSSDW xmm1, [rax+rcx*4+64]
+= 660f6b4c8840
+.
+S PACKSSDW xmm9, [r13+74565]
+= 66450f6b8d45230100
+.
+SP rip_l: PACKSSDW xmm1, [rel rip_l]
+= 660f6b0df8ffffff
+.
+S PACKUSWB xmm1, xmm2
+= 660f67ca
+.
+S PACKUSWB xmm9, xmm10
+= 66450f67ca
+.
+S PACKUSWB xmm1, [rax+rcx*4+64]
+= 660f674c8840
+.
+S PACKUSWB xmm9, [r13+74565]
+= 66450f678d45230100
+.
+SP rip_l: PACKUSWB xmm1, [rel rip_l]
+= 660f670df8ffffff
+.
+S PADDB xmm1, xmm2
+= 660ffcca
+.
+S PADDB xmm9, xmm10
+= 66450ffcca
+.
+S PADDB xmm1, [rax+rcx*4+64]
+= 660ffc4c8840
+.
+S PADDB xmm9, [r13+74565]
+= 66450ffc8d45230100
+.
+SP rip_l: PADDB xmm1, [rel rip_l]
+= 660ffc0df8ffffff
+.
+S PADDW xmm1, xmm2
+= 660ffdca
+.
+S PADDW xmm9, xmm10
+= 66450ffdca
+.
+S PADDW xmm1, [rax+rcx*4+64]
+= 660ffd4c8840
+.
+S PADDW xmm9, [r13+74565]
+= 66450ffd8d45230100
+.
+SP rip_l: PADDW xmm1, [rel rip_l]
+= 660ffd0df8ffffff
+.
+S PADDD xmm1, xmm2
+= 660ffeca
+.
+S PADDD xmm9, xmm10
+= 66450ffeca
+.
+S PADDD xmm1, [rax+rcx*4+64]
+= 660ffe4c8840
+.
+S PADDD xmm9, [r13+74565]
+= 66450ffe8d45230100
+.
+SP rip_l: PADDD xmm1, [rel rip_l]
+= 660ffe0df8ffffff
+.
+S PADDQ mm1, mm2
+= 0fd4ca
+.
+S PADDQ mm5, mm6
+= 0fd4ee
+.
+S PADDQ mm1, [rax+rcx*4+64]
+= 0fd44c8840
+.
+S PADDQ mm5, [r13+74565]
+= 410fd4ad45230100
+.
+SP rip_l: PADDQ mm1, [rel rip_l]
+= 0fd40df9ffffff
+.
+S PADDQ xmm1, xmm2
+= 660fd4ca
+.
+S PADDQ xmm9, xmm10
+= 66450fd4ca
+.
+S PADDQ xmm1, [rax+rcx*4+64]
+= 660fd44c8840
+.
+S PADDQ xmm9, [r13+74565]
+= 66450fd48d45230100
+.
+SP rip_l: PADDQ xmm1, [rel rip_l]
+= 660fd40df8ffffff
+.
+S PADDSB xmm1, xmm2
+= 660fecca
+.
+S PADDSB xmm9, xmm10
+= 66450fecca
+.
+S PADDSB xmm1, [rax+rcx*4+64]
+= 660fec4c8840
+.
+S PADDSB xmm9, [r13+74565]
+= 66450fec8d45230100
+.
+SP rip_l: PADDSB xmm1, [rel rip_l]
+= 660fec0df8ffffff
+.
+S PADDSW xmm1, xmm2
+= 660fedca
+.
+S PADDSW xmm9, xmm10
+= 66450fedca
+.
+S PADDSW xmm1, [rax+rcx*4+64]
+= 660fed4c8840
+.
+S PADDSW xmm9, [r13+74565]
+= 66450fed8d45230100
+.
+SP rip_l: PADDSW xmm1, [rel rip_l]
+= 660fed0df8ffffff
+.
+S PADDUSB xmm1, xmm2
+= 660fdcca
+.
+S PADDUSB xmm9, xmm10
+= 66450fdcca
+.
+S PADDUSB xmm1, [rax+rcx*4+64]
+= 660fdc4c8840
+.
+S PADDUSB xmm9, [r13+74565]
+= 66450fdc8d45230100
+.
+SP rip_l: PADDUSB xmm1, [rel rip_l]
+= 660fdc0df8ffffff
+.
+S PADDUSW xmm1, xmm2
+= 660fddca
+.
+S PADDUSW xmm9, xmm10
+= 66450fddca
+.
+S PADDUSW xmm1, [rax+rcx*4+64]
+= 660fdd4c8840
+.
+S PADDUSW xmm9, [r13+74565]
+= 66450fdd8d45230100
+.
+SP rip_l: PADDUSW xmm1, [rel rip_l]
+= 660fdd0df8ffffff
+.
+S PAND xmm1, xmm2
+= 660fdbca
+.
+S PAND xmm9, xmm10
+= 66450fdbca
+.
+S PAND xmm1, [rax+rcx*4+64]
+= 660fdb4c8840
+.
+S PAND xmm9, [r13+74565]
+= 66450fdb8d45230100
+.
+SP rip_l: PAND xmm1, [rel rip_l]
+= 660fdb0df8ffffff
+.
+S PANDN xmm1, xmm2
+= 660fdfca
+.
+S PANDN xmm9, xmm10
+= 66450fdfca
+.
+S PANDN xmm1, [rax+rcx*4+64]
+= 660fdf4c8840
+.
+S PANDN xmm9, [r13+74565]
+= 66450fdf8d45230100
+.
+SP rip_l: PANDN xmm1, [rel rip_l]
+= 660fdf0df8ffffff
+.
+S PAVGB xmm1, xmm2
+= 660fe0ca
+.
+S PAVGB xmm9, xmm10
+= 66450fe0ca
+.
+S PAVGB xmm1, [rax+rcx*4+64]
+= 660fe04c8840
+.
+S PAVGB xmm9, [r13+74565]
+= 66450fe08d45230100
+.
+SP rip_l: PAVGB xmm1, [rel rip_l]
+= 660fe00df8ffffff
+.
+S PAVGW xmm1, xmm2
+= 660fe3ca
+.
+S PAVGW xmm9, xmm10
+= 66450fe3ca
+.
+S PAVGW xmm1, [rax+rcx*4+64]
+= 660fe34c8840
+.
+S PAVGW xmm9, [r13+74565]
+= 66450fe38d45230100
+.
+SP rip_l: PAVGW xmm1, [rel rip_l]
+= 660fe30df8ffffff
+.
+S PCMPEQB xmm1, xmm2
+= 660f74ca
+.
+S PCMPEQB xmm9, xmm10
+= 66450f74ca
+.
+S PCMPEQB xmm1, [rax+rcx*4+64]
+= 660f744c8840
+.
+S PCMPEQB xmm9, [r13+74565]
+= 66450f748d45230100
+.
+SP rip_l: PCMPEQB xmm1, [rel rip_l]
+= 660f740df8ffffff
+.
+S PCMPEQW xmm1, xmm2
+= 660f75ca
+.
+S PCMPEQW xmm9, xmm10
+= 66450f75ca
+.
+S PCMPEQW xmm1, [rax+rcx*4+64]
+= 660f754c8840
+.
+S PCMPEQW xmm9, [r13+74565]
+= 66450f758d45230100
+.
+SP rip_l: PCMPEQW xmm1, [rel rip_l]
+= 660f750df8ffffff
+.
+S PCMPEQD xmm1, xmm2
+= 660f76ca
+.
+S PCMPEQD xmm9, xmm10
+= 66450f76ca
+.
+S PCMPEQD xmm1, [rax+rcx*4+64]
+= 660f764c8840
+.
+S PCMPEQD xmm9, [r13+74565]
+= 66450f768d45230100
+.
+SP rip_l: PCMPEQD xmm1, [rel rip_l]
+= 660f760df8ffffff
+.
+S PCMPGTB xmm1, xmm2
+= 660f64ca
+.
+S PCMPGTB xmm9, xmm10
+= 66450f64ca
+.
+S PCMPGTB xmm1, [rax+rcx*4+64]
+= 660f644c8840
+.
+S PCMPGTB xmm9, [r13+74565]
+= 66450f648d45230100
+.
+SP rip_l: PCMPGTB xmm1, [rel rip_l]
+= 660f640df8ffffff
+.
+S PCMPGTW xmm1, xmm2
+= 660f65ca
+.
+S PCMPGTW xmm9, xmm10
+= 66450f65ca
+.
+S PCMPGTW xmm1, [rax+rcx*4+64]
+= 660f654c8840
+.
+S PCMPGTW xmm9, [r13+74565]
+= 66450f658d45230100
+.
+SP rip_l: PCMPGTW xmm1, [rel rip_l]
+= 660f650df8ffffff
+.
+S PCMPGTD xmm1, xmm2
+= 660f66ca
+.
+S PCMPGTD xmm9, xmm10
+= 66450f66ca
+.
+S PCMPGTD xmm1, [rax+rcx*4+64]
+= 660f664c8840
+.
+S PCMPGTD xmm9, [r13+74565]
+= 66450f668d45230100
+.
+SP rip_l: PCMPGTD xmm1, [rel rip_l]
+= 660f660df8ffffff
+.
+S PEXTRW ecx, xmm2, 7
+= 660fc5ca07
+.
+S PEXTRW r9d, xmm10, 0x85
+= 66450fc5ca85
+.
+S PEXTRW rcx, xmm2, 7
+= 660fc5ca07
+.
+S PEXTRW r9, xmm10, 0x85
+= 66450fc5ca85
+.
+S PINSRW xmm1, dx, 7
+= 660fc4ca07
+.
+S PINSRW xmm9, r10w, 0x85
+= 66450fc4ca85
+.
+S PINSRW xmm1, edx, 7
+= 660fc4ca07
+.
+S PINSRW xmm9, r10d, 0x85
+= 66450fc4ca85
+.
+S PINSRW xmm1, rdx, 7
+= 660fc4ca07
+.
+S PINSRW xmm9, r10, 0x85
+= 66450fc4ca85
+.
+S PINSRW xmm1, [rax+64], 7
+= 660fc4484007
+.
+S PINSRW xmm9, [r9+64], 0x85
+= 66450fc4494085
+.
+S PINSRW xmm1, [rax+rcx*4+64], 7
+= 660fc44c884007
+.
+S PINSRW xmm9, [r13+74565], 0x85
+= 66450fc48d4523010085
+.
+SP rip_l: PINSRW xmm1, [rel rip_l], 7
+= 660fc40df7ffffff07
+.
+S PINSRW xmm1, word [rax+64], 7
+= 660fc4484007
+.
+S PINSRW xmm9, word [r9+64], 0x85
+= 66450fc4494085
+.
+S PINSRW xmm1, word [rax+rcx*4+64], 7
+= 660fc44c884007
+.
+S PINSRW xmm9, word [r13+74565], 0x85
+= 66450fc48d4523010085
+.
+SP rip_l: PINSRW xmm1, word [rel rip_l], 7
+= 660fc40df7ffffff07
+.
+S PMADDWD xmm1, xmm2
+= 660ff5ca
+.
+S PMADDWD xmm9, xmm10
+= 66450ff5ca
+.
+S PMADDWD xmm1, [rax+rcx*4+64]
+= 660ff54c8840
+.
+S PMADDWD xmm9, [r13+74565]
+= 66450ff58d45230100
+.
+SP rip_l: PMADDWD xmm1, [rel rip_l]
+= 660ff50df8ffffff
+.
+S PMAXSW xmm1, xmm2
+= 660feeca
+.
+S PMAXSW xmm9, xmm10
+= 66450feeca
+.
+S PMAXSW xmm1, [rax+rcx*4+64]
+= 660fee4c8840
+.
+S PMAXSW xmm9, [r13+74565]
+= 66450fee8d45230100
+.
+SP rip_l: PMAXSW xmm1, [rel rip_l]
+= 660fee0df8ffffff
+.
+S PMAXUB xmm1, xmm2
+= 660fdeca
+.
+S PMAXUB xmm9, xmm10
+= 66450fdeca
+.
+S PMAXUB xmm1, [rax+rcx*4+64]
+= 660fde4c8840
+.
+S PMAXUB xmm9, [r13+74565]
+= 66450fde8d45230100
+.
+SP rip_l: PMAXUB xmm1, [rel rip_l]
+= 660fde0df8ffffff
+.
+S PMINSW xmm1, xmm2
+= 660feaca
+.
+S PMINSW xmm9, xmm10
+= 66450feaca
+.
+S PMINSW xmm1, [rax+rcx*4+64]
+= 660fea4c8840
+.
+S PMINSW xmm9, [r13+74565]
+= 66450fea8d45230100
+.
+SP rip_l: PMINSW xmm1, [rel rip_l]
+= 660fea0df8ffffff
+.
+S PMINUB xmm1, xmm2
+= 660fdaca
+.
+S PMINUB xmm9, xmm10
+= 66450fdaca
+.
+S PMINUB xmm1, [rax+rcx*4+64]
+= 660fda4c8840
+.
+S PMINUB xmm9, [r13+74565]
+= 66450fda8d45230100
+.
+SP rip_l: PMINUB xmm1, [rel rip_l]
+= 660fda0df8ffffff
+.
+S PMOVMSKB ecx, xmm2
+= 660fd7ca
+.
+S PMOVMSKB r9d, xmm10
+= 66450fd7ca
+.
+S PMULHUW xmm1, xmm2
+= 660fe4ca
+.
+S PMULHUW xmm9, xmm10
+= 66450fe4ca
+.
+S PMULHUW xmm1, [rax+rcx*4+64]
+= 660fe44c8840
+.
+S PMULHUW xmm9, [r13+74565]
+= 66450fe48d45230100
+.
+SP rip_l: PMULHUW xmm1, [rel rip_l]
+= 660fe40df8ffffff
+.
+S PMULHW xmm1, xmm2
+= 660fe5ca
+.
+S PMULHW xmm9, xmm10
+= 66450fe5ca
+.
+S PMULHW xmm1, [rax+rcx*4+64]
+= 660fe54c8840
+.
+S PMULHW xmm9, [r13+74565]
+= 66450fe58d45230100
+.
+SP rip_l: PMULHW xmm1, [rel rip_l]
+= 660fe50df8ffffff
+.
+S PMULLW xmm1, xmm2
+= 660fd5ca
+.
+S PMULLW xmm9, xmm10
+= 66450fd5ca
+.
+S PMULLW xmm1, [rax+rcx*4+64]
+= 660fd54c8840
+.
+S PMULLW xmm9, [r13+74565]
+= 66450fd58d45230100
+.
+SP rip_l: PMULLW xmm1, [rel rip_l]
+= 660fd50df8ffffff
+.
+S PMULUDQ mm1, mm2
+= 0ff4ca
+.
+S PMULUDQ mm5, mm6
+= 0ff4ee
+.
+S PMULUDQ mm1, [rax+rcx*4+64]
+= 0ff44c8840
+.
+S PMULUDQ mm5, [r13+74565]
+= 410ff4ad45230100
+.
+SP rip_l: PMULUDQ mm1, [rel rip_l]
+= 0ff40df9ffffff
+.
+S PMULUDQ xmm1, xmm2
+= 660ff4ca
+.
+S PMULUDQ xmm9, xmm10
+= 66450ff4ca
+.
+S PMULUDQ xmm1, [rax+rcx*4+64]
+= 660ff44c8840
+.
+S PMULUDQ xmm9, [r13+74565]
+= 66450ff48d45230100
+.
+SP rip_l: PMULUDQ xmm1, [rel rip_l]
+= 660ff40df8ffffff
+.
+S POR xmm1, xmm2
+= 660febca
+.
+S POR xmm9, xmm10
+= 66450febca
+.
+S POR xmm1, [rax+rcx*4+64]
+= 660feb4c8840
+.
+S POR xmm9, [r13+74565]
+= 66450feb8d45230100
+.
+SP rip_l: POR xmm1, [rel rip_l]
+= 660feb0df8ffffff
+.
+S PSADBW xmm1, xmm2
+= 660ff6ca
+.
+S PSADBW xmm9, xmm10
+= 66450ff6ca
+.
+S PSADBW xmm1, [rax+rcx*4+64]
+= 660ff64c8840
+.
+S PSADBW xmm9, [r13+74565]
+= 66450ff68d45230100
+.
+SP rip_l: PSADBW xmm1, [rel rip_l]
+= 660ff60df8ffffff
+.
+S PSHUFD xmm1, xmm2, 7
+= 660f70ca07
+.
+S PSHUFD xmm9, xmm10, 0x85
+= 66450f70ca85
+.
+S PSHUFD xmm1, [rax+64], 7
+= 660f70484007
+.
+S PSHUFD xmm9, [r9+64], 0x85
+= 66450f70494085
+.
+S PSHUFD xmm1, [rax+rcx*4+64], 7
+= 660f704c884007
+.
+S PSHUFD xmm9, [r13+74565], 0x85
+= 66450f708d4523010085
+.
+SP rip_l: PSHUFD xmm1, [rel rip_l], 7
+= 660f700df7ffffff07
+.
+S PSHUFHW xmm1, xmm2, 7
+= f30f70ca07
+.
+S PSHUFHW xmm9, xmm10, 0x85
+= f3450f70ca85
+.
+S PSHUFHW xmm1, [rax+64], 7
+= f30f70484007
+.
+S PSHUFHW xmm9, [r9+64], 0x85
+= f3450f70494085
+.
+S PSHUFHW xmm1, [rax+rcx*4+64], 7
+= f30f704c884007
+.
+S PSHUFHW xmm9, [r13+74565], 0x85
+= f3450f708d4523010085
+.
+SP rip_l: PSHUFHW xmm1, [rel rip_l], 7
+= f30f700df7ffffff07
+.
+S PSHUFLW xmm1, xmm2, 7
+= f20f70ca07
+.
+S PSHUFLW xmm9, xmm10, 0x85
+= f2450f70ca85
+.
+S PSHUFLW xmm1, [rax+64], 7
+= f20f70484007
+.
+S PSHUFLW xmm9, [r9+64], 0x85
+= f2450f70494085
+.
+S PSHUFLW xmm1, [rax+rcx*4+64], 7
+= f20f704c884007
+.
+S PSHUFLW xmm9, [r13+74565], 0x85
+= f2450f708d4523010085
+.
+SP rip_l: PSHUFLW xmm1, [rel rip_l], 7
+= f20f700df7ffffff07
+.
+S PSLLDQ xmm1, 7
+= 660f73f907
+.
+S PSLLDQ xmm9, 0x85
+= 66410f73f985
+.
+S PSLLW xmm1, xmm2
+= 660ff1ca
+.
+S PSLLW xmm9, xmm10
+= 66450ff1ca
+.
+S PSLLW xmm1, [rax+rcx*4+64]
+= 660ff14c8840
+.
+S PSLLW xmm9, [r13+74565]
+= 66450ff18d45230100
+.
+SP rip_l: PSLLW xmm1, [rel rip_l]
+= 660ff10df8ffffff
+.
+S PSLLW xmm1, 7
+= 660f71f107
+.
+S PSLLW xmm9, 0x85
+= 66410f71f185
+.
+S PSLLD xmm1, xmm2
+= 660ff2ca
+.
+S PSLLD xmm9, xmm10
+= 66450ff2ca
+.
+S PSLLD xmm1, [rax+rcx*4+64]
+= 660ff24c8840
+.
+S PSLLD xmm9, [r13+74565]
+= 66450ff28d45230100
+.
+SP rip_l: PSLLD xmm1, [rel rip_l]
+= 660ff20df8ffffff
+.
+S PSLLD xmm1, 7
+= 660f72f107
+.
+S PSLLD xmm9, 0x85
+= 66410f72f185
+.
+S PSLLQ xmm1, xmm2
+= 660ff3ca
+.
+S PSLLQ xmm9, xmm10
+= 66450ff3ca
+.
+S PSLLQ xmm1, [rax+rcx*4+64]
+= 660ff34c8840
+.
+S PSLLQ xmm9, [r13+74565]
+= 66450ff38d45230100
+.
+SP rip_l: PSLLQ xmm1, [rel rip_l]
+= 660ff30df8ffffff
+.
+S PSLLQ xmm1, 7
+= 660f73f107
+.
+S PSLLQ xmm9, 0x85
+= 66410f73f185
+.
+S PSRAW xmm1, xmm2
+= 660fe1ca
+.
+S PSRAW xmm9, xmm10
+= 66450fe1ca
+.
+S PSRAW xmm1, [rax+rcx*4+64]
+= 660fe14c8840
+.
+S PSRAW xmm9, [r13+74565]
+= 66450fe18d45230100
+.
+SP rip_l: PSRAW xmm1, [rel rip_l]
+= 660fe10df8ffffff
+.
+S PSRAW xmm1, 7
+= 660f71e107
+.
+S PSRAW xmm9, 0x85
+= 66410f71e185
+.
+S PSRAD xmm1, xmm2
+= 660fe2ca
+.
+S PSRAD xmm9, xmm10
+= 66450fe2ca
+.
+S PSRAD xmm1, [rax+rcx*4+64]
+= 660fe24c8840
+.
+S PSRAD xmm9, [r13+74565]
+= 66450fe28d45230100
+.
+SP rip_l: PSRAD xmm1, [rel rip_l]
+= 660fe20df8ffffff
+.
+S PSRAD xmm1, 7
+= 660f72e107
+.
+S PSRAD xmm9, 0x85
+= 66410f72e185
+.
+S PSRLDQ xmm1, 7
+= 660f73d907
+.
+S PSRLDQ xmm9, 0x85
+= 66410f73d985
+.
+S PSRLW xmm1, xmm2
+= 660fd1ca
+.
+S PSRLW xmm9, xmm10
+= 66450fd1ca
+.
+S PSRLW xmm1, [rax+rcx*4+64]
+= 660fd14c8840
+.
+S PSRLW xmm9, [r13+74565]
+= 66450fd18d45230100
+.
+SP rip_l: PSRLW xmm1, [rel rip_l]
+= 660fd10df8ffffff
+.
+S PSRLW xmm1, 7
+= 660f71d107
+.
+S PSRLW xmm9, 0x85
+= 66410f71d185
+.
+S PSRLD xmm1, xmm2
+= 660fd2ca
+.
+S PSRLD xmm9, xmm10
+= 66450fd2ca
+.
+S PSRLD xmm1, [rax+rcx*4+64]
+= 660fd24c8840
+.
+S PSRLD xmm9, [r13+74565]
+= 66450fd28d45230100
+.
+SP rip_l: PSRLD xmm1, [rel rip_l]
+= 660fd20df8ffffff
+.
+S PSRLD xmm1, 7
+= 660f72d107
+.
+S PSRLD xmm9, 0x85
+= 66410f72d185
+.
+S PSRLQ xmm1, xmm2
+= 660fd3ca
+.
+S PSRLQ xmm9, xmm10
+= 66450fd3ca
+.
+S PSRLQ xmm1, [rax+rcx*4+64]
+= 660fd34c8840
+.
+S PSRLQ xmm9, [r13+74565]
+= 66450fd38d45230100
+.
+SP rip_l: PSRLQ xmm1, [rel rip_l]
+= 660fd30df8ffffff
+.
+S PSRLQ xmm1, 7
+= 660f73d107
+.
+S PSRLQ xmm9, 0x85
+= 66410f73d185
+.
+S PSUBB xmm1, xmm2
+= 660ff8ca
+.
+S PSUBB xmm9, xmm10
+= 66450ff8ca
+.
+S PSUBB xmm1, [rax+rcx*4+64]
+= 660ff84c8840
+.
+S PSUBB xmm9, [r13+74565]
+= 66450ff88d45230100
+.
+SP rip_l: PSUBB xmm1, [rel rip_l]
+= 660ff80df8ffffff
+.
+S PSUBW xmm1, xmm2
+= 660ff9ca
+.
+S PSUBW xmm9, xmm10
+= 66450ff9ca
+.
+S PSUBW xmm1, [rax+rcx*4+64]
+= 660ff94c8840
+.
+S PSUBW xmm9, [r13+74565]
+= 66450ff98d45230100
+.
+SP rip_l: PSUBW xmm1, [rel rip_l]
+= 660ff90df8ffffff
+.
+S PSUBD xmm1, xmm2
+= 660ffaca
+.
+S PSUBD xmm9, xmm10
+= 66450ffaca
+.
+S PSUBD xmm1, [rax+rcx*4+64]
+= 660ffa4c8840
+.
+S PSUBD xmm9, [r13+74565]
+= 66450ffa8d45230100
+.
+SP rip_l: PSUBD xmm1, [rel rip_l]
+= 660ffa0df8ffffff
+.
+S PSUBQ mm1, mm2
+= 0ffbca
+.
+S PSUBQ mm5, mm6
+= 0ffbee
+.
+S PSUBQ mm1, [rax+rcx*4+64]
+= 0ffb4c8840
+.
+S PSUBQ mm5, [r13+74565]
+= 410ffbad45230100
+.
+SP rip_l: PSUBQ mm1, [rel rip_l]
+= 0ffb0df9ffffff
+.
+S PSUBQ xmm1, xmm2
+= 660ffbca
+.
+S PSUBQ xmm9, xmm10
+= 66450ffbca
+.
+S PSUBQ xmm1, [rax+rcx*4+64]
+= 660ffb4c8840
+.
+S PSUBQ xmm9, [r13+74565]
+= 66450ffb8d45230100
+.
+SP rip_l: PSUBQ xmm1, [rel rip_l]
+= 660ffb0df8ffffff
+.
+S PSUBSB xmm1, xmm2
+= 660fe8ca
+.
+S PSUBSB xmm9, xmm10
+= 66450fe8ca
+.
+S PSUBSB xmm1, [rax+rcx*4+64]
+= 660fe84c8840
+.
+S PSUBSB xmm9, [r13+74565]
+= 66450fe88d45230100
+.
+SP rip_l: PSUBSB xmm1, [rel rip_l]
+= 660fe80df8ffffff
+.
+S PSUBSW xmm1, xmm2
+= 660fe9ca
+.
+S PSUBSW xmm9, xmm10
+= 66450fe9ca
+.
+S PSUBSW xmm1, [rax+rcx*4+64]
+= 660fe94c8840
+.
+S PSUBSW xmm9, [r13+74565]
+= 66450fe98d45230100
+.
+SP rip_l: PSUBSW xmm1, [rel rip_l]
+= 660fe90df8ffffff
+.
+S PSUBUSB xmm1, xmm2
+= 660fd8ca
+.
+S PSUBUSB xmm9, xmm10
+= 66450fd8ca
+.
+S PSUBUSB xmm1, [rax+rcx*4+64]
+= 660fd84c8840
+.
+S PSUBUSB xmm9, [r13+74565]
+= 66450fd88d45230100
+.
+SP rip_l: PSUBUSB xmm1, [rel rip_l]
+= 660fd80df8ffffff
+.
+S PSUBUSW xmm1, xmm2
+= 660fd9ca
+.
+S PSUBUSW xmm9, xmm10
+= 66450fd9ca
+.
+S PSUBUSW xmm1, [rax+rcx*4+64]
+= 660fd94c8840
+.
+S PSUBUSW xmm9, [r13+74565]
+= 66450fd98d45230100
+.
+SP rip_l: PSUBUSW xmm1, [rel rip_l]
+= 660fd90df8ffffff
+.
+S PUNPCKHBW xmm1, xmm2
+= 660f68ca
+.
+S PUNPCKHBW xmm9, xmm10
+= 66450f68ca
+.
+S PUNPCKHBW xmm1, [rax+rcx*4+64]
+= 660f684c8840
+.
+S PUNPCKHBW xmm9, [r13+74565]
+= 66450f688d45230100
+.
+SP rip_l: PUNPCKHBW xmm1, [rel rip_l]
+= 660f680df8ffffff
+.
+S PUNPCKHWD xmm1, xmm2
+= 660f69ca
+.
+S PUNPCKHWD xmm9, xmm10
+= 66450f69ca
+.
+S PUNPCKHWD xmm1, [rax+rcx*4+64]
+= 660f694c8840
+.
+S PUNPCKHWD xmm9, [r13+74565]
+= 66450f698d45230100
+.
+SP rip_l: PUNPCKHWD xmm1, [rel rip_l]
+= 660f690df8ffffff
+.
+S PUNPCKHDQ xmm1, xmm2
+= 660f6aca
+.
+S PUNPCKHDQ xmm9, xmm10
+= 66450f6aca
+.
+S PUNPCKHDQ xmm1, [rax+rcx*4+64]
+= 660f6a4c8840
+.
+S PUNPCKHDQ xmm9, [r13+74565]
+= 66450f6a8d45230100
+.
+SP rip_l: PUNPCKHDQ xmm1, [rel rip_l]
+= 660f6a0df8ffffff
+.
+S PUNPCKHQDQ xmm1, xmm2
+= 660f6dca
+.
+S PUNPCKHQDQ xmm9, xmm10
+= 66450f6dca
+.
+S PUNPCKHQDQ xmm1, [rax+rcx*4+64]
+= 660f6d4c8840
+.
+S PUNPCKHQDQ xmm9, [r13+74565]
+= 66450f6d8d45230100
+.
+SP rip_l: PUNPCKHQDQ xmm1, [rel rip_l]
+= 660f6d0df8ffffff
+.
+S PUNPCKLBW xmm1, xmm2
+= 660f60ca
+.
+S PUNPCKLBW xmm9, xmm10
+= 66450f60ca
+.
+S PUNPCKLBW xmm1, [rax+rcx*4+64]
+= 660f604c8840
+.
+S PUNPCKLBW xmm9, [r13+74565]
+= 66450f608d45230100
+.
+SP rip_l: PUNPCKLBW xmm1, [rel rip_l]
+= 660f600df8ffffff
+.
+S PUNPCKLWD xmm1, xmm2
+= 660f61ca
+.
+S PUNPCKLWD xmm9, xmm10
+= 66450f61ca
+.
+S PUNPCKLWD xmm1, [rax+rcx*4+64]
+= 660f614c8840
+.
+S PUNPCKLWD xmm9, [r13+74565]
+= 66450f618d45230100
+.
+SP rip_l: PUNPCKLWD xmm1, [rel rip_l]
+= 660f610df8ffffff
+.
+S PUNPCKLDQ xmm1, xmm2
+= 660f62ca
+.
+S PUNPCKLDQ xmm9, xmm10
+= 66450f62ca
+.
+S PUNPCKLDQ xmm1, [rax+rcx*4+64]
+= 660f624c8840
+.
+S PUNPCKLDQ xmm9, [r13+74565]
+= 66450f628d45230100
+.
+SP rip_l: PUNPCKLDQ xmm1, [rel rip_l]
+= 660f620df8ffffff
+.
+S PUNPCKLQDQ xmm1, xmm2
+= 660f6cca
+.
+S PUNPCKLQDQ xmm9, xmm10
+= 66450f6cca
+.
+S PUNPCKLQDQ xmm1, [rax+rcx*4+64]
+= 660f6c4c8840
+.
+S PUNPCKLQDQ xmm9, [r13+74565]
+= 66450f6c8d45230100
+.
+SP rip_l: PUNPCKLQDQ xmm1, [rel rip_l]
+= 660f6c0df8ffffff
+.
+S PXOR xmm1, xmm2
+= 660fefca
+.
+S PXOR xmm9, xmm10
+= 66450fefca
+.
+S PXOR xmm1, [rax+rcx*4+64]
+= 660fef4c8840
+.
+S PXOR xmm9, [r13+74565]
+= 66450fef8d45230100
+.
+SP rip_l: PXOR xmm1, [rel rip_l]
+= 660fef0df8ffffff
+.
+S ADDPD xmm1, xmm2
+= 660f58ca
+.
+S ADDPD xmm9, xmm10
+= 66450f58ca
+.
+S ADDPD xmm1, [rax+rcx*4+64]
+= 660f584c8840
+.
+S ADDPD xmm9, [r13+74565]
+= 66450f588d45230100
+.
+SP rip_l: ADDPD xmm1, [rel rip_l]
+= 660f580df8ffffff
+.
+S ADDSD xmm1, xmm2
+= f20f58ca
+.
+S ADDSD xmm9, xmm10
+= f2450f58ca
+.
+S ADDSD xmm1, [rax+rcx*4+64]
+= f20f584c8840
+.
+S ADDSD xmm9, [r13+74565]
+= f2450f588d45230100
+.
+SP rip_l: ADDSD xmm1, [rel rip_l]
+= f20f580df8ffffff
+.
+S ANDNPD xmm1, xmm2
+= 660f55ca
+.
+S ANDNPD xmm9, xmm10
+= 66450f55ca
+.
+S ANDNPD xmm1, [rax+rcx*4+64]
+= 660f554c8840
+.
+S ANDNPD xmm9, [r13+74565]
+= 66450f558d45230100
+.
+SP rip_l: ANDNPD xmm1, [rel rip_l]
+= 660f550df8ffffff
+.
+S ANDPD xmm1, xmm2
+= 660f54ca
+.
+S ANDPD xmm9, xmm10
+= 66450f54ca
+.
+S ANDPD xmm1, [rax+rcx*4+64]
+= 660f544c8840
+.
+S ANDPD xmm9, [r13+74565]
+= 66450f548d45230100
+.
+SP rip_l: ANDPD xmm1, [rel rip_l]
+= 660f540df8ffffff
+.
+S CMPEQPD xmm1, xmm2
+= 660fc2ca00
+.
+S CMPEQPD xmm9, xmm10
+= 66450fc2ca00
+.
+S CMPEQPD xmm1, [rax+rcx*4+64]
+= 660fc24c884000
+.
+S CMPEQPD xmm9, [r13+74565]
+= 66450fc28d4523010000
+.
+SP rip_l: CMPEQPD xmm1, [rel rip_l]
+= 660fc20df7ffffff00
+.
+S CMPEQSD xmm1, xmm2
+= f20fc2ca00
+.
+S CMPEQSD xmm9, xmm10
+= f2450fc2ca00
+.
+S CMPEQSD xmm1, [rax+rcx*4+64]
+= f20fc24c884000
+.
+S CMPEQSD xmm9, [r13+74565]
+= f2450fc28d4523010000
+.
+SP rip_l: CMPEQSD xmm1, [rel rip_l]
+= f20fc20df7ffffff00
+.
+S CMPLEPD xmm1, xmm2
+= 660fc2ca02
+.
+S CMPLEPD xmm9, xmm10
+= 66450fc2ca02
+.
+S CMPLEPD xmm1, [rax+rcx*4+64]
+= 660fc24c884002
+.
+S CMPLEPD xmm9, [r13+74565]
+= 66450fc28d4523010002
+.
+SP rip_l: CMPLEPD xmm1, [rel rip_l]
+= 660fc20df7ffffff02
+.
+S CMPLESD xmm1, xmm2
+= f20fc2ca02
+.
+S CMPLESD xmm9, xmm10
+= f2450fc2ca02
+.
+S CMPLESD xmm1, [rax+rcx*4+64]
+= f20fc24c884002
+.
+S CMPLESD xmm9, [r13+74565]
+= f2450fc28d4523010002
+.
+SP rip_l: CMPLESD xmm1, [rel rip_l]
+= f20fc20df7ffffff02
+.
+S CMPLTPD xmm1, xmm2
+= 660fc2ca01
+.
+S CMPLTPD xmm9, xmm10
+= 66450fc2ca01
+.
+S CMPLTPD xmm1, [rax+rcx*4+64]
+= 660fc24c884001
+.
+S CMPLTPD xmm9, [r13+74565]
+= 66450fc28d4523010001
+.
+SP rip_l: CMPLTPD xmm1, [rel rip_l]
+= 660fc20df7ffffff01
+.
+S CMPLTSD xmm1, xmm2
+= f20fc2ca01
+.
+S CMPLTSD xmm9, xmm10
+= f2450fc2ca01
+.
+S CMPLTSD xmm1, [rax+rcx*4+64]
+= f20fc24c884001
+.
+S CMPLTSD xmm9, [r13+74565]
+= f2450fc28d4523010001
+.
+SP rip_l: CMPLTSD xmm1, [rel rip_l]
+= f20fc20df7ffffff01
+.
+S CMPNEQPD xmm1, xmm2
+= 660fc2ca04
+.
+S CMPNEQPD xmm9, xmm10
+= 66450fc2ca04
+.
+S CMPNEQPD xmm1, [rax+rcx*4+64]
+= 660fc24c884004
+.
+S CMPNEQPD xmm9, [r13+74565]
+= 66450fc28d4523010004
+.
+SP rip_l: CMPNEQPD xmm1, [rel rip_l]
+= 660fc20df7ffffff04
+.
+S CMPNEQSD xmm1, xmm2
+= f20fc2ca04
+.
+S CMPNEQSD xmm9, xmm10
+= f2450fc2ca04
+.
+S CMPNEQSD xmm1, [rax+rcx*4+64]
+= f20fc24c884004
+.
+S CMPNEQSD xmm9, [r13+74565]
+= f2450fc28d4523010004
+.
+SP rip_l: CMPNEQSD xmm1, [rel rip_l]
+= f20fc20df7ffffff04
+.
+S CMPNLEPD xmm1, xmm2
+= 660fc2ca06
+.
+S CMPNLEPD xmm9, xmm10
+= 66450fc2ca06
+.
+S CMPNLEPD xmm1, [rax+rcx*4+64]
+= 660fc24c884006
+.
+S CMPNLEPD xmm9, [r13+74565]
+= 66450fc28d4523010006
+.
+SP rip_l: CMPNLEPD xmm1, [rel rip_l]
+= 660fc20df7ffffff06
+.
+S CMPNLESD xmm1, xmm2
+= f20fc2ca06
+.
+S CMPNLESD xmm9, xmm10
+= f2450fc2ca06
+.
+S CMPNLESD xmm1, [rax+rcx*4+64]
+= f20fc24c884006
+.
+S CMPNLESD xmm9, [r13+74565]
+= f2450fc28d4523010006
+.
+SP rip_l: CMPNLESD xmm1, [rel rip_l]
+= f20fc20df7ffffff06
+.
+S CMPNLTPD xmm1, xmm2
+= 660fc2ca05
+.
+S CMPNLTPD xmm9, xmm10
+= 66450fc2ca05
+.
+S CMPNLTPD xmm1, [rax+rcx*4+64]
+= 660fc24c884005
+.
+S CMPNLTPD xmm9, [r13+74565]
+= 66450fc28d4523010005
+.
+SP rip_l: CMPNLTPD xmm1, [rel rip_l]
+= 660fc20df7ffffff05
+.
+S CMPNLTSD xmm1, xmm2
+= f20fc2ca05
+.
+S CMPNLTSD xmm9, xmm10
+= f2450fc2ca05
+.
+S CMPNLTSD xmm1, [rax+rcx*4+64]
+= f20fc24c884005
+.
+S CMPNLTSD xmm9, [r13+74565]
+= f2450fc28d4523010005
+.
+SP rip_l: CMPNLTSD xmm1, [rel rip_l]
+= f20fc20df7ffffff05
+.
+S CMPORDPD xmm1, xmm2
+= 660fc2ca07
+.
+S CMPORDPD xmm9, xmm10
+= 66450fc2ca07
+.
+S CMPORDPD xmm1, [rax+rcx*4+64]
+= 660fc24c884007
+.
+S CMPORDPD xmm9, [r13+74565]
+= 66450fc28d4523010007
+.
+SP rip_l: CMPORDPD xmm1, [rel rip_l]
+= 660fc20df7ffffff07
+.
+S CMPORDSD xmm1, xmm2
+= f20fc2ca07
+.
+S CMPORDSD xmm9, xmm10
+= f2450fc2ca07
+.
+S CMPORDSD xmm1, [rax+rcx*4+64]
+= f20fc24c884007
+.
+S CMPORDSD xmm9, [r13+74565]
+= f2450fc28d4523010007
+.
+SP rip_l: CMPORDSD xmm1, [rel rip_l]
+= f20fc20df7ffffff07
+.
+S CMPUNORDPD xmm1, xmm2
+= 660fc2ca03
+.
+S CMPUNORDPD xmm9, xmm10
+= 66450fc2ca03
+.
+S CMPUNORDPD xmm1, [rax+rcx*4+64]
+= 660fc24c884003
+.
+S CMPUNORDPD xmm9, [r13+74565]
+= 66450fc28d4523010003
+.
+SP rip_l: CMPUNORDPD xmm1, [rel rip_l]
+= 660fc20df7ffffff03
+.
+S CMPUNORDSD xmm1, xmm2
+= f20fc2ca03
+.
+S CMPUNORDSD xmm9, xmm10
+= f2450fc2ca03
+.
+S CMPUNORDSD xmm1, [rax+rcx*4+64]
+= f20fc24c884003
+.
+S CMPUNORDSD xmm9, [r13+74565]
+= f2450fc28d4523010003
+.
+SP rip_l: CMPUNORDSD xmm1, [rel rip_l]
+= f20fc20df7ffffff03
+.
+S CMPPD xmm1, xmm2, 7
+= 660fc2ca07
+.
+S CMPPD xmm9, xmm10, 0x85
+= 66450fc2ca85
+.
+S CMPPD xmm1, oword [rax+rcx*4+64], 7
+= 660fc24c884007
+.
+S CMPPD xmm9, oword [r13+74565], 0x85
+= 66450fc28d4523010085
+.
+SP rip_l: CMPPD xmm1, oword [rel rip_l], 7
+= 660fc20df7ffffff07
+.
+S CMPSD xmm1, xmm2, 7
+= f20fc2ca07
+.
+S CMPSD xmm9, xmm10, 0x85
+= f2450fc2ca85
+.
+S CMPSD xmm1, qword [rax+rcx*4+64], 7
+= f20fc24c884007
+.
+S CMPSD xmm9, qword [r13+74565], 0x85
+= f2450fc28d4523010085
+.
+SP rip_l: CMPSD xmm1, qword [rel rip_l], 7
+= f20fc20df7ffffff07
+.
+S COMISD xmm1, xmm2
+= 660f2fca
+.
+S COMISD xmm9, xmm10
+= 66450f2fca
+.
+S COMISD xmm1, qword [rax+rcx*4+64]
+= 660f2f4c8840
+.
+S COMISD xmm9, qword [r13+74565]
+= 66450f2f8d45230100
+.
+SP rip_l: COMISD xmm1, qword [rel rip_l]
+= 660f2f0df8ffffff
+.
+S CVTDQ2PD xmm1, xmm2
+= f30fe6ca
+.
+S CVTDQ2PD xmm9, xmm10
+= f3450fe6ca
+.
+S CVTDQ2PD xmm1, [rax+rcx*4+64]
+= f30fe64c8840
+.
+S CVTDQ2PD xmm9, [r13+74565]
+= f3450fe68d45230100
+.
+SP rip_l: CVTDQ2PD xmm1, [rel rip_l]
+= f30fe60df8ffffff
+.
+S CVTDQ2PS xmm1, xmm2
+= 0f5bca
+.
+S CVTDQ2PS xmm9, xmm10
+= 450f5bca
+.
+S CVTDQ2PS xmm1, [rax+rcx*4+64]
+= 0f5b4c8840
+.
+S CVTDQ2PS xmm9, [r13+74565]
+= 450f5b8d45230100
+.
+SP rip_l: CVTDQ2PS xmm1, [rel rip_l]
+= 0f5b0df9ffffff
+.
+S CVTPD2DQ xmm1, xmm2
+= f20fe6ca
+.
+S CVTPD2DQ xmm9, xmm10
+= f2450fe6ca
+.
+S CVTPD2DQ xmm1, [rax+rcx*4+64]
+= f20fe64c8840
+.
+S CVTPD2DQ xmm9, [r13+74565]
+= f2450fe68d45230100
+.
+SP rip_l: CVTPD2DQ xmm1, [rel rip_l]
+= f20fe60df8ffffff
+.
+S CVTPD2PI mm1, xmm2
+= 660f2dca
+.
+S CVTPD2PI mm5, xmm10
+= 66410f2dea
+.
+S CVTPD2PI mm1, [rax+rcx*4+64]
+= 660f2d4c8840
+.
+S CVTPD2PI mm5, [r13+74565]
+= 66410f2dad45230100
+.
+SP rip_l: CVTPD2PI mm1, [rel rip_l]
+= 660f2d0df8ffffff
+.
+S CVTPD2PS xmm1, xmm2
+= 660f5aca
+.
+S CVTPD2PS xmm9, xmm10
+= 66450f5aca
+.
+S CVTPD2PS xmm1, [rax+rcx*4+64]
+= 660f5a4c8840
+.
+S CVTPD2PS xmm9, [r13+74565]
+= 66450f5a8d45230100
+.
+SP rip_l: CVTPD2PS xmm1, [rel rip_l]
+= 660f5a0df8ffffff
+.
+S CVTPI2PD xmm1, mm2
+= 660f2aca
+.
+S CVTPI2PD xmm9, mm6
+= 66440f2ace
+.
+S CVTPI2PD xmm1, [rax+rcx*4+64]
+= 660f2a4c8840
+.
+S CVTPI2PD xmm9, [r13+74565]
+= 66450f2a8d45230100
+.
+SP rip_l: CVTPI2PD xmm1, [rel rip_l]
+= 660f2a0df8ffffff
+.
+S CVTPS2DQ xmm1, xmm2
+= 660f5bca
+.
+S CVTPS2DQ xmm9, xmm10
+= 66450f5bca
+.
+S CVTPS2DQ xmm1, [rax+rcx*4+64]
+= 660f5b4c8840
+.
+S CVTPS2DQ xmm9, [r13+74565]
+= 66450f5b8d45230100
+.
+SP rip_l: CVTPS2DQ xmm1, [rel rip_l]
+= 660f5b0df8ffffff
+.
+S CVTPS2PD xmm1, xmm2
+= 0f5aca
+.
+S CVTPS2PD xmm9, xmm10
+= 450f5aca
+.
+S CVTPS2PD xmm1, [rax+rcx*4+64]
+= 0f5a4c8840
+.
+S CVTPS2PD xmm9, [r13+74565]
+= 450f5a8d45230100
+.
+SP rip_l: CVTPS2PD xmm1, [rel rip_l]
+= 0f5a0df9ffffff
+.
+S CVTSD2SI ecx, xmm2
+= f20f2dca
+.
+S CVTSD2SI r9d, xmm10
+= f2450f2dca
+.
+S CVTSD2SI ecx, qword [rax+rcx*4+64]
+= f20f2d4c8840
+.
+S CVTSD2SI r9d, qword [r13+74565]
+= f2450f2d8d45230100
+.
+SP rip_l: CVTSD2SI ecx, qword [rel rip_l]
+= f20f2d0df8ffffff
+.
+S CVTSD2SI rcx, xmm2
+= f2480f2dca
+.
+S CVTSD2SI r9, xmm10
+= f24d0f2dca
+.
+S CVTSD2SI rcx, qword [rax+rcx*4+64]
+= f2480f2d4c8840
+.
+S CVTSD2SI r9, qword [r13+74565]
+= f24d0f2d8d45230100
+.
+SP rip_l: CVTSD2SI rcx, qword [rel rip_l]
+= f2480f2d0df7ffffff
+.
+S CVTSD2SS xmm1, xmm2
+= f20f5aca
+.
+S CVTSD2SS xmm9, xmm10
+= f2450f5aca
+.
+S CVTSD2SS xmm1, qword [rax+rcx*4+64]
+= f20f5a4c8840
+.
+S CVTSD2SS xmm9, qword [r13+74565]
+= f2450f5a8d45230100
+.
+SP rip_l: CVTSD2SS xmm1, qword [rel rip_l]
+= f20f5a0df8ffffff
+.
+S CVTSI2SD xmm1, edx
+= f20f2aca
+.
+S CVTSI2SD xmm9, r10d
+= f2450f2aca
+.
+S CVTSI2SD xmm1, dword [rax+rcx*4+64]
+= f20f2a4c8840
+.
+S CVTSI2SD xmm9, dword [r13+74565]
+= f2450f2a8d45230100
+.
+SP rip_l: CVTSI2SD xmm1, dword [rel rip_l]
+= f20f2a0df8ffffff
+.
+S CVTSI2SD xmm1, rdx
+= f2480f2aca
+.
+S CVTSI2SD xmm9, r10
+= f24d0f2aca
+.
+S CVTSI2SD xmm1, qword [rax+rcx*4+64]
+= f2480f2a4c8840
+.
+S CVTSI2SD xmm9, qword [r13+74565]
+= f24d0f2a8d45230100
+.
+SP rip_l: CVTSI2SD xmm1, qword [rel rip_l]
+= f2480f2a0df7ffffff
+.
+S CVTSS2SD xmm1, xmm2
+= f30f5aca
+.
+S CVTSS2SD xmm9, xmm10
+= f3450f5aca
+.
+S CVTSS2SD xmm1, [rax+rcx*4+64]
+= f30f5a4c8840
+.
+S CVTSS2SD xmm9, [r13+74565]
+= f3450f5a8d45230100
+.
+SP rip_l: CVTSS2SD xmm1, [rel rip_l]
+= f30f5a0df8ffffff
+.
+S CVTTPD2PI mm1, xmm2
+= 660f2cca
+.
+S CVTTPD2PI mm5, xmm10
+= 66410f2cea
+.
+S CVTTPD2PI mm1, [rax+rcx*4+64]
+= 660f2c4c8840
+.
+S CVTTPD2PI mm5, [r13+74565]
+= 66410f2cad45230100
+.
+SP rip_l: CVTTPD2PI mm1, [rel rip_l]
+= 660f2c0df8ffffff
+.
+S CVTTPD2DQ xmm1, xmm2
+= 660fe6ca
+.
+S CVTTPD2DQ xmm9, xmm10
+= 66450fe6ca
+.
+S CVTTPD2DQ xmm1, [rax+rcx*4+64]
+= 660fe64c8840
+.
+S CVTTPD2DQ xmm9, [r13+74565]
+= 66450fe68d45230100
+.
+SP rip_l: CVTTPD2DQ xmm1, [rel rip_l]
+= 660fe60df8ffffff
+.
+S CVTTPS2DQ xmm1, xmm2
+= f30f5bca
+.
+S CVTTPS2DQ xmm9, xmm10
+= f3450f5bca
+.
+S CVTTPS2DQ xmm1, [rax+rcx*4+64]
+= f30f5b4c8840
+.
+S CVTTPS2DQ xmm9, [r13+74565]
+= f3450f5b8d45230100
+.
+SP rip_l: CVTTPS2DQ xmm1, [rel rip_l]
+= f30f5b0df8ffffff
+.
+S CVTTSD2SI ecx, xmm2
+= f20f2cca
+.
+S CVTTSD2SI r9d, xmm10
+= f2450f2cca
+.
+S CVTTSD2SI ecx, qword [rax+rcx*4+64]
+= f20f2c4c8840
+.
+S CVTTSD2SI r9d, qword [r13+74565]
+= f2450f2c8d45230100
+.
+SP rip_l: CVTTSD2SI ecx, qword [rel rip_l]
+= f20f2c0df8ffffff
+.
+S CVTTSD2SI rcx, xmm2
+= f2480f2cca
+.
+S CVTTSD2SI r9, xmm10
+= f24d0f2cca
+.
+S CVTTSD2SI rcx, qword [rax+rcx*4+64]
+= f2480f2c4c8840
+.
+S CVTTSD2SI r9, qword [r13+74565]
+= f24d0f2c8d45230100
+.
+SP rip_l: CVTTSD2SI rcx, qword [rel rip_l]
+= f2480f2c0df7ffffff
+.
+S DIVPD xmm1, xmm2
+= 660f5eca
+.
+S DIVPD xmm9, xmm10
+= 66450f5eca
+.
+S DIVPD xmm1, [rax+rcx*4+64]
+= 660f5e4c8840
+.
+S DIVPD xmm9, [r13+74565]
+= 66450f5e8d45230100
+.
+SP rip_l: DIVPD xmm1, [rel rip_l]
+= 660f5e0df8ffffff
+.
+S DIVSD xmm1, xmm2
+= f20f5eca
+.
+S DIVSD xmm9, xmm10
+= f2450f5eca
+.
+S DIVSD xmm1, [rax+rcx*4+64]
+= f20f5e4c8840
+.
+S DIVSD xmm9, [r13+74565]
+= f2450f5e8d45230100
+.
+SP rip_l: DIVSD xmm1, [rel rip_l]
+= f20f5e0df8ffffff
+.
+S MAXPD xmm1, xmm2
+= 660f5fca
+.
+S MAXPD xmm9, xmm10
+= 66450f5fca
+.
+S MAXPD xmm1, [rax+rcx*4+64]
+= 660f5f4c8840
+.
+S MAXPD xmm9, [r13+74565]
+= 66450f5f8d45230100
+.
+SP rip_l: MAXPD xmm1, [rel rip_l]
+= 660f5f0df8ffffff
+.
+S MAXSD xmm1, xmm2
+= f20f5fca
+.
+S MAXSD xmm9, xmm10
+= f2450f5fca
+.
+S MAXSD xmm1, [rax+rcx*4+64]
+= f20f5f4c8840
+.
+S MAXSD xmm9, [r13+74565]
+= f2450f5f8d45230100
+.
+SP rip_l: MAXSD xmm1, [rel rip_l]
+= f20f5f0df8ffffff
+.
+S MINPD xmm1, xmm2
+= 660f5dca
+.
+S MINPD xmm9, xmm10
+= 66450f5dca
+.
+S MINPD xmm1, [rax+rcx*4+64]
+= 660f5d4c8840
+.
+S MINPD xmm9, [r13+74565]
+= 66450f5d8d45230100
+.
+SP rip_l: MINPD xmm1, [rel rip_l]
+= 660f5d0df8ffffff
+.
+S MINSD xmm1, xmm2
+= f20f5dca
+.
+S MINSD xmm9, xmm10
+= f2450f5dca
+.
+S MINSD xmm1, [rax+rcx*4+64]
+= f20f5d4c8840
+.
+S MINSD xmm9, [r13+74565]
+= f2450f5d8d45230100
+.
+SP rip_l: MINSD xmm1, [rel rip_l]
+= f20f5d0df8ffffff
+.
+S MOVAPD xmm1, xmm2
+= 660f28ca
+.
+S MOVAPD xmm9, xmm10
+= 66450f28ca
+.
+S MOVAPD xmm1, oword [rax+rcx*4+64]
+= 660f284c8840
+.
+S MOVAPD xmm9, oword [r13+74565]
+= 66450f288d45230100
+.
+SP rip_l: MOVAPD xmm1, oword [rel rip_l]
+= 660f280df8ffffff
+.
+S MOVAPD oword [rax+rcx*4+64], xmm2
+= 660f29548840
+.
+S MOVAPD oword [r13+74565], xmm10
+= 66450f299545230100
+.
+SP rip_l: MOVAPD oword [rel rip_l], xmm2
+= 660f2915f8ffffff
+.
+S MOVHPD qword [rax+64], xmm2
+= 660f175040
+.
+S MOVHPD qword [r9+64], xmm10
+= 66450f175140
+.
+S MOVHPD qword [rax+rcx*4+64], xmm2
+= 660f17548840
+.
+S MOVHPD qword [r13+74565], xmm10
+= 66450f179545230100
+.
+SP rip_l: MOVHPD qword [rel rip_l], xmm2
+= 660f1715f8ffffff
+.
+S MOVHPD xmm1, qword [rax+64]
+= 660f164840
+.
+S MOVHPD xmm9, qword [r9+64]
+= 66450f164940
+.
+S MOVHPD xmm1, qword [rax+rcx*4+64]
+= 660f164c8840
+.
+S MOVHPD xmm9, qword [r13+74565]
+= 66450f168d45230100
+.
+SP rip_l: MOVHPD xmm1, qword [rel rip_l]
+= 660f160df8ffffff
+.
+S MOVLPD qword [rax+64], xmm2
+= 660f135040
+.
+S MOVLPD qword [r9+64], xmm10
+= 66450f135140
+.
+S MOVLPD qword [rax+rcx*4+64], xmm2
+= 660f13548840
+.
+S MOVLPD qword [r13+74565], xmm10
+= 66450f139545230100
+.
+SP rip_l: MOVLPD qword [rel rip_l], xmm2
+= 660f1315f8ffffff
+.
+S MOVLPD xmm1, qword [rax+64]
+= 660f124840
+.
+S MOVLPD xmm9, qword [r9+64]
+= 66450f124940
+.
+S MOVLPD xmm1, qword [rax+rcx*4+64]
+= 660f124c8840
+.
+S MOVLPD xmm9, qword [r13+74565]
+= 66450f128d45230100
+.
+SP rip_l: MOVLPD xmm1, qword [rel rip_l]
+= 660f120df8ffffff
+.
+S MOVMSKPD ecx, xmm2
+= 660f50ca
+.
+S MOVMSKPD r9d, xmm10
+= 66450f50ca
+.
+S MOVMSKPD rcx, xmm2
+= 66480f50ca
+.
+S MOVMSKPD r9, xmm10
+= 664d0f50ca
+.
+S MOVSD xmm1, xmm2
+= f20f10ca
+.
+S MOVSD xmm9, xmm10
+= f2450f10ca
+.
+S MOVSD xmm1, qword [rax+rcx*4+64]
+= f20f104c8840
+.
+S MOVSD xmm9, qword [r13+74565]
+= f2450f108d45230100
+.
+SP rip_l: MOVSD xmm1, qword [rel rip_l]
+= f20f100df8ffffff
+.
+S MOVSD qword [rax+rcx*4+64], xmm2
+= f20f11548840
+.
+S MOVSD qword [r13+74565], xmm10
+= f2450f119545230100
+.
+SP rip_l: MOVSD qword [rel rip_l], xmm2
+= f20f1115f8ffffff
+.
+S MOVUPD xmm1, xmm2
+= 660f10ca
+.
+S MOVUPD xmm9, xmm10
+= 66450f10ca
+.
+S MOVUPD xmm1, oword [rax+rcx*4+64]
+= 660f104c8840
+.
+S MOVUPD xmm9, oword [r13+74565]
+= 66450f108d45230100
+.
+SP rip_l: MOVUPD xmm1, oword [rel rip_l]
+= 660f100df8ffffff
+.
+S MOVUPD oword [rax+rcx*4+64], xmm2
+= 660f11548840
+.
+S MOVUPD oword [r13+74565], xmm10
+= 66450f119545230100
+.
+SP rip_l: MOVUPD oword [rel rip_l], xmm2
+= 660f1115f8ffffff
+.
+S MULPD xmm1, xmm2
+= 660f59ca
+.
+S MULPD xmm9, xmm10
+= 66450f59ca
+.
+S MULPD xmm1, oword [rax+rcx*4+64]
+= 660f594c8840
+.
+S MULPD xmm9, oword [r13+74565]
+= 66450f598d45230100
+.
+SP rip_l: MULPD xmm1, oword [rel rip_l]
+= 660f590df8ffffff
+.
+S MULSD xmm1, xmm2
+= f20f59ca
+.
+S MULSD xmm9, xmm10
+= f2450f59ca
+.
+S MULSD xmm1, qword [rax+rcx*4+64]
+= f20f594c8840
+.
+S MULSD xmm9, qword [r13+74565]
+= f2450f598d45230100
+.
+SP rip_l: MULSD xmm1, qword [rel rip_l]
+= f20f590df8ffffff
+.
+S ORPD xmm1, xmm2
+= 660f56ca
+.
+S ORPD xmm9, xmm10
+= 66450f56ca
+.
+S ORPD xmm1, oword [rax+rcx*4+64]
+= 660f564c8840
+.
+S ORPD xmm9, oword [r13+74565]
+= 66450f568d45230100
+.
+SP rip_l: ORPD xmm1, oword [rel rip_l]
+= 660f560df8ffffff
+.
+S SHUFPD xmm1, xmm2, 7
+= 660fc6ca07
+.
+S SHUFPD xmm9, xmm10, 0x85
+= 66450fc6ca85
+.
+S SHUFPD xmm1, oword [rax+rcx*4+64], 7
+= 660fc64c884007
+.
+S SHUFPD xmm9, oword [r13+74565], 0x85
+= 66450fc68d4523010085
+.
+SP rip_l: SHUFPD xmm1, oword [rel rip_l], 7
+= 660fc60df7ffffff07
+.
+S SQRTPD xmm1, xmm2
+= 660f51ca
+.
+S SQRTPD xmm9, xmm10
+= 66450f51ca
+.
+S SQRTPD xmm1, oword [rax+rcx*4+64]
+= 660f514c8840
+.
+S SQRTPD xmm9, oword [r13+74565]
+= 66450f518d45230100
+.
+SP rip_l: SQRTPD xmm1, oword [rel rip_l]
+= 660f510df8ffffff
+.
+S SQRTSD xmm1, xmm2
+= f20f51ca
+.
+S SQRTSD xmm9, xmm10
+= f2450f51ca
+.
+S SQRTSD xmm1, qword [rax+rcx*4+64]
+= f20f514c8840
+.
+S SQRTSD xmm9, qword [r13+74565]
+= f2450f518d45230100
+.
+SP rip_l: SQRTSD xmm1, qword [rel rip_l]
+= f20f510df8ffffff
+.
+S SUBPD xmm1, xmm2
+= 660f5cca
+.
+S SUBPD xmm9, xmm10
+= 66450f5cca
+.
+S SUBPD xmm1, oword [rax+rcx*4+64]
+= 660f5c4c8840
+.
+S SUBPD xmm9, oword [r13+74565]
+= 66450f5c8d45230100
+.
+SP rip_l: SUBPD xmm1, oword [rel rip_l]
+= 660f5c0df8ffffff
+.
+S SUBSD xmm1, xmm2
+= f20f5cca
+.
+S SUBSD xmm9, xmm10
+= f2450f5cca
+.
+S SUBSD xmm1, qword [rax+rcx*4+64]
+= f20f5c4c8840
+.
+S SUBSD xmm9, qword [r13+74565]
+= f2450f5c8d45230100
+.
+SP rip_l: SUBSD xmm1, qword [rel rip_l]
+= f20f5c0df8ffffff
+.
+S UCOMISD xmm1, xmm2
+= 660f2eca
+.
+S UCOMISD xmm9, xmm10
+= 66450f2eca
+.
+S UCOMISD xmm1, qword [rax+rcx*4+64]
+= 660f2e4c8840
+.
+S UCOMISD xmm9, qword [r13+74565]
+= 66450f2e8d45230100
+.
+SP rip_l: UCOMISD xmm1, qword [rel rip_l]
+= 660f2e0df8ffffff
+.
+S UNPCKHPD xmm1, xmm2
+= 660f15ca
+.
+S UNPCKHPD xmm9, xmm10
+= 66450f15ca
+.
+S UNPCKHPD xmm1, oword [rax+rcx*4+64]
+= 660f154c8840
+.
+S UNPCKHPD xmm9, oword [r13+74565]
+= 66450f158d45230100
+.
+SP rip_l: UNPCKHPD xmm1, oword [rel rip_l]
+= 660f150df8ffffff
+.
+S UNPCKLPD xmm1, xmm2
+= 660f14ca
+.
+S UNPCKLPD xmm9, xmm10
+= 66450f14ca
+.
+S UNPCKLPD xmm1, oword [rax+rcx*4+64]
+= 660f144c8840
+.
+S UNPCKLPD xmm9, oword [r13+74565]
+= 66450f148d45230100
+.
+SP rip_l: UNPCKLPD xmm1, oword [rel rip_l]
+= 660f140df8ffffff
+.
+S XORPD xmm1, xmm2
+= 660f57ca
+.
+S XORPD xmm9, xmm10
+= 66450f57ca
+.
+S XORPD xmm1, oword [rax+rcx*4+64]
+= 660f574c8840
+.
+S XORPD xmm9, oword [r13+74565]
+= 66450f578d45230100
+.
+SP rip_l: XORPD xmm1, oword [rel rip_l]
+= 660f570df8ffffff
+.
+S ADDSUBPD xmm1, xmm2
+= 660fd0ca
+.
+S ADDSUBPD xmm9, xmm10
+= 66450fd0ca
+.
+S ADDSUBPD xmm1, oword [rax+rcx*4+64]
+= 660fd04c8840
+.
+S ADDSUBPD xmm9, oword [r13+74565]
+= 66450fd08d45230100
+.
+SP rip_l: ADDSUBPD xmm1, oword [rel rip_l]
+= 660fd00df8ffffff
+.
+S ADDSUBPS xmm1, xmm2
+= f20fd0ca
+.
+S ADDSUBPS xmm9, xmm10
+= f2450fd0ca
+.
+S ADDSUBPS xmm1, oword [rax+rcx*4+64]
+= f20fd04c8840
+.
+S ADDSUBPS xmm9, oword [r13+74565]
+= f2450fd08d45230100
+.
+SP rip_l: ADDSUBPS xmm1, oword [rel rip_l]
+= f20fd00df8ffffff
+.
+S HADDPD xmm1, xmm2
+= 660f7cca
+.
+S HADDPD xmm9, xmm10
+= 66450f7cca
+.
+S HADDPD xmm1, oword [rax+rcx*4+64]
+= 660f7c4c8840
+.
+S HADDPD xmm9, oword [r13+74565]
+= 66450f7c8d45230100
+.
+SP rip_l: HADDPD xmm1, oword [rel rip_l]
+= 660f7c0df8ffffff
+.
+S HADDPS xmm1, xmm2
+= f20f7cca
+.
+S HADDPS xmm9, xmm10
+= f2450f7cca
+.
+S HADDPS xmm1, oword [rax+rcx*4+64]
+= f20f7c4c8840
+.
+S HADDPS xmm9, oword [r13+74565]
+= f2450f7c8d45230100
+.
+SP rip_l: HADDPS xmm1, oword [rel rip_l]
+= f20f7c0df8ffffff
+.
+S HSUBPD xmm1, xmm2
+= 660f7dca
+.
+S HSUBPD xmm9, xmm10
+= 66450f7dca
+.
+S HSUBPD xmm1, oword [rax+rcx*4+64]
+= 660f7d4c8840
+.
+S HSUBPD xmm9, oword [r13+74565]
+= 66450f7d8d45230100
+.
+SP rip_l: HSUBPD xmm1, oword [rel rip_l]
+= 660f7d0df8ffffff
+.
+S HSUBPS xmm1, xmm2
+= f20f7dca
+.
+S HSUBPS xmm9, xmm10
+= f2450f7dca
+.
+S HSUBPS xmm1, oword [rax+rcx*4+64]
+= f20f7d4c8840
+.
+S HSUBPS xmm9, oword [r13+74565]
+= f2450f7d8d45230100
+.
+SP rip_l: HSUBPS xmm1, oword [rel rip_l]
+= f20f7d0df8ffffff
+.
+S LDDQU xmm1, oword [rax+64]
+= f20ff04840
+.
+S LDDQU xmm9, oword [r9+64]
+= f2450ff04940
+.
+S LDDQU xmm1, oword [rax+rcx*4+64]
+= f20ff04c8840
+.
+S LDDQU xmm9, oword [r13+74565]
+= f2450ff08d45230100
+.
+SP rip_l: LDDQU xmm1, oword [rel rip_l]
+= f20ff00df8ffffff
+.
+S MOVDDUP xmm1, xmm2
+= f20f12ca
+.
+S MOVDDUP xmm9, xmm10
+= f2450f12ca
+.
+S MOVDDUP xmm1, qword [rax+rcx*4+64]
+= f20f124c8840
+.
+S MOVDDUP xmm9, qword [r13+74565]
+= f2450f128d45230100
+.
+SP rip_l: MOVDDUP xmm1, qword [rel rip_l]
+= f20f120df8ffffff
+.
+S MOVSHDUP xmm1, xmm2
+= f30f16ca
+.
+S MOVSHDUP xmm9, xmm10
+= f3450f16ca
+.
+S MOVSHDUP xmm1, oword [rax+rcx*4+64]
+= f30f164c8840
+.
+S MOVSHDUP xmm9, oword [r13+74565]
+= f3450f168d45230100
+.
+SP rip_l: MOVSHDUP xmm1, oword [rel rip_l]
+= f30f160df8ffffff
+.
+S MOVSLDUP xmm1, xmm2
+= f30f12ca
+.
+S MOVSLDUP xmm9, xmm10
+= f3450f12ca
+.
+S MOVSLDUP xmm1, oword [rax+rcx*4+64]
+= f30f124c8840
+.
+S MOVSLDUP xmm9, oword [r13+74565]
+= f3450f128d45230100
+.
+SP rip_l: MOVSLDUP xmm1, oword [rel rip_l]
+= f30f120df8ffffff
 .
 S CLGI
 = 0f01dd
@@ -8315,41 +13438,1721 @@ S RMPADJUST
 S VMGEXIT
 = f20f01c1
 .
+S PABSB mm1, mm2
+= 0f381cca
+.
+S PABSB mm5, mm6
+= 0f381cee
+.
+S PABSB mm1, [rax+rcx*4+64]
+= 0f381c4c8840
+.
+S PABSB mm5, [r13+74565]
+= 410f381cad45230100
+.
+SP rip_l: PABSB mm1, [rel rip_l]
+= 0f381c0df8ffffff
+.
+S PABSB xmm1, xmm2
+= 660f381cca
+.
+S PABSB xmm9, xmm10
+= 66450f381cca
+.
+S PABSB xmm1, oword [rax+rcx*4+64]
+= 660f381c4c8840
+.
+S PABSB xmm9, oword [r13+74565]
+= 66450f381c8d45230100
+.
+SP rip_l: PABSB xmm1, oword [rel rip_l]
+= 660f381c0df7ffffff
+.
+S PABSW mm1, mm2
+= 0f381dca
+.
+S PABSW mm5, mm6
+= 0f381dee
+.
+S PABSW mm1, [rax+rcx*4+64]
+= 0f381d4c8840
+.
+S PABSW mm5, [r13+74565]
+= 410f381dad45230100
+.
+SP rip_l: PABSW mm1, [rel rip_l]
+= 0f381d0df8ffffff
+.
+S PABSW xmm1, xmm2
+= 660f381dca
+.
+S PABSW xmm9, xmm10
+= 66450f381dca
+.
+S PABSW xmm1, oword [rax+rcx*4+64]
+= 660f381d4c8840
+.
+S PABSW xmm9, oword [r13+74565]
+= 66450f381d8d45230100
+.
+SP rip_l: PABSW xmm1, oword [rel rip_l]
+= 660f381d0df7ffffff
+.
+S PABSD mm1, mm2
+= 0f381eca
+.
+S PABSD mm5, mm6
+= 0f381eee
+.
+S PABSD mm1, [rax+rcx*4+64]
+= 0f381e4c8840
+.
+S PABSD mm5, [r13+74565]
+= 410f381ead45230100
+.
+SP rip_l: PABSD mm1, [rel rip_l]
+= 0f381e0df8ffffff
+.
+S PABSD xmm1, xmm2
+= 660f381eca
+.
+S PABSD xmm9, xmm10
+= 66450f381eca
+.
+S PABSD xmm1, oword [rax+rcx*4+64]
+= 660f381e4c8840
+.
+S PABSD xmm9, oword [r13+74565]
+= 66450f381e8d45230100
+.
+SP rip_l: PABSD xmm1, oword [rel rip_l]
+= 660f381e0df7ffffff
+.
+S PALIGNR mm1, mm2, 7
+= 0f3a0fca07
+.
+S PALIGNR mm5, mm6, 0x85
+= 0f3a0fee85
+.
+S PALIGNR mm1, [rax+rcx*4+64], 7
+= 0f3a0f4c884007
+.
+S PALIGNR mm5, [r13+74565], 0x85
+= 410f3a0fad4523010085
+.
+SP rip_l: PALIGNR mm1, [rel rip_l], 7
+= 0f3a0f0df7ffffff07
+.
+S PALIGNR xmm1, xmm2, 7
+= 660f3a0fca07
+.
+S PALIGNR xmm9, xmm10, 0x85
+= 66450f3a0fca85
+.
+S PALIGNR xmm1, [rax+rcx*4+64], 7
+= 660f3a0f4c884007
+.
+S PALIGNR xmm9, [r13+74565], 0x85
+= 66450f3a0f8d4523010085
+.
+SP rip_l: PALIGNR xmm1, [rel rip_l], 7
+= 660f3a0f0df6ffffff07
+.
+S PHADDW mm1, mm2
+= 0f3801ca
+.
+S PHADDW mm5, mm6
+= 0f3801ee
+.
+S PHADDW mm1, [rax+rcx*4+64]
+= 0f38014c8840
+.
+S PHADDW mm5, [r13+74565]
+= 410f3801ad45230100
+.
+SP rip_l: PHADDW mm1, [rel rip_l]
+= 0f38010df8ffffff
+.
+S PHADDW xmm1, xmm2
+= 660f3801ca
+.
+S PHADDW xmm9, xmm10
+= 66450f3801ca
+.
+S PHADDW xmm1, oword [rax+rcx*4+64]
+= 660f38014c8840
+.
+S PHADDW xmm9, oword [r13+74565]
+= 66450f38018d45230100
+.
+SP rip_l: PHADDW xmm1, oword [rel rip_l]
+= 660f38010df7ffffff
+.
+S PHADDD mm1, mm2
+= 0f3802ca
+.
+S PHADDD mm5, mm6
+= 0f3802ee
+.
+S PHADDD mm1, [rax+rcx*4+64]
+= 0f38024c8840
+.
+S PHADDD mm5, [r13+74565]
+= 410f3802ad45230100
+.
+SP rip_l: PHADDD mm1, [rel rip_l]
+= 0f38020df8ffffff
+.
+S PHADDD xmm1, xmm2
+= 660f3802ca
+.
+S PHADDD xmm9, xmm10
+= 66450f3802ca
+.
+S PHADDD xmm1, oword [rax+rcx*4+64]
+= 660f38024c8840
+.
+S PHADDD xmm9, oword [r13+74565]
+= 66450f38028d45230100
+.
+SP rip_l: PHADDD xmm1, oword [rel rip_l]
+= 660f38020df7ffffff
+.
+S PHADDSW mm1, mm2
+= 0f3803ca
+.
+S PHADDSW mm5, mm6
+= 0f3803ee
+.
+S PHADDSW mm1, [rax+rcx*4+64]
+= 0f38034c8840
+.
+S PHADDSW mm5, [r13+74565]
+= 410f3803ad45230100
+.
+SP rip_l: PHADDSW mm1, [rel rip_l]
+= 0f38030df8ffffff
+.
+S PHADDSW xmm1, xmm2
+= 660f3803ca
+.
+S PHADDSW xmm9, xmm10
+= 66450f3803ca
+.
+S PHADDSW xmm1, oword [rax+rcx*4+64]
+= 660f38034c8840
+.
+S PHADDSW xmm9, oword [r13+74565]
+= 66450f38038d45230100
+.
+SP rip_l: PHADDSW xmm1, oword [rel rip_l]
+= 660f38030df7ffffff
+.
+S PHSUBW mm1, mm2
+= 0f3805ca
+.
+S PHSUBW mm5, mm6
+= 0f3805ee
+.
+S PHSUBW mm1, [rax+rcx*4+64]
+= 0f38054c8840
+.
+S PHSUBW mm5, [r13+74565]
+= 410f3805ad45230100
+.
+SP rip_l: PHSUBW mm1, [rel rip_l]
+= 0f38050df8ffffff
+.
+S PHSUBW xmm1, xmm2
+= 660f3805ca
+.
+S PHSUBW xmm9, xmm10
+= 66450f3805ca
+.
+S PHSUBW xmm1, oword [rax+rcx*4+64]
+= 660f38054c8840
+.
+S PHSUBW xmm9, oword [r13+74565]
+= 66450f38058d45230100
+.
+SP rip_l: PHSUBW xmm1, oword [rel rip_l]
+= 660f38050df7ffffff
+.
+S PHSUBD mm1, mm2
+= 0f3806ca
+.
+S PHSUBD mm5, mm6
+= 0f3806ee
+.
+S PHSUBD mm1, [rax+rcx*4+64]
+= 0f38064c8840
+.
+S PHSUBD mm5, [r13+74565]
+= 410f3806ad45230100
+.
+SP rip_l: PHSUBD mm1, [rel rip_l]
+= 0f38060df8ffffff
+.
+S PHSUBD xmm1, xmm2
+= 660f3806ca
+.
+S PHSUBD xmm9, xmm10
+= 66450f3806ca
+.
+S PHSUBD xmm1, oword [rax+rcx*4+64]
+= 660f38064c8840
+.
+S PHSUBD xmm9, oword [r13+74565]
+= 66450f38068d45230100
+.
+SP rip_l: PHSUBD xmm1, oword [rel rip_l]
+= 660f38060df7ffffff
+.
+S PHSUBSW mm1, mm2
+= 0f3807ca
+.
+S PHSUBSW mm5, mm6
+= 0f3807ee
+.
+S PHSUBSW mm1, [rax+rcx*4+64]
+= 0f38074c8840
+.
+S PHSUBSW mm5, [r13+74565]
+= 410f3807ad45230100
+.
+SP rip_l: PHSUBSW mm1, [rel rip_l]
+= 0f38070df8ffffff
+.
+S PHSUBSW xmm1, xmm2
+= 660f3807ca
+.
+S PHSUBSW xmm9, xmm10
+= 66450f3807ca
+.
+S PHSUBSW xmm1, oword [rax+rcx*4+64]
+= 660f38074c8840
+.
+S PHSUBSW xmm9, oword [r13+74565]
+= 66450f38078d45230100
+.
+SP rip_l: PHSUBSW xmm1, oword [rel rip_l]
+= 660f38070df7ffffff
+.
+S PMADDUBSW mm1, mm2
+= 0f3804ca
+.
+S PMADDUBSW mm5, mm6
+= 0f3804ee
+.
+S PMADDUBSW mm1, [rax+rcx*4+64]
+= 0f38044c8840
+.
+S PMADDUBSW mm5, [r13+74565]
+= 410f3804ad45230100
+.
+SP rip_l: PMADDUBSW mm1, [rel rip_l]
+= 0f38040df8ffffff
+.
+S PMADDUBSW xmm1, xmm2
+= 660f3804ca
+.
+S PMADDUBSW xmm9, xmm10
+= 66450f3804ca
+.
+S PMADDUBSW xmm1, oword [rax+rcx*4+64]
+= 660f38044c8840
+.
+S PMADDUBSW xmm9, oword [r13+74565]
+= 66450f38048d45230100
+.
+SP rip_l: PMADDUBSW xmm1, oword [rel rip_l]
+= 660f38040df7ffffff
+.
+S PMULHRSW mm1, mm2
+= 0f380bca
+.
+S PMULHRSW mm5, mm6
+= 0f380bee
+.
+S PMULHRSW mm1, [rax+rcx*4+64]
+= 0f380b4c8840
+.
+S PMULHRSW mm5, [r13+74565]
+= 410f380bad45230100
+.
+SP rip_l: PMULHRSW mm1, [rel rip_l]
+= 0f380b0df8ffffff
+.
+S PMULHRSW xmm1, xmm2
+= 660f380bca
+.
+S PMULHRSW xmm9, xmm10
+= 66450f380bca
+.
+S PMULHRSW xmm1, oword [rax+rcx*4+64]
+= 660f380b4c8840
+.
+S PMULHRSW xmm9, oword [r13+74565]
+= 66450f380b8d45230100
+.
+SP rip_l: PMULHRSW xmm1, oword [rel rip_l]
+= 660f380b0df7ffffff
+.
+S PSHUFB mm1, mm2
+= 0f3800ca
+.
+S PSHUFB mm5, mm6
+= 0f3800ee
+.
+S PSHUFB mm1, [rax+rcx*4+64]
+= 0f38004c8840
+.
+S PSHUFB mm5, [r13+74565]
+= 410f3800ad45230100
+.
+SP rip_l: PSHUFB mm1, [rel rip_l]
+= 0f38000df8ffffff
+.
+S PSHUFB xmm1, xmm2
+= 660f3800ca
+.
+S PSHUFB xmm9, xmm10
+= 66450f3800ca
+.
+S PSHUFB xmm1, oword [rax+rcx*4+64]
+= 660f38004c8840
+.
+S PSHUFB xmm9, oword [r13+74565]
+= 66450f38008d45230100
+.
+SP rip_l: PSHUFB xmm1, oword [rel rip_l]
+= 660f38000df7ffffff
+.
+S PSIGNB mm1, mm2
+= 0f3808ca
+.
+S PSIGNB mm5, mm6
+= 0f3808ee
+.
+S PSIGNB mm1, [rax+rcx*4+64]
+= 0f38084c8840
+.
+S PSIGNB mm5, [r13+74565]
+= 410f3808ad45230100
+.
+SP rip_l: PSIGNB mm1, [rel rip_l]
+= 0f38080df8ffffff
+.
+S PSIGNB xmm1, xmm2
+= 660f3808ca
+.
+S PSIGNB xmm9, xmm10
+= 66450f3808ca
+.
+S PSIGNB xmm1, oword [rax+rcx*4+64]
+= 660f38084c8840
+.
+S PSIGNB xmm9, oword [r13+74565]
+= 66450f38088d45230100
+.
+SP rip_l: PSIGNB xmm1, oword [rel rip_l]
+= 660f38080df7ffffff
+.
+S PSIGNW mm1, mm2
+= 0f3809ca
+.
+S PSIGNW mm5, mm6
+= 0f3809ee
+.
+S PSIGNW mm1, [rax+rcx*4+64]
+= 0f38094c8840
+.
+S PSIGNW mm5, [r13+74565]
+= 410f3809ad45230100
+.
+SP rip_l: PSIGNW mm1, [rel rip_l]
+= 0f38090df8ffffff
+.
+S PSIGNW xmm1, xmm2
+= 660f3809ca
+.
+S PSIGNW xmm9, xmm10
+= 66450f3809ca
+.
+S PSIGNW xmm1, oword [rax+rcx*4+64]
+= 660f38094c8840
+.
+S PSIGNW xmm9, oword [r13+74565]
+= 66450f38098d45230100
+.
+SP rip_l: PSIGNW xmm1, oword [rel rip_l]
+= 660f38090df7ffffff
+.
+S PSIGND mm1, mm2
+= 0f380aca
+.
+S PSIGND mm5, mm6
+= 0f380aee
+.
+S PSIGND mm1, [rax+rcx*4+64]
+= 0f380a4c8840
+.
+S PSIGND mm5, [r13+74565]
+= 410f380aad45230100
+.
+SP rip_l: PSIGND mm1, [rel rip_l]
+= 0f380a0df8ffffff
+.
+S PSIGND xmm1, xmm2
+= 660f380aca
+.
+S PSIGND xmm9, xmm10
+= 66450f380aca
+.
+S PSIGND xmm1, oword [rax+rcx*4+64]
+= 660f380a4c8840
+.
+S PSIGND xmm9, oword [r13+74565]
+= 66450f380a8d45230100
+.
+SP rip_l: PSIGND xmm1, oword [rel rip_l]
+= 660f380a0df7ffffff
+.
+S EXTRQ xmm1, 7, 7
+= 660f78c10707
+.
+S EXTRQ xmm9, 0x85, 0x85
+= 66410f78c18585
+.
+S EXTRQ xmm1, xmm2
+= 660f79ca
+.
+S EXTRQ xmm9, xmm10
+= 66450f79ca
+.
+S INSERTQ xmm1, xmm2, 7, 7
+= f20f78ca0707
+.
+S INSERTQ xmm9, xmm10, 0x85, 0x85
+= f2450f78ca8585
+.
+S INSERTQ xmm1, xmm2
+= f20f79ca
+.
+S INSERTQ xmm9, xmm10
+= f2450f79ca
+.
+S MOVNTSD qword [rax+64], xmm2
+= f20f2b5040
+.
+S MOVNTSD qword [r9+64], xmm10
+= f2450f2b5140
+.
+S MOVNTSD qword [rax+rcx*4+64], xmm2
+= f20f2b548840
+.
+S MOVNTSD qword [r13+74565], xmm10
+= f2450f2b9545230100
+.
+SP rip_l: MOVNTSD qword [rel rip_l], xmm2
+= f20f2b15f8ffffff
+.
+S MOVNTSS dword [rax+64], xmm2
+= f30f2b5040
+.
+S MOVNTSS dword [r9+64], xmm10
+= f3450f2b5140
+.
+S MOVNTSS dword [rax+rcx*4+64], xmm2
+= f30f2b548840
+.
+S MOVNTSS dword [r13+74565], xmm10
+= f3450f2b9545230100
+.
+SP rip_l: MOVNTSS dword [rel rip_l], xmm2
+= f30f2b15f8ffffff
+.
+S BLENDPD xmm1, xmm2, 7
+= 660f3a0dca07
+.
+S BLENDPD xmm9, xmm10, 0x85
+= 66450f3a0dca85
+.
+S BLENDPD xmm1, oword [rax+rcx*4+64], 7
+= 660f3a0d4c884007
+.
+S BLENDPD xmm9, oword [r13+74565], 0x85
+= 66450f3a0d8d4523010085
+.
+SP rip_l: BLENDPD xmm1, oword [rel rip_l], 7
+= 660f3a0d0df6ffffff07
+.
+S BLENDPS xmm1, xmm2, 7
+= 660f3a0cca07
+.
+S BLENDPS xmm9, xmm10, 0x85
+= 66450f3a0cca85
+.
+S BLENDPS xmm1, oword [rax+rcx*4+64], 7
+= 660f3a0c4c884007
+.
+S BLENDPS xmm9, oword [r13+74565], 0x85
+= 66450f3a0c8d4523010085
+.
+SP rip_l: BLENDPS xmm1, oword [rel rip_l], 7
+= 660f3a0c0df6ffffff07
+.
+S BLENDVPD xmm1, xmm2, xmm0
+= 660f3815ca
+.
+S BLENDVPD xmm9, xmm10, xmm0
+= 66450f3815ca
+.
+S BLENDVPD xmm1, oword [rax+rcx*4+64], xmm0
+= 660f38154c8840
+.
+S BLENDVPD xmm9, oword [r13+74565], xmm0
+= 66450f38158d45230100
+.
+SP rip_l: BLENDVPD xmm1, oword [rel rip_l], xmm0
+= 660f38150df7ffffff
+.
+S BLENDVPD xmm1, xmm2
+= 660f3815ca
+.
+S BLENDVPD xmm9, xmm10
+= 66450f3815ca
+.
+S BLENDVPD xmm1, oword [rax+rcx*4+64]
+= 660f38154c8840
+.
+S BLENDVPD xmm9, oword [r13+74565]
+= 66450f38158d45230100
+.
+SP rip_l: BLENDVPD xmm1, oword [rel rip_l]
+= 660f38150df7ffffff
+.
+S BLENDVPS xmm1, xmm2, xmm0
+= 660f3814ca
+.
+S BLENDVPS xmm9, xmm10, xmm0
+= 66450f3814ca
+.
+S BLENDVPS xmm1, oword [rax+rcx*4+64], xmm0
+= 660f38144c8840
+.
+S BLENDVPS xmm9, oword [r13+74565], xmm0
+= 66450f38148d45230100
+.
+SP rip_l: BLENDVPS xmm1, oword [rel rip_l], xmm0
+= 660f38140df7ffffff
+.
+S BLENDVPS xmm1, xmm2
+= 660f3814ca
+.
+S BLENDVPS xmm9, xmm10
+= 66450f3814ca
+.
+S BLENDVPS xmm1, oword [rax+rcx*4+64]
+= 660f38144c8840
+.
+S BLENDVPS xmm9, oword [r13+74565]
+= 66450f38148d45230100
+.
+SP rip_l: BLENDVPS xmm1, oword [rel rip_l]
+= 660f38140df7ffffff
+.
+S DPPD xmm1, xmm2, 7
+= 660f3a41ca07
+.
+S DPPD xmm9, xmm10, 0x85
+= 66450f3a41ca85
+.
+S DPPD xmm1, oword [rax+rcx*4+64], 7
+= 660f3a414c884007
+.
+S DPPD xmm9, oword [r13+74565], 0x85
+= 66450f3a418d4523010085
+.
+SP rip_l: DPPD xmm1, oword [rel rip_l], 7
+= 660f3a410df6ffffff07
+.
+S DPPS xmm1, xmm2, 7
+= 660f3a40ca07
+.
+S DPPS xmm9, xmm10, 0x85
+= 66450f3a40ca85
+.
+S DPPS xmm1, oword [rax+rcx*4+64], 7
+= 660f3a404c884007
+.
+S DPPS xmm9, oword [r13+74565], 0x85
+= 66450f3a408d4523010085
+.
+SP rip_l: DPPS xmm1, oword [rel rip_l], 7
+= 660f3a400df6ffffff07
+.
+S EXTRACTPS ecx, xmm2, 7
+= 660f3a17d107
+.
+S EXTRACTPS r9d, xmm10, 0x85
+= 66450f3a17d185
+.
+S EXTRACTPS dword [rax+rcx*4+64], xmm2, 7
+= 660f3a1754884007
+.
+S EXTRACTPS dword [r13+74565], xmm10, 0x85
+= 66450f3a17954523010085
+.
+SP rip_l: EXTRACTPS dword [rel rip_l], xmm2, 7
+= 660f3a1715f6ffffff07
+.
+S EXTRACTPS rcx, xmm2, 7
+= 66480f3a17d107
+.
+S EXTRACTPS r9, xmm10, 0x85
+= 664d0f3a17d185
+.
+S INSERTPS xmm1, xmm2, 7
+= 660f3a21ca07
+.
+S INSERTPS xmm9, xmm10, 0x85
+= 66450f3a21ca85
+.
+S INSERTPS xmm1, dword [rax+rcx*4+64], 7
+= 660f3a214c884007
+.
+S INSERTPS xmm9, dword [r13+74565], 0x85
+= 66450f3a218d4523010085
+.
+SP rip_l: INSERTPS xmm1, dword [rel rip_l], 7
+= 660f3a210df6ffffff07
+.
+S MOVNTDQA xmm1, oword [rax+64]
+= 660f382a4840
+.
+S MOVNTDQA xmm9, oword [r9+64]
+= 66450f382a4940
+.
+S MOVNTDQA xmm1, oword [rax+rcx*4+64]
+= 660f382a4c8840
+.
+S MOVNTDQA xmm9, oword [r13+74565]
+= 66450f382a8d45230100
+.
+SP rip_l: MOVNTDQA xmm1, oword [rel rip_l]
+= 660f382a0df7ffffff
+.
+S MPSADBW xmm1, xmm2, 7
+= 660f3a42ca07
+.
+S MPSADBW xmm9, xmm10, 0x85
+= 66450f3a42ca85
+.
+S MPSADBW xmm1, oword [rax+rcx*4+64], 7
+= 660f3a424c884007
+.
+S MPSADBW xmm9, oword [r13+74565], 0x85
+= 66450f3a428d4523010085
+.
+SP rip_l: MPSADBW xmm1, oword [rel rip_l], 7
+= 660f3a420df6ffffff07
+.
+S PACKUSDW xmm1, xmm2
+= 660f382bca
+.
+S PACKUSDW xmm9, xmm10
+= 66450f382bca
+.
+S PACKUSDW xmm1, oword [rax+rcx*4+64]
+= 660f382b4c8840
+.
+S PACKUSDW xmm9, oword [r13+74565]
+= 66450f382b8d45230100
+.
+SP rip_l: PACKUSDW xmm1, oword [rel rip_l]
+= 660f382b0df7ffffff
+.
+S PBLENDVB xmm1, xmm2, xmm0
+= 660f3810ca
+.
+S PBLENDVB xmm9, xmm10, xmm0
+= 66450f3810ca
+.
+S PBLENDVB xmm1, [rax+rcx*4+64], xmm0
+= 660f38104c8840
+.
+S PBLENDVB xmm9, [r13+74565], xmm0
+= 66450f38108d45230100
+.
+SP rip_l: PBLENDVB xmm1, [rel rip_l], xmm0
+= 660f38100df7ffffff
+.
+S PBLENDVB xmm1, xmm2
+= 660f3810ca
+.
+S PBLENDVB xmm9, xmm10
+= 66450f3810ca
+.
+S PBLENDVB xmm1, oword [rax+rcx*4+64]
+= 660f38104c8840
+.
+S PBLENDVB xmm9, oword [r13+74565]
+= 66450f38108d45230100
+.
+SP rip_l: PBLENDVB xmm1, oword [rel rip_l]
+= 660f38100df7ffffff
+.
+S PBLENDW xmm1, xmm2, 7
+= 660f3a0eca07
+.
+S PBLENDW xmm9, xmm10, 0x85
+= 66450f3a0eca85
+.
+S PBLENDW xmm1, oword [rax+rcx*4+64], 7
+= 660f3a0e4c884007
+.
+S PBLENDW xmm9, oword [r13+74565], 0x85
+= 66450f3a0e8d4523010085
+.
+SP rip_l: PBLENDW xmm1, oword [rel rip_l], 7
+= 660f3a0e0df6ffffff07
+.
+S PCMPEQQ xmm1, xmm2
+= 660f3829ca
+.
+S PCMPEQQ xmm9, xmm10
+= 66450f3829ca
+.
+S PCMPEQQ xmm1, oword [rax+rcx*4+64]
+= 660f38294c8840
+.
+S PCMPEQQ xmm9, oword [r13+74565]
+= 66450f38298d45230100
+.
+SP rip_l: PCMPEQQ xmm1, oword [rel rip_l]
+= 660f38290df7ffffff
+.
+S PEXTRB ecx, xmm2, 7
+= 660f3a14d107
+.
+S PEXTRB r9d, xmm10, 0x85
+= 66450f3a14d185
+.
+S PEXTRB byte [rax+64], xmm2, 7
+= 660f3a14504007
+.
+S PEXTRB byte [r9+64], xmm10, 0x85
+= 66450f3a14514085
+.
+S PEXTRB byte [rax+rcx*4+64], xmm2, 7
+= 660f3a1454884007
+.
+S PEXTRB byte [r13+74565], xmm10, 0x85
+= 66450f3a14954523010085
+.
+SP rip_l: PEXTRB byte [rel rip_l], xmm2, 7
+= 660f3a1415f6ffffff07
+.
+S PEXTRB rcx, xmm2, 7
+= 660f3a14d107
+.
+S PEXTRB r9, xmm10, 0x85
+= 66450f3a14d185
+.
+S PEXTRD ecx, xmm2, 7
+= 660f3a16d107
+.
+S PEXTRD r9d, xmm10, 0x85
+= 66450f3a16d185
+.
+S PEXTRD dword [rax+rcx*4+64], xmm2, 7
+= 660f3a1654884007
+.
+S PEXTRD dword [r13+74565], xmm10, 0x85
+= 66450f3a16954523010085
+.
+SP rip_l: PEXTRD dword [rel rip_l], xmm2, 7
+= 660f3a1615f6ffffff07
+.
+S PEXTRQ rcx, xmm2, 7
+= 66480f3a16d107
+.
+S PEXTRQ r9, xmm10, 0x85
+= 664d0f3a16d185
+.
+S PEXTRQ qword [rax+rcx*4+64], xmm2, 7
+= 66480f3a1654884007
+.
+S PEXTRQ qword [r13+74565], xmm10, 0x85
+= 664d0f3a16954523010085
+.
+SP rip_l: PEXTRQ qword [rel rip_l], xmm2, 7
+= 66480f3a1615f5ffffff07
+.
+S PEXTRW word [rax+64], xmm2, 7
+= 660f3a15504007
+.
+S PEXTRW word [r9+64], xmm10, 0x85
+= 66450f3a15514085
+.
+S PEXTRW word [rax+rcx*4+64], xmm2, 7
+= 660f3a1554884007
+.
+S PEXTRW word [r13+74565], xmm10, 0x85
+= 66450f3a15954523010085
+.
+SP rip_l: PEXTRW word [rel rip_l], xmm2, 7
+= 660f3a1515f6ffffff07
+.
+S PHMINPOSUW xmm1, xmm2
+= 660f3841ca
+.
+S PHMINPOSUW xmm9, xmm10
+= 66450f3841ca
+.
+S PHMINPOSUW xmm1, oword [rax+rcx*4+64]
+= 660f38414c8840
+.
+S PHMINPOSUW xmm9, oword [r13+74565]
+= 66450f38418d45230100
+.
+SP rip_l: PHMINPOSUW xmm1, oword [rel rip_l]
+= 660f38410df7ffffff
+.
+S PINSRB xmm1, [rax+64], 7
+= 660f3a20484007
+.
+S PINSRB xmm9, [r9+64], 0x85
+= 66450f3a20494085
+.
+S PINSRB xmm1, [rax+rcx*4+64], 7
+= 660f3a204c884007
+.
+S PINSRB xmm9, [r13+74565], 0x85
+= 66450f3a208d4523010085
+.
+SP rip_l: PINSRB xmm1, [rel rip_l], 7
+= 660f3a200df6ffffff07
+.
+S PINSRB xmm1, dl, 7
+= 660f3a20ca07
+.
+S PINSRB xmm9, r10b, 0x85
+= 66450f3a20ca85
+.
+S PINSRB xmm1, byte [rax+rcx*4+64], 7
+= 660f3a204c884007
+.
+S PINSRB xmm9, byte [r13+74565], 0x85
+= 66450f3a208d4523010085
+.
+SP rip_l: PINSRB xmm1, byte [rel rip_l], 7
+= 660f3a200df6ffffff07
+.
+S PINSRB xmm1, edx, 7
+= 660f3a20ca07
+.
+S PINSRB xmm9, r10d, 0x85
+= 66450f3a20ca85
+.
+S PINSRD xmm1, edx, 7
+= 660f3a22ca07
+.
+S PINSRD xmm9, r10d, 0x85
+= 66450f3a22ca85
+.
+S PINSRD xmm1, dword [rax+rcx*4+64], 7
+= 660f3a224c884007
+.
+S PINSRD xmm9, dword [r13+74565], 0x85
+= 66450f3a228d4523010085
+.
+SP rip_l: PINSRD xmm1, dword [rel rip_l], 7
+= 660f3a220df6ffffff07
+.
+S PINSRQ xmm1, rdx, 7
+= 66480f3a22ca07
+.
+S PINSRQ xmm9, r10, 0x85
+= 664d0f3a22ca85
+.
+S PINSRQ xmm1, qword [rax+rcx*4+64], 7
+= 66480f3a224c884007
+.
+S PINSRQ xmm9, qword [r13+74565], 0x85
+= 664d0f3a228d4523010085
+.
+SP rip_l: PINSRQ xmm1, qword [rel rip_l], 7
+= 66480f3a220df5ffffff07
+.
+S PMAXSB xmm1, xmm2
+= 660f383cca
+.
+S PMAXSB xmm9, xmm10
+= 66450f383cca
+.
+S PMAXSB xmm1, oword [rax+rcx*4+64]
+= 660f383c4c8840
+.
+S PMAXSB xmm9, oword [r13+74565]
+= 66450f383c8d45230100
+.
+SP rip_l: PMAXSB xmm1, oword [rel rip_l]
+= 660f383c0df7ffffff
+.
+S PMAXSD xmm1, xmm2
+= 660f383dca
+.
+S PMAXSD xmm9, xmm10
+= 66450f383dca
+.
+S PMAXSD xmm1, oword [rax+rcx*4+64]
+= 660f383d4c8840
+.
+S PMAXSD xmm9, oword [r13+74565]
+= 66450f383d8d45230100
+.
+SP rip_l: PMAXSD xmm1, oword [rel rip_l]
+= 660f383d0df7ffffff
+.
+S PMAXUD xmm1, xmm2
+= 660f383fca
+.
+S PMAXUD xmm9, xmm10
+= 66450f383fca
+.
+S PMAXUD xmm1, oword [rax+rcx*4+64]
+= 660f383f4c8840
+.
+S PMAXUD xmm9, oword [r13+74565]
+= 66450f383f8d45230100
+.
+SP rip_l: PMAXUD xmm1, oword [rel rip_l]
+= 660f383f0df7ffffff
+.
+S PMAXUW xmm1, xmm2
+= 660f383eca
+.
+S PMAXUW xmm9, xmm10
+= 66450f383eca
+.
+S PMAXUW xmm1, oword [rax+rcx*4+64]
+= 660f383e4c8840
+.
+S PMAXUW xmm9, oword [r13+74565]
+= 66450f383e8d45230100
+.
+SP rip_l: PMAXUW xmm1, oword [rel rip_l]
+= 660f383e0df7ffffff
+.
+S PMINSB xmm1, xmm2
+= 660f3838ca
+.
+S PMINSB xmm9, xmm10
+= 66450f3838ca
+.
+S PMINSB xmm1, oword [rax+rcx*4+64]
+= 660f38384c8840
+.
+S PMINSB xmm9, oword [r13+74565]
+= 66450f38388d45230100
+.
+SP rip_l: PMINSB xmm1, oword [rel rip_l]
+= 660f38380df7ffffff
+.
+S PMINSD xmm1, xmm2
+= 660f3839ca
+.
+S PMINSD xmm9, xmm10
+= 66450f3839ca
+.
+S PMINSD xmm1, oword [rax+rcx*4+64]
+= 660f38394c8840
+.
+S PMINSD xmm9, oword [r13+74565]
+= 66450f38398d45230100
+.
+SP rip_l: PMINSD xmm1, oword [rel rip_l]
+= 660f38390df7ffffff
+.
+S PMINUD xmm1, xmm2
+= 660f383bca
+.
+S PMINUD xmm9, xmm10
+= 66450f383bca
+.
+S PMINUD xmm1, oword [rax+rcx*4+64]
+= 660f383b4c8840
+.
+S PMINUD xmm9, oword [r13+74565]
+= 66450f383b8d45230100
+.
+SP rip_l: PMINUD xmm1, oword [rel rip_l]
+= 660f383b0df7ffffff
+.
+S PMINUW xmm1, xmm2
+= 660f383aca
+.
+S PMINUW xmm9, xmm10
+= 66450f383aca
+.
+S PMINUW xmm1, oword [rax+rcx*4+64]
+= 660f383a4c8840
+.
+S PMINUW xmm9, oword [r13+74565]
+= 66450f383a8d45230100
+.
+SP rip_l: PMINUW xmm1, oword [rel rip_l]
+= 660f383a0df7ffffff
+.
+S PMOVSXBW xmm1, xmm2
+= 660f3820ca
+.
+S PMOVSXBW xmm9, xmm10
+= 66450f3820ca
+.
+S PMOVSXBW xmm1, qword [rax+rcx*4+64]
+= 660f38204c8840
+.
+S PMOVSXBW xmm9, qword [r13+74565]
+= 66450f38208d45230100
+.
+SP rip_l: PMOVSXBW xmm1, qword [rel rip_l]
+= 660f38200df7ffffff
+.
+S PMOVSXBD xmm1, xmm2
+= 660f3821ca
+.
+S PMOVSXBD xmm9, xmm10
+= 66450f3821ca
+.
+S PMOVSXBD xmm1, dword [rax+rcx*4+64]
+= 660f38214c8840
+.
+S PMOVSXBD xmm9, dword [r13+74565]
+= 66450f38218d45230100
+.
+SP rip_l: PMOVSXBD xmm1, dword [rel rip_l]
+= 660f38210df7ffffff
+.
+S PMOVSXBQ xmm1, xmm2
+= 660f3822ca
+.
+S PMOVSXBQ xmm9, xmm10
+= 66450f3822ca
+.
+S PMOVSXBQ xmm1, word [rax+rcx*4+64]
+= 660f38224c8840
+.
+S PMOVSXBQ xmm9, word [r13+74565]
+= 66450f38228d45230100
+.
+SP rip_l: PMOVSXBQ xmm1, word [rel rip_l]
+= 660f38220df7ffffff
+.
+S PMOVSXWD xmm1, xmm2
+= 660f3823ca
+.
+S PMOVSXWD xmm9, xmm10
+= 66450f3823ca
+.
+S PMOVSXWD xmm1, qword [rax+rcx*4+64]
+= 660f38234c8840
+.
+S PMOVSXWD xmm9, qword [r13+74565]
+= 66450f38238d45230100
+.
+SP rip_l: PMOVSXWD xmm1, qword [rel rip_l]
+= 660f38230df7ffffff
+.
+S PMOVSXWQ xmm1, xmm2
+= 660f3824ca
+.
+S PMOVSXWQ xmm9, xmm10
+= 66450f3824ca
+.
+S PMOVSXWQ xmm1, dword [rax+rcx*4+64]
+= 660f38244c8840
+.
+S PMOVSXWQ xmm9, dword [r13+74565]
+= 66450f38248d45230100
+.
+SP rip_l: PMOVSXWQ xmm1, dword [rel rip_l]
+= 660f38240df7ffffff
+.
+S PMOVSXDQ xmm1, xmm2
+= 660f3825ca
+.
+S PMOVSXDQ xmm9, xmm10
+= 66450f3825ca
+.
+S PMOVSXDQ xmm1, qword [rax+rcx*4+64]
+= 660f38254c8840
+.
+S PMOVSXDQ xmm9, qword [r13+74565]
+= 66450f38258d45230100
+.
+SP rip_l: PMOVSXDQ xmm1, qword [rel rip_l]
+= 660f38250df7ffffff
+.
+S PMOVZXBW xmm1, xmm2
+= 660f3830ca
+.
+S PMOVZXBW xmm9, xmm10
+= 66450f3830ca
+.
+S PMOVZXBW xmm1, qword [rax+rcx*4+64]
+= 660f38304c8840
+.
+S PMOVZXBW xmm9, qword [r13+74565]
+= 66450f38308d45230100
+.
+SP rip_l: PMOVZXBW xmm1, qword [rel rip_l]
+= 660f38300df7ffffff
+.
+S PMOVZXBD xmm1, xmm2
+= 660f3831ca
+.
+S PMOVZXBD xmm9, xmm10
+= 66450f3831ca
+.
+S PMOVZXBD xmm1, dword [rax+rcx*4+64]
+= 660f38314c8840
+.
+S PMOVZXBD xmm9, dword [r13+74565]
+= 66450f38318d45230100
+.
+SP rip_l: PMOVZXBD xmm1, dword [rel rip_l]
+= 660f38310df7ffffff
+.
+S PMOVZXBQ xmm1, xmm2
+= 660f3832ca
+.
+S PMOVZXBQ xmm9, xmm10
+= 66450f3832ca
+.
+S PMOVZXBQ xmm1, word [rax+rcx*4+64]
+= 660f38324c8840
+.
+S PMOVZXBQ xmm9, word [r13+74565]
+= 66450f38328d45230100
+.
+SP rip_l: PMOVZXBQ xmm1, word [rel rip_l]
+= 660f38320df7ffffff
+.
+S PMOVZXWD xmm1, xmm2
+= 660f3833ca
+.
+S PMOVZXWD xmm9, xmm10
+= 66450f3833ca
+.
+S PMOVZXWD xmm1, qword [rax+rcx*4+64]
+= 660f38334c8840
+.
+S PMOVZXWD xmm9, qword [r13+74565]
+= 66450f38338d45230100
+.
+SP rip_l: PMOVZXWD xmm1, qword [rel rip_l]
+= 660f38330df7ffffff
+.
+S PMOVZXWQ xmm1, xmm2
+= 660f3834ca
+.
+S PMOVZXWQ xmm9, xmm10
+= 66450f3834ca
+.
+S PMOVZXWQ xmm1, dword [rax+rcx*4+64]
+= 660f38344c8840
+.
+S PMOVZXWQ xmm9, dword [r13+74565]
+= 66450f38348d45230100
+.
+SP rip_l: PMOVZXWQ xmm1, dword [rel rip_l]
+= 660f38340df7ffffff
+.
+S PMOVZXDQ xmm1, xmm2
+= 660f3835ca
+.
+S PMOVZXDQ xmm9, xmm10
+= 66450f3835ca
+.
+S PMOVZXDQ xmm1, qword [rax+rcx*4+64]
+= 660f38354c8840
+.
+S PMOVZXDQ xmm9, qword [r13+74565]
+= 66450f38358d45230100
+.
+SP rip_l: PMOVZXDQ xmm1, qword [rel rip_l]
+= 660f38350df7ffffff
+.
+S PMULDQ xmm1, xmm2
+= 660f3828ca
+.
+S PMULDQ xmm9, xmm10
+= 66450f3828ca
+.
+S PMULDQ xmm1, oword [rax+rcx*4+64]
+= 660f38284c8840
+.
+S PMULDQ xmm9, oword [r13+74565]
+= 66450f38288d45230100
+.
+SP rip_l: PMULDQ xmm1, oword [rel rip_l]
+= 660f38280df7ffffff
+.
+S PMULLD xmm1, xmm2
+= 660f3840ca
+.
+S PMULLD xmm9, xmm10
+= 66450f3840ca
+.
+S PMULLD xmm1, oword [rax+rcx*4+64]
+= 660f38404c8840
+.
+S PMULLD xmm9, oword [r13+74565]
+= 66450f38408d45230100
+.
+SP rip_l: PMULLD xmm1, oword [rel rip_l]
+= 660f38400df7ffffff
+.
+S PTEST xmm1, xmm2
+= 660f3817ca
+.
+S PTEST xmm9, xmm10
+= 66450f3817ca
+.
+S PTEST xmm1, oword [rax+rcx*4+64]
+= 660f38174c8840
+.
+S PTEST xmm9, oword [r13+74565]
+= 66450f38178d45230100
+.
+SP rip_l: PTEST xmm1, oword [rel rip_l]
+= 660f38170df7ffffff
+.
+S ROUNDPD xmm1, xmm2, 7
+= 660f3a09ca07
+.
+S ROUNDPD xmm9, xmm10, 0x85
+= 66450f3a09ca85
+.
+S ROUNDPD xmm1, oword [rax+rcx*4+64], 7
+= 660f3a094c884007
+.
+S ROUNDPD xmm9, oword [r13+74565], 0x85
+= 66450f3a098d4523010085
+.
+SP rip_l: ROUNDPD xmm1, oword [rel rip_l], 7
+= 660f3a090df6ffffff07
+.
+S ROUNDPS xmm1, xmm2, 7
+= 660f3a08ca07
+.
+S ROUNDPS xmm9, xmm10, 0x85
+= 66450f3a08ca85
+.
+S ROUNDPS xmm1, oword [rax+rcx*4+64], 7
+= 660f3a084c884007
+.
+S ROUNDPS xmm9, oword [r13+74565], 0x85
+= 66450f3a088d4523010085
+.
+SP rip_l: ROUNDPS xmm1, oword [rel rip_l], 7
+= 660f3a080df6ffffff07
+.
+S ROUNDSD xmm1, xmm2, 7
+= 660f3a0bca07
+.
+S ROUNDSD xmm9, xmm10, 0x85
+= 66450f3a0bca85
+.
+S ROUNDSD xmm1, qword [rax+rcx*4+64], 7
+= 660f3a0b4c884007
+.
+S ROUNDSD xmm9, qword [r13+74565], 0x85
+= 66450f3a0b8d4523010085
+.
+SP rip_l: ROUNDSD xmm1, qword [rel rip_l], 7
+= 660f3a0b0df6ffffff07
+.
+S ROUNDSS xmm1, xmm2, 7
+= 660f3a0aca07
+.
+S ROUNDSS xmm9, xmm10, 0x85
+= 66450f3a0aca85
+.
+S ROUNDSS xmm1, dword [rax+rcx*4+64], 7
+= 660f3a0a4c884007
+.
+S ROUNDSS xmm9, dword [r13+74565], 0x85
+= 66450f3a0a8d4523010085
+.
+SP rip_l: ROUNDSS xmm1, dword [rel rip_l], 7
+= 660f3a0a0df6ffffff07
+.
 S CRC32 ecx, bl
 = f20f38f0cb
+.
+S CRC32 ecx, dl
+= f20f38f0ca
+.
+S CRC32 r9d, r10b
+= f2450f38f0ca
+.
+S CRC32 ecx, byte [rax+rcx*4+64]
+= f20f38f04c8840
+.
+S CRC32 r9d, byte [r13+74565]
+= f2450f38f08d45230100
+.
+SP rip_l: CRC32 ecx, byte [rel rip_l]
+= f20f38f00df7ffffff
 .
 S CRC32 ecx, cx
 = 66f20f38f1c9
 .
+S CRC32 ecx, dx
+= 66f20f38f1ca
+.
+S CRC32 r9d, r10w
+= 66f2450f38f1ca
+.
+S CRC32 ecx, word [rax+rcx*4+64]
+= 66f20f38f14c8840
+.
+S CRC32 r9d, word [r13+74565]
+= 66f2450f38f18d45230100
+.
+SP rip_l: CRC32 ecx, word [rel rip_l]
+= 66f20f38f10df6ffffff
+.
 S CRC32 ecx, ecx
 = f20f38f1c9
 .
+S CRC32 ecx, edx
+= f20f38f1ca
+.
+S CRC32 r9d, r10d
+= f2450f38f1ca
+.
+S CRC32 ecx, dword [rax+rcx*4+64]
+= f20f38f14c8840
+.
+S CRC32 r9d, dword [r13+74565]
+= f2450f38f18d45230100
+.
+SP rip_l: CRC32 ecx, dword [rel rip_l]
+= f20f38f10df7ffffff
+.
 S CRC32 ecx, rdx
-= 48f20f38f1ca
+= f2480f38f1ca
+.
+S CRC32 r9d, r10
+= f24d0f38f1ca
+.
+S CRC32 ecx, qword [rax+rcx*4+64]
+= f2480f38f14c8840
+.
+S CRC32 r9d, qword [r13+74565]
+= f24d0f38f18d45230100
+.
+SP rip_l: CRC32 ecx, qword [rel rip_l]
+= f2480f38f10df6ffffff
 .
 S CRC32 rdx, bl
 = f20f38f0d3
 .
+S CRC32 rcx, dl
+= f20f38f0ca
+.
+S CRC32 r9, r10b
+= f2450f38f0ca
+.
+S CRC32 rcx, byte [rax+rcx*4+64]
+= f20f38f04c8840
+.
+S CRC32 r9, byte [r13+74565]
+= f2450f38f08d45230100
+.
+SP rip_l: CRC32 rcx, byte [rel rip_l]
+= f20f38f00df7ffffff
+.
 S CRC32 rdx, cx
 = 66f20f38f1d1
+.
+S CRC32 rcx, dx
+= 66f20f38f1ca
+.
+S CRC32 r9, r10w
+= 66f2450f38f1ca
+.
+S CRC32 rcx, word [rax+rcx*4+64]
+= 66f20f38f14c8840
+.
+S CRC32 r9, word [r13+74565]
+= 66f2450f38f18d45230100
+.
+SP rip_l: CRC32 rcx, word [rel rip_l]
+= 66f20f38f10df6ffffff
 .
 S CRC32 rdx, ecx
 = f20f38f1d1
 .
+S CRC32 rcx, edx
+= f20f38f1ca
+.
+S CRC32 r9, r10d
+= f2450f38f1ca
+.
+S CRC32 rcx, dword [rax+rcx*4+64]
+= f20f38f14c8840
+.
+S CRC32 r9, dword [r13+74565]
+= f2450f38f18d45230100
+.
+SP rip_l: CRC32 rcx, dword [rel rip_l]
+= f20f38f10df7ffffff
+.
 S CRC32 rdx, rdx
-= 48f20f38f1d2
+= f2480f38f1d2
+.
+S CRC32 rcx, rdx
+= f2480f38f1ca
+.
+S CRC32 r9, r10
+= f24d0f38f1ca
+.
+S CRC32 rcx, qword [rax+rcx*4+64]
+= f2480f38f14c8840
+.
+S CRC32 r9, qword [r13+74565]
+= f24d0f38f18d45230100
+.
+SP rip_l: CRC32 rcx, qword [rel rip_l]
+= f2480f38f10df6ffffff
+.
+S PCMPESTRI xmm1, xmm2, 7
+= 660f3a61ca07
+.
+S PCMPESTRI xmm9, xmm10, 0x85
+= 66450f3a61ca85
+.
+S PCMPESTRI xmm1, oword [rax+rcx*4+64], 7
+= 660f3a614c884007
+.
+S PCMPESTRI xmm9, oword [r13+74565], 0x85
+= 66450f3a618d4523010085
+.
+SP rip_l: PCMPESTRI xmm1, oword [rel rip_l], 7
+= 660f3a610df6ffffff07
+.
+S PCMPESTRM xmm1, xmm2, 7
+= 660f3a60ca07
+.
+S PCMPESTRM xmm9, xmm10, 0x85
+= 66450f3a60ca85
+.
+S PCMPESTRM xmm1, oword [rax+rcx*4+64], 7
+= 660f3a604c884007
+.
+S PCMPESTRM xmm9, oword [r13+74565], 0x85
+= 66450f3a608d4523010085
+.
+SP rip_l: PCMPESTRM xmm1, oword [rel rip_l], 7
+= 660f3a600df6ffffff07
+.
+S PCMPISTRI xmm1, xmm2, 7
+= 660f3a63ca07
+.
+S PCMPISTRI xmm9, xmm10, 0x85
+= 66450f3a63ca85
+.
+S PCMPISTRI xmm1, oword [rax+rcx*4+64], 7
+= 660f3a634c884007
+.
+S PCMPISTRI xmm9, oword [r13+74565], 0x85
+= 66450f3a638d4523010085
+.
+SP rip_l: PCMPISTRI xmm1, oword [rel rip_l], 7
+= 660f3a630df6ffffff07
+.
+S PCMPISTRM xmm1, xmm2, 7
+= 660f3a62ca07
+.
+S PCMPISTRM xmm9, xmm10, 0x85
+= 66450f3a62ca85
+.
+S PCMPISTRM xmm1, oword [rax+rcx*4+64], 7
+= 660f3a624c884007
+.
+S PCMPISTRM xmm9, oword [r13+74565], 0x85
+= 66450f3a628d4523010085
+.
+SP rip_l: PCMPISTRM xmm1, oword [rel rip_l], 7
+= 660f3a620df6ffffff07
+.
+S PCMPGTQ xmm1, xmm2
+= 660f3837ca
+.
+S PCMPGTQ xmm9, xmm10
+= 66450f3837ca
+.
+S PCMPGTQ xmm1, oword [rax+rcx*4+64]
+= 660f38374c8840
+.
+S PCMPGTQ xmm9, oword [r13+74565]
+= 66450f38378d45230100
+.
+SP rip_l: PCMPGTQ xmm1, oword [rel rip_l]
+= 660f38370df7ffffff
 .
 S POPCNT cx, cx
 = 66f30fb8c9
 .
+S POPCNT cx, dx
+= 66f30fb8ca
+.
+S POPCNT r9w, r10w
+= 66f3450fb8ca
+.
+S POPCNT cx, word [rax+rcx*4+64]
+= 66f30fb84c8840
+.
+S POPCNT r9w, word [r13+74565]
+= 66f3450fb88d45230100
+.
+SP rip_l: POPCNT cx, word [rel rip_l]
+= 66f30fb80df7ffffff
+.
 S POPCNT ecx, ecx
 = f30fb8c9
+.
+S POPCNT ecx, edx
+= f30fb8ca
+.
+S POPCNT r9d, r10d
+= f3450fb8ca
+.
+S POPCNT ecx, dword [rax+rcx*4+64]
+= f30fb84c8840
+.
+S POPCNT r9d, dword [r13+74565]
+= f3450fb88d45230100
+.
+SP rip_l: POPCNT ecx, dword [rel rip_l]
+= f30fb80df8ffffff
 .
 S POPCNT rdx, rdx
 = f3480fb8d2
 .
+S POPCNT rcx, rdx
+= f3480fb8ca
+.
+S POPCNT r9, r10
+= f34d0fb8ca
+.
+S POPCNT rcx, qword [rax+rcx*4+64]
+= f3480fb84c8840
+.
+S POPCNT r9, qword [r13+74565]
+= f34d0fb88d45230100
+.
+SP rip_l: POPCNT rcx, qword [rel rip_l]
+= f3480fb80df7ffffff
+.
 S GETSEC
 = 0f37
+.
+S AESENC xmm1, xmm2
+= 660f38dcca
+.
+S AESENC xmm9, xmm10
+= 66450f38dcca
+.
+S AESENC xmm1, oword [rax+rcx*4+64]
+= 660f38dc4c8840
+.
+S AESENC xmm9, oword [r13+74565]
+= 66450f38dc8d45230100
+.
+SP rip_l: AESENC xmm1, oword [rel rip_l]
+= 660f38dc0df7ffffff
+.
+S AESENCLAST xmm1, xmm2
+= 660f38ddca
+.
+S AESENCLAST xmm9, xmm10
+= 66450f38ddca
+.
+S AESENCLAST xmm1, oword [rax+rcx*4+64]
+= 660f38dd4c8840
+.
+S AESENCLAST xmm9, oword [r13+74565]
+= 66450f38dd8d45230100
+.
+SP rip_l: AESENCLAST xmm1, oword [rel rip_l]
+= 660f38dd0df7ffffff
+.
+S AESDEC xmm1, xmm2
+= 660f38deca
+.
+S AESDEC xmm9, xmm10
+= 66450f38deca
+.
+S AESDEC xmm1, oword [rax+rcx*4+64]
+= 660f38de4c8840
+.
+S AESDEC xmm9, oword [r13+74565]
+= 66450f38de8d45230100
+.
+SP rip_l: AESDEC xmm1, oword [rel rip_l]
+= 660f38de0df7ffffff
+.
+S AESDECLAST xmm1, xmm2
+= 660f38dfca
+.
+S AESDECLAST xmm9, xmm10
+= 66450f38dfca
+.
+S AESDECLAST xmm1, oword [rax+rcx*4+64]
+= 660f38df4c8840
+.
+S AESDECLAST xmm9, oword [r13+74565]
+= 66450f38df8d45230100
+.
+SP rip_l: AESDECLAST xmm1, oword [rel rip_l]
+= 660f38df0df7ffffff
+.
+S AESIMC xmm1, xmm2
+= 660f38dbca
+.
+S AESIMC xmm9, xmm10
+= 66450f38dbca
+.
+S AESIMC xmm1, oword [rax+rcx*4+64]
+= 660f38db4c8840
+.
+S AESIMC xmm9, oword [r13+74565]
+= 66450f38db8d45230100
+.
+SP rip_l: AESIMC xmm1, oword [rel rip_l]
+= 660f38db0df7ffffff
+.
+S AESKEYGENASSIST xmm1, xmm2, 7
+= 660f3adfca07
+.
+S AESKEYGENASSIST xmm9, xmm10, 0x85
+= 66450f3adfca85
+.
+S AESKEYGENASSIST xmm1, oword [rax+rcx*4+64], 7
+= 660f3adf4c884007
+.
+S AESKEYGENASSIST xmm9, oword [r13+74565], 0x85
+= 66450f3adf8d4523010085
+.
+SP rip_l: AESKEYGENASSIST xmm1, oword [rel rip_l], 7
+= 660f3adf0df6ffffff07
 .
 S ENCODEKEY128 ecx, ecx
 = f30f38fac9
@@ -8374,6 +15177,81 @@ E asm "VZEROALL": unsupported code token "vex.256.0f.w0" (in "vex.256.0f.w0 77")
 .
 S VZEROUPPER
 E asm "VZEROUPPER": unsupported code token "vex.128.0f.w0" (in "vex.128.0f.w0 77")
+.
+S PCLMULLQLQDQ xmm1, xmm2
+= 660f3a44ca00
+.
+S PCLMULLQLQDQ xmm9, xmm10
+= 66450f3a44ca00
+.
+S PCLMULLQLQDQ xmm1, oword [rax+rcx*4+64]
+= 660f3a444c884000
+.
+S PCLMULLQLQDQ xmm9, oword [r13+74565]
+= 66450f3a448d4523010000
+.
+SP rip_l: PCLMULLQLQDQ xmm1, oword [rel rip_l]
+= 660f3a440df6ffffff00
+.
+S PCLMULHQLQDQ xmm1, xmm2
+= 660f3a44ca01
+.
+S PCLMULHQLQDQ xmm9, xmm10
+= 66450f3a44ca01
+.
+S PCLMULHQLQDQ xmm1, oword [rax+rcx*4+64]
+= 660f3a444c884001
+.
+S PCLMULHQLQDQ xmm9, oword [r13+74565]
+= 66450f3a448d4523010001
+.
+SP rip_l: PCLMULHQLQDQ xmm1, oword [rel rip_l]
+= 660f3a440df6ffffff01
+.
+S PCLMULLQHQDQ xmm1, xmm2
+= 660f3a44ca10
+.
+S PCLMULLQHQDQ xmm9, xmm10
+= 66450f3a44ca10
+.
+S PCLMULLQHQDQ xmm1, oword [rax+rcx*4+64]
+= 660f3a444c884010
+.
+S PCLMULLQHQDQ xmm9, oword [r13+74565]
+= 66450f3a448d4523010010
+.
+SP rip_l: PCLMULLQHQDQ xmm1, oword [rel rip_l]
+= 660f3a440df6ffffff10
+.
+S PCLMULHQHQDQ xmm1, xmm2
+= 660f3a44ca11
+.
+S PCLMULHQHQDQ xmm9, xmm10
+= 66450f3a44ca11
+.
+S PCLMULHQHQDQ xmm1, oword [rax+rcx*4+64]
+= 660f3a444c884011
+.
+S PCLMULHQHQDQ xmm9, oword [r13+74565]
+= 66450f3a448d4523010011
+.
+SP rip_l: PCLMULHQHQDQ xmm1, oword [rel rip_l]
+= 660f3a440df6ffffff11
+.
+S PCLMULQDQ xmm1, xmm2, 7
+= 660f3a44ca07
+.
+S PCLMULQDQ xmm9, xmm10, 0x85
+= 66450f3a44ca85
+.
+S PCLMULQDQ xmm1, oword [rax+rcx*4+64], 7
+= 660f3a444c884007
+.
+S PCLMULQDQ xmm9, oword [r13+74565], 0x85
+= 66450f3a448d4523010085
+.
+SP rip_l: PCLMULQDQ xmm1, oword [rel rip_l], 7
+= 660f3a440df6ffffff07
 .
 S XSTORE
 = 0fa7c0
@@ -8438,6 +15316,126 @@ S XTEST
 S PREFETCHWT1 byte [rax]
 = 0f0d10
 .
+S SHA1MSG1 xmm1, xmm2
+= 0f38c9ca
+.
+S SHA1MSG1 xmm9, xmm10
+= 450f38c9ca
+.
+S SHA1MSG1 xmm1, oword [rax+rcx*4+64]
+= 0f38c94c8840
+.
+S SHA1MSG1 xmm9, oword [r13+74565]
+= 450f38c98d45230100
+.
+SP rip_l: SHA1MSG1 xmm1, oword [rel rip_l]
+= 0f38c90df8ffffff
+.
+S SHA1MSG2 xmm1, xmm2
+= 0f38caca
+.
+S SHA1MSG2 xmm9, xmm10
+= 450f38caca
+.
+S SHA1MSG2 xmm1, oword [rax+rcx*4+64]
+= 0f38ca4c8840
+.
+S SHA1MSG2 xmm9, oword [r13+74565]
+= 450f38ca8d45230100
+.
+SP rip_l: SHA1MSG2 xmm1, oword [rel rip_l]
+= 0f38ca0df8ffffff
+.
+S SHA1NEXTE xmm1, xmm2
+= 0f38c8ca
+.
+S SHA1NEXTE xmm9, xmm10
+= 450f38c8ca
+.
+S SHA1NEXTE xmm1, oword [rax+rcx*4+64]
+= 0f38c84c8840
+.
+S SHA1NEXTE xmm9, oword [r13+74565]
+= 450f38c88d45230100
+.
+SP rip_l: SHA1NEXTE xmm1, oword [rel rip_l]
+= 0f38c80df8ffffff
+.
+S SHA1RNDS4 xmm1, xmm2, 7
+= 0f3accca07
+.
+S SHA1RNDS4 xmm9, xmm10, 0x85
+= 450f3accca85
+.
+S SHA1RNDS4 xmm1, oword [rax+rcx*4+64], 7
+= 0f3acc4c884007
+.
+S SHA1RNDS4 xmm9, oword [r13+74565], 0x85
+= 450f3acc8d4523010085
+.
+SP rip_l: SHA1RNDS4 xmm1, oword [rel rip_l], 7
+= 0f3acc0df7ffffff07
+.
+S SHA256MSG1 xmm1, xmm2
+= 0f38ccca
+.
+S SHA256MSG1 xmm9, xmm10
+= 450f38ccca
+.
+S SHA256MSG1 xmm1, oword [rax+rcx*4+64]
+= 0f38cc4c8840
+.
+S SHA256MSG1 xmm9, oword [r13+74565]
+= 450f38cc8d45230100
+.
+SP rip_l: SHA256MSG1 xmm1, oword [rel rip_l]
+= 0f38cc0df8ffffff
+.
+S SHA256MSG2 xmm1, xmm2
+= 0f38cdca
+.
+S SHA256MSG2 xmm9, xmm10
+= 450f38cdca
+.
+S SHA256MSG2 xmm1, oword [rax+rcx*4+64]
+= 0f38cd4c8840
+.
+S SHA256MSG2 xmm9, oword [r13+74565]
+= 450f38cd8d45230100
+.
+SP rip_l: SHA256MSG2 xmm1, oword [rel rip_l]
+= 0f38cd0df8ffffff
+.
+S SHA256RNDS2 xmm1, xmm2, xmm0
+= 0f38cbca
+.
+S SHA256RNDS2 xmm9, xmm10, xmm0
+= 450f38cbca
+.
+S SHA256RNDS2 xmm1, oword [rax+rcx*4+64], xmm0
+= 0f38cb4c8840
+.
+S SHA256RNDS2 xmm9, oword [r13+74565], xmm0
+= 450f38cb8d45230100
+.
+SP rip_l: SHA256RNDS2 xmm1, oword [rel rip_l], xmm0
+= 0f38cb0df8ffffff
+.
+S SHA256RNDS2 xmm1, xmm2
+= 0f38cbca
+.
+S SHA256RNDS2 xmm9, xmm10
+= 450f38cbca
+.
+S SHA256RNDS2 xmm1, oword [rax+rcx*4+64]
+= 0f38cb4c8840
+.
+S SHA256RNDS2 xmm9, oword [r13+74565]
+= 450f38cb8d45230100
+.
+SP rip_l: SHA256RNDS2 xmm1, oword [rel rip_l]
+= 0f38cb0df8ffffff
+.
 S RDPKRU
 = 0f01ee
 .
@@ -8448,7 +15446,7 @@ S PTWRITE ecx
 = f30faee1
 .
 S PTWRITE rdx
-= 48f30faee2
+= f3480faee2
 .
 S CLDEMOTE [rax]
 = 0f1c00
@@ -8467,6 +15465,51 @@ S PBNDKB
 .
 S PREFETCHRST2 byte [rax]
 = 0f1820
+.
+S GF2P8AFFINEINVQB xmm1, xmm2, 7
+= 660f3acfca07
+.
+S GF2P8AFFINEINVQB xmm9, xmm10, 0x85
+= 66450f3acfca85
+.
+S GF2P8AFFINEINVQB xmm1, oword [rax+rcx*4+64], 7
+= 660f3acf4c884007
+.
+S GF2P8AFFINEINVQB xmm9, oword [r13+74565], 0x85
+= 66450f3acf8d4523010085
+.
+SP rip_l: GF2P8AFFINEINVQB xmm1, oword [rel rip_l], 7
+= 660f3acf0df6ffffff07
+.
+S GF2P8AFFINEQB xmm1, xmm2, 7
+= 660f3aceca07
+.
+S GF2P8AFFINEQB xmm9, xmm10, 0x85
+= 66450f3aceca85
+.
+S GF2P8AFFINEQB xmm1, oword [rax+rcx*4+64], 7
+= 660f3ace4c884007
+.
+S GF2P8AFFINEQB xmm9, oword [r13+74565], 0x85
+= 66450f3ace8d4523010085
+.
+SP rip_l: GF2P8AFFINEQB xmm1, oword [rel rip_l], 7
+= 660f3ace0df6ffffff07
+.
+S GF2P8MULB xmm1, xmm2
+= 660f38cfca
+.
+S GF2P8MULB xmm9, xmm10
+= 66450f38cfca
+.
+S GF2P8MULB xmm1, oword [rax+rcx*4+64]
+= 660f38cf4c8840
+.
+S GF2P8MULB xmm9, oword [r13+74565]
+= 66450f38cf8d45230100
+.
+SP rip_l: GF2P8MULB xmm1, oword [rel rip_l]
+= 660f38cf0df7ffffff
 .
 S ENCLS
 = 0f01cf
@@ -8490,13 +15533,13 @@ S INCSSPD ecx
 = f30faee9
 .
 S INCSSPQ rdx
-= 48f30faeea
+= f3480faeea
 .
 S RDSSPD ecx
 = f30f1ec9
 .
 S RDSSPQ rdx
-= 48f30f1eca
+= f3480f1eca
 .
 S RSTORSSP qword [rax]
 = f30f0128
@@ -8511,7 +15554,7 @@ S WRUSSD dword [rax], ecx
 = 660f38f508
 .
 S WRUSSQ qword [rax], rdx
-= 48660f38f510
+= 66480f38f510
 .
 S WRSSD dword [rax], ecx
 = 0f38f608
@@ -8538,19 +15581,19 @@ S AAND dword [rax], ecx
 = 660f38fc08
 .
 S AAND qword [rax], rdx
-= 48660f38fc10
+= 66480f38fc10
 .
 S AOR dword [rax], ecx
 = f20f38fc08
 .
 S AOR qword [rax], rdx
-= 48f20f38fc10
+= f2480f38fc10
 .
 S AXOR dword [rax], ecx
 = f30f38fc08
 .
 S AXOR qword [rax], rdx
-= 48f30f38fc10
+= f3480f38fc10
 .
 S CLUI
 = f30f01ee

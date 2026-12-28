@@ -16,6 +16,7 @@
 //
 //     L64 src, L32 src          a line, assemble_mode in that mode
 //     S src                     a coverage-sweep line (as L64)
+//     SP src                    a coverage-sweep program (assemble_program)
 //     P origin src              a program, assemble_listing_at
 //     I origin src              a program, assemble_listing_for with the F files
 //     F name text               a file for %include (no results)
@@ -198,6 +199,9 @@ fn main() {
             let mode = if kind == "L32" { asm::BITS32 } else { asm::BITS64 };
             let b, err = asm::assemble_mode(src, mode);
             write_result(got, b, err);
+        } else if kind == "SP" {
+            let b, err = asm::assemble_program(unesc(rest));
+            write_result(got, b, err);
         } else if kind == "P" || kind == "I" {
             let osp = find(rest, " ");
             let origin, ok = parse_int(rest[..osp]);
@@ -332,9 +336,10 @@ fn main() {
                 exit(2);
             }
         }
-        // The coverage sweep's lines.
+        // The coverage sweep's lines, and its programs (RIP-relative lines).
         for src in split(sweep_sources(), '\n') {
-            if src.len > 0 { record("S", escaped(src)); }
+            if src.len == 0 { continue; }
+            if asm::has_prefix(src, "P ") { record("SP", escaped(src[2..])); } else { record("S", escaped(src)); }
         }
         // The pseudo-random lines, each alone and as a program.
         var rnd: u8[>..] = [];
@@ -392,7 +397,8 @@ fn main() {
             add_file(unesc(rest[..nsp]), unesc(rest[nsp + 1..]));
             continue;
         }
-        if kind == "S" {
+        if kind == "S" || kind == "SP" {
+            if kind == "SP" { sweep_list.append("P "); }
             sweep_list.append(unesc(rest));
             sweep_list.push('\n');
         }

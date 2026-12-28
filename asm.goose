@@ -24,6 +24,7 @@ import macros;
 import generators;
 import operands;
 import encode;
+import vector;
 import expr;
 import preproc;
 import program;

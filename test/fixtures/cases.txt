@@ -442,6 +442,45 @@
 @l64 nop rax
 @l64 mov rax, xmm0
 
+# The legacy-encoded SIMD instructions
+@l64 aesenc xmm8, [r9+rcx*4+0x10]
+@l64 aeskeygenassist xmm2, xmm3, 0x1b
+@l64 pclmulqdq xmm9, [rax], 0x11
+@l64 pclmulhqhqdq xmm1, xmm2
+@l64 sha256rnds2 xmm1, xmm2, xmm0
+@l64 sha1rnds4 xmm1, xmm2, 3
+@l64 gf2p8affineinvqb xmm1, xmm2, 0x10
+@l64 crc32 rax, qword [rbx]
+@l64 crc32 eax, word [eax]
+@l64 popcnt r10, [rax+rbx*8]
+@l64 lzcnt ax, bx
+@l64 adcx r9, [rax]
+@l64 adox eax, ecx
+@l64 pshufb xmm12, xmm13
+@l64 palignr mm1, mm2, 3
+@l64 pinsrq xmm1, rax, 1
+@l64 movq rax, mm1
+@l64 cvttsd2si r8, xmm9
+@l64 pcmpistri xmm1, [rax], 0x0c
+@l64 cmpneqsd xmm9, [rax+8]
+@l64 addpd xmm0, qword [rax]
+@l64 addps xmm0, dword [rax]
+@l64 addps xmm16, xmm1
+@l64 addps xmm0, [rax+xmm1*4]
+@l64 addps xmm0{k1}, xmm1
+@l64 pshufd xmm0, xmm1, 300
+@l64 movq2dq xmm0, mm1
+@l32 addps xmm1, [eax]
+@l32 pshufb mm1, [ebx+ecx*4]
+@l32 addps xmm8, xmm1
+@prog 0
+  movdqa xmm0, [rel data]
+  pxor xmm0, [rel data + 16]
+  aesenc xmm0, xmm1
+  ret
+data: dq 1, 2, 3, 4
+@end
+
 # Prefixes and odd spacing
 @l64 REP STOSB
 @l64 rep  stosb
