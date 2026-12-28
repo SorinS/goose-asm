@@ -83,11 +83,24 @@ fn assemble_mode_body(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
     if w != 0 { return assemble_data_to(out, w, op_strs); }
     var ops: operand[>..] = [];
     for s in op_strs {
+        if attach_rounding(ops, s) { continue; }
         let op, pok = parse_operand(s);
         if !pok { return str("asm ", quoted(src), ": cannot parse operand ", quoted(s)); }
         ops.push(op);
     }
     return encode_ops_to(out, src, mnem, ops, mode);
+}
+
+// attach_rounding handles an operand that is only a rounding or SAE
+// decoration ({rn-sae}, {sae}): nasm applies it to the operand before, and
+// it counts as no operand of its own. It reports whether s was one; one with
+// no operand before it, or a second on the same operand, is left to fail as
+// an operand that cannot be parsed.
+fn attach_rounding(ops: operand[>..]&, s: const u8[:]) -> bool {
+    let rc = rounding_decoration(s);
+    if rc == 0 || ops.len == 0 || ops[ops.len - 1].rc != 0 { return false; }
+    ops[ops.len - 1].rc = rc;
+    return true;
 }
 
 // encode_ops finds the matching table form for parsed operands and encodes
@@ -197,7 +210,7 @@ fn match_form(f: const Form&, ops: const operand[:], mode: Mode) -> bool {
         if fl == "LONG" && mode != BITS64 { return false; }
     }
     for tok, i in f.operands {
-        if !match_operand(strip_mods(tok), ops[i]) { return false; }
+        if decorated(ops[i]) || !match_operand(strip_mods(tok), ops[i]) { return false; }
     }
     return true;
 }
@@ -211,6 +224,7 @@ fn strip_mods(tok0: const u8[:]) -> const u8[:] {
 }
 
 fn match_operand(tok: const u8[:], op: const operand&) -> bool {
+    if op.kind == OP_REG && op.cls != RC_GPR { return false; }
     if has_prefix(tok, "reg_") {
         if op.kind != OP_REG { return false; }
         let g, ok = lookup_gpr(tok[4..]);
@@ -437,6 +451,9 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
 fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode) -> bool, bool, u8[>..] {
     var rex_x = false;
     var rex_b = false;
+    if m.mem_index >= 0 && m.index_cls != RC_GPR {
+        return false, false, str("invalid ", if mode == BITS64 { 64 } else { 32 }, "-bit effective address");
+    }
     if m.mem_rip {
         if mode != BITS64 { return false, false, "RIP-relative addressing is 64-bit only"; }
         out.push(reg << 3 | 0x05); // mod=00, rm=101 → RIP-relative disp32

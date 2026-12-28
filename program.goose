@@ -469,6 +469,7 @@ fn assemble_insn_body(out: u8[>..]&, src: const u8[:], addr: i64, syms0: symbols
     var ops: operand[>..] = [];
     var has_sym = false;
     for s in op_strs {
+        if attach_rounding(ops, s) { continue; }
         var op, ok = parse_operand(s);
         if !ok {
             // Not a register or memory reference: try it as an expression,

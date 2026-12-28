@@ -2986,10 +2986,10 @@ s 0 0 4
 n 0 
 .
 L64 mov rax, xmm0
-= b800000000
+E asm "mov rax, xmm0": no matching encoding form
 .
 P 0 mov rax, xmm0
-E asm "mov rax, xmm0": undefined symbol "xmm0"
+E asm "mov rax, xmm0": no matching encoding form
 .
 L64 REP STOSB
 = f3aa

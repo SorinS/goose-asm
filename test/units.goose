@@ -160,7 +160,42 @@ fn test_entry_points() {
     check(perr.len == 0 && pt == "\nmov eax, 2\n", str("preprocess: ", asm::quoted(pt)));
 }
 
+// The vector, mask and tile registers, the decorations nasm writes after
+// an operand, and VSIB memory operands.
+fn test_vector_operands() {
+    let r1, ok1 = asm::parse_operand("zmm25 {k3}{z}");
+    check(ok1 && r1.kind == asm::OP_REG && r1.cls == asm::RC_ZMM && r1.reg == 25 && r1.mask == 3 && r1.zero,
+          "zmm25 {k3}{z}: zmm 25, mask k3, zeroing");
+    let r2, ok2 = asm::parse_operand("[rax+0x40]{1to16}");
+    check(ok2 && r2.kind == asm::OP_MEM && r2.bcst == 16 && r2.mem_disp == 0x40, "[rax+0x40]{1to16}: a broadcast");
+    let r3, ok3 = asm::parse_operand("[r9+ymm20*8+8]");
+    check(ok3 && r3.mem_base == 9 && r3.mem_index == 20 && r3.index_cls == asm::RC_YMM && r3.mem_scale == 8,
+          "[r9+ymm20*8+8]: VSIB, index ymm20");
+    let r4, ok4 = asm::parse_operand("[xmm3+rbx]");
+    check(ok4 && r4.mem_base == 3 && r4.mem_index == 3 && r4.index_cls == asm::RC_XMM && r4.mem_scale == 1,
+          "[xmm3+rbx]: the vector register is the index");
+    let r5, ok5 = asm::parse_operand("zmm4+3");
+    check(ok5 && r5.cls == asm::RC_ZMM && r5.reg == 4 && r5.regset == 4, "zmm4+3: a set of four registers");
+    let tests: const u8[:][6] = ["K7", "TMM5", "MM0", "xmm31", "Ymm0", "k0"];
+    let cls: const i64[6] = [asm::RC_KREG, asm::RC_TMM, asm::RC_MMX, asm::RC_XMM, asm::RC_YMM, asm::RC_KREG];
+    let num: const i64[6] = [7, 5, 0, 31, 0, 0];
+    for t, i in tests {
+        let r, ok = asm::parse_operand(t);
+        check(ok && r.kind == asm::OP_REG && r.cls == cls[i] && r.reg == num[i], str(t, ": class ", cls[i], ", number ", num[i]));
+    }
+    // nasm refuses these: {k0} is no mask, a mask set twice, a rounding
+    // decoration written onto an operand, and registers that do not exist.
+    let bad: const u8[:][6] = ["xmm1{k0}", "xmm1{k1}{k2}", "zmm2{rn-sae}", "xmm32", "k8", "xmm01"];
+    for b in bad {
+        let r, ok = asm::parse_operand(b);
+        check(!ok || r.kind != asm::OP_REG, str(asm::quoted(b), " is not a register operand"));
+    }
+    check(asm::rounding_decoration("{rz-sae}") == 4 && asm::rounding_decoration("{ SAE }") == asm::RC_SAE &&
+          asm::rounding_decoration("{k1}") == 0, "rounding_decoration: {rz-sae}, { SAE }, not {k1}");
+}
+
 fn main() {
+    test_vector_operands();
     test_detect_bits();
     test_mode32_rejects_long();
     test_assemble_line_label_context();
