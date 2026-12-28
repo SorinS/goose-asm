@@ -73,9 +73,9 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
 - **Modes**: `BITS 64` (the default) and `BITS 32`, chosen by the first
   `BITS` line.
 - **Instructions**: the table's forms whose code-string tokens the encoder
-  implements, which is every form but APX's and a few integer ones (LEA of
-  an immediate, the immediate form of NOP's hints, MONITOR written without
-  operands):
+  implements, which is every form but APX's and a few integer ones (shifts
+  with the count in `cx` or `ecx`, LEA of a number, the immediate form of
+  the hint NOPs, MONITOR without operands):
   - the integer instructions: legacy and REX prefixes, ModRM, SIB and
     displacements, immediates (two for `ENTER`), RIP-relative operands,
     `rel8`/`rel32` branches sized as nasm sizes them (short when the
@@ -168,14 +168,15 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
 | coverage sweep: SIMD, x87, system registers | 6,802 forms, 38,175 lines nasm takes: all identical; nasm refuses 16 forms | 5,015 forms identical, 51 differ, 3 only 2.14 takes, 1,733 it refuses |
 | corpus | 1,244 assembled: 1,167 match, 36 differ, 41 nasm refuses | 1,117 match, 55 differ, 72 nasm refuses |
 
-Of the 95 integer forms not encoded, 83 are APX's: REX2, EVEX's map 4,
-and the shifts with the count in `cx` or `ecx`, which nasm 3 takes through
-APX's forms (`shl ecx, cx` is `shl ecx, cl`). The other 12 are LEA of a
-number, the immediate form of the hint NOPs, MONITOR written without
-operands, and near jumps and calls to a number on a line assembled alone
-(in a program they work). Per family, a form is identical when every line
-of it that nasm takes is the same bytes, and refused when nasm takes none
-of its lines; goose-asm encodes every form nasm 3.02 takes:
+Of the 95 integer forms not encoded, 67 are APX's (REX2 and EVEX's map
+4). The other 28 are shifts with the count in `cx` or `ecx` (16), which
+nasm 3 writes with the count in `cl` (`shl ecx, cx` is `shl ecx, cl`),
+LEA of a number (3), the immediate form of the hint NOPs (3), MONITOR
+written without operands (1), and near jumps and calls to a number on a
+line assembled alone (5; in a program they work). Per family, a form is
+identical when every line of it that nasm takes is the same bytes, and
+refused when nasm takes none of its lines; in these families goose-asm
+encodes every form nasm 3.02 takes:
 
 | family | forms | encoded | identical | differ | nasm 3.02 refuses | identical (2.14.02) | differ (2.14.02) | nasm 2.14.02 refuses |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -356,6 +357,10 @@ report records where 2.14 does otherwise:
   encoded in their VEX form only.
 - **Other operands and prefixes**: MPX's `bnd0`-`bnd3`; the `{rex}`,
   `{rex2}`, `{nf}`, `{zu}`, `{pt}` and `{pn}` prefixes.
+- **A few integer forms nasm 3 takes**: shifts with the count in `cx` or
+  `ecx` (`shl ecx, cx`, which nasm writes as `shl ecx, cl` by way of the
+  forms it has for `{nf}`), LEA of a number (`lea rax, 0x100`), the
+  immediate form of the hint NOPs, MONITOR without operands.
 - **Table macros**: of `insns.dat`'s generator lines, 23 are not expanded:
   `$eshift` and `$xshift evex=1` (APX's shifts), `$hint` (the hint NOPs) and
   `$br`, whose branch forms are generated otherwise.
