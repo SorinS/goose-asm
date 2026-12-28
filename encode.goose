@@ -176,9 +176,10 @@ fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operan
     var k = first_form(mnem);
     while k >= 0 {
         let f = &table[k];
+        let bits = form_bits[k];
         k = next_form(k);
         if f.operands.len != ops.len { continue; }
-        if !match_form(f, ops, mode, force) { continue; }
+        if !match_form(f, ops, mode, force, bits) { continue; }
         let b, err = encode_form(f, ops, mode, force);
         if err.len == 0 {
             out.append(b);
@@ -186,7 +187,7 @@ fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operan
         }
         // The first SIMD form that matches is the one, as in nasm: an error
         // encoding it is the instruction's error.
-        if is_simd_form(f) { return str("asm ", quoted(src), ": ", err); }
+        if bits & FB_SIMD != 0 { return str("asm ", quoted(src), ": ", err); }
         if first_err.len == 0 { first_err.append(err); }
     }
     if first_err.len > 0 { return str("asm ", quoted(src), ": ", first_err); }
@@ -256,20 +257,23 @@ fn split_operands(s: const u8[:]) -> const u8[:][>..] {
     return out;
 }
 
-fn match_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0) -> bool {
+// match_form reports whether form f takes the operands; bits are the
+// form's form_bits.
+fn match_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64, bits: u8) -> bool {
     if f.operands.len != ops.len { return false; }
     // nasm takes an NF! form only with APX's {nf} prefix ("ror ecx, edx, 7"
     // as RORX), which goose-asm does not take.
-    if has_flag(f, "NF!") { return false; }
+    if bits & FB_NF != 0 { return false; }
     // NOLONG: not valid in 64-bit (long) mode. LONG: valid only in long
     // mode (i.e. not in 32-bit). Filter by the target mode.
-    if mode == BITS64 && has_flag(f, "NOLONG") { return false; }
-    if mode != BITS64 && has_flag(f, "LONG") { return false; }
+    if mode == BITS64 && bits & FB_NOLONG != 0 { return false; }
+    if mode != BITS64 && bits & FB_LONG != 0 { return false; }
     if force != ENC_NONE {
         // {vex}, {vex2}, {vex3} take a VEX or XOP form, {evex} an EVEX one.
-        if !is_simd_form(f) || !is_vex_code(f.code) || is_evex_form(f) != (force == ENC_EVEX) { return false; }
+        if bits & FB_SIMD == 0 { return false; }
+        if bits & (if force == ENC_EVEX { FB_EVEX } else { FB_VEX }) == 0 { return false; }
     }
-    if is_simd_form(f) { return match_simd(f, ops, force); }
+    if bits & FB_SIMD != 0 { return match_simd(f, ops, force); }
     for tok, i in f.operands {
         if decorated(ops[i]) || ops[i].to != str_contains(tok, "|to") || !match_operand(strip_mods(tok), ops[i]) {
             return false;

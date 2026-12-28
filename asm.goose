@@ -52,6 +52,19 @@ let table: Form[>..] = build_table(insns_dat);
 let HEAD_SLOTS = 8192;
 var table_links: i64[>..];
 
+// form_bits caches what matching asks of each form, filled in when its
+// mnemonic is first looked up: FB_KNOWN once filled, then whether it is a
+// SIMD form, an NF! form (never taken), 32-bit only (NOLONG) or 64-bit only
+// (LONG), and VEX/XOP or EVEX encoded.
+var form_bits: u8[>..];
+let FB_KNOWN = 1;
+let FB_SIMD = 2;
+let FB_NF = 4;
+let FB_NOLONG = 8;
+let FB_LONG = 16;
+let FB_VEX = 32;
+let FB_EVEX = 64;
+
 fn build_table(data: const u8[:]) -> Form[>..] {
     var forms: Form[>..] = [];
     var pos = 0;
@@ -145,13 +158,36 @@ fn build_links(forms: const Form[:]) -> i64[>..] {
 // first_form is the table index of mnem's first form, or -1; next_form
 // gives the rest in turn.
 fn first_form(mnem: const u8[:]) -> i64 {
-    if table_links.len == 0 { table_links.append(build_links(table)); }
+    if table_links.len == 0 {
+        table_links.append(build_links(table));
+        form_bits.push_n(0, table.len);
+    }
     var s = mnem_hash(mnem);
     while table_links[s] >= 0 {
-        if table[table_links[s]].mnemonic == mnem { return table_links[s]; }
+        let k = table_links[s];
+        if table[k].mnemonic == mnem {
+            if form_bits[k] == 0 { fill_form_bits(k); }
+            return k;
+        }
         s = (s + 1) & (HEAD_SLOTS - 1);
     }
     return -1;
+}
+
+// fill_form_bits fills form_bits for form k and the rest of its mnemonic.
+fn fill_form_bits(k0: i64) {
+    var k = k0;
+    while k >= 0 {
+        let f = &table[k];
+        var b = FB_KNOWN;
+        if is_simd_form(f) { b |= FB_SIMD; }
+        if has_flag(f, "NF!") { b |= FB_NF; }
+        if has_flag(f, "NOLONG") { b |= FB_NOLONG; }
+        if has_flag(f, "LONG") { b |= FB_LONG; }
+        if is_vex_code(f.code) { b |= if is_evex_form(f) { FB_EVEX } else { FB_VEX }; }
+        form_bits[k] = b as! u8;
+        k = next_form(k);
+    }
 }
 
 // next_form is the table index of the next form after form k with its
