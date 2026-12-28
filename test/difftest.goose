@@ -447,12 +447,13 @@ root struct NasmResults {
     ok:  bool[>..] = [],
     at:  i64[>..]  = [],
     len: i64[>..]  = [],
+    loc: i64[>..]  = [], // where the entry sat in nasm's file: a relative jump to a number depends on it
     buf: u8[>..]   = [],
 }
 
 fn nasm_sweep(sw: const Sweep&, r: NasmResults&) {
     let n = sw.entries.len;
-    for i in n { r.ok.push(false); r.at.push(0); r.len.push(0); }
+    for i in n { r.ok.push(false); r.at.push(0); r.len.push(0); r.loc.push(0); }
     var lo = 0;
     while lo < n {
         let hi = min(n, lo + 3000);
@@ -509,6 +510,7 @@ fn nasm_batch(sw: const Sweep&, lo: i64, hi: i64, r: NasmResults&) {
                 r.ok[i] = true;
                 r.at[i] = r.buf.len;
                 r.len[i] = n;
+                r.loc[i] = pos;
                 r.buf.append(out[pos..pos + n]);
                 pos += n;
             }
@@ -577,13 +579,20 @@ fn test_coverage_sweep() {
     var mine_buf: u8[>..] = [];
     var errs: u8[>..] = [];      // the errors back to back
     var err_at: i64[>..] = [];
-    for &e in sw.entries {
+    for &e, i in sw.entries {
         let t = sweep_text(sw, e);
         var b: u8[>..] = [];
         var err: u8[>..] = [];
         if e.prog {
             let b1, e1 = asm::assemble_program(t);
             b.append(b1);
+            err.append(e1);
+        } else if nr.ok[i] && nr.loc[i] != 0 {
+            // At the address nasm's file had it, for a line whose bytes
+            // depend on it ("jmp 0x100").
+            var l = asm::Listing { .. };
+            let e1 = asm::assemble_listing_at(l, str("BITS 64\n", t), nr.loc[i]);
+            b.append(l.bytes);
             err.append(e1);
         } else {
             let b1, e1 = asm::assemble(t);
@@ -635,6 +644,7 @@ fn test_coverage_sweep() {
             }
             reasons.append(key);
             reason_ends.push(reasons.len);
+            format(report, "MISS sweep  ", src, "  nasm ", hexs(want), "  goose-asm: ", err, "\n");
             continue;
         }
         let got = mine_buf[mine_at[i]..mine_at[i] + mine_len[i]];
@@ -832,6 +842,7 @@ fn test_corpus(fixture: const u8[:]) {
     var same = 0;
     var rejected = 0;
     var differ = 0;
+    var missed = 0;
     var lines = split(data, '\n');
     var i = 0;
     while i < lines.len {
@@ -850,7 +861,8 @@ fn test_corpus(fixture: const u8[:]) {
             write_file(str(tmp, "/", unesc(rest[..nsp])), unesc(rest[nsp + 1..]));
             continue;
         }
-        if !has_prefix_s(first, "= ") { continue; } // an error, or a hashed image
+        let refused = has_prefix_s(first, "E ");
+        if !has_prefix_s(first, "= ") && !refused { continue; } // a hashed image
         var src:  u8[>..] = [];
         var text: u8[>..] = [];
         if kind == "L64" || kind == "L32" {
@@ -864,8 +876,17 @@ fn test_corpus(fixture: const u8[:]) {
         } else {
             continue;
         }
-        n++;
         let want, ok = run_nasm(text);
+        if refused {
+            // goose-asm refuses it: a miss when nasm takes it.
+            if ok {
+                missed++;
+                format(report, "MISS ", kind, " ", asm::quoted(src), "\n     nasm ", hexs(want), "\n     goose-asm: ",
+                       first[2..], "\n");
+            }
+            continue;
+        }
+        n++;
         if !ok {
             rejected++;
             continue;
@@ -882,8 +903,9 @@ fn test_corpus(fixture: const u8[:]) {
         }
     }
     print("ok   corpus: ", n, " lines and programs goose-asm assembles; nasm rejects ", rejected, "; of the rest ", same,
-          " match nasm and ", differ, " differ (in the report)");
-    format(report, "corpus: ", n, " assembled by goose-asm, ", rejected, " rejected by nasm, ", same, " match, ", differ, " differ\n");
+          " match nasm and ", differ, " differ; nasm takes ", missed, " that goose-asm refuses (in the report)");
+    format(report, "corpus: ", n, " assembled by goose-asm, ", rejected, " rejected by nasm, ", same, " match, ", differ,
+           " differ; ", missed, " taken by nasm and refused by goose-asm\n");
 }
 
 // A miss reason and its count, for the sweep's top list.
