@@ -1,0 +1,212 @@
+# goose-asm difftest: NASM version 2.14.02
+DIFF sweep  NOP2  got 66 90  nasm 
+DIFF sweep  MOVSX ax, al  got 66 98  nasm 66 0f be c0
+DIFF sweep  MOVSX eax, ax  got 98  nasm 0f bf c0
+DIFF sweep  MOVSX rax, eax  got 48 98  nasm 48 63 c0
+DIFF sweep  MOVSXD rax, eax  got 48 98  nasm 48 63 c0
+DIFF sweep  JMPE 0x100  got 66 0f b8 00 01  nasm 0f b8 fa 00 00 00
+DIFF sweep  JMPE 0x1234  got 66 0f b8 34 12  nasm 0f b8 2e 12 00 00
+DIFF sweep  RETW 0x100  got 66 c2 00 01  nasm c2 00 01
+DIFF sweep  BRKPT  got cc  nasm 
+DIFF sweep  ERETS  got f2 0f 01 ca  nasm 
+DIFF sweep  ERETU  got f3 0f 01 ca  nasm 
+DIFF sweep  SERIALIZE  got 0f 01 e8  nasm 
+DIFF sweep  CLZERO eax  got 0f 01 fc  nasm 67 0f 01 fc
+DIFF sweep  INVLPGA eax, ecx  got 0f 01 df  nasm 67 0f 01 df
+DIFF sweep  SMSW cx  got 0f 01 e1  nasm 66 0f 01 e1
+DIFF sweep  SMSW rdx  got 0f 01 e2  nasm 48 0f 01 e2
+DIFF sweep  WRMSRNS  got 0f 01 c6  nasm 
+DIFF sweep  RDMSRLIST  got f2 0f 01 c6  nasm 
+DIFF sweep  WRMSRLIST  got f3 0f 01 c6  nasm 
+DIFF sweep  MONITORW  got 0f 01 c8  nasm 
+DIFF sweep  MONITORD  got 0f 01 c8  nasm 
+DIFF sweep  MONITORQ  got 0f 01 c8  nasm 
+DIFF sweep  UMONITOR ecx  got f3 0f ae f1  nasm 67 f3 0f ae f1
+DIFF sweep  PUSH 0x100  got 66 68 00 01  nasm 68 00 01 00 00
+DIFF sweep  PUSH 0x1234  got 66 68 34 12  nasm 68 34 12 00 00
+DIFF sweep  LEAVEW  got 66 c9  nasm 
+DIFF sweep  LEAVED  got c9  nasm 
+DIFF sweep  LEAVEQ  got c9  nasm 
+DIFF sweep  UDB  got d6  nasm 
+DIFF sweep  PVALIDATE  got f2 0f 01 ff  nasm 
+DIFF sweep  RMPADJUST  got f3 0f 01 fe  nasm 
+DIFF sweep  VMGEXIT  got f2 0f 01 c1  nasm 
+DIFF sweep  CRC32 rdx, bl  got f2 0f 38 f0 d3  nasm f2 48 0f 38 f0 d3
+DIFF sweep  CRC32 rdx, rdx  got 48 f2 0f 38 f1 d2  nasm f2 48 0f 38 f1 d2
+DIFF sweep  PTWRITE ecx  got f3 0f ae e1  nasm 0f ae e1
+DIFF sweep  PTWRITE rdx  got 48 f3 0f ae e2  nasm 48 0f ae e2
+DIFF sweep  PBNDKB  got 0f 01 c7  nasm 
+DIFF sweep  ENDBR32  got f3 0f 1e fb  nasm 
+DIFF sweep  ENDBR64  got f3 0f 1e fa  nasm 
+DIFF sweep  SAVEPREVSSP  got f3 0f 01 ea  nasm 
+DIFF sweep  SETSSBSY  got f3 0f 01 e8  nasm 
+DIFF sweep  XRESLDTRK  got f2 0f 01 e9  nasm 
+DIFF sweep  XSUSLDTRK  got f2 0f 01 e8  nasm 
+DIFF sweep  CLUI  got f3 0f 01 ee  nasm 
+DIFF sweep  STUI  got f3 0f 01 ef  nasm 
+DIFF sweep  TESTUI  got f3 0f 01 ed  nasm 
+DIFF sweep  UIRET  got f3 0f 01 ec  nasm 
+coverage sweep: 1012 GPR forms, 878 match nasm (86.8%), 87 miss, 47 diff  [230 nasm-rejected, excluded]
+DIFF L64 "push 0x80"
+     got  6a 80
+     nasm 68 80 00 00 00
+DIFF P "push 0x80"
+     got  6a 80
+     nasm 68 80 00 00 00
+DIFF P "mov eax, -7/2"
+     got  b8 fd ff ff ff
+     nasm b8 fc ff ff ff
+DIFF P "mov rax, 1 << 64"
+     got  b8 00 00 00 00
+     nasm b8 01 00 00 00
+DIFF P "mov rax, 1 << -1"
+     got  b8 00 00 00 00
+     nasm 48 b8 00 00 00 00 00 00 00 80
+DIFF P "mov rax, -1 >> 70"
+     got  48 c7 c0 ff ff ff ff
+     nasm 48 b8 ff ff ff ff ff ff ff 03
+DIFF P "mov rax, -8 >> 1"
+     got  48 c7 c0 fc ff ff ff
+     nasm 48 b8 fc ff ff ff ff ff ff 7f
+DIFF P "mov rax, (-9223372036854775807 - 1) / -1"
+     got  48 b8 00 00 00 00 00 00 00 80
+     nasm b8 00 00 00 00
+DIFF P "mov rax, (-9223372036854775807 - 1) % -1"
+     got  b8 00 00 00 00
+     nasm 48 b8 00 00 00 00 00 00 00 80
+DIFF L64 "mov rax, [rcx*2]"
+     got  48 8b 04 4d 00 00 00 00
+     nasm 48 8b 04 09
+DIFF P "mov rax, [rcx*2]"
+     got  48 8b 04 4d 00 00 00 00
+     nasm 48 8b 04 09
+DIFF L64 "mov rax, [rel 0x1000]"
+     got  48 8b 05 00 10 00 00
+     nasm 48 8b 04 25 00 10 00 00
+DIFF P "mov rax, [rel 0x1000]"
+     got  48 8b 05 00 10 00 00
+     nasm 48 8b 04 25 00 10 00 00
+DIFF L64 "mov rax, [REL 0x10]"
+     got  48 8b 05 10 00 00 00
+     nasm 48 8b 04 25 10 00 00 00
+DIFF P "mov rax, [REL 0x10]"
+     got  48 8b 05 10 00 00 00
+     nasm 48 8b 04 25 10 00 00 00
+DIFF L64 "movsx eax, ax"
+     got  98
+     nasm 0f bf c0
+DIFF P "movsx eax, ax"
+     got  98
+     nasm 0f bf c0
+DIFF L64 "movsx ax, al"
+     got  66 98
+     nasm 66 0f be c0
+DIFF P "movsx ax, al"
+     got  66 98
+     nasm 66 0f be c0
+DIFF P "jmp 0x10"
+     got  eb 0e
+     nasm e9 0b 00 00 00
+DIFF L64 "jmp [rax]"
+     got  66 ff 20
+     nasm ff 20
+DIFF P "jmp [rax]"
+     got  66 ff 20
+     nasm ff 20
+DIFF L64 "mov rax, cs"
+     got  b8 00 00 00 00
+     nasm 8c c8
+DIFF L64 "rep rep stosb"
+     got  f3 f3 aa
+     nasm f3 aa
+DIFF P "rep rep stosb"
+     got  f3 f3 aa
+     nasm f3 aa
+DIFF L64 "lock rep stosb"
+     got  f0 f3 aa
+     nasm f3 f0 aa
+DIFF P "lock rep stosb"
+     got  f0 f3 aa
+     nasm f3 f0 aa
+DIFF L32 "mov eax, [0x1000]"
+     got  8b 05 00 10 00 00
+     nasm a1 00 10 00 00
+DIFF P "BITS 32\nmov eax, [0x1000]"
+     got  8b 05 00 10 00 00
+     nasm a1 00 10 00 00
+DIFF L32 "lea eax, [eax*2]"
+     got  8d 04 45 00 00 00 00
+     nasm 8d 04 00
+DIFF P "BITS 32\nlea eax, [eax*2]"
+     got  8d 04 45 00 00 00 00
+     nasm 8d 04 00
+DIFF L32 "xchg eax, ebx"
+     got  87 c3
+     nasm 93
+DIFF P "BITS 32\nxchg eax, ebx"
+     got  87 c3
+     nasm 93
+DIFF P "  jmp 0x100\n  jmp -1\n  call 0"
+     got  e9 fb 00 00 00 eb f8 e8 f4 ff ff ff
+     nasm e9 fb 00 00 00 e9 f5 ff ff ff e8 f1 ff ff ff
+DIFF P "section .data\nmsg: db \"hi\"\nsection .text\nglobal _start\n_start:\n  mov eax, 60\n  syscall"
+     got  68 69 b8 3c 00 00 00 0f 05
+     nasm b8 3c 00 00 00 0f 05 00 68 69
+DIFF P "BITS 32\n  mov eax, [msg]\n  push msg\nmsg: db 1"
+     got  8b 05 08 00 00 00 6a 08 01
+     nasm a1 0a 00 00 00 68 0a 00 00 00 01
+DIFF L32 "PBNDKB"
+     got  0f 01 c7
+     nasm 
+DIFF P "BITS 32\nPBNDKB"
+     got  0f 01 c7
+     nasm 
+DIFF L64 "UIRET"
+     got  f3 0f 01 ec
+     nasm 
+DIFF P "UIRET"
+     got  f3 0f 01 ec
+     nasm 
+DIFF L64 "repne FINIT"
+     got  f2 9b db e3
+     nasm 9b f2 db e3
+DIFF P "repne FINIT"
+     got  f2 9b db e3
+     nasm 9b f2 db e3
+DIFF L64 "CLUI"
+     got  f3 0f 01 ee
+     nasm 
+DIFF P "CLUI"
+     got  f3 0f 01 ee
+     nasm 
+DIFF L32 "setssbsy"
+     got  f3 0f 01 e8
+     nasm 
+DIFF P "BITS 32\nsetssbsy"
+     got  f3 0f 01 e8
+     nasm 
+DIFF L64 "ENDBR64"
+     got  f3 0f 1e fa
+     nasm 
+DIFF P "ENDBR64"
+     got  f3 0f 1e fa
+     nasm 
+DIFF L64 "MONITORQ"
+     got  0f 01 c8
+     nasm 
+DIFF P "MONITORQ"
+     got  0f 01 c8
+     nasm 
+DIFF L32 "repne XCRYPTCTR"
+     got  f2 f3 0f a7 d8
+     nasm f2 0f a7 d8
+DIFF P "BITS 32\nrepne XCRYPTCTR"
+     got  f2 f3 0f a7 d8
+     nasm f2 0f a7 d8
+DIFF L32 "vmgexit"
+     got  f2 0f 01 c1
+     nasm 
+DIFF P "BITS 32\nvmgexit"
+     got  f2 0f 01 c1
+     nasm 
+corpus: 1029 assembled by goose-asm, 47 rejected by nasm, 928 match, 54 differ
