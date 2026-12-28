@@ -140,13 +140,16 @@ fn assemble_mode_body(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
 
 // attach_rounding handles an operand that is only a rounding or SAE
 // decoration ({rn-sae}, {sae}): nasm applies it to the operand before, and
-// it counts as no operand of its own. It reports whether s was one; one with
-// no operand before it, or a second on the same operand, is left to fail as
-// an operand that cannot be parsed.
+// it counts as no operand of its own; a second one on the same operand
+// replaces the rounding mode, as in nasm. It reports whether s was one; one
+// with no operand before it is left to fail as an operand that cannot be
+// parsed.
 fn attach_rounding(ops: operand[>..]&, s: const u8[:]) -> bool {
     let rc = rounding_decoration(s);
-    if rc == 0 || ops.len == 0 || ops[ops.len - 1].rc != 0 { return false; }
-    ops[ops.len - 1].rc = rc;
+    if rc == 0 || ops.len == 0 { return false; }
+    let o .= ops[ops.len - 1];
+    o.rc = rc;
+    if rc == RC_SAE { o.rc_sae = true; } else { o.rc_er = true; }
     return true;
 }
 
@@ -407,6 +410,9 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
     var rex_x = false;
     var rex_b = false;
     var rex_forced = false;
+    var rex_r1 = false;         // EVEX: bit 4 of the reg field's register (R')
+    var rex_b1 = false;         // EVEX: bit 4 of a vector r/m register (X)
+    var rex_x1 = false;         // EVEX: bit 4 of a VSIB index (V')
     var opcode: u8[>..] = [];
     var imm:    u8[>..] = [];
     var have_modrm = false;
@@ -445,7 +451,6 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
         } else if has_prefix(tok, "vex.") || has_prefix(tok, "xop.") || has_prefix(tok, "evex.") {
             let v, vok = parse_vex(tok);
             if !vok || v.apx { return [], str("unsupported code token ", quoted(tok), " (in ", quoted(f.code), ")"); }
-            if v.kind == VX_EVEX { return [], str("unsupported code token ", quoted(tok), " (in ", quoted(f.code), ")"); }
             vx = v;
             prefix_ok = false;
         } else if tok == "wait" {
@@ -464,7 +469,8 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
             guard r else { return [], "/r needs a reg operand"; }
             have_modrm = true;
             reg_field = (r.reg & 7) as u8;
-            if r.reg >= 8 { rex_r = true; }
+            if r.reg & 8 != 0 { rex_r = true; }
+            if r.reg & 16 != 0 { rex_r1 = true; }
             if r.need_rex { rex_forced = true; }
             prefix_ok = false;
         } else if tok.len == 2 && tok[0] == '/' && tok[1] >= '0' && tok[1] <= '7' {
@@ -541,9 +547,9 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
     }
 
     // A vector register numbered 16-31 needs EVEX; a high-byte register
-    // cannot be in a VEX or XOP instruction.
+    // cannot be in a VEX, XOP or EVEX instruction.
     for &o in ops {
-        if o.kind == OP_REG && o.cls != RC_GPR && o.reg >= 16 {
+        if vx.kind != VX_EVEX && o.kind == OP_REG && o.cls != RC_GPR && o.reg >= 16 {
             return [], "registers 16-31 need an EVEX encoding";
         }
         if vx.kind != 0 && o.kind == OP_REG && o.high_byte {
@@ -561,11 +567,30 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
         } else {
             guard m else { return [], "ModRM needs an rm operand"; }
             if m.kind == OP_REG {
+                if m.bcst != 0 { return [], "broadcast not allowed with register operand"; }
                 modrm.push(0xC0 | reg_field << 3 | (m.reg & 7) as u8);
-                if m.reg >= 8 { rex_b = true; }
+                if m.reg & 8 != 0 { rex_b = true; }
+                if m.reg & 16 != 0 { rex_b1 = true; }
                 if m.need_rex { rex_forced = true; }
             } else {
-                let rx, rb, err = encode_mem(modrm, m, reg_field, mode, vsib, is_simd, has_flag(f, "SIB"));
+                if m.rc != 0 { return [], "embedded rounding is available only with register-register operations"; }
+                if m.index_cls != RC_GPR && m.mem_index & 16 != 0 { rex_x1 = true; }
+                // EVEX's compressed displacement: disp8 counts units of N
+                // bytes, N from the form's tuple type, vector length, W and
+                // EVEX.b (nasm's get_disp8_shift). As in nasm, a rounding or
+                // SAE decoration elsewhere in the instruction has set b and
+                // put its value in the length field by then.
+                var shift = 0;
+                if vx.kind == VX_EVEX {
+                    var rc = 0;
+                    for &o in ops { if o.rc != 0 && rc == 0 { rc = o.rc; } }
+                    if rc != 0 {
+                        shift = disp8_shift(f.tuple, true, vx.w, if rc == RC_SAE { 0 } else { rc - 1 });
+                    } else {
+                        shift = disp8_shift(f.tuple, m.bcst != 0, vx.w, vx.l);
+                    }
+                }
+                let rx, rb, err = encode_mem(modrm, m, reg_field, mode, vsib, is_simd, has_flag(f, "SIB"), shift);
                 if err.len > 0 { return [], copy(err); }
                 rex_x = rex_x || rx;
                 rex_b = rex_b || rb;
@@ -581,6 +606,14 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
     }
 
     var out: u8[>..] = [];
+    if vx.kind == VX_EVEX {
+        let err = evex_prefix(out, f, ops, vx, p67, rex_r, rex_x, rex_b, rex_r1, rex_b1, rex_x1, vex_op, rm_op, mode);
+        if err.len > 0 { return [], copy(err); }
+        out.append(opcode);
+        out.append(modrm);
+        out.append(imm);
+        return out, "";
+    }
     if vx.kind != 0 {
         let err = vex_prefix(out, vx, p67, rex_w, rex_r, rex_x, rex_b, vex_op, mode, force);
         if err.len > 0 { return [], copy(err); }
@@ -645,6 +678,60 @@ fn vex_prefix(out: u8[>..]&, vx: const VexFields&, p67: bool, rex_w0: bool, rex_
     return "";
 }
 
+// evex_prefix appends 67 if the address size needs it and the EVEX prefix,
+// 62 P0 P1 P2, as nasm builds it: P0 is R X B R' 0 mmm (inverted register
+// bits; X is a vector r/m register's bit 4), P1 W vvvv 1 pp, P2 z L'L b V'
+// aaa, where V' is the v register's bit 4 or a VSIB index's, aaa and z come
+// from the first operand's {k} and {z}, and b is a broadcast, or embedded
+// rounding or SAE, which take L'L (the rounding mode, or 0 for SAE) and
+// need 512-bit vectors unless the form ignores the length.
+fn evex_prefix(out: u8[>..]&, f: const Form&, ops: const operand[:], vx: const VexFields&, p67: bool, rex_r: bool,
+               rex_x: bool, rex_b: bool, rex_r1: bool, rex_b1: bool, rex_x1: bool, vex_op: const operand?,
+               rm_op: const operand?, mode: Mode) -> u8[>..] {
+    var vreg: i64 = 0;
+    if vex_op != null { vreg = vex_op.reg; }
+    if mode != BITS64 && (rex_r || rex_x || rex_b || rex_r1 || rex_b1 || rex_x1 || vreg > 7) {
+        return "invalid operands in non-64-bit mode";
+    }
+    var ll = vx.l;
+    var b = false;
+    var rc = 0;
+    for &o in ops {
+        if o.rc != 0 && rc == 0 { rc = o.rc; }
+    }
+    if rc != 0 {
+        if !vx.lig && vx.l != 2 {
+            return str(if rc == RC_SAE { "suppress all exceptions" } else { "embedded rounding" }, " not possible for ",
+                       128 << vx.l, "-bit vectors");
+        }
+        ll = if rc == RC_SAE { 0 } else { rc - 1 };
+        b = true;
+    } else if rm_op != null && rm_op.kind == OP_MEM && rm_op.bcst != 0 {
+        b = true;
+    }
+    if p67 { out.push(0x67); }
+    var p0 = (vx.map & 7) as! u8 | 0xF0;
+    if rex_r { p0 ^= 0x80; }
+    if rex_x || rex_b1 { p0 ^= 0x40; }
+    if rex_b { p0 ^= 0x20; }
+    if rex_r1 { p0 ^= 0x10; }
+    var p1 = vx.pp as! u8 | 0x7C;
+    p1 ^= ((vreg & 15) << 3) as! u8;
+    if vx.w != 0 { p1 |= 0x80; }
+    var p2 = (ll << 5) as! u8 | 0x08;
+    if vreg & 16 != 0 || rex_x1 { p2 ^= 0x08; }
+    if b { p2 |= 0x10; }
+    if ops.len > 0 {
+        p2 |= (ops[0].mask & 7) as! u8;
+        if ops[0].zero { p2 |= 0x80; }
+    }
+    out.push(0x62);
+    out.push(p0);
+    out.push(p1);
+    out.push(p2);
+    return "";
+}
+
 // encode_mem appends the ModRM (+ SIB + displacement) bytes for a memory
 // operand, given the ModRM.reg field value, and reports whether REX.X /
 // REX.B are needed, and an error or "". vsib is the class of vector index a
@@ -652,9 +739,10 @@ fn vex_prefix(out: u8[>..]&, vx: const VexFields&, p67: bool, rex_w0: bool, rex_
 // is_simd selects nasm's rule for a zero displacement, [rax+0] with no
 // displacement byte, for the SIMD forms; the integer forms keep theirs.
 // force_sib is for a form that takes its memory operand through a SIB
-// byte only (the AMX loads and stores, nasm's SIB flag).
-fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode, vsib: i64, is_simd: bool, force_sib: bool = false)
-    -> bool, bool, u8[>..] {
+// byte only (the AMX loads and stores, nasm's SIB flag). shift is EVEX's
+// disp8*N as a power of two: an 8-bit displacement counts units of N.
+fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode, vsib: i64, is_simd: bool, force_sib: bool = false,
+              shift: i64 = 0) -> bool, bool, u8[>..] {
     var rex_x = false;
     var rex_b = false;
     let vector_index = m.mem_index >= 0 && m.index_cls != RC_GPR;
@@ -694,9 +782,9 @@ fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode, vsib: i64, 
         append_le(disp, m.mem_disp, 4); // disp32, no base
     } else if no_disp && (base & 7) != 5 {
         mod = 0;
-    } else if fits_signed(m.mem_disp, 8) {
+    } else if fits_signed(m.mem_disp >> shift, 8) && (m.mem_disp >> shift) << shift == m.mem_disp {
         mod = 1;
-        disp.push(m.mem_disp as! u8);
+        disp.push((m.mem_disp >> shift) as! u8);
     } else {
         mod = 2;
         append_le(disp, m.mem_disp, 4);

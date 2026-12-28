@@ -59,7 +59,9 @@ struct operand {
     mask:   i64  = 0,     // opmask register 1-7, 0 for none
     zero:   bool = false, // {z}
     bcst:   i64  = 0,     // N of {1toN}, 0 for none
-    rc:     i64  = 0,     // 1-4 for {rn,rd,ru,rz-sae}, RC_SAE for {sae}, 0 for none
+    rc:     i64  = 0,     // 1-4 for {rn,rd,ru,rz-sae}, RC_SAE for {sae}, 0 for none (the last written)
+    rc_er:  bool = false, // some rounding decoration was written
+    rc_sae: bool = false, // {sae} was written
     regset: i64  = 0,
 }
 
@@ -111,9 +113,14 @@ fn parse_decorations(op: operand&, s0: const u8[:]) -> const u8[:], bool {
         } else if t == "z" {
             op.zero = true;
         } else if t == "1to2" || t == "1to4" || t == "1to8" || t == "1to16" || t == "1to32" {
-            if op.bcst != 0 { return s, false; }
+            // nasm ORs the element counts' codes (1to2 is 0, 1to4 1, …, 1to32
+            // 4) when one is written twice.
             let n, _ = atoi(t[3..]);
-            op.bcst = n;
+            var code = 0;
+            while (2 << code) < n { code++; }
+            var old = 0;
+            if op.bcst != 0 { while (2 << old) < op.bcst { old++; } }
+            op.bcst = 2 << (code | old);
         } else {
             return s, false;
         }

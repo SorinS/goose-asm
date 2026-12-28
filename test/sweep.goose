@@ -157,14 +157,15 @@ fn form_family(f: const asm::Form&) -> const u8[:] {
 }
 
 // The families in the order the reports list them.
-let families: const u8[:][62] = ["SSE", "SSE2", "SSE3", "SSSE3", "SSE4.1", "SSE4.2", "SSE4A", "MMX", "AES-NI",
+let families: const u8[:][67] = ["SSE", "SSE2", "SSE3", "SSSE3", "SSE4.1", "SSE4.2", "SSE4A", "MMX", "AES-NI",
     "PCLMULQDQ", "SHA", "GFNI", "CRC32", "POPCNT", "LZCNT", "ADX",
     "AVX", "AVX2", "FMA", "F16C", "BMI1", "BMI2", "VAES", "VPCLMULQDQ", "GFNI (VEX)", "AVX-VNNI", "AVX-IFMA",
     "AVX-NE-CONVERT", "AVX-VNNI-INT8", "AVX-VNNI-INT16", "SHA512", "SM3", "SM4", "CMPccXADD", "MSR-IMM",
     "AVX512 mask", "AMX", "XOP", "FMA4", "TBM", "LWP", "VEX, other",
     "AVX512-F", "AVX512-BW", "AVX512-DQ", "AVX512-CD", "AVX512-ER", "AVX512-PF", "AVX512-FP16", "AVX512-BF16",
     "AVX512-VNNI", "AVX512-IFMA", "AVX512-VBMI", "AVX512-VBMI2", "AVX512-BITALG", "AVX512-VPOPCNTDQ",
-    "AVX512-VP2INTERSECT", "AVX512-4FMAPS", "AVX512-4VNNIW", "AVX512-BMM", "GFNI (EVEX)", "VAES (EVEX)"];
+    "AVX512-VP2INTERSECT", "AVX512-4FMAPS", "AVX512-4VNNIW", "AVX512-BMM", "GFNI (EVEX)", "VAES (EVEX)",
+    "VPCLMULQDQ (EVEX)", "SM4 (EVEX)", "AVX10.2", "AVX10 VNNI-INT", "AMX-AVX512"];
 
 // The GPR names by size and number.
 let gpr8:  const u8[:][16] = ["al", "cl", "dl", "bl", "spl", "bpl", "sil", "dil", "r8b", "r9b", "r10b", "r11b", "r12b",
@@ -399,7 +400,7 @@ fn build_sweep(sw: Sweep&) {
         let src, ok = sample_source(f);
         if ok { add(k, src, false, true); }
         let fam = form_family(f);
-        if fam.len == 0 || fam == "APX" || asm::is_evex_form(f) { continue; }
+        if fam.len == 0 || fam == "APX" { continue; }
         form_variants(f) { text, prog => add(k, text, prog, false); };
     }
 }

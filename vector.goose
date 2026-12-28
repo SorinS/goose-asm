@@ -208,8 +208,8 @@ fn spec_takes(sp: const OpSpec&, op: const operand&, l16: bool) -> bool {
     if op.mask != 0 && !sp.mask { return false; }
     if op.zero && !sp.z { return false; }
     if op.bcst != 0 && sp.bsize == 0 { return false; }
-    if op.rc >= 1 && op.rc <= 4 && !sp.er { return false; }
-    if op.rc == RC_SAE && !sp.sae { return false; }
+    if op.rc_er && !sp.er { return false; }
+    if op.rc_sae && !sp.sae { return false; }
     if op.regset != 0 && op.regset != sp.rs { return false; }
     if sp.kind == SK_IMM {
         if op.kind != OP_IMM { return false; }

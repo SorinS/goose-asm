@@ -291,6 +291,56 @@ fn test_go_lists() {
         "  vaddps xmm0, xmm1, [rel v]\n  vfmadd231ps xmm0, xmm1, [rel v]\n  vpcmov xmm1, xmm2, [rel v], xmm4\n  ret\nv: dd 1, 2, 3, 4\n",
         "  tileloadd tmm1, [rax+rbx*4]\n  andn eax, ebx, [rel w]\n  rorx eax, [rel w], 3\n  ret\nw: dd 7\n",
         "  {vex} vpdpbusd xmm0, xmm1, [rel q]\n  vbroadcastsd ymm1, [rel q]\n  ret\nq: dq 9\n"], false);
+    // EVEX: AVX-512 and AVX10.2 in all three vector lengths, registers
+    // 16-31 in each field, masking and zeroing, broadcasts of 16-, 32- and
+    // 64-bit elements, embedded rounding and SAE (where nasm writes them),
+    // disp8*N on both sides of its boundaries for full, half, scalar,
+    // tuple and mem tuple types, VSIB gathers and scatters with indexes
+    // 16-31, register sets, {evex}.
+    strict("EVEX", [
+        "vaddps zmm0, zmm1, zmm2", "vaddps xmm16, xmm17, xmm18", "vaddps ymm16, ymm1, ymm31",
+        "vaddps zmm31, zmm30, zmm29", "vaddps xmm0{k1}, xmm1, xmm2", "vaddps ymm0{k7}{z}, ymm1, ymm2",
+        "vaddps zmm0 {z}{k3}, zmm1, zmm2", "vaddps zmm0, zmm1, [rax]{1to16}",
+        "vaddps ymm0, ymm1, dword [rax+4]{1to8}", "vaddpd xmm0, xmm1, [rax+8]{1to2}",
+        "vaddpd zmm0{k1}{z}, zmm1, qword [rax]{1to8}", "vaddph zmm0, zmm1, [rax]{1to32}",
+        "vaddps zmm0, zmm1, zmm2, {rn-sae}", "vaddps zmm0, zmm1, zmm2, {rd-sae}",
+        "vaddps zmm0, zmm1, zmm2, {ru-sae}", "vaddps zmm0, zmm1, zmm2, {rz-sae}",
+        "vaddsd xmm0, xmm1, xmm2, {rz-sae}", "vcmpps k1, zmm2, zmm3, {sae}, 7",
+        "vcmpps k1{k2}, zmm2, [rax]{1to16}, 0", "vmaxps zmm0, zmm1, zmm2, {sae}",
+        "vcvtsi2ss xmm0, xmm1, eax, {rn-sae}", "vcvtsi2sd xmm0, xmm1, rax, {ru-sae}",
+        "vcvtusi2sd xmm0, xmm1, rax, {rz-sae}", "vcvttss2si eax, xmm1, {sae}", "vcvtps2ph [rax], zmm18, {sae}, 4",
+        "vaddps zmm0, zmm1, [rax+0x1fc0]", "vaddps zmm0, zmm1, [rax+0x2000]", "vaddps zmm0, zmm1, [rax-0x2000]",
+        "vaddps zmm0, zmm1, [rax-0x2040]", "vaddps zmm0, zmm1, [rax+0x41]", "vaddps ymm0, ymm1, [rax+0xfe0]",
+        "vaddps xmm16, xmm1, [rax+0x7f0]", "vaddps zmm0, zmm1, [rax+0x1fc]{1to16}",
+        "vaddps zmm0, zmm1, [rax+0x200]{1to16}", "vmovss xmm0{k1}, [rax+0x1fc]", "vmovsd xmm0, [rax+0x3f8]",
+        "vmovsd xmm0, [rax+0x400]", "vpbroadcastd zmm0, [rax+0x1fc]", "vbroadcasti32x4 zmm0, [rax+0x7f0]",
+        "vmovddup ymm0, [rax+0xfe0]", "vmovddup xmm0, [rax+0x3f8]", "vpmovzxbd zmm0, [rax+0x7f0]",
+        "vpgatherdd zmm0{k1}, [rax+zmm1*4]", "vpgatherdd xmm0{k1}, [rax+xmm17*4+0x100]",
+        "vgatherqpd zmm9{k2}, [r9+zmm25*8+8]", "vpscatterdd [rax+zmm1*4]{k1}, zmm2",
+        "vscatterqps [r10+zmm30*4-0x200]{k3}, ymm17", "vgatherpf0dps [rax+zmm1*4]{k1}",
+        "vpcmpd k1{k2}, zmm3, zmm4, 5", "vpcmpeqb k5, zmm6, zmm7", "vpternlogd zmm0, zmm1, zmm2, 0x96",
+        "vpermt2d zmm0{k1}, zmm1, zmm2", "vpdpbusd zmm0, zmm1, zmm2", "vpdpbusd xmm0, xmm1, xmm2",
+        "vp2intersectd k2, zmm1, zmm2", "v4fmaddps zmm0, zmm4+3, [rax]", "vpopcntb zmm0, zmm1",
+        "vpshldvq zmm0, zmm1, [rax]{1to8}", "vgf2p8affineqb zmm0, zmm1, zmm2, 1", "vaesenc zmm0, zmm1, zmm2",
+        "vpclmulqdq zmm0, zmm1, zmm2, 0x11", "vcvtne2ps2bf16 zmm0, zmm1, zmm2",
+        "vfmadd231ph zmm0{k1}, zmm1, zmm2, {rn-sae}", "vaddsh xmm0, xmm1, [rax+0xfe]", "vcvtph2pd zmm0, [rax]{1to8}",
+        "vminmaxps zmm0, zmm1, zmm2, 3", "vcvt2ph2bf8 zmm0, zmm1, zmm2", "{evex} vaddps xmm0, xmm1, xmm2",
+        "{evex} vpdpbusd xmm0, xmm1, xmm2", "vpmovm2b zmm0, k1", "vpmovb2m k1, zmm2", "vmovdqu8 zmm0{k1}{z}, [rax]",
+        "vmovdqu64 [rax]{k1}, zmm2", "vextracti64x4 ymm0{k1}{z}, zmm1, 1", "vcompressps [rax+0x40]{k1}, zmm2",
+        "vexpandpd zmm0{k1}{z}, [rax+0x40]", "vfpclassps k1, [rax]{1to16}, 0x10", "vrndscaleps zmm0, zmm1, {sae}, 4",
+        "vgetmantpd zmm0{k1}, [rax+0x80]{1to8}, 3", "vmovw xmm0, ax", "vpgatherdd zmm0, [rax+zmm1*4]",
+        "vaddps zmm0, zmm1, zmm2, {rn-sae}, {rz-sae}", "vaddps zmm0, zmm1, [rax]{1to16}{1to16}"], 64);
+    strict("EVEX 32", ["vaddps zmm0, zmm1, zmm2", "vaddps zmm0{k1}{z}, zmm1, [eax+0x40]", "vaddps zmm7, zmm6, [ecx]{1to16}",
+        "vpgatherdd zmm0{k1}, [eax+zmm1*4]", "vaddps zmm0, zmm1, zmm2, {rz-sae}"], 32);
+    rejects("EVEX refused", ["vaddps xmm0, xmm1, xmm2{k1}", "vaddps zmm0{k0}, zmm1, zmm2",
+        "vaddps zmm0, zmm1, qword [rax]{1to16}", "vaddps zmm0, zmm1, [rax]{1to8}", "vaddps zmm0, zmm1, zmm2{1to16}",
+        "vaddps ymm0, ymm1, ymm2, {rn-sae}", "vaddps zmm0, zmm1, [rax], {rn-sae}", "vaddps zmm0, zmm1, zmm2, {sae}",
+        "vmaxps zmm0, zmm1, zmm2, {rn-sae}", "vmovaps [rax]{k1}{z}, zmm1", "vpgatherdd zmm0{k1}, [rax+ymm1*4]",
+        "vaddps zmm0{k1}{k2}, zmm1, zmm2", "vcmpps k1{z}, zmm2, zmm3, 0", "vcvtph2pd xmm0, [rax]{1to2}"], 64);
+    rejects("EVEX 32 refused", ["vaddps zmm8, zmm1, zmm2", "vaddps zmm0, zmm16, zmm2"], 32);
+    programs("EVEX RIP", [
+        "  vaddps zmm0{k1}{z}, zmm1, [rel v]\n  vaddps zmm0, zmm1, [rel v]{1to16}\n  vmovdqu64 [rel v]{k2}, zmm31\n  ret\nv: dq 1, 2, 3, 4, 5, 6, 7, 8\n",
+        "  vpbroadcastq zmm25, [rel q]\n  vcvtph2ps zmm1, [rel q]\n  vfmadd231ph zmm0, zmm1, [rel q]{1to32}\n  ret\nq: dq 9\n"], false);
     // A prefixed instruction before a branch, which must count its prefix.
     programs("RepPrefixProgram", ["BITS 64\nstart:\n  mov rcx, 4\n  xor eax, eax\n  rep stosb\n  dec rbx\n  jnz start\n  ret\n"], false);
 }
@@ -553,7 +603,7 @@ fn test_coverage_sweep() {
     // nasm takes goose-asm encodes to the same bytes, differs when one is
     // encoded otherwise, is missing when goose-asm cannot encode one, and is
     // refused when nasm takes none of its lines.
-    var fams: FamilyCount[62] = [FamilyCount { .. }; 62];
+    var fams: FamilyCount[67] = [FamilyCount { .. }; 67];
     var k = 0;
     var lines_same = 0;
     var lines_diff = 0;

@@ -532,6 +532,50 @@ data: dq 1, 2, 3, 4
 data: dq 1, 2, 3, 4, 5, 6, 7, 8
 @end
 
+# EVEX
+@l64 vaddps xmm16, xmm17, xmm18
+@l64 vaddps zmm31, zmm30, zmm29
+@l64 vaddps ymm0{k7}{z}, ymm1, ymm2
+@l64 vaddps zmm0 {z}{k3}, zmm1, zmm2
+@l64 vaddps zmm0, zmm1, [rax]{1to16}
+@l64 vaddpd zmm0{k1}{z}, zmm1, qword [rax]{1to8}
+@l64 vaddph zmm0, zmm1, [rax]{1to32}
+@l64 vaddps zmm0, zmm1, zmm2, {rd-sae}
+@l64 vaddsd xmm0, xmm1, xmm2, {rz-sae}
+@l64 vcmpps k1, zmm2, zmm3, {sae}, 7
+@l64 vcvtsi2sd xmm0, xmm1, rax, {ru-sae}
+@l64 vcvtps2ph [rax], zmm18, {sae}, 4
+@l64 vaddps zmm0, zmm1, [rax+0x1fc0]
+@l64 vaddps zmm0, zmm1, [rax+0x2000]
+@l64 vaddps zmm0, zmm1, [rax-0x2000]
+@l64 vaddps zmm0, zmm1, [rax+0x41]
+@l64 vaddps zmm0, zmm1, [rax+0x200]{1to16}
+@l64 vmovsd xmm0, [rax+0x3f8]
+@l64 vmovddup xmm0, [rax+0x3f8]
+@l64 vpgatherdd xmm0{k1}, [rax+xmm17*4+0x100]
+@l64 vscatterqps [r10+zmm30*4-0x200]{k3}, ymm17
+@l64 vp2intersectd k2, zmm1, zmm2
+@l64 v4fmaddps zmm0, zmm4+3, [rax]
+@l64 {evex} vaddps xmm0, xmm1, xmm2
+@l64 vpdpbusd xmm0, xmm1, xmm2
+@l64 vaddps zmm0, zmm1, zmm2, {rn-sae}, {rz-sae}
+@l64 vaddps xmm0, xmm1, xmm2{k1}
+@l64 vaddps zmm0{k0}, zmm1, zmm2
+@l64 vaddps zmm0, zmm1, [rax]{1to8}
+@l64 vaddps zmm0, zmm1, zmm2{1to16}
+@l64 vaddps ymm0, ymm1, ymm2, {rn-sae}
+@l64 vaddps zmm0, zmm1, [rax], {rn-sae}
+@l64 vmovaps [rax]{k1}{z}, zmm1
+@l32 vaddps zmm0{k1}{z}, zmm1, [eax+0x40]
+@l32 vaddps zmm0, zmm16, zmm2
+@prog 0
+  vaddps zmm0{k1}{z}, zmm1, [rel v]
+  vaddps zmm0, zmm1, [rel v]{1to16}
+  vmovdqu64 [rel v]{k2}, zmm31
+  ret
+v: dq 1, 2, 3, 4, 5, 6, 7, 8
+@end
+
 # Prefixes and odd spacing
 @l64 REP STOSB
 @l64 rep  stosb
