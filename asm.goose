@@ -47,9 +47,10 @@ let table: Form[>..] = build_table(insns_dat);
 // are an open-addressed hash of the mnemonics, each slot the table index of
 // a mnemonic's first form (or -1); entry HEAD_SLOTS + k is the next form
 // after form k with its mnemonic (or -1). first_form and next_form walk a
-// mnemonic's forms in table order.
-let HEAD_SLOTS = 16384;
-let table_links: i64[>..] = build_links(table);
+// mnemonic's forms in table order. It is built by the first lookup, so a
+// program that assembles nothing does not build it.
+let HEAD_SLOTS = 8192;
+var table_links: i64[>..];
 
 fn build_table(data: const u8[:]) -> Form[>..] {
     var forms: Form[>..] = [];
@@ -94,7 +95,11 @@ fn add_line(forms: Form[>..]&, line: const u8[:]) {
         return;
     }
     let pf = &forms[last];
-    if pf.macro.len == 0 && !is_vex_code(pf.code) && !str_contains(pf.mnemonic, "cc") { return; }
+    if pf.macro.len == 0 && !str_contains(pf.mnemonic, "cc") {
+        // A VEX, EVEX or XOP form's relaxed forms follow it in the table.
+        if is_vex_code(pf.code) { relax_last(forms); }
+        return;
+    }
     let f = forms.pop();
     var sized: Form[>..] = [];
     if f.macro.len == 0 { sized.push(f); } else { expand_form(sized, f); }
@@ -121,11 +126,16 @@ fn mnem_hash(m: const u8[:]) -> i64 {
 fn build_links(forms: const Form[:]) -> i64[>..] {
     var links: i64[>..] = [];
     var last: i64[>..] = [];
-    for i in HEAD_SLOTS { links.push(-1); last.push(-1); }
+    links.push_n(-1, HEAD_SLOTS + forms.len);
+    last.push_n(-1, HEAD_SLOTS);
+    var s = 0;
     for &f, k in forms {
-        links.push(-1);
-        var s = mnem_hash(f.mnemonic);
-        while links[s] >= 0 && forms[links[s]].mnemonic != f.mnemonic { s = (s + 1) & (HEAD_SLOTS - 1); }
+        // A mnemonic's forms mostly follow each other: the slot of the form
+        // before serves again without a hash.
+        if k == 0 || forms[k - 1].mnemonic != f.mnemonic {
+            s = mnem_hash(f.mnemonic);
+            while links[s] >= 0 && forms[links[s]].mnemonic != f.mnemonic { s = (s + 1) & (HEAD_SLOTS - 1); }
+        }
         if links[s] < 0 { links[s] = k; } else { links[HEAD_SLOTS + last[s]] = k; }
         last[s] = k;
     }
@@ -135,6 +145,7 @@ fn build_links(forms: const Form[:]) -> i64[>..] {
 // first_form is the table index of mnem's first form, or -1; next_form
 // gives the rest in turn.
 fn first_form(mnem: const u8[:]) -> i64 {
+    if table_links.len == 0 { table_links.append(build_links(table)); }
     var s = mnem_hash(mnem);
     while table_links[s] >= 0 {
         if table[table_links[s]].mnemonic == mnem { return table_links[s]; }
@@ -168,7 +179,7 @@ struct Form {
     enc_order: u8[..8]        = "",    // operand-encoding order ("mr", "rm", "mi", "r+vm", …); "" if none
     tuple:     u8[..6]        = "",    // EVEX tuple type for disp8*N ("fv", "t1s", …); "" if none
     code:      u8[..48]       = "",    // space-normalized, lower-case byte-code tokens, e.g. "o64 89 /r"
-    flags:     u8[..20][..12] = [],    // e.g. ["X64", "SM"]
+    flags:     u8[..64]       = "",    // comma-separated, e.g. "X86_64,SM"
     macro:     u8[..10]       = "",    // size-macro prefix if a template line (e.g. "$bwdq"); else ""
 }
 
@@ -222,7 +233,7 @@ fn parse_line_into(f: Form&, line: const u8[:]) -> bool {
             f.mnemonic.append(fs[0]);
             if fs[1] != "void" { push_list(f.operands, fs[1]); }
         }
-        if fs.len >= 4 { push_list(f.flags, fs[fs.len - 1]); }
+        if fs.len >= 4 { set_flags(f.flags, fs[fs.len - 1]); }
         return true;
     }
 
@@ -262,7 +273,7 @@ fn parse_line_into(f: Form&, line: const u8[:]) -> bool {
         if upper { for ch in code[ta..tb] { f.code.push(lower_byte(ch)); } } else { f.code.append(code[ta..tb]); }
         ta, tb = next_field(code, tb);
     }
-    push_list(f.flags, tail);
+    set_flags(f.flags, trim_space(tail));
 
     return true;
 }
@@ -275,6 +286,35 @@ fn next_field(s: const u8[:], i: i64) -> i64, i64 {
     var b = a;
     while b < s.len && s[b] != ' ' && s[b] != '\t' { b++; }
     return a, b;
+}
+
+// set_flags appends the comma-separated items of s to a form's flags,
+// trimmed, empty ones dropped.
+fn set_flags(out: u8[..64]&, s: const u8[:]) {
+    var start = 0;
+    for j in s.len + 1 {
+        if j < s.len && s[j] != ',' { continue; }
+        let t = trim_space(s[start..j]);
+        if t.len > 0 { add_flag(out, t); }
+        start = j + 1;
+    }
+}
+
+// add_flag appends a flag to a form's flags.
+fn add_flag(out: u8[..64]&, name: const u8[:]) {
+    if out.len > 0 { out.push(','); }
+    out.append(name);
+}
+
+// flags_have reports whether a form's flags include name.
+fn flags_have(flags: const u8[:], name: const u8[:]) -> bool {
+    var start = 0;
+    for j in flags.len + 1 {
+        if j < flags.len && flags[j] != ',' { continue; }
+        if j - start == name.len && flags[start..j] == name { return true; }
+        start = j + 1;
+    }
+    return false;
 }
 
 // push_list pushes the comma-separated items of s, trimmed, empty ones

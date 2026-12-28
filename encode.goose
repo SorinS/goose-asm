@@ -261,12 +261,10 @@ fn match_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0)
     // nasm takes an NF! form only with APX's {nf} prefix ("ror ecx, edx, 7"
     // as RORX), which goose-asm does not take.
     if has_flag(f, "NF!") { return false; }
-    for fl in f.flags {
-        // NOLONG: not valid in 64-bit (long) mode. LONG: valid only in long
-        // mode (i.e. not in 32-bit). Filter by the target mode.
-        if fl == "NOLONG" && mode == BITS64 { return false; }
-        if fl == "LONG" && mode != BITS64 { return false; }
-    }
+    // NOLONG: not valid in 64-bit (long) mode. LONG: valid only in long
+    // mode (i.e. not in 32-bit). Filter by the target mode.
+    if mode == BITS64 && has_flag(f, "NOLONG") { return false; }
+    if mode != BITS64 && has_flag(f, "LONG") { return false; }
     if force != ENC_NONE {
         // {vex}, {vex2}, {vex3} take a VEX or XOP form, {evex} an EVEX one.
         if !is_simd_form(f) || !is_vex_code(f.code) || is_evex_form(f) != (force == ENC_EVEX) { return false; }

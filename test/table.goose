@@ -33,7 +33,7 @@ fn join(xs: const u8[..20][:], sep: const u8[:]) -> u8[>..] {
 fn dump(out: u8[>..]&, f: const asm::Form&) {
     format(out, f.mnemonic, "|", join(f.operands, ","), "|", f.enc_order);
     if f.tuple.len > 0 { format(out, ":", f.tuple); }
-    format(out, "|", f.code, "|", join(f.flags, ","), "|", f.macro, "\n");
+    format(out, "|", f.code, "|", f.flags, "|", f.macro, "\n");
 }
 
 // The parser ingests the entire NASM table and recovers the four fields
@@ -163,6 +163,7 @@ fn test_capacities() {
     var flag = 0;
     var mac = 0;
     var tup = 0;
+    var flagstr = 0;
     fn measure(f: const asm::Form&) {
         tup = max(tup, f.tuple.len);
         mnem = max(mnem, f.mnemonic.len);
@@ -170,17 +171,19 @@ fn test_capacities() {
         for o in f.operands { op = max(op, o.len); }
         enc = max(enc, f.enc_order.len);
         code = max(code, f.code.len);
-        nflags = max(nflags, f.flags.len);
-        for o in f.flags { flag = max(flag, o.len); }
+        let fls = split(f.flags, ',');
+        nflags = max(nflags, if f.flags.len == 0 { 0 } else { fls.len });
+        for o in fls { flag = max(flag, o.len); }
+        flagstr = max(flagstr, f.flags.len);
         mac = max(mac, f.macro.len);
     }
     for &f in asm::parse_table(asm::insns_dat) { measure(f); }
     for &f in asm::table() { measure(f); }
     print("     longest: mnemonic ", mnem, ", ", nops, " operands of ", op, ", encoding order ", enc,
-          ", code ", code, ", ", nflags, " flags of ", flag, ", macro ", mac, ", tuple ", tup);
+          ", code ", code, ", ", nflags, " flags of ", flag, " (", flagstr, " in all), macro ", mac, ", tuple ", tup);
     let f0 = asm::Form { .. };
     check(mnem < f0.mnemonic.cap && nops < f0.operands.cap && op < 20 && enc < f0.enc_order.cap &&
-          code < f0.code.cap && nflags < f0.flags.cap && flag < 20 && mac < f0.macro.cap && tup < f0.tuple.cap,
+          code < f0.code.cap && flagstr < f0.flags.cap && mac < f0.macro.cap && tup < f0.tuple.cap,
           "every field of insns.dat's forms fits its inline capacity, with room to spare");
 }
 

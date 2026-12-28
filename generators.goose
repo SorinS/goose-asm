@@ -232,28 +232,44 @@ fn relax_form(out: Form[>..]&, f: const Form&) {
         if oi != 0 {
             h.flags.clear();
             relax_flags(h.flags, g.flags, oi);
-            var nd = false;
-            for fl in h.flags { if fl == "ND" { nd = true; } }
-            if !nd { h.flags.push("ND"); }
+            if !flags_have(h.flags, "ND") { add_flag(h.flags, "ND"); }
         }
         out.push(h);
     }
 }
 
+// relax_last is relax_form for the table's last form, in place: that form
+// becomes the full form, and its relaxed forms follow it.
+fn relax_last(forms: Form[>..]&) {
+    let last = forms.len - 1;
+    let lf = &forms[last];
+    if !str_contains(lf.code, "vex+") && !str_contains_byte_in_operands(lf, '*') { return; }
+    let f = forms.pop();
+    relax_form(forms, f);
+}
+
+// str_contains_byte_in_operands reports whether an operand of f has c.
+fn str_contains_byte_in_operands(f: const Form&, c: u8) -> bool {
+    for o in f.operands {
+        if index_byte(o, c) >= 0 { return true; }
+    }
+    return false;
+}
+
 // relax_flags copies flags, renumbering the per-operand ARn and SMn flags
 // for the operands that dropped leaves out (insns.pl's relaxed_forms).
-fn relax_flags(out: u8[..20][..12]&, flags: const u8[..20][:], dropped: i64) {
+fn relax_flags(out: u8[..64]&, flags: const u8[:], dropped: i64) {
     let ar = operand_flags(flags, "AR");
     let sm = operand_flags(flags, "SM");
-    for fl in flags {
-        if is_operand_flag(fl, "AR") || is_operand_flag(fl, "SM") { continue; }
-        out.push(fl);
+    for fl in split(flags, ',') {
+        if fl.len == 0 || is_operand_flag(fl, "AR") || is_operand_flag(fl, "SM") { continue; }
+        add_flag(out, fl);
     }
     fn renumber(mask: i64, name: const u8[:]) {
         var nd = 0;
         for i in 5 {
             if dropped & (1 << i) != 0 { nd++; continue; }
-            if mask & (1 << i) != 0 { out.push(str(name, i - nd)); }
+            if mask & (1 << i) != 0 { add_flag(out, str(name, i - nd)); }
         }
     }
     renumber(ar, "AR");
@@ -269,9 +285,9 @@ fn is_operand_flag(fl: const u8[:], name: const u8[:]) -> bool {
 // operand_flags is the set of operands that numbered flags of the family
 // name cover, as bits: "SM0-1" is 3, "AR2" is 4. nasm's split_flags reads
 // "a-b" as a range and "a+b" as a list.
-fn operand_flags(flags: const u8[..20][:], name: const u8[:]) -> i64 {
+fn operand_flags(flags: const u8[:], name: const u8[:]) -> i64 {
     var mask = 0;
-    for fl in flags {
+    for fl in split(flags, ',') {
         if !is_operand_flag(fl, name) { continue; }
         var i = name.len;
         var prev = -1;

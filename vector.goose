@@ -194,12 +194,7 @@ fn size_bit(bits: i64) -> i64 {
 }
 
 // has_flag reports whether a form carries a flag.
-fn has_flag(f: const Form&, name: const u8[:]) -> bool {
-    for fl in f.flags {
-        if fl == name { return true; }
-    }
-    return false;
-}
+fn has_flag(f: const Form&, name: const u8[:]) -> bool { flags_have(f.flags, name) }
 
 // spec_takes reports whether an operand is of the class an operand type
 // takes, with the decorations it carries allowed there. l16 is true for a

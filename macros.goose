@@ -61,7 +61,7 @@ fn expand_form(out: Form[>..]&, f: const Form&) {
         nf.mnemonic.append(m);
         nf.enc_order.append(f.enc_order);
         nf.tuple.append(f.tuple);
-        for fl in f.flags { nf.flags.push(fl); }
+        nf.flags.append(f.flags);
         for op in f.operands {
             var w: u8[>..] = [];
             subst_word(w, resolve_conds(op, i), i, s);
@@ -71,19 +71,9 @@ fn expand_form(out: Form[>..]&, f: const Form&) {
         subst_code(code, resolve_conds(f.code, i), i, s);
         nf.code.append(code);
         // 32/64-bit forms of 8086/186/286 base instructions imply 386.
-        if s >= 32 {
-            var has386 = false;
-            for fl in nf.flags {
-                if fl == "386" { has386 = true; }
-            }
-            if !has386 {
-                for fl in nf.flags {
-                    if fl == "8086" || fl == "186" || fl == "286" {
-                        nf.flags.push("386");
-                        break;
-                    }
-                }
-            }
+        if s >= 32 && !flags_have(nf.flags, "386") &&
+           (flags_have(nf.flags, "8086") || flags_have(nf.flags, "186") || flags_have(nf.flags, "286")) {
+            add_flag(nf.flags, "386");
         }
         out.push(nf);
     }

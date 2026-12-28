@@ -56,9 +56,7 @@ fn plain_mnemonic(m: const u8[:]) -> bool {
 fn sample_source(f: const asm::Form&) -> u8[>..], bool {
     var out: u8[>..] = [];
     if !plain_mnemonic(f.mnemonic) { return out, false; }
-    for fl in f.flags {
-        if fl == "PSEUDO" { return out, false; }
-    }
+    if asm::flags_have(f.flags, "PSEUDO") { return out, false; }
     out.append(f.mnemonic);
     for tok, i in f.operands {
         let s, ok = sample_operand(tok);
@@ -70,12 +68,7 @@ fn sample_source(f: const asm::Form&) -> u8[>..], bool {
 }
 
 // has_flag reports whether a form carries a flag.
-fn has_flag(f: const asm::Form&, name: const u8[:]) -> bool {
-    for fl in f.flags {
-        if fl == name { return true; }
-    }
-    return false;
-}
+fn has_flag(f: const asm::Form&, name: const u8[:]) -> bool { asm::flags_have(f.flags, name) }
 
 // has_mmx reports whether a form has an MMX operand.
 fn has_mmx(f: const asm::Form&) -> bool {
@@ -126,9 +119,7 @@ fn form_family(f: const asm::Form&) -> const u8[:] {
         if has_flag(f, "VPCLMULQDQ") { return "VPCLMULQDQ"; }
         if has_flag(f, "CMPCCXADD") { return "CMPccXADD"; }
         if has_flag(f, "MSR_IMM") { return "MSR-IMM"; }
-        for fl in f.flags {
-            if asm::has_prefix(fl, "AVX512") { return "AVX512 mask"; }
-        }
+        if asm::has_prefix(f.flags, "AVX512") || asm::str_contains(f.flags, ",AVX512") { return "AVX512 mask"; }
         if has_flag(f, "AVX2") { return "AVX2"; }
         if has_flag(f, "AVX") { return "AVX"; }
         return "VEX, other";
