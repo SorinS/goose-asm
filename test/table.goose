@@ -1,12 +1,12 @@
 // The instruction table: the embedded insns.dat against the file, the whole
 // table parsed, single lines split into their fields, the size macros expanded,
-// the expanded table against the recorded one (test/fixtures/table.txt),
-// and the inline capacities of a Form against insns.dat.
+// the expanded table against insns.exp (which the assembler reads), and the
+// inline capacities of a Form against insns.dat.
 //
 //     goose run test/table.goose [-- --update]
 //
-// --update rewrites test/fixtures/table.txt from the table as it is, for a
-// change that means to alter it; read the diff.
+// --update rewrites insns.exp from build_table's table, for a change that
+// means to alter it; read the diff.
 
 import std;
 import os;
@@ -122,21 +122,32 @@ fn test_insns_dat() {
     check(asm::has_prefix(dat, ";; SPDX-License-Identifier: BSD-2-Clause\n"), "insns.dat keeps its SPDX header");
 }
 
-// The whole expanded table, field for field, against the recorded one.
+// The table build_table makes of insns.dat, against insns.exp (the file and
+// the copy embedded in the assembler), and the forms the assembler reads
+// from it against build_table's, field for field.
 fn test_table_recorded(update: bool) {
+    let forms = asm::build_table(asm::insns_dat);
     var got: u8[>..] = [];
-    for &f in asm::table() { dump(got, f); }
+    got.append("# goose-asm's instruction table: insns.dat with every macro of nasm's preinsns.pl expanded\n");
+    got.append("# (asm::build_table), one form per line, tab-separated: mnemonic, operands, encoding order,\n");
+    got.append("# tuple type, code, flags. Written by make baseline (test/table.goose --update); do not edit.\n");
+    var clean = true;
+    for &f in forms {
+        if f.macro.len > 0 { clean = false; }
+        asm::exp_text(got, f);
+    }
+    check(clean, "no form keeps a macro name");
     if update {
-        check(write_file("test/fixtures/table.txt", got), "rewrote test/fixtures/table.txt");
+        check(write_file("insns.exp", got), "rewrote insns.exp");
         return;
     }
     var want: u8[>..] = [];
-    if !read_file("test/fixtures/table.txt", want) {
-        check(false, "read test/fixtures/table.txt (run from the repository's top)");
+    if !read_file("insns.exp", want) {
+        check(false, "read insns.exp (run from the repository's top)");
         return;
     }
-    check(asm::table().len == 8567, str(asm::table().len, " forms (8567)"));
-    check(got == want, "the expanded table is the recorded one, form for form");
+    check(forms.len == 9696, str(forms.len, " forms (9696)"));
+    check(got == want, "build_table's table is insns.exp, form for form");
     if got != want {
         // The first line that differs.
         let gl = split(got, '\n');
@@ -148,7 +159,14 @@ fn test_table_recorded(update: bool) {
             }
         }
     }
-    check(asm::skipped_macros.len == 23, str(asm::skipped_macros.len, " skipped macro lines (23)"));
+    check(asm::insns_exp == want, "the embedded insns.exp is the file");
+    check(asm::skipped_macros.len == 0, str(asm::skipped_macros.len, " skipped macro lines (0)"));
+    // What the assembler reads, form for form.
+    var a: u8[>..] = [];
+    var b: u8[>..] = [];
+    for &f in forms { dump(a, f); }
+    for &f in asm::table() { dump(b, f); }
+    check(a == b, str("insns.exp reads back as build_table's ", forms.len, " forms"));
 }
 
 // A Form's fields are inline strings; the longest of insns.dat must fit, raw

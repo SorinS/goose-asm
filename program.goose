@@ -1,4 +1,19 @@
-// asm.program: whole programs.
+// asm.program: whole programs, assembled as nasm assembles them
+// (asm/nasm.c, asm/assemble.c).
+//
+// The program is read once into statements: a label, and an instruction, a
+// data or space directive, an EQU, or an assembler directive. It is then
+// assembled in passes, as nasm does: each pass defines every label where it
+// falls, with the values the previous pass gave the names it refers to (a
+// name not yet defined is unknown on the first pass, and nasm's choices for
+// unknown values are optimistic: a short jump, a byte immediate); the
+// passes stop when one defines no label anywhere else than the pass before
+// did, and that pass's bytes are the program's. A statement that refers to
+// no name, $ or $$ is the same in every pass, and is encoded once.
+//
+// The bytes of a flat image are each statement's in order, the fields that
+// hold an address (a label's, an extern's) resolved for the image's origin
+// at the end.
 
 namespace asm;
 
@@ -7,12 +22,12 @@ import dictionary;
 import text;
 import operands;
 import encode;
-import expr;
+import eval;
 import preproc;
 
-// A LineSpan locates one assembled instruction in the output: its source
-// line (0-based), its start address (origin 0), and its byte length. It
-// lets tooling map an address back to the source line that produced it.
+// A LineSpan locates one assembled line in the output: its source line
+// (0-based), its start address (origin 0), and its byte length. It lets
+// tooling map an address back to the source line that produced it.
 struct LineSpan {
     line: i64, // 0-based source line index
     addr: i64, // start address from origin 0
@@ -24,7 +39,7 @@ struct LineSpan {
 // The caller owns one and passes it in.
 root struct Listing {
     bytes: u8[>..]       = [],  // the flat byte stream (== assemble_program's output)
-    spans: LineSpan[>..] = [],  // one entry per instruction line that emitted bytes
+    spans: LineSpan[>..] = [],  // one entry per line that emitted bytes
     entry: i64           = 0,   // offset into bytes where execution starts (see entry_offset)
 
     // entry_symbol is the label entry came from, empty when execution simply
@@ -49,6 +64,10 @@ root struct Listing {
     extern_names: u8[>..] = [],
 }
 
+// A SymMap is a table of names and their values. Its keys are views of text
+// that outlives it.
+type SymMap = dictionary<const u8[:], i64>;
+
 // listing_file is the name of file number k of a listing's origins: "" for
 // the buffer itself.
 fn listing_file(l: const Listing&, k: i64) -> const u8[:] {
@@ -57,15 +76,9 @@ fn listing_file(l: const Listing&, k: i64) -> const u8[:] {
     return l.file_names[start..l.file_ends[k - 1]];
 }
 
-// assemble_program assembles a multi-line NASM/Intel program (labels +
-// instructions) in 64-bit mode to a flat byte stream, resolving relative
-// branches (jmp/call/jcc) to labels: the bytes, and an error or "". Branch
-// displacement size (rel8 vs rel32) is chosen to match nasm — short when the
-// target fits, near otherwise — settled by a fixed-point pass since each
-// size choice shifts later labels.
-//
-// Origin is 0; labels are simple identifiers; numeric branch targets are
-// treated as absolute addresses from that origin.
+// assemble_program assembles a multi-line NASM/Intel program in 64-bit mode
+// (unless it says BITS 32) to a flat byte stream: the bytes, and an error or
+// "".
 fn assemble_program(src: const u8[:]) -> u8[>..], u8[>..] {
     var l = Listing { .. };
     let err = assemble_listing(l, src);
@@ -74,189 +87,1290 @@ fn assemble_program(src: const u8[:]) -> u8[>..], u8[>..] {
 }
 
 // assemble_listing assembles a program like assemble_program, additionally
-// recording where each instruction line's bytes landed (address + length).
+// recording where each line's bytes landed (address + length).
 fn assemble_listing(l: Listing&, src: const u8[:]) -> u8[>..] { assemble_listing_at(l, src, 0) }
 
 // assemble_listing_for assembles for a load address, resolving %include
-// through the function value it is given (see preproc.goose).
+// (and incbin) through the function value it is given (see preproc.goose).
 fn assemble_listing_for<R>(l: Listing&, src: const u8[:], origin: i64) -> u8[>..] {
     var pre = PreprocessResult { .. };
     let perr = preprocess_with(pre, src, R);
-    return assemble_preprocessed(l, src, origin, pre, perr);
+    if perr.len > 0 { return str("asm: ", perr); }
+    var p = Prog { .. };
+    var o = Out { .. };
+    var syms = SymTab { .. };
+    let err = assemble_prog(p, o, syms, pre.text, origin, BITS64, R);
+    if err.len > 0 { return err; }
+    fill_listing(l, p, o, syms, pre);
+    return "";
 }
 
 // assemble_listing_at assembles like assemble_listing for an image that will
-// be loaded at origin. A bare symbol used as an immediate ("mov rsi, msg")
-// then resolves to the address the pointer will really have at run time,
-// matching what "lea rsi, [rel msg]" computes. Spans stay image-relative.
+// be loaded at origin: the program's labels have the addresses they will have
+// there, as with "org origin". Spans stay image-relative.
 fn assemble_listing_at(l: Listing&, src: const u8[:], origin: i64) -> u8[>..] {
     var pre = PreprocessResult { .. };
     let perr = preprocess_into(pre, src);
-    return assemble_preprocessed(l, src, origin, pre, perr);
-}
-
-// An item is a label definition, an EQU, or an instruction. Its strings are
-// views of the preprocessed text; the bytes of an instruction are in the
-// pass's buffer, n_bytes long.
-struct item {
-    label:    const u8[:] = "",  // non-empty for a label definition
-    insn:     const u8[:] = "",  // instruction source otherwise
-    equ_name: const u8[:] = "",  // non-empty for an EQU: emits nothing, but "$" needs its place
-    equ_expr: const u8[:] = "",
-    src_line: i64         = 0,   // 0-based source line of an instruction item
-    n_bytes:  i64         = 0,   // its length in the last pass
-    off:      i64         = 0,   // and where they start in that pass's buffer
-}
-
-// assemble_preprocessed is the rest of assembling a listing, after the
-// preprocessor has run (perr is its error).
-fn assemble_preprocessed(l: Listing&, src0: const u8[:], origin: i64, pre: const PreprocessResult&, perr: const u8[:]) -> u8[>..] {
-    let mode = detect_bits(src0);
     if perr.len > 0 { return str("asm: ", perr); }
-    let src: const u8[:] = pre.text;
-    var items: item[>..] = [];
+    var p = Prog { .. };
+    var o = Out { .. };
+    var syms = SymTab { .. };
+    let err = assemble_prog(p, o, syms, pre.text, origin, BITS64, no_file);
+    if err.len > 0 { return err; }
+    fill_listing(l, p, o, syms, pre);
+    return "";
+}
 
-    for raw, ln in split(src, '\n') {
-        var line = trim_space(strip_comment(raw));
-        let w, is_bits = bits_width(line);
-        if is_bits {
-            if w != 32 && w != 64 {
-                return str("asm ", quoted(line), ": not supported — only BITS 32 and BITS 64 are implemented, not ", w);
-            }
-            continue; // the BITS directive selects mode (detect_bits); emits no bytes
+// no_file stands in for a resolver where there is none: %include is refused
+// by the preprocessor, incbin here.
+fn no_file(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "incbin is not available here (no files)"; }
+
+// assemble is assemble_mode in 64-bit mode.
+fn assemble(src: const u8[:]) -> u8[>..], u8[>..] { return assemble_mode(src, BITS64); }
+
+// assemble_mode assembles one line in a mode (BITS32 or BITS64), as a
+// program of that line: the bytes, and an error or "". A name the line
+// does not define is an error.
+fn assemble_mode(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
+    var p = Prog { .. };
+    var o = Out { .. };
+    var syms = SymTab { .. };
+    let err = assemble_prog(p, o, syms, src, 0, mode, no_file);
+    if err.len > 0 { return [], copy(err); }
+    var out: u8[>..] = [];
+    image_bytes(out, o);
+    return out, "";
+}
+
+// ---------------------------------------------------------------------------
+// Statements
+// ---------------------------------------------------------------------------
+
+let ST_NONE = 0;    // nothing, or only a label
+let ST_INSN = 1;    // an instruction, data, space or incbin, possibly with TIMES
+let ST_DIR = 2;     // an assembler directive
+let ST_EQU = 3;     // NAME equ EXPR
+
+// The directives.
+let D_SECTION = 1;
+let D_ABSOLUTE = 2;
+let D_BITS = 3;
+let D_DEFAULT = 4;
+let D_GLOBAL = 5;
+let D_EXTERN = 6;
+let D_COMMON = 7;
+let D_REQUIRED = 8;
+let D_STATIC = 9;
+let D_CPU = 10;
+let D_FLOAT = 11;
+let D_WARNING = 12;
+let D_SECTALIGN = 13;
+let D_ORG = 14;
+let D_MAP = 15;
+let D_OSABI = 16;
+let D_LIST = 17;
+let D_DEBUG = 18;
+let D_STRUC = 19;
+let D_ENDSTRUC = 20;
+let D_ISTRUC = 21;
+let D_IEND = 22;
+let D_AT = 23;
+let D_ALIGN = 24;
+let D_ALIGNB = 25;
+let D_USE16 = 26;
+let D_USE32 = 27;
+let D_USE64 = 28;
+let D_GPREFIX = 29;
+
+struct DirName { word: const u8[:], d: i64 }
+
+let directive_names: const DirName[30] = [
+    DirName { "section", D_SECTION }, DirName { "segment", D_SECTION }, DirName { "absolute", D_ABSOLUTE },
+    DirName { "bits", D_BITS }, DirName { "default", D_DEFAULT }, DirName { "global", D_GLOBAL },
+    DirName { "extern", D_EXTERN }, DirName { "common", D_COMMON }, DirName { "required", D_REQUIRED },
+    DirName { "static", D_STATIC }, DirName { "cpu", D_CPU }, DirName { "float", D_FLOAT },
+    DirName { "warning", D_WARNING }, DirName { "sectalign", D_SECTALIGN }, DirName { "org", D_ORG },
+    DirName { "map", D_MAP }, DirName { "osabi", D_OSABI }, DirName { "list", D_LIST }, DirName { "debug", D_DEBUG },
+    DirName { "struc", D_STRUC }, DirName { "endstruc", D_ENDSTRUC }, DirName { "istruc", D_ISTRUC },
+    DirName { "iend", D_IEND }, DirName { "at", D_AT }, DirName { "align", D_ALIGN }, DirName { "alignb", D_ALIGNB },
+    DirName { "use16", D_USE16 }, DirName { "use32", D_USE32 }, DirName { "use64", D_USE64 },
+    DirName { "gprefix", D_GPREFIX },
+];
+
+// A Stmt is one line of the program: its label as written, and what follows
+// it, classified; and where the last pass assembled it.
+struct Stmt {
+    line:  i64         = 0,       // the line of the preprocessed text
+    text:  const u8[:] = "",      // the line, without its comment
+    label: const u8[:] = "",
+    body:  const u8[:] = "",      // the instruction, or the directive's argument
+    kind:  i64         = ST_NONE,
+    dir:   i64         = 0,
+    sym:   bool        = true,    // its body names a symbol, $ or $$
+    seg:   i64         = 0,       // where the last pass put it
+    off:   i64         = 0,
+    size:  i64         = 0,
+    out_at: i64        = 0,       // its bytes in the pass's buffer
+    fx_at:  i64        = 0,       // its fixups in the pass's list
+    fx_n:   i64        = 0,
+    cache_at:  i64     = -1,      // the bytes of a statement that names nothing, encoded once
+    cache_len: i64     = 0,
+}
+
+// A Prog holds a program being assembled: its text and statements, and the
+// state of the pass.
+root struct Prog {
+    stmts:   Stmt[>..]    = [],
+    cache:   u8[>..]      = [],    // the cached statements' bytes
+    names:   u8[>..]      = [],    // names made while assembling (local labels' full names, struc fields)
+    mode:    i64          = 64,    // the mode the program starts in
+    origin:  i64          = 0,     // the flat image's load address
+    externs: i64          = 0,     // how many externs (their stubs' number)
+
+    // The pass.
+    pass:      i64         = 0,
+    critical:  bool        = false,
+    changed:   bool        = false,
+    unknowns:  bool        = false, // some statement used a value not yet known
+    bits:      i64         = 64,
+    rel_mask:  i64         = 0,
+    insn_at:   i64         = 0,     // where the instruction or data line being assembled starts in the pass's bytes
+    shift:     i64         = 0,     // how far this pass has moved the statement being assembled (EvalCtx.shift)
+    moved:     bool        = false, // whether this pass moved a statement
+    scope_k:   i64         = -1,    // the local labels' scope: the last label without a dot (a symbol), -1 for none
+    sec_len:   i64         = 0,     // the current section's length (one section: .text)
+    in_abs:    bool        = false, // in [absolute] space (a struc)
+    abs_seg:   i64         = NO_SEG,
+    abs_off:   i64         = 0,
+    struc_k:   i64         = -1,    // the struc being defined (a symbol), -1 for none
+    istruc_k:  i64         = -1,    // the structure an istruc is an instance of
+    istruc_start: i64      = 0,
+    err_line:  i64         = -1,
+}
+
+// An Out holds what a pass writes: its bytes, statement after statement,
+// its fixups, and the error that stopped it.
+root struct Out {
+    out: u8[>..]    = [],
+    fx:  Fixup[>..] = [],
+    err: u8[>..]    = [],
+}
+
+// directive_of reads a line as an assembler directive (a known word, or
+// any word in brackets, "[section .data]"): the directive and its
+// argument, or 0.
+fn directive_of(s0: const u8[:]) -> i64, const u8[:] {
+    var s = s0;
+    var bracket = false;
+    if s.len > 0 && s[0] == '[' {
+        let e = rindex_of_byte(s, ']');
+        if e < 0 { return 0, ""; }
+        s = trim_space(s[1..e]);
+        bracket = true;
+    }
+    var i = 0;
+    while i < s.len && is_wordc(s[i]) { i++; }
+    if i == 0 { return 0, ""; }
+    let w = s[..i];
+    let rest = trim_space(s[i..]);
+    if rest.len > 0 && rest[0] == ':' && !bracket { return 0, ""; }
+    if rest.len > 0 && (rest[0] == '=' || rest[0] == ',') { return 0, ""; }
+    let c = lower_byte(w[0]);
+    for &d in directive_names {
+        if d.word.len == w.len && d.word[0] == c && equal_fold(d.word, w) {
+            // "at", "align" and the rest of the macro-like words take
+            // operands; a bare word that is also a label in a program is not
+            // one of them.
+            return d.d, rest;
         }
-        // An EQU defines a constant, not an address, so its name must not
-        // enter the label table. It still needs a position, because "$"
-        // inside it means the address at that point — "msglen equ $-msg".
-        let name, e, is_equ = split_equ(line);
-        if is_equ {
-            items.push(item { equ_name: name, equ_expr: e, .. });
+    }
+    return 0, "";
+}
+
+fn rindex_of_byte(s: const u8[:], c: u8) -> i64 {
+    var i = s.len - 1;
+    while i >= 0 {
+        if s[i] == c { return i; }
+        i--;
+    }
+    return -1;
+}
+
+// is_mnemonic reports whether a word (any case) is an instruction or a
+// data, space or incbin directive: a mnemonic of the table.
+fn is_mnemonic(w: const u8[:]) -> bool {
+    if w.len == 0 || w.len >= 24 { return false; }
+    var up: u8[..24] = [];
+    for c in w { up.push(upper_byte(c)); }
+    return first_form(up) >= 0;
+}
+
+// strip_comment removes a trailing ';' comment, ignoring semicolons inside a
+// string ("db 'a;b'" is data, not a comment).
+fn strip_comment(s: const u8[:]) -> const u8[:] {
+    var i = 0;
+    while i < s.len {
+        let c = s[i];
+        if c == '\'' || c == '"' || c == '`' {
+            let e = quote_end(s, i);
+            if e >= s.len { return s; }
+            i = e + 1;
             continue;
         }
-        while line.len > 0 {
-            let c = index_byte(line, ':');
-            if c < 0 || !is_label_name(line[..c]) { break; }
-            items.push(item { label: trim_space(line[..c]), .. });
-            line = trim_space(line[c + 1..]);
-        }
-        let lbl, rest = split_colonless_label(line);
-        if lbl.len > 0 {
-            items.push(item { label: lbl, .. });
-            line = rest;
-        }
-        if line.len > 0 {
-            items.push(item { insn: line, src_line: ln, .. });
+        if c == ';' { return s[..i]; }
+        i++;
+    }
+    return s;
+}
+
+// parse_stmts reads the program's lines into statements.
+fn parse_stmts(p: Prog&, text: const u8[:]) {
+    var ln = 0;
+    var start = 0;
+    while start <= text.len {
+        var end = start;
+        while end < text.len && text[end] != '\n' { end++; }
+        let raw = text[start..end];
+        start = end + 1;
+        p.stmts.push(parse_stmt(raw, ln));
+        ln++;
+    }
+}
+
+// parse_stmt classifies one line.
+fn parse_stmt(raw: const u8[:], ln: i64) -> Stmt {
+    var st = Stmt { line: ln, .. };
+    let s = trim_space(strip_comment(raw));
+    st.text = s;
+    if s.len == 0 { return st; }
+    let d, arg = directive_of(s);
+    if d != 0 && d != D_ALIGN && d != D_ALIGNB && d != D_AT {
+        st.kind = ST_DIR;
+        st.dir = d;
+        st.body = arg;
+        return st;
+    }
+    // A label: a name with a colon, or one that is not a mnemonic; a
+    // mnemonic is a label only with a colon (nasm's "loop:").
+    var body = s;
+    var sc = scanner(s);
+    if sc.tok.kind == TK_ID {
+        let name = sc.tok.text;
+        let after = sc.pos;
+        scan(sc);
+        if tok_is(sc, ':') {
+            st.label = name;
+            body = trim_space(s[sc.pos..]);
+        } else if !is_mnemonic(name) && d == 0 {
+            st.label = name;
+            body = trim_space(s[after..]);
         }
     }
+    if body.len == 0 {
+        st.kind = ST_NONE;
+        return st;
+    }
+    // EQU (after a label).
+    var i = 0;
+    while i < body.len && is_wordc(body[i]) { i++; }
+    if st.label.len > 0 && i == 3 && equal_fold(body[..3], "equ") {
+        st.kind = ST_EQU;
+        st.body = trim_space(body[3..]);
+        return st;
+    }
+    let d2, arg2 = directive_of(body);
+    if d2 == D_ALIGN || d2 == D_ALIGNB || d2 == D_AT {
+        st.kind = ST_DIR;
+        st.dir = d2;
+        st.body = arg2;
+        st.sym = true;
+        return st;
+    }
+    st.kind = ST_INSN;
+    st.body = body;
+    st.sym = names_something(body);
+    return st;
+}
 
-    // The pass's bytes come first: the maps below hold views of the text,
-    // and must not outlive any storage such a view could point into.
-    var buf: u8[>..] = [];  // the bytes of the pass
-    var externs = SymMap {};
-    extern_stubs(externs, src);
-    var labels = SymMap {};
-    for pass in 20 {
-        labels.clear();
-        // Externs are seeded first so a real label of the same name wins.
-        externs.each() { n, a => labels.insert(n, a); };
-        var equs: equDef[>..] = [];
-        var addr = 0;
-        for &itm in items {
-            if itm.label.len > 0 {
-                labels.insert(itm.label, addr);
-            } else if itm.equ_name.len > 0 {
-                equs.push(equDef { name: itm.equ_name, expr: itm.equ_expr, addr: addr });
+// lookup_keyword_kind is the token kind a word scans as.
+fn lookup_keyword_kind(w: const u8[:]) -> i64 {
+    let k, _ = lookup_keyword(w);
+    if k != TK_ID { return k; }
+    if lookup_reg(w) != 0 { return TK_REG; }
+    return TK_ID;
+}
+
+// names_something reports whether an instruction line refers to a name
+// (other than its mnemonic), $ or $$: whether its encoding may change from
+// pass to pass.
+fn names_something(body: const u8[:]) -> bool {
+    var sc = scanner(body);
+    var first = true;
+    while sc.tok.kind != TK_EOS {
+        let k = sc.tok.kind;
+        if k == TK_HERE || k == TK_BASE { return true; }
+        if k == TK_ID {
+            if !first || !is_mnemonic(sc.tok.text) { return true; }
+            first = false;
+        }
+        if k == TK_ERRSTR || k == TK_ERRNUM { return true; }
+        if k == TK_FLOAT { return true; }
+        scan(sc);
+    }
+    return false;
+}
+
+// ---------------------------------------------------------------------------
+// Passes
+// ---------------------------------------------------------------------------
+
+let MAX_PASSES = 1000;
+
+// assemble_prog assembles a program's (preprocessed) text: the statements'
+// bytes and fixups of the last pass in p, the symbols in syms; an error or
+// "". incbin reads its files through R.
+fn assemble_prog<R>(p: Prog&, o: Out&, syms: SymTab&, text: const u8[:], origin: i64, mode: i64) -> u8[>..] {
+    p.origin = origin;
+    p.mode = mode;
+    parse_stmts(p, text);
+    // The externs, each a segment of its own.
+    for &st in p.stmts {
+        if st.kind == ST_DIR && (st.dir == D_EXTERN || st.dir == D_REQUIRED) {
+            declare_names(p, syms, st.body, SYM_EXTERN);
+        }
+    }
+    var pass = 1;
+    loop {
+        if pass > MAX_PASSES { return "asm: no stable assembly: the program's labels keep moving"; }
+        let ok = run_pass(p, o, syms, pass, false, R);
+        if !ok { return copy(o.err); }
+        // Settled: nothing moved and no label changed (a first pass that
+        // defined no label has nothing to settle).
+        if !p.changed && !p.moved {
+            if !p.unknowns { break; }
+            // A name nothing defines: the final pass reports it.
+            let ok2 = run_pass(p, o, syms, pass + 1, true, R);
+            if !ok2 { return copy(o.err); }
+            break;
+        }
+        pass++;
+    }
+    return resolve_image(p, o);
+}
+
+// declare_names declares the names of an extern (or required) directive:
+// "extern a, b:function".
+fn declare_names(p: Prog&, syms: SymTab&, arg: const u8[:], kind: i64) {
+    for part in split(arg, ',') {
+        var n = trim_space(part);
+        let c = index_byte(n, ':');
+        if c >= 0 { n = trim_space(n[..c]); }
+        if n.len > 0 && n[0] == '$' { n = n[1..]; }
+        if n.len == 0 { continue; }
+        let k = sym_add(syms, n);
+        let e .= syms.entries[k];
+        if e.kind == 0 {
+            e.kind = SYM_EXTERN;
+            e.seg = EXTERN_SEG + p.externs;
+            e.off = 0;
+            e.defined = 1;
+            p.externs++;
+        }
+    }
+}
+
+// run_pass assembles every statement once, false with p.err on an error
+// (which only the final, critical pass reports for a statement that used
+// a value not yet known).
+fn run_pass<R>(p: Prog&, o: Out&, syms: SymTab&, pass: i64, critical: bool) -> bool {
+    p.pass = pass;
+    p.critical = critical;
+    p.changed = false;
+    p.moved = false;
+    p.unknowns = false;
+    p.bits = p.mode;
+    p.rel_mask = 0;
+    p.scope_k = -1;
+    p.sec_len = 0;
+    p.in_abs = false;
+    o.out.clear();
+    o.fx.clear();
+    next_soaks(syms);
+    for k in p.stmts.len {
+        let err = run_stmt(p, o, syms, k, R);
+        if err.len > 0 {
+            o.err.clear();
+            o.err.append(err);
+            p.err_line = p.stmts[k].line;
+            return false;
+        }
+    }
+    return true;
+}
+
+// The location statements are assembled at.
+fn cur_seg(p: const Prog&) -> i64 { if p.in_abs { p.abs_seg } else { 0 } }
+fn cur_off(p: const Prog&) -> i64 { if p.in_abs { p.abs_off } else { p.sec_len } }
+
+fn advance(p: Prog&, n: i64) {
+    if p.in_abs { p.abs_off = wrap_add(p.abs_off, n); } else { p.sec_len = wrap_add(p.sec_len, n); }
+}
+
+// eval_ctx is the context a statement's expressions are evaluated in.
+fn eval_ctx(p: const Prog&, syms: SymTab&) -> EvalCtx {
+    return EvalCtx { syms: syms, here_seg: cur_seg(p), here_off: cur_off(p), scope: scope_name(p, syms),
+                     critical: p.critical, pass: p.pass, wrt_names: false, shift: p.shift };
+}
+
+// scope_name is the local labels' scope: the last label without a dot.
+fn scope_name(p: const Prog&, syms: const SymTab&) -> const u8[:] {
+    if p.scope_k < 0 { return ""; }
+    return syms.entries[p.scope_k].name;
+}
+
+// stmt_error is a statement's error, as goose-asm words them: the line's
+// text, quoted, and the message.
+fn stmt_error(st: const Stmt&, msg: const u8[:]) -> u8[>..] {
+    return str("asm ", quoted(if st.kind == ST_DIR || st.body.len == 0 { st.text } else { st.body }), ": ", msg);
+}
+
+// define_label defines a name at a value in this pass; a label whose value
+// differs from the last pass's makes another pass necessary.
+fn define_label(p: Prog&, syms: SymTab&, name0: const u8[:], seg: i64, off: i64, normal: bool, unknown: bool) -> u8[>..] {
+    var full: u8[>..] = [];
+    local_name(full, name0, scope_name(p, syms));
+    var k = sym_find(syms, full);
+    if k < 0 { k = sym_add(syms, full); }
+    let e .= syms.entries[k];
+    let nseg = seg;
+    if e.defined == p.pass && e.kind != SYM_EXTERN {
+        if e.seg != nseg || e.off != off { return str("label ", quoted(full), " inconsistently redefined"); }
+    } else {
+        if e.kind == SYM_EXTERN && e.defined > 0 {
+            // A label of an extern's name: it is defined here after all.
+            e.kind = SYM_LABEL;
+        }
+        if e.defined == 0 || e.seg != nseg || e.off != off { p.changed = true; }
+        if e.kind == 0 { e.kind = if normal { SYM_LABEL } else { SYM_EQU }; }
+        if !normal { e.kind = SYM_EQU; }
+        e.seg = nseg;
+        e.off = off;
+        e.defined = p.pass;
+    }
+    if normal && name0.len > 0 && name0[0] != '.' {
+        // The scope of the local labels that follow.
+        p.scope_k = k;
+    }
+    return "";
+}
+
+// run_stmt assembles statement k in the current pass.
+fn run_stmt<R>(p: Prog&, o: Out&, syms: SymTab&, k: i64) -> u8[>..] {
+    let st .= p.stmts[k];
+    // How far this pass has moved the statement, against the last pass. A
+    // statement that moved may have used a label ahead of it at a place
+    // the label did not reach (an align took the difference up): another
+    // pass then, with nothing moved, uses every label where it is.
+    p.shift = if p.pass > 1 && st.seg == cur_seg(p) { wrap_sub(cur_off(p), st.off) } else { 0 };
+    if p.shift != 0 || st.seg != cur_seg(p) { p.moved = true; }
+    st.seg = cur_seg(p);
+    st.off = cur_off(p);
+    st.out_at = o.out.len;
+    st.fx_at = o.fx.len;
+    st.fx_n = 0;
+    st.size = 0;
+    if st.label.len > 0 && st.kind != ST_EQU {
+        let err = define_label(p, syms, st.label, cur_seg(p), cur_off(p), true, false);
+        if err.len > 0 { return stmt_error(st, err); }
+    }
+    if st.kind == ST_NONE { return ""; }
+    if st.kind == ST_EQU { return run_equ(p, syms, st); }
+    if st.kind == ST_DIR {
+        let err = run_directive(p, o, syms, st, R);
+        st.size = o.out.len - st.out_at;
+        st.fx_n = o.fx.len - st.fx_at;
+        return err;
+    }
+    // An instruction, data or space: once encoded for a statement that
+    // names nothing.
+    if !st.sym && st.cache_at >= 0 {
+        o.out.append(p.cache[st.cache_at..st.cache_at + st.cache_len]);
+        st.size = st.cache_len;
+        advance(p, st.size);
+        return "";
+    }
+    let err = run_insn(p, o, syms, st, R);
+    if err.len > 0 { return comment_hint(st, err); }
+    st.size = o.out.len - st.out_at;
+    st.fx_n = o.fx.len - st.fx_at;
+    if !st.sym && st.fx_n == 0 && !p.in_abs {
+        st.cache_at = p.cache.len;
+        st.cache_len = st.size;
+        p.cache.append(o.out[st.out_at..]);
+    }
+    return "";
+}
+
+// comment_hint is err, or for a line with another language's comment in it
+// ("#", "//", "/*" at its start or after a blank, outside strings) the hint
+// that nasm's comments start with ';'.
+fn comment_hint(st: const Stmt&, err: const u8[:]) -> u8[>..] {
+    var m = foreign_comment_prefix(st.body);
+    if m.len == 0 { m = foreign_comment_after_code(st.body); }
+    if m.len == 0 { return str(err); }
+    return str("asm ", quoted(st.body), ": ", quoted(m), " starts a comment in GNU as/C, not in nasm — use ';'");
+}
+
+fn foreign_comment_prefix(s: const u8[:]) -> const u8[:] {
+    if has_prefix(s, "//") { return "//"; }
+    if has_prefix(s, "/*") { return "/*"; }
+    if has_prefix(s, "#") { return "#"; }
+    return "";
+}
+
+// foreign_comment_after_code finds such a marker after a blank, outside
+// strings; the blank keeps nasm's "//" operator ("10//3") out of it.
+fn foreign_comment_after_code(s: const u8[:]) -> const u8[:] {
+    var quote: u8 = 0;
+    for c, i in s {
+        if quote != 0 {
+            if c == quote { quote = 0; }
+        } else if c == '\'' || c == '"' || c == '`' {
+            quote = c;
+        } else if c == ' ' || c == '\t' {
+            let m = foreign_comment_prefix(trim_left_set(s[i..], " \t"));
+            if m.len > 0 { return m; }
+        }
+    }
+    return "";
+}
+
+// run_equ defines an EQU's name.
+fn run_equ(p: Prog&, syms: SymTab&, st: Stmt&) -> u8[>..] {
+    let ctx = eval_ctx(p, syms);
+    let v, fwd, err = eval_text(st.body, ctx);
+    if err.len > 0 { return stmt_error(st, err); }
+    if fwd || v.unknown {
+        // As nasm: a value not yet known is 0 for now.
+        p.unknowns = true;
+        let r0 = define_label(p, syms, st.label, NO_SEG, 0, false, false);
+        if r0.len > 0 { return stmt_error(st, r0); }
+        return "";
+    }
+    if v.regs.len > 0 || v.wrt != NO_SEG || !is_reloc(v, ctx.here_seg) || is_self_relative(v, ctx.here_seg) {
+        return stmt_error(st, "bad syntax for EQU");
+    }
+    let r = define_label(p, syms, st.label, reloc_seg(v), v.num, false, false);
+    if r.len > 0 { return stmt_error(st, r); }
+    return "";
+}
+
+// ---------------------------------------------------------------------------
+// Directives
+// ---------------------------------------------------------------------------
+
+fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
+    let d = st.dir;
+    let arg = st.body;
+    if d == D_BITS || d == D_USE16 || d == D_USE32 || d == D_USE64 {
+        var w = 0;
+        if d == D_USE16 { w = 16; } else if d == D_USE32 { w = 32; } else if d == D_USE64 { w = 64; }
+        else {
+            let n, ok = atoi(trim_space(arg));
+            if !ok { return str("asm ", quoted(str("bits ", arg)), ": not supported — only BITS 32 and BITS 64 are implemented, not ", arg); }
+            w = n;
+        }
+        if w != 32 && w != 64 {
+            return str("asm ", quoted(str("BITS ", arg)), ": not supported — only BITS 32 and BITS 64 are implemented, not ", w);
+        }
+        p.bits = w;
+        return "";
+    }
+    if d == D_DEFAULT {
+        var sc = scanner(arg);
+        while sc.tok.kind != TK_EOS {
+            let t = sc.tok;
+            if t.kind == TK_SPECIAL && t.num == SP_REL { p.rel_mask |= EAF_NOTFSGS; }
+            else if t.kind == TK_SPECIAL && t.num == SP_ABS { p.rel_mask &= ~EAF_NOTFSGS; }
+            else if t.kind == TK_PREFIX && (t.num == PX_BND || t.num == PX_NOBND) { }
+            else if tok_is(sc, ',') { }
+            else { return str("asm ", quoted(str("default ", arg)), ": unknown 'default' parameter ", quoted(t.text)); }
+            scan(sc);
+        }
+        return "";
+    }
+    if d == D_SECTION || d == D_GLOBAL || d == D_EXTERN || d == D_REQUIRED || d == D_STATIC || d == D_CPU ||
+       d == D_FLOAT || d == D_WARNING || d == D_LIST || d == D_DEBUG || d == D_MAP || d == D_OSABI ||
+       d == D_GPREFIX || d == D_COMMON {
+        // Accepted; in a flat image these change nothing here.
+        return "";
+    }
+    if d == D_SECTALIGN { return ""; }
+    if d == D_ORG {
+        let ctx = eval_ctx(p, syms);
+        let v, fwd, err = eval_text(arg, ctx);
+        if err.len > 0 { return str("asm ", quoted(str("org ", arg)), ": ", err); }
+        if fwd || !is_simple(v) { return str("asm ", quoted(str("org ", arg)), ": ORG value must be a critical expression"); }
+        p.origin = v.num;
+        return "";
+    }
+    if d == D_ALIGN || d == D_ALIGNB { return run_align(p, o, syms, st, d == D_ALIGNB, R); }
+    if d == D_ABSOLUTE {
+        let ctx = eval_ctx(p, syms);
+        let v, fwd, err = eval_text(arg, ctx);
+        if err.len > 0 { return str("asm ", quoted(str("absolute ", arg)), ": ", err); }
+        if fwd || v.unknown { p.unknowns = true; }
+        p.in_abs = true;
+        p.abs_seg = reloc_seg(v);
+        p.abs_off = v.num;
+        return "";
+    }
+    if d == D_STRUC {
+        // struc NAME [, start]: the fields that follow are offsets from start
+        // (0), NAME is the start, and endstruc defines NAME_size.
+        let parts = split(arg, ',');
+        let name = trim_space(parts[0]);
+        var start = 0;
+        if parts.len > 1 {
+            let ctx = eval_ctx(p, syms);
+            let v, fwd, err = eval_text(parts[1], ctx);
+            if err.len > 0 { return str("asm ", quoted(str("struc ", arg)), ": ", err); }
+            start = v.num;
+        }
+        p.in_abs = true;
+        p.abs_seg = NO_SEG;
+        p.abs_off = start;
+        let err = define_label(p, syms, name, NO_SEG, start, true, false);
+        if err.len > 0 { return str("asm ", quoted(str("struc ", arg)), ": ", err); }
+        p.struc_k = sym_find(syms, name);
+        return "";
+    }
+    if d == D_ENDSTRUC {
+        if p.struc_k < 0 { return "asm \"endstruc\": endstruc without struc"; }
+        var n: u8[>..] = [];
+        n.append(syms.entries[p.struc_k].name);
+        n.append("_size");
+        let start = syms.entries[p.struc_k].off;
+        let err = define_label(p, syms, n, NO_SEG, wrap_sub(p.abs_off, start), false, false);
+        if err.len > 0 { return str("asm \"endstruc\": ", err); }
+        p.struc_k = -1;
+        p.in_abs = false;
+        return "";
+    }
+    if d == D_ISTRUC {
+        p.istruc_k = sym_add(syms, trim_space(arg));
+        p.istruc_start = cur_off(p);
+        return "";
+    }
+    if d == D_AT { return run_at(p, o, syms, st, R); }
+    if d == D_IEND {
+        if p.istruc_k < 0 { return "asm \"iend\": iend without istruc"; }
+        var n: u8[>..] = [];
+        n.append(syms.entries[p.istruc_k].name);
+        n.append("_size");
+        let size = lookup_value(syms, n);
+        let npad = wrap_sub(size, wrap_sub(cur_off(p), p.istruc_start));
+        if npad < 0 { return "asm \"iend\": the structure is larger than its definition"; }
+        for i in npad { o.out.push(0); }
+        advance(p, npad);
+        p.istruc_k = -1;
+        return "";
+    }
+    return "";
+}
+
+// lookup_value is a name's offset (0 when undefined).
+fn lookup_value(syms: const SymTab&, name: const u8[:]) -> i64 {
+    let k = sym_find(syms, name);
+    if k < 0 { return 0; }
+    return syms.entries[k].off;
+}
+
+// run_align is nasm's align and alignb macros: "times (((N) - (($-$$) %
+// (N))) % (N)) fill", the fill a NOP for align (or the instruction given),
+// nothing written for alignb (resb).
+fn run_align<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, alignb: bool) -> u8[>..] {
+    syms.soaks_now.push(SoakAt { seg: cur_seg(p), off: cur_off(p) });
+    var sc = scanner(st.body);
+    let ctx = eval_ctx(p, syms);
+    var hint = Hint { .. };
+    let v, fwd, err = evaluate(sc, ctx, hint);
+    let what = str(if alignb { "alignb " } else { "align " }, st.body);
+    if err.len > 0 { return str("asm ", quoted(what), ": ", err); }
+    if fwd || !is_simple(v) {
+        p.unknowns = true;
+        if p.critical { return str("asm ", quoted(what), ": non-constant alignment"); }
+        return "";
+    }
+    let n = v.num;
+    if n <= 0 || n & (n - 1) != 0 { return str("asm ", quoted(what), ": alignment must be a positive power of two, got ", n); }
+    let off = cur_off(p);
+    let npad = op_umod(wrap_sub(n, op_umod(off, n)), n);
+    let fill = if tok_is(sc, ',') { trim_space(st.body[sc.tok.at + 1..]) } else { st.body[0..0] };
+    if npad == 0 { return ""; }
+    if fill.len == 0 {
+        if alignb {
+            for i in npad { o.out.push(0); }
+        } else {
+            for i in npad { o.out.push(0x90); }
+        }
+        advance(p, npad);
+        return "";
+    }
+    // align N, FILL: the fill instruction, times the count.
+    var tmp = Stmt { line: st.line, text: st.text, body: fill, kind: ST_INSN, .. };
+    for i in npad {
+        let e = run_insn(p, o, syms, tmp, R);
+        if e.len > 0 { return e; }
+    }
+    return "";
+}
+
+// run_at is istruc's at: "at FIELD, DATA" pads to the field's offset in the
+// structure (FIELD, or STRUC.FIELD for a local name) and assembles DATA.
+fn run_at<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
+    let comma = index_byte(st.body, ',');
+    let field = trim_space(if comma >= 0 { st.body[..comma] } else { st.body });
+    if p.istruc_k < 0 { return str("asm ", quoted(str("at ", st.body)), ": at without istruc"); }
+    var full: u8[>..] = [];
+    if field.len > 0 && field[0] == '.' { full.append(syms.entries[p.istruc_k].name); }
+    full.append(field);
+    let fo = lookup_value(syms, full);
+    let so = syms.entries[p.istruc_k].off;
+    let npad = wrap_sub(wrap_sub(fo, so), wrap_sub(cur_off(p), p.istruc_start));
+    if npad < 0 { return str("asm ", quoted(str("at ", st.body)), ": the field is behind the current position"); }
+    for i in npad { o.out.push(0); }
+    advance(p, npad);
+    if comma >= 0 {
+        var tmp = Stmt { line: st.line, text: st.text, body: trim_space(st.body[comma + 1..]), kind: ST_INSN, .. };
+        return run_insn(p, o, syms, tmp, R);
+    }
+    return "";
+}
+
+// ---------------------------------------------------------------------------
+// Instructions and data
+// ---------------------------------------------------------------------------
+
+// MAX_RESERVE bounds a reservation that writes bytes, so a typo cannot
+// ask for gigabytes; MAX_OUTPUT bounds the bytes a pass writes in all
+// (TIMES, DUP and INCBIN included).
+let MAX_RESERVE = 1 << 20;
+let MAX_OUTPUT = 1 << 28;
+
+// run_insn assembles an instruction, data, space or incbin line, with its
+// TIMES.
+fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
+    let ctx = eval_ctx(p, syms);
+    p.insn_at = o.out.len;
+    var sc = scanner(st.body);
+    var ins = Insn { .. };
+    var times = 1;
+    // TIMES, and the prefixes.
+    loop {
+        let t = sc.tok;
+        if t.kind == TK_PREFIX && t.num == PX_TIMES {
+            scan(sc);
+            var hint = Hint { .. };
+            let v, fwd, err = evaluate(sc, ctx, hint);
+            if err.len > 0 { return stmt_error(st, err); }
+            if fwd || v.unknown {
+                p.unknowns = true;
+                if p.critical { return stmt_error(st, "non-constant argument supplied to TIMES"); }
+                times = 0;
+            } else if !is_simple(v) {
+                return stmt_error(st, "non-constant argument supplied to TIMES");
             } else {
-                addr = wrap_add(addr, itm.n_bytes);
+                times = v.num;
+                if st.sym { syms.soaks_now.push(SoakAt { seg: cur_seg(p), off: cur_off(p) }); }
             }
+            continue;
         }
-        // Constants are resolved against this pass's label addresses, so an
-        // EQU may refer to a label and vice versa. Each pass has its own.
-        var const_names: u8[>..] = [];
-        var consts = SymMap {};
-        resolve_constants(consts, const_names, equs, labels);
-        let syms = symbols { labels: labels, constants: consts, .. };
-        var changed = false;
-        addr = 0;
-        buf.clear();
-        for &itm in items {
-            if itm.label.len > 0 || itm.equ_name.len > 0 { continue; }
-            let off = buf.len;
-            let err = assemble_insn_to(buf, itm.insn, addr, syms, mode, origin);
-            if err.len > 0 { return copy(err); }
-            let n = buf.len - off;
-            if n != itm.n_bytes { changed = true; }
-            itm.n_bytes = n;
-            itm.off = off;
-            addr = wrap_add(addr, n);
+        if t.kind == TK_PREFIX {
+            let e = add_prefix(ins, t.num);
+            if e.len > 0 { return stmt_error(st, e); }
+            scan(sc);
+            continue;
         }
-        if !changed { break; }
+        if t.kind == TK_REG && reg_cls(t.num) == RC_SREG {
+            if ins.pfx_seg >= 0 { return stmt_error(st, "instruction has conflicting segment overrides"); }
+            ins.pfx_seg = reg_num(t.num);
+            scan(sc);
+            continue;
+        }
+        if t.kind == TK_BRACE {
+            let e, known = enc_brace(t.text);
+            if !known || e == 0 { return stmt_error(st, str("the ", t.text, " prefix is not supported")); }
+            if ins.force != ENC_NONE { return stmt_error(st, "instruction has conflicting prefixes"); }
+            ins.force = e;
+            scan(sc);
+            continue;
+        }
+        if t.kind == TK_SPECIAL && t.num == SP_STRICT { scan(sc); continue; }
+        break;
     }
+    if times < 0 { return stmt_error(st, str("TIMES value ", times, " is negative")); }
+    if sc.tok.kind == TK_EOS {
+        // Prefixes alone: their bytes (nasm's notional RESB 0).
+        for r in times {
+            emit_prefix_bytes(p, o, ins);
+        }
+        return "";
+    }
+    if sc.tok.kind != TK_ID {
+        return stmt_error(st, str("instruction expected, found ", quoted(st.body[sc.tok.at..])));
+    }
+    let word = sc.tok.text;
+    if word.len >= 24 { return stmt_error(st, str("unknown instruction ", quoted(word))); }
+    for c in word { ins.mnem.push(upper_byte(c)); }
+    scan(sc);
+    let mnem: const u8[:] = ins.mnem;
+    let dw = data_width(mnem);
+    if dw != 0 { return run_data(p, o, syms, st, sc, dw, times, ctx); }
+    let rw = reserve_width(mnem);
+    if rw != 0 { return run_reserve(p, o, syms, st, sc, mnem, rw, times, ctx); }
+    if mnem == "INCBIN" { return run_incbin(p, o, st, sc, times, ctx, R); }
+    if mnem == "EQU" { return stmt_error(st, "EQU not preceded by label"); }
+    if first_form(mnem) < 0 { return stmt_error(st, str("unknown instruction ", quoted(word))); }
+    let perr = parse_operands(ins, sc, ctx);
+    if perr.len > 0 { return stmt_error(st, perr); }
+    for i in ins.nops {
+        if ins.ops[i].forward || ins.ops[i].unknown { p.unknowns = true; }
+    }
+    if p.in_abs && p.abs_seg == NO_SEG && times > 0 {
+        // Code in [absolute] space only reserves its size.
+    }
+    let base = cur_off(p);
+    for r in times {
+        let at = o.out.len;
+        let ectx = EncCtx { bits: p.bits, loc_seg: cur_seg(p), loc_off: cur_off(p), rel_mask: p.rel_mask };
+        var ins2 = ins;
+        let n0 = o.fx.len;
+        {
+            var bytes: u8[>..] = [];
+            var fixes: Fixup[>..] = [];
+            let err = encode_insn(bytes, fixes, ins2, ectx);
+            if err.len > 0 {
+                // Wait for the final pass to say what is wrong.
+                if !p.critical && p.unknowns { return ""; }
+                return stmt_error(st, err);
+            }
+            o.out.append(bytes);
+            for &f in fixes { o.fx.push(f); }
+        }
+        let n = o.out.len - at;
+        for j in n0..o.fx.len {
+            // The field's place in the pass's bytes, and the instruction's
+            // end in its section.
+            o.fx[j].at = o.fx[j].at + at;
+            o.fx[j].end = wrap_add(o.fx[j].end, cur_off(p));
+            o.fx[j].fseg = cur_seg(p);
+            o.fx[j].line = st.line;
+        }
+        advance(p, n);
+        if o.out.len > MAX_OUTPUT { return stmt_error(st, str("the output exceeds the ", MAX_OUTPUT, "-byte limit")); }
+    }
+    return "";
+}
 
-    var addr = 0;
-    for &itm in items {
-        if itm.label.len > 0 || itm.equ_name.len > 0 { continue; }
-        if itm.n_bytes > 0 {
-            // src_line indexes the preprocessed text; report the line of the
-            // buffer instead, so an editor highlights what the user can see.
-            // An instruction spliced in from an %include has no line there
-            // and is reported as -1 rather than pointing at an unrelated one.
-            var line = -1;
-            let s = itm.src_line;
-            if s >= 0 && s < pre.lines.len {
-                let o = pre.lines[s];
-                if o.file == 0 { line = o.line; } else { line = o.included_at; }
-            }
-            l.spans.push(LineSpan { line: line, addr: addr, len: itm.n_bytes });
-        }
-        l.bytes.append(buf[itm.off..itm.off + itm.n_bytes]);
-        addr = wrap_add(addr, itm.n_bytes);
+// emit_prefix_bytes writes the bytes of prefixes that stand alone.
+fn emit_prefix_bytes(p: Prog&, o: Out&, ins: const Insn&) {
+    var n = 0;
+    if ins.pfx_wait { o.out.push(0x9B); n++; }
+    if ins.pfx_seg >= 0 { o.out.push(seg_prefix_bytes[ins.pfx_seg & 7]); n++; }
+    let a = prefix_value(ins.pfx_asize, p.bits);
+    if a >= 0 { o.out.push(a as! u8); n++; }
+    if ins.pfx_lock { o.out.push(0xF0); n++; }
+    let ov = prefix_value(ins.pfx_osize, p.bits);
+    if ov >= 0 { o.out.push(ov as! u8); n++; }
+    let r = prefix_value(ins.pfx_rep, p.bits);
+    if r >= 0 { o.out.push(r as! u8); n++; }
+    advance(p, n);
+}
+
+// reserve_width: the element width of a RESx directive, 0 for none.
+fn reserve_width(mnem: const u8[:]) -> i64 {
+    if mnem == "RESB" { return 1; }
+    if mnem == "RESW" { return 2; }
+    if mnem == "RESD" { return 4; }
+    if mnem == "RESQ" { return 8; }
+    if mnem == "REST" { return 10; }
+    if mnem == "RESO" { return 16; }
+    if mnem == "RESY" { return 32; }
+    if mnem == "RESZ" { return 64; }
+    return 0;
+}
+
+// run_reserve reserves space: in a flat image, zeroes.
+fn run_reserve(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, sc: Scanner&, mnem: const u8[:], width: i64, times: i64,
+               ctx: const EvalCtx&) -> u8[>..] {
+    if sc.tok.kind == TK_EOS { return stmt_error(st, str(str_lower(mnem), " takes one operand")); }
+    var hint = Hint { .. };
+    let v, fwd, err = evaluate(sc, ctx, hint);
+    if err.len > 0 { return stmt_error(st, err); }
+    if sc.tok.kind != TK_EOS { return stmt_error(st, str(str_lower(mnem), " takes one operand")); }
+    if fwd || v.unknown {
+        p.unknowns = true;
+        if p.critical { return stmt_error(st, "attempt to reserve non-constant quantity of memory"); }
+        return "";
     }
-    let entry, entry_sym = entry_offset(src, labels);
+    if !is_simple(v) { return stmt_error(st, "attempt to reserve non-constant quantity of memory"); }
+    if v.num < 0 { return stmt_error(st, str("cannot reserve a negative count (", v.num, ")")); }
+    let n = if v.num > MAX_RESERVE || times > MAX_RESERVE { MAX_RESERVE + 1 } else { v.num * width * times };
+    if n > MAX_RESERVE { return stmt_error(st, str("reserving ", n, " bytes exceeds the ", MAX_RESERVE, "-byte sandbox limit")); }
+    if !p.in_abs { for i in n { o.out.push(0); } }
+    advance(p, n);
+    return "";
+}
+
+// run_incbin includes a file's bytes: "incbin NAME[, OFFSET[, LENGTH]]".
+fn run_incbin<R>(p: Prog&, o: Out&, st: Stmt&, sc: Scanner&, times: i64, ctx: const EvalCtx&) -> u8[>..] {
+    if sc.tok.kind != TK_STR { return stmt_error(st, "`incbin' expects a file name"); }
+    var name: u8[>..] = [];
+    unquote(name, sc.tok.text);
+    scan(sc);
+    var base = 0;
+    var len = -1;
+    var nargs = 0;
+    while tok_is(sc, ',') {
+        scan(sc);
+        var hint = Hint { .. };
+        let v, fwd, err = evaluate(sc, ctx, hint);
+        if err.len > 0 { return stmt_error(st, err); }
+        if !is_simple(v) { return stmt_error(st, "`incbin': non-numeric parameter"); }
+        if nargs == 0 { base = v.num; } else if nargs == 1 { len = v.num; } else { return stmt_error(st, "`incbin': more than three parameters"); }
+        nargs++;
+    }
+    var data: u8[>..] = [];
+    let rerr = R(name, data);
+    if rerr.len > 0 { return stmt_error(st, str("`incbin': unable to open file ", quoted(name), ": ", rerr)); }
+    var a = base;
+    if a > data.len { a = data.len; }
+    var b = data.len;
+    if len >= 0 && a + len < b { b = a + len; }
+    if b > a && times > MAX_OUTPUT / (b - a) { return stmt_error(st, str("the output exceeds the ", MAX_OUTPUT, "-byte limit")); }
+    for r in times { o.out.append(data[a..b]); }
+    advance(p, wrap_mul(b - a, times));
+    return "";
+}
+
+// run_data assembles a db, dw, dd, dq, dt, do, dy or dz line, as nasm's
+// parse_eops and out_eops do: numbers and relocatable values of the
+// element's size, strings (padded to whole elements), floating-point
+// constants in the element's format, "?" for an uninitialized element,
+// "N dup (…)" repeats, and a size keyword overriding the element.
+fn run_data(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, sc: Scanner&, width: i64, times: i64, ctx: const EvalCtx&) -> u8[>..] {
+    let start = o.out.len;
+    let fx0 = o.fx.len;
+    if !data_items(p, o, st, sc, width, ctx, 1, false) { return copy(o.err); }
+    if sc.tok.kind != TK_EOS { return stmt_error(st, str("comma expected after operand, got ", quoted(sc.s[sc.tok.at..]))); }
+    let one = o.out.len - start;
+    let nfx = o.fx.len - fx0;
+    // TIMES: the same items again.
+    if one > 0 && times > MAX_OUTPUT / one { return stmt_error(st, str("the output exceeds the ", MAX_OUTPUT, "-byte limit")); }
+    for r in 1..times {
+        let at = o.out.len;
+        for j in nfx {
+            var f = o.fx[fx0 + j];
+            f.at = f.at + (at - start);
+            f.end = wrap_add(f.end, at - start);
+            o.fx.push(f);
+        }
+        o.out.append(o.out[start..start + one]);
+    }
+    advance(p, wrap_mul(one, times));
+    if times == 0 {
+        o.out.resize(start);
+        o.fx.resize(fx0);
+    }
+    return "";
+}
+
+// data_items reads the items of a data line up to its end (or to the ')'
+// that closes a dup list, inner), each repeated dup times.
+recursive fn data_items(p: Prog&, o: Out&, st: Stmt&, sc: Scanner&, width: i64, ctx: const EvalCtx&, dup: i64, inner: bool) -> bool {
+    while sc.tok.kind != TK_EOS {
+        if inner && tok_is(sc, ')') { return true; }
+        var elem = width;
+        var rep = 1;
+        // A size keyword overrides the element size; "N dup" repeats.
+        if sc.tok.kind == TK_SIZE {
+            elem = sc.tok.num / 8;
+            scan(sc);
+        }
+        let item_at = sc.tok.at;
+        if tok_is(sc, '?') {
+            scan(sc);
+            for i in wrap_mul(elem, dup) { o.out.push(0); }
+        } else if sc.tok.kind == TK_STR && end_of_item(sc) {
+            let lit = sc.tok.text;
+            scan(sc);
+            if lone_open_quote(sc) { sc.tok.kind = TK_EOS; }
+            let dstart = o.out.len;
+            {
+                var sb: u8[>..] = [];
+                unquote(sb, lit);
+                o.out.append(sb);
+            }
+            let len = o.out.len - dstart;
+            let npad = if len % elem == 0 { 0 } else { elem - len % elem };
+            for i in npad { o.out.push(0); }
+            let one = o.out.len - dstart;
+            for r in 1..dup { o.out.append(o.out[dstart..dstart + one]); }
+        } else if sc.tok.kind == TK_FLOAT || ((tok_is(sc, '-') || tok_is(sc, '+')) && next_is_float(sc)) {
+            var sign = 1;
+            if tok_is(sc, '-') { sign = -1; scan(sc); } else if tok_is(sc, '+') { scan(sc); }
+            let lit = sc.tok.text;
+            scan(sc);
+            var b: u8[..16] = [];
+            {
+                let ferr = float_bytes(b, lit, sign, elem);
+                if ferr.len > 0 { return fail_stmt(p, o, st, ferr); }
+            }
+            for r in dup { o.out.append(b); }
+        } else {
+            var v = ExprVal { .. };
+            var fwd = false;
+            {
+                var hint = Hint { .. };
+                let v1, f1, e1 = evaluate(sc, ctx, hint);
+                if e1.len > 0 { return fail_stmt(p, o, st, e1); }
+                v = v1;
+                fwd = f1;
+            }
+            if sc.tok.kind == TK_DUP {
+                if fwd || v.unknown || !is_simple(v) { return fail_stmt(p, o, st, "non-constant argument supplied to DUP"); }
+                if v.num < 0 { return fail_stmt(p, o, st, "negative argument supplied to DUP"); }
+                rep = v.num;
+                if rep > MAX_OUTPUT || wrap_mul(dup, rep) > MAX_OUTPUT { return fail_stmt(p, o, st, str("the output exceeds the ", MAX_OUTPUT, "-byte limit")); }
+                scan(sc);
+                if tok_is(sc, '(') {
+                    scan(sc);
+                    if !data_items(p, o, st, sc, elem, ctx, wrap_mul(dup, rep), true) { return false; }
+                    if !tok_is(sc, ')') { return fail_stmt(p, o, st, "expected `)' after subexpression"); }
+                    scan(sc);
+                } else {
+                    let e = one_item(p, o, st, sc, elem, ctx, wrap_mul(dup, rep));
+                    if e.len > 0 { return fail_raw(p, o, e); }
+                }
+            } else {
+                if elem > 8 { return fail_stmt(p, o, st, str("integer supplied as ", elem * 8, "-bit data")); }
+                if fwd || v.unknown { p.unknowns = true; }
+                let e = emit_value(p, o, st, v, fwd, elem, dup, ctx);
+                if e.len > 0 { return fail_raw(p, o, e); }
+            }
+        }
+        if sc.tok.kind == TK_EOS { return true; }
+        if inner && tok_is(sc, ')') { return true; }
+        if !tok_is(sc, ',') { return fail_stmt(p, o, st, str("comma expected after operand, got ", quoted(sc.s[sc.tok.at..]))); }
+        scan(sc);
+    }
+    return true;
+}
+
+// fail_stmt and fail_raw put an error in p.err and report false.
+fn fail_stmt(p: Prog&, o: Out&, st: const Stmt&, msg: const u8[:]) -> bool {
+    o.err.clear();
+    o.err.append(stmt_error(st, msg));
+    return false;
+}
+
+fn fail_raw(p: Prog&, o: Out&, msg: const u8[:]) -> bool {
+    o.err.clear();
+    o.err.append(msg);
+    return false;
+}
+
+// one_item reads the single item after "N dup" without parentheses.
+fn one_item(p: Prog&, o: Out&, st: Stmt&, sc: Scanner&, elem: i64, ctx: const EvalCtx&, dup: i64) -> u8[>..] {
+    if sc.tok.kind == TK_STR && end_of_item(sc) {
+        let lit = sc.tok.text;
+        scan(sc);
+        if lone_open_quote(sc) { sc.tok.kind = TK_EOS; }
+        let dstart = o.out.len;
+        {
+            var sb: u8[>..] = [];
+            unquote(sb, lit);
+            o.out.append(sb);
+        }
+        let len = o.out.len - dstart;
+        let npad = if len % elem == 0 { 0 } else { elem - len % elem };
+        for i in npad { o.out.push(0); }
+        let one = o.out.len - dstart;
+        for r in 1..dup { o.out.append(o.out[dstart..dstart + one]); }
+        return "";
+    }
+    if tok_is(sc, '?') {
+        scan(sc);
+        for i in wrap_mul(elem, dup) { o.out.push(0); }
+        return "";
+    }
+    var hint = Hint { .. };
+    let v, fwd, err = evaluate(sc, ctx, hint);
+    if err.len > 0 { return stmt_error(st, err); }
+    if fwd || v.unknown { p.unknowns = true; }
+    return emit_value(p, o, st, v, fwd, elem, dup, ctx);
+}
+
+// end_of_item reports whether the token after the current one ends an item
+// (',', ')' or the end), which makes a string a string rather than part of
+// an expression.
+fn end_of_item(sc: const Scanner&) -> bool {
+    var s2 = sc;
+    scan(s2);
+    return s2.tok.kind == TK_EOS || tok_is(s2, ',') || tok_is(s2, ')') || lone_open_quote(s2);
+}
+
+// lone_open_quote reports a quote alone at the end of the line, right after
+// a string ("dw ', ''"): nasm's look past the string unquotes it in place,
+// which leaves the end of the line (and nasm warns of the open string).
+fn lone_open_quote(sc: const Scanner&) -> bool { sc.tok.kind == TK_ERRSTR && sc.tok.text.len == 1 }
+
+fn next_is_float(sc: const Scanner&) -> bool {
+    var s2 = sc;
+    scan(s2);
+    return s2.tok.kind == TK_FLOAT;
+}
+
+// emit_value writes a data value of elem bytes, dup times: a number, or
+// zeroes and a fixup for a relocatable value.
+fn emit_value(p: Prog&, o: Out&, st: Stmt&, v: const ExprVal&, fwd: bool, elem: i64, dup: i64, ctx: const EvalCtx&) -> u8[>..] {
+    if v.unknown {
+        for i in wrap_mul(elem, dup) { o.out.push(0); }
+        return "";
+    }
+    if v.regs.len > 0 || !is_reloc(v, ctx.here_seg) { return stmt_error(st, "expression is not simple or relocatable"); }
+    let seg = reloc_seg(v);
+    let selfrel = is_self_relative(v, ctx.here_seg);
+    for r in dup {
+        if seg == NO_SEG && v.wrt == NO_SEG && !selfrel {
+            for b in elem { o.out.push((v.num >> (8 * b)) as! u8); }
+        } else {
+            // The field's place in the pass's bytes, and its offset in its
+            // section.
+            let at = o.out.len;
+            let field_off = wrap_add(ctx.here_off, at - p.insn_at);
+            o.fx.push(Fixup { at: at, size: elem, seg: seg, wrt: v.wrt, off: v.num, selfrel: selfrel, line: st.line,
+                              end: field_off, fseg: ctx.here_seg, .. });
+            for i in elem { o.out.push(0); }
+        }
+    }
+    return "";
+}
+
+
+// ---------------------------------------------------------------------------
+// The image
+// ---------------------------------------------------------------------------
+
+let EXTERN_STUB_BASE = 0x10000;
+let EXTERN_STUB_SIZE = 16;
+
+// resolve_image fills in the fixups of the last pass for a flat image at
+// p.origin: a label's address is the origin plus its offset, an extern's
+// its stub's (from EXTERN_STUB_BASE), a relative field the distance from
+// the end of its instruction, a self-relative one ("label - $") the
+// distance from the start of its section.
+fn resolve_image(p: Prog&, o: Out&) -> u8[>..] {
+    for &f in o.fx {
+        if f.wrt != NO_SEG { return "asm: WRT not supported by binary output format"; }
+        var target: i64 = 0;
+        if f.seg == NO_SEG {
+            target = f.off;
+        } else if f.seg >= EXTERN_SEG {
+            target = wrap_add(wrap_add(p.origin, EXTERN_STUB_BASE + (f.seg - EXTERN_SEG) * EXTERN_STUB_SIZE), f.off);
+        } else {
+            target = wrap_add(p.origin, f.off);
+        }
+        var v = target;
+        if f.rel {
+            v = wrap_sub(target, wrap_add(p.origin, f.end));
+        } else if f.selfrel {
+            v = wrap_sub(target, p.origin);
+        }
+        for b in f.size {
+            if f.at + b < o.out.len { o.out[f.at + b] = (v >> (8 * b)) as! u8; }
+        }
+    }
+    return "";
+}
+
+// image_bytes appends the flat image: the last pass's bytes.
+fn image_bytes(out: u8[>..]&, o: const Out&) { out.append(o.out); }
+
+// fill_listing fills a listing from an assembled program.
+fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: const PreprocessResult&) {
+    l.bytes.append(o.out);
+    for &st in p.stmts {
+        if st.size <= 0 || st.kind == ST_NONE || st.kind == ST_EQU { continue; }
+        // The line of the buffer (an included line is reported as -1).
+        var line = -1;
+        let s = st.line;
+        if s >= 0 && s < pre.lines.len {
+            let o = pre.lines[s];
+            if o.file == 0 { line = o.line; } else { line = o.included_at; }
+        }
+        l.spans.push(LineSpan { line: line, addr: st.off, len: st.size });
+    }
+    let entry, entry_sym = entry_offset(p, syms);
     l.entry = entry;
     l.entry_symbol.append(entry_sym);
-    externs.each() { n, a =>
-        let n0 = l.extern_names.len;
-        l.extern_names.append(n);
-        l.externs.insert(l.extern_names[n0..], a);
+    syms.index.each() { n, k =>
+        let e = syms.entries[k];
+        if e.kind == SYM_EXTERN {
+            let n0 = l.extern_names.len;
+            l.extern_names.append(n);
+            l.externs.insert(l.extern_names[n0..], EXTERN_STUB_BASE + (e.seg - EXTERN_SEG) * EXTERN_STUB_SIZE);
+        }
     };
     l.origins.append(pre.lines);
     l.file_names.append(pre.file_names);
     l.file_ends.append(pre.file_ends);
-    return "";
 }
 
+// entry_offset picks where execution begins: an explicit "global sym" if it
+// names a label, else the conventional _start or main, else 0.
+fn entry_offset(p: const Prog&, syms: const SymTab&) -> i64, const u8[:] {
+    for &st in p.stmts {
+        if st.kind == ST_DIR && st.dir == D_GLOBAL {
+            var n = trim_space(st.body);
+            let c = index_any(n, ":, \t");
+            if c >= 0 { n = n[..c]; }
+            let k = sym_find(syms, n);
+            if k >= 0 && syms.entries[k].kind == SYM_LABEL && syms.entries[k].defined > 0 {
+                return syms.entries[k].off, n;
+            }
+            break;
+        }
+    }
+    let names: const u8[:][2] = ["_start", "main"];
+    for name in names {
+        let k = sym_find(syms, name);
+        if k >= 0 && syms.entries[k].kind == SYM_LABEL && syms.entries[k].defined > 0 { return syms.entries[k].off, name; }
+    }
+    return 0, "";
+}
+
+// ---------------------------------------------------------------------------
+// Editor entry points
+// ---------------------------------------------------------------------------
+
 // Symbols is everything a line may refer to — labels, EQU constants and
-// extern stubs — gathered from a whole buffer. Its maps' keys are views of
-// its own text.
-//
-// Editor tooling assembles one line at a time and so cannot see the rest of
-// the file. Handing it this, rather than a label map it reconstructs a view
-// from, is what keeps the per-line path from disagreeing with the
-// whole-program one: externs and EQU constants were each reported as
-// undefined symbols until they were added to that map by hand, and the next
-// kind of name would have been too.
+// externs — gathered from a whole buffer. Its maps' keys are views of its
+// own text.
 root struct Symbols {
     text:      u8[>..] = [],
     labels:    SymMap  = SymMap {},
     constants: SymMap  = SymMap {},
 }
 
-// collect_labels fills s (fresh) with the label names defined in a program,
-// each mapped to 0, in s.labels. It lets editor
-// tooling assemble individual lines (e.g. for diagnostics) with
-// relative-branch targets resolved — the addresses are irrelevant to whether
-// a line is valid.
+// collect_labels fills s (fresh) with the names defined in a program; see
+// collect_symbols.
 fn collect_labels(s: Symbols&, src: const u8[:]) { collect_symbols(s, src); }
 
-// collect_symbols fills s (fresh) with every name a buffer defines.
-// Addresses are nominal — the point is what resolves, not what it resolves
-// to, since a single line cannot be placed without assembling the whole
-// program.
+// collect_symbols fills s (fresh) with every name a buffer defines: its
+// labels (at nominal addresses), its EQU constants, its externs.
 fn collect_symbols(s: Symbols&, src: const u8[:]) {
-    // A malformed conditional is reported when the program is assembled;
-    // here the best-effort result is still worth having, since diagnostics
-    // on the other lines are more use than none.
     var pre = PreprocessResult { .. };
     let err = preprocess_into(pre, src);
     collect_symbols_from(s, pre.text);
@@ -278,553 +1392,147 @@ fn collect_symbols_from(s: Symbols&, text: const u8[:]) {
     let t0 = s.text.len;
     s.text.append(text);
     let src = s.text[t0..];
-    // The externs first, at their stub addresses, then the labels.
-    extern_stubs(s.labels, src);
-    collect_labels_into(src, s.labels);
-    collect_constants(s.constants, s.text, src, s.labels);
-}
-
-// collect_labels_into scans definitions into labels. Split out so
-// collect_symbols and the program path agree on what counts as a
-// definition.
-fn collect_labels_into(src: const u8[:], labels: SymMap&) {
-    for raw in split(src, '\n') {
-        var line = trim_space(strip_comment(raw));
-        if is_equ_line(line) { continue; } // a constant, not an address
-        while line.len > 0 {
-            let c = index_byte(line, ':');
-            if c < 0 || !is_label_name(line[..c]) { break; }
-            labels.insert(trim_space(line[..c]), 0);
-            line = trim_space(line[c + 1..]);
+    var p = Prog { .. };
+    var o = Out { .. };
+    var syms = SymTab { .. };
+    let err = assemble_prog(p, o, syms, src, 0, detect_bits(src), no_file);
+    // The names, whatever the assembly's outcome: the externs first, each at
+    // its stub's address (as a flat image has them), then the labels (at 0)
+    // and the constants (at their values).
+    var nstub = 0;
+    var start = 0;
+    while start <= src.len {
+        var end = start;
+        while end < src.len && src[end] != '\n' { end++; }
+        let st = parse_stmt(src[start..end], 0);
+        start = end + 1;
+        if st.kind == ST_DIR && (st.dir == D_EXTERN || st.dir == D_REQUIRED) {
+            for part in split(st.body, ',') {
+                var n = trim_space(part);
+                let c = index_byte(n, ':');
+                if c >= 0 { n = trim_space(n[..c]); }
+                if n.len > 0 && !s.labels.contains(n) {
+                    s.labels.insert(n, EXTERN_STUB_BASE + nstub * EXTERN_STUB_SIZE);
+                    nstub++;
+                }
+            }
         }
-        let lbl, _ = split_colonless_label(line);
-        if lbl.len > 0 { labels.insert(lbl, 0); }
+    }
+    var ln = 0;
+    start = 0;
+    while start <= src.len {
+        var end = start;
+        while end < src.len && src[end] != '\n' { end++; }
+        let st = parse_stmt(src[start..end], ln);
+        start = end + 1;
+        ln++;
+        if st.kind == ST_DIR { continue; }
+        if st.label.len == 0 { continue; }
+        if st.kind == ST_EQU {
+            let k = sym_find(syms, st.label);
+            let v = if k >= 0 { syms.entries[k].off } else { 0 };
+            if !s.constants.contains(st.label) { s.constants.insert(st.label, v); }
+            continue;
+        }
+        if !s.labels.contains(st.label) { s.labels.insert(st.label, 0); }
     }
 }
 
-// assemble_line assembles a single source line in 64-bit mode — see
-// assemble_line_mode for an explicit mode.
+// assemble_line assembles a single source line in 64-bit mode, against the
+// labels of collect_labels (null for none).
 fn assemble_line(line: const u8[:], labels: SymMap?) -> u8[>..], u8[>..] {
     return assemble_line_mode(line, labels, BITS64);
 }
 
-// line_insn strips a line's leading label and comment, leaving what
-// assemble_insn assembles ("" for a label-only or blank line).
-fn line_insn(line: const u8[:]) -> const u8[:] {
-    var s = trim_space(strip_comment(line));
-    let c = index_byte(s, ':');
-    if c >= 0 && is_label_name(s[..c]) { s = trim_space(s[c + 1..]); }
-    let _, rest = split_colonless_label(s);
-    if rest != s { s = rest; }
-    return s;
-}
-
-// assemble_line_with assembles one line against a buffer's full symbol
-// table — the form editor tooling should use, so a line sees exactly the
-// names the whole program does.
+// assemble_line_with assembles one line against a buffer's symbols — the
+// form editor tooling should use, so a line sees the names the whole
+// program does.
 fn assemble_line_with(line: const u8[:], syms: Symbols&, mode: Mode) -> u8[>..], u8[>..] {
-    let s = line_insn(line);
-    if s.len == 0 { return [], ""; }
-    return assemble_insn(s, 0, symbols { labels: syms.labels, constants: syms.constants, .. }, mode, 0);
+    return line_against(line, syms.labels, syms.constants, mode);
 }
 
-// assemble_line_mode assembles a single source line — stripping any leading
-// label and comment — resolving a relative branch against labels (typically
-// from collect_labels over the whole buffer; null for none). It is the
-// line-level counterpart of assemble_program, for editor tooling. A
-// label-only or blank line yields no bytes and no error.
+// assemble_line_mode assembles a single source line against labels (null
+// for none): a label-only or blank line yields no bytes and no error.
 fn assemble_line_mode(line: const u8[:], labels: SymMap?, mode: Mode) -> u8[>..], u8[>..] {
-    let s = line_insn(line);
-    if s.len == 0 { return [], ""; }
-    var const_names: u8[>..] = [];
-    var consts = SymMap {};
-    collect_constants(consts, const_names, line, labels);
-    return assemble_insn(s, 0, symbols { labels: labels, constants: consts, .. }, mode, 0);
+    var none = SymMap {};
+    return line_against(line, labels, none, mode);
 }
 
-// bits_width reads the width from a BITS directive, reporting whether the
-// line was one. Used to reject widths we do not model rather than defaulting
-// to 64 and quietly assembling the wrong thing.
-fn bits_width(line0: const u8[:]) -> i64, bool {
-    var line = trim_space(strip_comment(line0));
-    line = trim_prefix(line, "[");
-    line = trim_suffix(line, "]");
-    let f = fields(line);
-    if f.len != 2 || !equal_fold(f[0], "BITS") { return 0, false; }
-    let n, ok = atoi(f[1]);
-    if !ok { return 0, true; } // a BITS line with a nonsense width
-    return n, true;
+// line_against assembles a line with the given names defined: labels at
+// their (nominal) offsets in the line's section, constants as numbers.
+fn line_against(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mode) -> u8[>..], u8[>..] {
+    let st0 = parse_stmt(line, 0);
+    if st0.kind == ST_NONE { return [], ""; }
+    var p = Prog { .. };
+    var o = Out { .. };
+    var syms = SymTab { .. };
+    if labels {
+        labels.each() { n, a =>
+            let k = sym_add(syms, n);
+            let e .= syms.entries[k];
+            e.kind = SYM_LABEL;
+            e.seg = 0;
+            e.off = a;
+            e.defined = 1;
+        };
+    }
+    if constants {
+        constants.each() { n, a =>
+            let k = sym_add(syms, n);
+            let e .= syms.entries[k];
+            e.kind = SYM_EQU;
+            e.seg = NO_SEG;
+            e.off = a;
+            e.defined = 1;
+        };
+    }
+    p.mode = mode;
+    p.origin = 0;
+    var st = st0;
+    st.label = ""; // the line's own label is the buffer's
+    p.stmts.push(st);
+    p.critical = true;
+    p.pass = 2;
+    p.bits = mode;
+    let err = run_stmt(p, o, syms, 0, no_file);
+    if err.len > 0 { return [], copy(err); }
+    let rerr = resolve_image(p, o);
+    if rerr.len > 0 { return [], copy(rerr); }
+    return copy(o.out), "";
 }
 
-// is_bits_line reports whether a (comment-stripped, trimmed) line is a BITS
-// directive — "BITS 32", "BITS 64", or the bracketed "[BITS 32]" form.
-fn is_bits_line(line0: const u8[:]) -> bool {
-    var line = trim_prefix(line0, "[");
-    line = trim_suffix(line, "]");
-    let f = fields(line);
-    return f.len == 2 && equal_fold(f[0], "BITS");
-}
-
-// detect_bits returns the CPU mode a program targets, read from a NASM
-// "BITS 32" / "BITS 64" directive (also the bracketed "[BITS 32]" form).
-// Defaults to BITS64 when no directive is present.
+// detect_bits returns the CPU mode a program starts in, read from its first
+// BITS directive ("BITS 32", "[BITS 32]", "use32"); BITS64 when there is
+// none.
 fn detect_bits(src: const u8[:]) -> Mode {
     for raw in split(src, '\n') {
-        var line = trim_space(strip_comment(raw));
-        line = trim_prefix(line, "[");
-        line = trim_suffix(line, "]");
-        let f = fields(line);
-        if f.len == 2 && equal_fold(f[0], "BITS") {
-            if f[1] == "32" { return BITS32; }
-            if f[1] == "64" { return BITS64; }
+        let line = trim_space(strip_comment(raw));
+        let d, arg = directive_of(line);
+        if d == D_BITS {
+            let a = trim_space(arg);
+            if a == "32" { return BITS32; }
+            if a == "64" { return BITS64; }
         }
+        if d == D_USE32 { return BITS32; }
+        if d == D_USE64 { return BITS64; }
     }
     return BITS64;
 }
 
-// assemble_insn encodes one instruction at address addr, resolving a
-// relative branch or a symbol memory operand against the label table;
-// everything else falls to assemble.
-fn assemble_insn(src: const u8[:], addr: i64, syms: symbols, mode: Mode, origin: i64) -> u8[>..], u8[>..] {
-    var out: u8[>..] = [];
-    let err = assemble_insn_to(out, src, addr, syms, mode, origin);
-    if err.len > 0 { return [], copy(err); }
-    return out, "";
-}
-
-// assemble_insn_to is assemble_insn appending to out, and returning the
-// error or ""; on an error, what it appended is not to be used.
-recursive fn assemble_insn_to(out: u8[>..]&, src: const u8[:], addr: i64, syms0: symbols, mode: Mode, origin: i64) -> u8[>..] {
-    // A rep/lock prefix sits on the same line as the instruction it modifies;
-    // emit the prefix byte, then assemble the rest one byte further along
-    // (so a RIP-relative operand or branch in the prefixed instruction still
-    // resolves against its true address).
-    let pfx, rest, has_pfx = split_prefix(src);
-    if has_pfx {
-        out.push(pfx);
-        return assemble_insn_to(out, rest, wrap_add(addr, 1), syms0, mode, origin);
-    }
-    return assemble_insn_body(out, src, addr, syms0, mode, origin);
-}
-
-// assemble_insn_body is the rest of assemble_insn_to, for a line with no
-// prefix. It is a function of its own because a recursive function may not
-// store references, and its operands hold views of the source.
-fn assemble_insn_body(out: u8[>..]&, src: const u8[:], addr: i64, syms0: symbols, mode: Mode, origin: i64) -> u8[>..] {
-    var syms = syms0;
-    syms.here = addr; // "$" is this line's own address
-    let force, mnem, op_strs, perr = split_enc_prefixes(src);
-    if perr.len > 0 { return str("asm ", quoted(src), ": ", perr); }
-    if mnem.len == 0 { return ""; }
-    if is_ignored_directive(mnem) { return ""; }
-    if is_equ_line(src) { return ""; } // a constant definition, already collected
-    if mnem == "ALIGN" || mnem == "ALIGNB" { return encode_align(out, src, mnem, op_strs, addr, syms); }
-    let width = reserve_width(mnem);
-    if width != 0 { return encode_reserve(out, src, mnem, op_strs, width, syms); }
-    if mnem == "DEFAULT" {
-        // "default abs" is what we already do. "default rel" makes every
-        // memory reference RIP-relative, which changes the encoding of the
-        // whole program — accepting and ignoring it would silently produce
-        // absolute addressing instead.
-        if op_strs.len == 1 && equal_fold(op_strs[0], "abs") { return ""; }
-        return str("asm ", quoted(src), ": not supported — ", quoted(trim_space(src)),
-                   " changes how every memory operand is encoded; write [rel sym] explicitly");
-    }
-    let w, is_bits = bits_width(src);
-    if is_bits {
-        if w != 32 && w != 64 {
-            return str("asm ", quoted(src), ": not supported — only BITS 32 and BITS 64 are implemented, not ", w);
-        }
-        return ""; // mode is chosen by detect_bits; the line emits nothing
-    }
-    // A preprocessor directive reaching the assembler is one the
-    // preprocessor did not consume. %define, %ifdef and %include are handled
-    // there, so anything left is either unimplemented or a line the
-    // preprocessor could not reach — naming it beats failing as an
-    // unparseable operand.
-    if has_prefix(mnem, "%") {
-        return str("asm ", quoted(src), ": ", str_lower(mnem),
-                   " is not supported (%define, %ifdef/%ifndef/%else/%endif and %include are)");
-    }
-    // nasm's only comment character is ';'. Without this the line fails as
-    // an unparseable operand, which says nothing about the actual mistake.
-    let fm = foreign_comment_prefix(mnem);
-    if fm.len > 0 {
-        return str("asm ", quoted(src), ": ", quoted(fm), " starts a comment in GNU as/C, not in nasm — use ';'");
-    }
-    let dw = data_width(mnem);
-    if dw != 0 { return assemble_data_to(out, dw, op_strs); }
-    if op_strs.len == 1 && is_branch(mnem) {
-        var opnd = trim_space(op_strs[0]);
-        opnd = trim_prefix(opnd, "short ");
-        opnd = trim_prefix(opnd, "near ");
-        opnd = trim_space(opnd);
-        // A register/memory operand is an indirect branch — not relative.
-        let _, is_reg = lookup_gpr_lower(opnd);
-        if !is_reg && !has_prefix(opnd, "[") {
-            let target, ok = resolve_target(opnd, syms.labels);
-            if !ok { return str("asm: undefined branch target ", quoted(opnd)); }
-            return encode_rel_jump(out, mnem, target, addr, mode);
-        }
-    }
-    var ops: operand[>..] = [];
-    var has_sym = false;
-    for s in op_strs {
-        if attach_rounding(ops, s) { continue; }
-        var op, ok = parse_operand(s);
-        if !ok {
-            // Not a register or memory reference: try it as an expression,
-            // which covers "2*4", "end-start" and "(N+1)*2".
-            let val, eerr = eval_expr(s, syms);
-            if eerr.len == 0 {
-                var imm = val.v;
-                if val.reloc { imm = wrap_add(imm, origin); }
-                ops.push(operand { kind: OP_IMM, imm: imm, .. });
-                continue;
-            }
-            // It parsed as an expression but could not be evaluated — say
-            // why, rather than falling back to "cannot parse operand".
-            if contains_any(s, "+-*/%&|^~<>()") { return str("asm ", quoted(src), ": ", eerr); }
-            let m = foreign_comment_after_code(s);
-            if m.len > 0 {
-                return str("asm ", quoted(src), ": ", quoted(m), " starts a comment in GNU as/C, not in nasm — use ';'");
-            }
-            return str("asm ", quoted(src), ": cannot parse operand ", quoted(s));
-        }
-        // A symbolic or arithmetic immediate is evaluated here rather than in
-        // parse_operand, because only the caller knows the symbols for this
-        // pass. origin is added only when the result is relocatable: an
-        // address moves with the load address, a length must not.
-        if op.imm_sym.len > 0 {
-            let val, eerr = eval_expr(op.imm_sym, syms);
-            if eerr.len > 0 { return str("asm ", quoted(src), ": ", eerr); }
-            op.imm = val.v;
-            op.imm_sym = "";
-            if val.reloc { op.imm = wrap_add(op.imm, origin); }
-        }
-        ops.push(op);
-        if op.mem_sym.len > 0 { has_sym = true; }
-    }
-    // nasm accepts "imul reg, imm" as shorthand for the three-operand
-    // "imul reg, reg, imm". insns.dat carries only the three-operand forms —
-    // nasm synthesises the short one — so expand it here before matching.
-    if mnem == "IMUL" && ops.len == 2 && ops[0].kind == OP_REG && ops[1].kind == OP_IMM {
-        ops.insert_at(1, ops[0]);
-    }
-    if !has_sym { return encode_ops_to(out, src, mnem, ops, mode, force); }
-    let merr = resolve_mem_syms(src, mnem, ops, addr, syms.labels, mode, force);
-    if merr.len > 0 { return copy(merr); }
-    return encode_ops_to(out, src, mnem, ops, mode, force);
-}
-
-// resolve_mem_syms resolves a symbol in a memory operand to a displacement.
-// A [rel sym] is RIP-relative (origin-independent — the form that runs
-// correctly in the loaded image); a bare [sym] is absolute. At most one
-// symbol per instruction (x86 allows a single memory operand).
-fn resolve_mem_syms(src: const u8[:], mnem: const u8[:], ops: operand[:], addr: i64, labels: SymMap?, mode: Mode,
-                    force: i64) -> u8[>..] {
-    var k = -1;
-    for &o, i in ops {
-        if o.mem_sym.len > 0 {
-            k = i;
-            break;
-        }
-    }
-    if k < 0 { return ""; }
-    let name = ops[k].mem_sym;
-    var sym_addr = 0;
-    var found = false;
-    if labels {
-        let a = labels.get(name);
-        if a {
-            sym_addr = a;
-            found = true;
-        }
-    }
-    if !found { return str("asm ", quoted(src), ": undefined symbol ", quoted(name)); }
-    ops[k].mem_sym = ""; // resolved; encode from mem_disp/mem_rip below
-    if !ops[k].mem_rip {
-        ops[k].mem_disp = wrap_add(ops[k].mem_disp, sym_addr); // absolute
-        ops[k].mem_has_disp = true;
-        return "";
-    }
-    // RIP-relative: disp = sym − (next-insn address). The displacement is
-    // always disp32, so the instruction length is fixed; probe it once with
-    // disp 0.
-    let base = ops[k].mem_disp;
-    ops[k].mem_disp = 0;
-    let probe, err = encode_ops(src, mnem, ops, mode, force);
-    if err.len > 0 {
-        ops[k].mem_sym = name; // restore for a useful error
-        return copy(err);
-    }
-    ops[k].mem_disp = wrap_sub(wrap_add(base, sym_addr), wrap_add(addr, probe.len));
-    return "";
-}
-
-// encode_rel_jump encodes a relative branch to target from address addr,
-// preferring the short (rel8) form when the displacement fits, else near
-// (rel32) — matching nasm's branch relaxation.
-fn encode_rel_jump(out: u8[>..]&, mnem: const u8[:], target: i64, addr: i64, mode: Mode) -> u8[>..] {
-    let short = find_branch_form(mnem, "short");
-    if short >= 0 {
-        var probe_ops: operand[1] = [operand { kind: OP_TARGET, .. }];
-        let probe, err = encode_form(table[short], probe_ops, mode);
-        if err.len > 0 { return copy(err); }
-        let disp = wrap_sub(target, wrap_add(addr, probe.len));
-        if fits_signed(disp, 8) {
-            var ops: operand[1] = [operand { kind: OP_TARGET, imm: disp, .. }];
-            let b, berr = encode_form(table[short], ops, mode);
-            if berr.len > 0 { return copy(berr); }
-            out.append(b);
-            return "";
-        }
-    }
-    let near = find_branch_form(mnem, "near");
-    if near < 0 { return str("asm: ", mnem, " target out of rel8 range and no near form"); }
-    var probe_ops: operand[1] = [operand { kind: OP_TARGET, .. }];
-    let probe, err = encode_form(table[near], probe_ops, mode);
-    if err.len > 0 { return copy(err); }
-    let disp = wrap_sub(target, wrap_add(addr, probe.len));
-    var ops: operand[1] = [operand { kind: OP_TARGET, imm: disp, .. }];
-    let b, berr = encode_form(table[near], ops, mode);
-    if berr.len > 0 { return copy(berr); }
-    out.append(b);
-    return "";
-}
-
-// find_branch_form is the table index of mnem's one-operand form whose
-// operand is kind ("short" or "near"), or -1.
-fn find_branch_form(mnem: const u8[:], kind: const u8[:]) -> i64 {
-    var i = first_form(mnem);
-    while i >= 0 {
-        let f = &table[i];
-        if f.operands.len == 1 && f.operands[0] == kind { return i; }
-        i = next_form(i);
-    }
-    return -1;
-}
-
-fn is_branch(mnem: const u8[:]) -> bool {
-    return find_branch_form(mnem, "short") >= 0 || find_branch_form(mnem, "near") >= 0;
-}
-
-// resolve_target resolves a branch operand to an absolute address: a known
-// label, or a numeric literal.
-fn resolve_target(s: const u8[:], labels: SymMap?) -> i64, bool {
-    if labels {
-        let a = labels.get(s);
-        if a { return a, true; }
-    }
-    return parse_imm(s);
-}
-
-// strip_comment removes a trailing ';' comment, ignoring semicolons inside a
-// string literal — "db 'a;b'" is data, not a comment.
-fn strip_comment(s: const u8[:]) -> const u8[:] {
-    var quote: u8 = 0;
-    for c, i in s {
-        if quote != 0 {
-            if c == quote { quote = 0; }
-        } else if c == '\'' || c == '"' {
-            quote = c;
-        } else if c == ';' {
-            return s[..i];
-        }
-    }
-    return s;
-}
-
-// encode_reserve emits the space a RESx directive reserves.
-//
-// The bytes matter even though nothing is stored in them: a label after a
-// reservation must sit past it. Emitting nothing would silently overlap two
-// buffers and put every later label at the wrong address — a program that
-// assembles and then corrupts its own data.
-fn encode_reserve(out: u8[>..]&, src: const u8[:], mnem: const u8[:], op_strs: const u8[:][:], width: i64, syms: symbols) -> u8[>..] {
-    if op_strs.len != 1 { return str("asm ", quoted(src), ": ", str_lower(mnem), " takes one operand"); }
-    let val, err = eval_expr(op_strs[0], syms);
-    if err.len > 0 { return str("asm ", quoted(src), ": ", err); }
-    if val.v < 0 { return str("asm ", quoted(src), ": cannot reserve a negative count (", val.v, ")"); }
-    let n = wrap_mul(val.v, width);
-    if n > MAX_RESERVE {
-        return str("asm ", quoted(src), ": reserving ", n, " bytes exceeds the ", MAX_RESERVE, "-byte sandbox limit");
-    }
-    for i in n { out.push(0); } // grows only: resize may shrink, which out's callers forbid
-    return "";
-}
-
-// MAX_RESERVE bounds a reservation to something the flat sandbox can hold,
-// so a typo cannot ask for gigabytes.
-let MAX_RESERVE = 1 << 20;
-
-// encode_align pads to the next multiple of its operand: ALIGN fills with
-// NOPs because it is padding code, ALIGNB with zeroes because it is padding
-// data. Neither emits anything when the address is already aligned.
-//
-// The padding depends on the current address, which depends on the sizes of
-// everything before it — the fixed-point loop that settles branch sizes
-// settles this too.
-fn encode_align(out: u8[>..]&, src: const u8[:], mnem: const u8[:], op_strs: const u8[:][:], addr: i64, syms: symbols) -> u8[>..] {
-    if op_strs.len != 1 {
-        // nasm also takes a fill instruction ("align 16, db 0"). Rejecting it
-        // beats silently ignoring the operand and emitting the wrong padding.
-        return str("asm ", quoted(src), ": ", str_lower(mnem), " takes one operand");
-    }
-    let val, err = eval_expr(op_strs[0], syms);
-    if err.len > 0 { return str("asm ", quoted(src), ": ", err); }
-    let n = val.v;
-    if n <= 0 || n & (n - 1) != 0 {
-        return str("asm ", quoted(src), ": alignment must be a positive power of two, got ", n);
-    }
-    let npad = wrap_rem(wrap_sub(n, wrap_rem(addr, n)), n);
-    if npad == 0 { return ""; }
-    let fill: u8 = if mnem == "ALIGNB" { 0x00 } else { 0x90 }; // NOP
-    for i in npad { out.push(fill); }
-    return "";
-}
-
-// EXTERN_STUB_BASE is where synthetic extern addresses start,
-// image-relative. It is a fixed offset rather than "just past the code" on
-// purpose: the assembler settles instruction sizes by iterating to a fixed
-// point, and an extern address that moved with the image size could
-// oscillate between passes.
-//
-// 64 KiB is far past any program this sandbox runs, and the emulator maps
-// the region well below its stack.
-let EXTERN_STUB_BASE = 0x10000;
-let EXTERN_STUB_SIZE = 16;
-
-// extern_stubs fills m (empty) with the names declared by "extern" lines,
-// in order, each at a distinct synthetic address; the names go into m as
-// views of src.
-fn extern_stubs(m: SymMap&, src: const u8[:]) {
-    for raw in split(src, '\n') {
-        let f = fields(trim_space(strip_comment(raw)));
-        if f.len < 2 || !equal_fold(f[0], "extern") { continue; }
-        for n0 in f[1..] {
-            let n = trim_suffix(trim_space(n0), ",");
-            if n.len > 0 && !m.contains(n) { m.insert(n, EXTERN_STUB_BASE + m.count * EXTERN_STUB_SIZE); }
-        }
-    }
-}
-
-// entry_offset picks where execution begins: an explicit "global sym" if it
-// names a known label, else the conventional _start or main. A program with
-// none of these starts at 0 — which is every program written before
-// sections existed, so their behaviour is unchanged.
-//
-// This matters because a nasm program conventionally puts .data first;
-// without an entry point the emulator would execute the string constants as
-// code.
-fn entry_offset(src: const u8[:], labels: SymMap&) -> i64, const u8[:] {
-    let sym = global_symbol(src);
-    if sym.len > 0 {
-        let a = labels.get(sym);
-        if a { return a, sym; }
-    }
-    let names: const u8[:][2] = ["_start", "main"];
-    for name in names {
-        let a = labels.get(name);
-        if a { return a, name; }
-    }
-    return 0, "";
-}
-
-// global_symbol returns the operand of the first GLOBAL directive, or "".
-fn global_symbol(src: const u8[:]) -> const u8[:] {
-    for raw in split(src, '\n') {
-        let f = fields(trim_space(strip_comment(raw)));
-        if f.len >= 2 && equal_fold(f[0], "global") { return trim_suffix(f[1], ":"); }
-    }
-    return "";
-}
-
-// is_ignored_directive: the directives that emit no
-// bytes and mean nothing for a flat image loaded at a fixed origin, so they
-// are accepted and skipped the way BITS is. EQU and ORG are deliberately
-// absent: silently ignoring either would change what the program means, so
-// they still report an error until they are implemented.
-fn is_ignored_directive(mnem: const u8[:]) -> bool {
-    return mnem == "SECTION" || mnem == "SEGMENT" || mnem == "GLOBAL" || mnem == "EXTERN" ||
-        mnem == "CPU" || mnem == "USE64";
-}
-
-// split_colonless_label splits a nasm definition written without a colon —
-// "msg db 'hi'" — into its label and the rest of the line. The following
-// token must be a data directive; that requirement is what keeps an ordinary
-// instruction ("mov rax, 1") from being read as a label named "mov".
-fn split_colonless_label(line: const u8[:]) -> const u8[:], const u8[:] {
-    let f = fields(line);
-    if f.len < 2 || !is_label_name(f[0]) { return "", line; }
-    if !defines_storage(str_upper(f[1])) { return "", line; }
-    let i = index_of(line, f[0]) + f[0].len;
-    return f[0], trim_space(line[i..]);
-}
-
-// reserve_width: the element width of a RESx directive, which like DB
-// and friends name a location, but reserve space rather than emitting bytes.
-// They are what a .bss section is made of, so a colonless label must be
-// recognised before them too. 0 for none.
-fn reserve_width(mnem: const u8[:]) -> i64 {
-    if mnem == "RESB" { return 1; }
-    if mnem == "RESW" { return 2; }
-    if mnem == "RESD" { return 4; }
-    if mnem == "RESQ" { return 8; }
-    if mnem == "REST" { return 10; }
-    if mnem == "RESO" { return 16; }
-    if mnem == "RESY" { return 32; }
-    if mnem == "RESZ" { return 64; }
-    return 0;
-}
-
-// defines_storage reports whether a directive gives the preceding name a
-// location — which is what makes "msg db 1" and "buf resb 8" label
-// definitions rather than instructions.
-fn defines_storage(mnem: const u8[:]) -> bool { data_width(mnem) != 0 || reserve_width(mnem) != 0 }
-
-// foreign_comment_prefix reports the comment marker s starts with, for
-// markers that begin a comment in GNU as or C but not in nasm. No x86
-// mnemonic starts with '#' or '/', so a prefix match here is unambiguous.
-fn foreign_comment_prefix(s: const u8[:]) -> const u8[:] {
-    if has_prefix(s, "//") { return "//"; }
-    if has_prefix(s, "/*") { return "/*"; }
-    if has_prefix(s, "#") { return "#"; }
-    return "";
-}
-
-// foreign_comment_after_code reports such a marker appearing after
-// whitespace in s, outside any string literal. The leading-whitespace
-// requirement keeps nasm's "//" integer-division operator ("10//3") from
-// being misreported.
-fn foreign_comment_after_code(s: const u8[:]) -> const u8[:] {
-    var quote: u8 = 0;
-    for c, i in s {
-        if quote != 0 {
-            if c == quote { quote = 0; }
-        } else if c == '\'' || c == '"' {
-            quote = c;
-        } else if c == ' ' || c == '\t' {
-            let m = foreign_comment_prefix(trim_left_set(s[i..], " \t"));
-            if m.len > 0 { return m; }
-        }
-    }
-    return "";
+// strip_mods removes an operand type's modifiers ("rm64|near" is rm64,
+// "rm64*" too).
+fn strip_mods(tok0: const u8[:]) -> const u8[:] {
+    var tok = tok0;
+    let i = index_byte(tok, '|');
+    if i >= 0 { tok = tok[..i]; }
+    return trim_right_set(tok, "?*");
 }
 
 // is_label_name reports whether s is a plausible NASM label (no spaces;
-// starts with a letter, '_', '.', or '$').
+// starts with a letter, '_', '.', '?' or '@').
 fn is_label_name(s0: const u8[:]) -> bool {
     let s = trim_space(s0);
-    if s.len == 0 || contains_any(s, " \t") { return false; }
-    let c = s[0];
-    if !(c == '_' || c == '.' || c == '$' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) { return false; }
-    for k in 1..s.len {
-        let d = s[k];
-        if !(d == '_' || d == '.' || d == '$' || d == '@' || (d >= '0' && d <= '9') ||
-             (d >= 'a' && d <= 'z') || (d >= 'A' && d <= 'Z')) {
-            return false;
-        }
-    }
+    if s.len == 0 || !is_id_start(s[0]) { return false; }
+    for c in s { if !is_id_char(c) { return false; } }
     return true;
 }

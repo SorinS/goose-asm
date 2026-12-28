@@ -129,7 +129,7 @@ bench: build ## Time goose-asm against nasm -f bin on generated programs (NASM=p
 # The regression baseline, rewritten from goose-asm's own results: after a
 # change that means to alter them, read the diff before committing it.
 .PHONY: baseline
-baseline: ## Rewrite test/fixtures/expected.txt and table.txt from goose-asm's results
+baseline: ## Rewrite test/fixtures/expected.txt and insns.exp from goose-asm's results
 	$(call echo,"Rewriting the regression baseline")
 	cd $(ROOT) && $(GOOSE) run test/regression.goose -- --update
 	cd $(ROOT) && $(GOOSE) run test/table.goose -- --update | grep -a 'rewrote'

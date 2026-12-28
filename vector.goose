@@ -364,7 +364,9 @@ fn parse_vex(tok: const u8[:]) -> VexFields, bool {
     var p_set = false;
     var w_set = false;
     for t, i in parts {
-        if i == 0 { continue; }
+        // nasm's own table has an empty part in some APX forms
+        // ("evex.ndx..l0"); it means nothing.
+        if i == 0 || t.len == 0 { continue; }
         if t == "128" || t == "l0" || t == "lz" || t == "ll0" { v.l = 0; }
         else if t == "256" || t == "l1" || t == "ll1" { v.l = 1; }
         else if t == "512" || t == "l2" || t == "ll2" { v.l = 2; }

@@ -1,4 +1,12 @@
-// asm.operands: source operands.
+// asm.operands: an instruction's prefixes and operands, read as nasm's
+// parse_line reads them (asm/parser.c).
+//
+// An operand is a register, an immediate or a memory reference, each with
+// the sizes, modifiers and decorations written on it. The expressions in it
+// are evaluated (eval.goose) where the line is assembled, so an immediate
+// or a displacement carries what nasm's operand carries: its offset, the
+// segment it is relative to (a section, an extern) or none, a WRT target,
+// and whether it was a plain number, self-relative or not yet known.
 
 namespace asm;
 
@@ -6,12 +14,11 @@ import std;
 import dictionary;
 import text;
 
-// An operand's kind classifies a parsed source operand.
+// An operand's kind.
 let OP_NONE = 0;
 let OP_REG = 1;     // a register (its class in cls)
-let OP_IMM = 2;     // an integer immediate
+let OP_IMM = 2;     // an immediate
 let OP_MEM = 3;     // a memory reference
-let OP_TARGET = 4;  // a relative branch target (imm holds the displacement)
 
 // A register class: an operand's cls, a memory operand's index_cls.
 let RC_GPR = 0;     // rax … r15 and their parts
@@ -32,31 +39,74 @@ let RC_TREG = 11;   // tr0-7
 // one) and {sae}.
 let RC_SAE = 5;
 
-// An operand is a parsed source operand. Its strings are views of the
-// source line it was parsed from.
-struct operand {
-    kind:      i64         = OP_NONE,
-    reg:       i64         = 0,     // register number 0..31 (OP_REG)
-    cls:       i64         = RC_GPR, // register class (OP_REG)
-    size:      i64         = 0,     // GPR width in bits: 8/16/32/64 (OP_REG); 0 for the other classes
-    high_byte: bool        = false, // ah/ch/dh/bh — legacy high-byte registers (no REX)
-    need_rex:  bool        = false, // spl/bpl/sil/dil or r8..r15 — presence forces/uses REX
-    imm:       i64         = 0,     // immediate value (OP_IMM)
-    imm_sym:   const u8[:] = "",    // unresolved symbol used as an immediate ("mov rsi, msg")
+// A memory reference's flags, as nasm's eaflags: [rel …], [abs …],
+// [byte …] and [word|dword|qword …] (the displacement's size), [nosplit …],
+// and an fs or gs override.
+let EAF_REL = 1;
+let EAF_ABS = 2;
+let EAF_BYTEOFFS = 4;
+let EAF_WORDOFFS = 8;
+let EAF_TIMESTWO = 16;
+let EAF_FS = 32;
+let EAF_GS = 64;
+let EAF_SIB = 128;
 
-    // Memory reference (OP_MEM): [base + index*scale + disp].
-    mem_base:     i64         = 0, // base register 0..15, or -1 for none
-    mem_index:    i64         = 0, // index register 0..15, or -1 for none
-    mem_scale:    i64         = 0, // 1/2/4/8
-    mem_disp:     i64         = 0, // displacement
-    mem_has_disp: bool        = false,
-    mem_size:     i64         = 0,     // operand size from a size keyword (byte/word/…); 0 if absent
-    mem_rip:      bool        = false, // RIP-relative ([rel …] / [rip+…])
-    mem_sym:      const u8[:] = "",    // unresolved symbol in the address ([rel arr], [arr+…]); "" if none
-    base_rex:     bool        = false, // base is r8..r15
-    index_rex:    bool        = false, // index is r8..r15
-    base_size:    i64         = 0,     // address-register width (32 → needs 67 prefix; default 64)
-    index_cls:    i64         = RC_GPR, // the index's class: a vector register makes it VSIB
+// The modifiers an operand may carry (operand.mods), as nasm's operand
+// type bits: far, near, short and abs, and to, colon and strict.
+let MOD_FAR: u64 = 1 << 40;
+let MOD_NEAR: u64 = 1 << 41;
+let MOD_SHORT: u64 = 1 << 42;
+let MOD_ABS: u64 = 1 << 43;
+let MOD_TO: u64 = 1 << 4;
+let MOD_COLON: u64 = 1 << 5;
+let MOD_STRICT: u64 = 1 << 6;
+
+// An operand is a parsed source operand.
+struct operand {
+    kind:      i64  = OP_NONE,
+    reg:       i64  = 0,      // register number 0..31 (OP_REG)
+    cls:       i64  = RC_GPR, // register class (OP_REG)
+    size:      i64  = 0,      // GPR width in bits: 8/16/32/64 (OP_REG); 0 for the other classes
+    high_byte: bool = false,  // ah/ch/dh/bh — legacy high-byte registers (no REX)
+    need_rex:  bool = false,  // spl/bpl/sil/dil or r8..r15 — presence forces/uses REX
+    xsize:     i64  = 0,      // the size a keyword gave it (byte … zword), in bits; 0 for none
+    mods:      u64  = 0,      // MOD_ bits
+
+    // The value of an immediate, or a memory reference's displacement: its
+    // offset (imm, mem_disp), the segment it is relative to (NO_SEG for a
+    // number), its WRT target, and whether it was a plain number (simple),
+    // depended on a symbol not yet defined (unknown, forward), or had the
+    // current section subtracted ("label - $": selfrel).
+    imm:     i64  = 0,
+    seg:     i64  = NO_SEG,
+    wrt:     i64  = NO_SEG,
+    simple:  bool = false,
+    unknown: bool = false,
+    forward: bool = false,
+    selfrel: bool = false,
+
+    // A memory reference (OP_MEM): [base + index*scale + disp], as nasm's
+    // parse_mref leaves it (base_id and index_id are register ids, 0 for
+    // none; the encoder chooses the encoding as process_ea does), and the
+    // fields the encoder reads: the registers' numbers (-1 for none), their
+    // REX bits and width, and the index's class (a vector register makes
+    // it VSIB).
+    base_id:   i64  = 0,
+    index_id:  i64  = 0,
+    mem_base:  i64  = -1,
+    mem_index: i64  = -1,
+    mem_scale: i64  = 0,
+    mem_disp:  i64  = 0,
+    mem_size:  i64  = 0,      // the size keyword's, in bits (xsize)
+    mem_rip:   bool = false,  // RIP-relative ([rel …] or default rel)
+    base_rex:  bool = false,
+    index_rex: bool = false,
+    base_size: i64  = 0,      // the address registers' width: 16, 32 or 64; 0 for none
+    index_cls: i64  = RC_GPR,
+    eaflags:   i64  = 0,      // EAF_ bits
+    disp_size: i64  = 0,      // the displacement's size keyword ([dword …]), in bits
+    hint_reg:  i64  = 0,      // nasm's base-register hint (eval.goose)
+    hint_kind: i64  = 0,
 
     // Decorations (EVEX), as nasm writes them after an operand: {k1}-{k7},
     // {z}, {1toN}, and a separate {rn-sae} … or {sae}, which applies to the
@@ -74,79 +124,33 @@ struct operand {
 // decorated reports whether op carries any decoration.
 fn decorated(op: const operand&) -> bool { op.mask != 0 || op.zero || op.bcst != 0 || op.rc != 0 || op.regset != 0 }
 
-// A vreg is a vector, mask or tile register's class and number.
-struct vreg { cls: i64, num: i64 }
-
 // seg_names are the segment registers by number.
 let seg_names: const u8[:][6] = ["es", "cs", "ss", "ds", "fs", "gs"];
 
-// lookup_vreg reads the name of a register other than a GPR, in any case:
-// xmm0-31, ymm0-31, zmm0-31, mm0-7, k0-7, tmm0-7, st0-7, the segment
-// registers, cr0-15, dr0-15, tr0-7 (nasm's spellings, so no leading zeros).
-fn lookup_vreg(name: const u8[:]) -> vreg, bool {
-    if name.len == 2 {
-        for sn, i in seg_names {
-            if equal_fold(name, sn) { return vreg { RC_SREG, i }, true; }
-        }
+// apply_brace records the decoration of a {…} that follows an operand
+// ({k1}-{k7}, {z}, {1to2}-{1to32}), reporting false for a malformed or
+// repeated one, or one nasm takes only on its own ({rn-sae}, {sae}), as
+// nasm refuses those. Written twice, a broadcast's counts are ORed (1to2 is
+// 0, 1to4 1, …, 1to32 4), as nasm does.
+fn apply_brace(op: operand&, brace: const u8[:]) -> bool {
+    if brace.len < 2 { return false; }
+    let t = str_lower(trim_space(brace[1..brace.len - 1]));
+    if t.len == 2 && t[0] == 'k' && t[1] >= '1' && t[1] <= '7' {
+        if op.mask != 0 { return false; }
+        op.mask = t[1] - '0';
+        return true;
     }
-    if name.len == 5 && equal_fold(name[..4], "segr") && (name[4] == '6' || name[4] == '7') {
-        return vreg { RC_SREG, name[4] - '0' }, true;
+    if t == "z" { op.zero = true; return true; }
+    if t == "1to2" || t == "1to4" || t == "1to8" || t == "1to16" || t == "1to32" {
+        let n, _ = atoi(t[3..]);
+        var code = 0;
+        while (2 << code) < n { code++; }
+        var old = 0;
+        if op.bcst != 0 { while (2 << old) < op.bcst { old++; } }
+        op.bcst = 2 << (code | old);
+        return true;
     }
-    var cls = -1;
-    var p = 0;
-    var top = 31;
-    if name.len >= 4 && equal_fold(name[..3], "xmm") { cls = RC_XMM; p = 3; }
-    else if name.len >= 4 && equal_fold(name[..3], "ymm") { cls = RC_YMM; p = 3; }
-    else if name.len >= 4 && equal_fold(name[..3], "zmm") { cls = RC_ZMM; p = 3; }
-    else if name.len >= 4 && equal_fold(name[..3], "tmm") { cls = RC_TMM; p = 3; top = 7; }
-    else if name.len >= 3 && equal_fold(name[..2], "mm") { cls = RC_MMX; p = 2; top = 7; }
-    else if name.len >= 2 && lower_byte(name[0]) == 'k' { cls = RC_KREG; p = 1; top = 7; }
-    else if name.len >= 3 && equal_fold(name[..2], "st") { cls = RC_FPU; p = 2; top = 7; }
-    else if name.len >= 3 && equal_fold(name[..2], "cr") { cls = RC_CREG; p = 2; top = 15; }
-    else if name.len >= 3 && equal_fold(name[..2], "dr") { cls = RC_DREG; p = 2; top = 15; }
-    else if name.len >= 3 && equal_fold(name[..2], "tr") { cls = RC_TREG; p = 2; top = 7; }
-    if cls < 0 { return vreg { 0, 0 }, false; }
-    let d = name[p..];
-    if d.len == 0 || d.len > 2 || (d.len == 2 && d[0] == '0') { return vreg { 0, 0 }, false; }
-    var n = 0;
-    for c in d {
-        if c < '0' || c > '9' { return vreg { 0, 0 }, false; }
-        n = n * 10 + (c as i64 - '0');
-    }
-    if n > top { return vreg { 0, 0 }, false; }
-    return vreg { cls, n }, true;
-}
-
-// parse_decorations removes the decorations that follow an operand ({k1},
-// {z}, {1to16}, in any order and with spaces) from s, recording them in op.
-// ok is false for a malformed or repeated one, or one nasm takes only on
-// its own ({rn-sae}, {sae}), as nasm refuses those.
-fn parse_decorations(op: operand&, s0: const u8[:]) -> const u8[:], bool {
-    var s = trim_space(s0);
-    while s.len > 0 && s[s.len - 1] == '}' {
-        let open = rindex_byte(s, '{');
-        if open < 0 { return s, false; }
-        let t = str_lower(trim_space(s[open + 1..s.len - 1]));
-        s = trim_space(s[..open]);
-        if t.len == 2 && t[0] == 'k' && t[1] >= '1' && t[1] <= '7' {
-            if op.mask != 0 { return s, false; }
-            op.mask = t[1] - '0';
-        } else if t == "z" {
-            op.zero = true;
-        } else if t == "1to2" || t == "1to4" || t == "1to8" || t == "1to16" || t == "1to32" {
-            // nasm ORs the element counts' codes (1to2 is 0, 1to4 1, …, 1to32
-            // 4) when one is written twice.
-            let n, _ = atoi(t[3..]);
-            var code = 0;
-            while (2 << code) < n { code++; }
-            var old = 0;
-            if op.bcst != 0 { while (2 << old) < op.bcst { old++; } }
-            op.bcst = 2 << (code | old);
-        } else {
-            return s, false;
-        }
-    }
-    return s, true;
+    return false;
 }
 
 // rounding_decoration reads an operand that is only a rounding or SAE
@@ -163,257 +167,391 @@ fn rounding_decoration(s0: const u8[:]) -> i64 {
     return 0;
 }
 
-fn rindex_byte(s: const u8[:], c: u8) -> i64 {
-    var i = s.len - 1;
-    while i >= 0 {
-        if s[i] == c { return i; }
-        i--;
-    }
-    return -1;
-}
-
 // A gpr is a general-purpose register's encoding facts.
 struct gpr { num: i64, size: i64, high_byte: bool, need_rex: bool }
 
-let gpr_by_name: dictionary<const u8[:], gpr> = build_gpr_table();
-
-fn build_gpr_table() -> dictionary<const u8[:], gpr> {
-    var m = dictionary<const u8[:], gpr> {};
-    m.reserve(80);
-    fn add(name: const u8[:], num: i64, size: i64, high: bool, rex: bool) { m.insert(name, gpr { num, size, high, rex }); }
-    let r64: const u8[:][8] = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"];
-    let r32: const u8[:][8] = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"];
-    let r16: const u8[:][8] = ["ax", "cx", "dx", "bx", "sp", "bp", "si", "di"];
-    let r8l: const u8[:][4] = ["al", "cl", "dl", "bl"];
-    let r8h: const u8[:][4] = ["ah", "ch", "dh", "bh"];
-    let r8x: const u8[:][4] = ["spl", "bpl", "sil", "dil"];
-    for n, i in r64 { add(n, i, 64, false, false); }
-    for n, i in r32 { add(n, i, 32, false, false); }
-    for n, i in r16 { add(n, i, 16, false, false); }
-    for n, i in r8l { add(n, i, 8, false, false); }
-    for n, i in r8h { add(n, i + 4, 8, true, false); }
-    for n, i in r8x { add(n, i + 4, 8, false, true); }
-    // r8..r15 and their d, w and b forms.
-    let rq: const u8[:][8] = ["r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"];
-    let rd: const u8[:][8] = ["r8d", "r9d", "r10d", "r11d", "r12d", "r13d", "r14d", "r15d"];
-    let rw: const u8[:][8] = ["r8w", "r9w", "r10w", "r11w", "r12w", "r13w", "r14w", "r15w"];
-    let rb: const u8[:][8] = ["r8b", "r9b", "r10b", "r11b", "r12b", "r13b", "r14b", "r15b"];
-    for k in 8 {
-        add(rq[k], k + 8, 64, false, true);
-        add(rd[k], k + 8, 32, false, true);
-        add(rw[k], k + 8, 16, false, true);
-        add(rb[k], k + 8, 8, false, true);
-    }
-    return m;
-}
-
-// lookup_gpr is gprByName[name]: name must already be lower case.
+// lookup_gpr reads the name of a general register (lower case).
 fn lookup_gpr(name: const u8[:]) -> gpr, bool {
-    let g = gpr_by_name.get(name);
-    if g { return g, true; }
-    return gpr { 0, 0, false, false }, false;
+    let id = lookup_reg(name);
+    if id == 0 || reg_cls(id) != RC_GPR { return gpr { 0, 0, false, false }, false; }
+    return gpr { reg_num(id), reg_bits(id), reg_high(id), reg_rex(id) }, true;
 }
 
-// lookup_gpr_lower is gprByName[strings.ToLower(name)].
-fn lookup_gpr_lower(name: const u8[:]) -> gpr, bool { return lookup_gpr(str_lower(name)); }
+fn lookup_gpr_lower(name: const u8[:]) -> gpr, bool { return lookup_gpr(name); }
 
-// size_keywords maps NASM operand-size keywords to bit widths.
-struct SizeKeyword { word: const u8[:], bits: i64 }
-
-let size_keywords: const SizeKeyword[8] = [
-    SizeKeyword { "byte", 8 }, SizeKeyword { "word", 16 }, SizeKeyword { "dword", 32 }, SizeKeyword { "qword", 64 },
-    SizeKeyword { "tword", 80 }, SizeKeyword { "oword", 128 }, SizeKeyword { "yword", 256 }, SizeKeyword { "zword", 512 },
-];
-
-// parse_operand classifies one source operand string.
-fn parse_operand(s0: const u8[:]) -> operand, bool {
-    var dec = operand { .. };
-    var s, dok = parse_decorations(dec, s0);
-    if !dok { return operand { .. }, false; }
-    // nasm's "to", for the x87 forms that store into the register named
-    // ("fadd to st1").
-    var to = false;
-    if s.len > 3 && equal_fold(s[..2], "to") && (s[2] == ' ' || s[2] == '\t') {
-        to = true;
-        s = trim_space(s[3..]);
-    }
-    var op, ok = parse_plain_operand(s);
-    op.mask = dec.mask;
-    op.zero = dec.zero;
-    op.bcst = dec.bcst;
-    if to {
-        op.to = true;
-        return op, ok && op.kind == OP_REG && op.cls == RC_FPU;
-    }
-    return op, ok;
+// set_reg makes op the register a register id names.
+fn set_reg(op: operand&, id: i64) {
+    op.kind = OP_REG;
+    op.cls = reg_cls(id);
+    op.reg = reg_num(id);
+    op.size = if op.cls == RC_GPR { reg_bits(id) } else { 0 };
+    op.high_byte = reg_high(id);
+    op.need_rex = reg_rex(id);
 }
 
-// parse_plain_operand classifies an operand without its decorations.
-fn parse_plain_operand(s0: const u8[:]) -> operand, bool {
-    var s = trim_space(s0);
-    var size = 0;
-    for &kw in size_keywords {
-        if has_prefix_fold(s, kw.word) && s.len > kw.word.len && (s[kw.word.len] == ' ' || s[kw.word.len] == '[') {
-            size = kw.bits;
-            s = trim_space(s[kw.word.len..]);
-            break;
+// ---------------------------------------------------------------------------
+// Instructions
+// ---------------------------------------------------------------------------
+
+// The encoding prefixes nasm takes before an instruction or before its
+// first operand: {vex} (a VEX or XOP form), {vex2} and {vex3} (with a two-
+// or three-byte prefix) and {evex}. nasm needs {vex} for the VEX forms of
+// AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT and AVX-VNNI-INT8/INT16, which it
+// otherwise leaves to their EVEX forms.
+let ENC_NONE = 0;
+let ENC_VEX = 1;
+let ENC_VEX2 = 2;
+let ENC_VEX3 = 3;
+let ENC_EVEX = 4;
+let ENC_REX = 5;
+
+// An Insn is an instruction line, parsed: its prefixes, in nasm's slots,
+// its mnemonic and its operands.
+struct Insn {
+    mnem:      u8[..24]   = [],
+    nops:      i64        = 0,
+    pfx_wait:  bool       = false,
+    pfx_seg:   i64        = -1,     // a segment override's register number, or -1
+    pfx_asize: i64        = 0,      // PX_A16, PX_A32, PX_A64 or PX_ASP, 0 for none
+    pfx_lock:  bool       = false,
+    pfx_osize: i64        = 0,      // PX_O16, PX_O32, PX_O64 or PX_OSP
+    pfx_rep:   i64        = 0,      // PX_REP … PX_NOBND
+    force:     i64        = ENC_NONE,
+    no_relax:  bool       = false,  // a byte, near or short operand: no jump relaxation
+    ops:       operand[5] = [operand { .. }; 5],
+}
+
+// add_prefix puts a prefix keyword (PX_) into its slot: an error for one
+// that conflicts with the slot's, "" otherwise (a repeated one is taken
+// once, as nasm takes it, with a warning).
+fn add_prefix(ins: Insn&, px: i64) -> u8[>..] {
+    if px == PX_WAIT { ins.pfx_wait = true; return ""; }
+    if px == PX_LOCK { ins.pfx_lock = true; return ""; }
+    if px >= PX_A16 && px <= PX_ASP {
+        if ins.pfx_asize != 0 && ins.pfx_asize != px { return "instruction has conflicting prefixes"; }
+        ins.pfx_asize = px;
+        return "";
+    }
+    if px >= PX_O16 && px <= PX_OSP {
+        if ins.pfx_osize != 0 && ins.pfx_osize != px { return "instruction has conflicting prefixes"; }
+        ins.pfx_osize = px;
+        return "";
+    }
+    if px >= PX_REP && px <= PX_NOBND && px != PX_WAIT && px != PX_LOCK {
+        if ins.pfx_rep != 0 && ins.pfx_rep != px { return "instruction has conflicting prefixes"; }
+        ins.pfx_rep = px;
+        return "";
+    }
+    return "invalid prefix";
+}
+
+// enc_brace is the ENC_ value a braced encoding prefix names ({vex},
+// {vex2}, {vex3}, {evex}, {rex}), 0 for another brace, and whether the
+// brace names any prefix nasm knows (APX's {rex2}, {nf} … are known, and
+// refused here).
+fn enc_brace(brace: const u8[:]) -> i64, bool {
+    if brace.len < 2 { return 0, false; }
+    let t = str_lower(trim_space(brace[1..brace.len - 1]));
+    if t == "vex" { return ENC_VEX, true; }
+    if t == "vex2" { return ENC_VEX2, true; }
+    if t == "vex3" { return ENC_VEX3, true; }
+    if t == "evex" { return ENC_EVEX, true; }
+    if t == "rex" { return ENC_REX, true; }
+    if t == "rex2" || t == "nf" || t == "zu" || t == "pt" || t == "pn" { return 0, true; }
+    return 0, false;
+}
+
+// parse_operands reads an instruction's operands into ins, sc at the first
+// token after the mnemonic, evaluating their expressions in ctx: an error,
+// or "". It follows nasm's operand loop: size and modifier keywords, then
+// a memory reference in brackets (with its own keywords, a segment
+// override and the displacement[registers] form) or an expression, then
+// decorations; a ':' separates a far pointer's parts, a ',' operands, and
+// an operand that is only a rounding decoration belongs to the one before.
+fn parse_operands(ins: Insn&, sc: Scanner&, ctx: const EvalCtx&) -> u8[>..] {
+    var n = 0;
+    loop {
+        // Braced prefixes may come between the mnemonic and the first
+        // operand.
+        while n == 0 && sc.tok.kind == TK_BRACE {
+            let e, known = enc_brace(sc.tok.text);
+            if !known { break; }
+            if e == 0 { return str("the ", sc.tok.text, " prefix is not supported"); }
+            if ins.force != ENC_NONE { return "instruction has conflicting prefixes"; }
+            ins.force = e;
+            scan(sc);
         }
-    }
-    // Accept the MASM-style "ptr" keyword (as emitted by x/arch's Intel
-    // syntax: "qword ptr [rax]", "ptr [rax]") — treat it as a no-op.
-    if has_prefix_fold(s, "ptr ") || has_prefix_fold(s, "ptr[") {
-        s = trim_space(s[3..]);
-    }
-    if has_prefix(s, "[") && has_suffix(s, "]") && s.len >= 2 {
-        return parse_mem(s[1..s.len - 1], size);
-    }
-    let g, isreg = lookup_gpr_lower(s);
-    if isreg {
-        return operand { kind: OP_REG, reg: g.num, size: g.size, high_byte: g.high_byte, need_rex: g.need_rex, .. }, true;
-    }
-    let vr, isvreg = lookup_vreg(s);
-    if isvreg {
-        return operand { kind: OP_REG, reg: vr.num, cls: vr.cls, .. }, true;
-    }
-    // A register set, nasm's "zmm4+3" (zmm4 to zmm7): the count is a power
-    // of two.
-    let plus = index_byte(s, '+');
-    if plus > 0 {
-        let sr, sok = lookup_vreg(trim_space(s[..plus]));
-        let n, nok = parse_imm(s[plus + 1..]);
-        if sok && nok && n >= 1 && n <= 15 && (n + 1) & n == 0 {
-            return operand { kind: OP_REG, reg: sr.num, cls: sr.cls, regset: n + 1, .. }, true;
-        }
-    }
-    let v, isimm = parse_imm(s);
-    if isimm {
-        return operand { kind: OP_IMM, imm: v, .. }, true;
-    }
-    // A plausible label name is an immediate whose value is its address; the
-    // caller resolves it, and reports it undefined if there is no such label.
-    if is_label_name(s) {
-        return operand { kind: OP_IMM, imm_sym: s, .. }, true;
-    }
-    return operand { .. }, false;
-}
-
-// parse_mem parses the inside of a memory reference: base + index*scale + disp.
-fn parse_mem(inner0: const u8[:], size: i64) -> operand, bool {
-    var op = operand { kind: OP_MEM, mem_base: -1, mem_index: -1, mem_scale: 1, mem_size: size, base_size: 64, .. };
-    var inner = trim_space(inner0);
-    // NASM keywords: [rel sym] is RIP-relative, [abs sym] is the (default) absolute.
-    let rest, isrel = cut_word(inner, "rel");
-    if isrel {
-        op.mem_rip = true;
-        inner = rest;
-    } else {
-        let rest2, isabs = cut_word(inner, "abs");
-        if isabs { inner = rest2; }
-    }
-    // The terms, as views of inner: a term ends at a '+', which goes, or
-    // before a '-', which starts the next term (its sign).
-    var start = 0;
-    var j = 0;
-    while j <= inner.len {
-        var term0 = inner[0..0];
-        if j == inner.len || inner[j] == '+' {
-            term0 = inner[start..j];
-            start = j + 1;
-        } else if inner[j] == '-' {
-            term0 = inner[start..j];
-            start = j;
+        if sc.tok.kind == TK_EOS { break; }
+        if sc.tok.kind == TK_BRACE {
+            // A rounding or SAE decoration, as an operand of its own: it
+            // applies to the operand before.
+            let rc = rounding_decoration(sc.tok.text);
+            if rc == 0 || n == 0 { return str("invalid decorator ", quoted(sc.tok.text)); }
+            let o .= ins.ops[n - 1];
+            o.rc = rc;
+            if rc == RC_SAE { o.rc_sae = true; } else { o.rc_er = true; }
+            scan(sc);
         } else {
-            j++;
+            if n >= 5 { return "too many operands"; }
+            let err = parse_one(ins, ins.ops[n], sc, ctx);
+            if err.len > 0 { return err; }
+            n++;
+        }
+        if sc.tok.kind == TK_EOS { break; }
+        if tok_is(sc, ',') || tok_is(sc, ':') {
+            scan(sc);
             continue;
         }
-        j++;
-        var term = trim_space(term0);
-        if term.len == 0 { continue; }
-        var neg = false;
-        if has_prefix(term, "-") {
-            neg = true;
-            term = trim_space(term[1..]);
+        return str("comma, colon, decorator or end of line expected after operand, not ", quoted(sc.s[sc.tok.at..]));
+    }
+    ins.nops = n;
+    return "";
+}
+
+// parse_one reads one operand into op (see parse_operands).
+fn parse_one(ins: Insn&, op: operand&, sc: Scanner&, ctx: const EvalCtx&) -> u8[>..] {
+    op = operand { .. };
+    var setsize = false;
+    while sc.tok.kind == TK_SIZE || sc.tok.kind == TK_SPECIAL {
+        let k = sc.tok.num;
+        if sc.tok.kind == TK_SIZE {
+            if !setsize {
+                if k == 8 { ins.no_relax = true; }
+                op.xsize = k;
+            }
+            setsize = true;
+        } else if k == SP_TO { op.mods |= MOD_TO; }
+        else if k == SP_STRICT { op.mods |= MOD_STRICT; }
+        else if k == SP_FAR { op.mods |= MOD_FAR; }
+        else if k == SP_NEAR { op.mods |= MOD_NEAR; ins.no_relax = true; }
+        else if k == SP_SHORT { op.mods |= MOD_SHORT; ins.no_relax = true; }
+        else if k == SP_ABS { op.mods |= MOD_ABS; }
+        else { return str("invalid operand size specification ", quoted(sc.tok.text)); }
+        scan(sc);
+    }
+    // MASM's "ptr" ("qword ptr [rax]"), which nasm warns about, is taken as
+    // nothing.
+    if sc.tok.kind == TK_ID && equal_fold(sc.tok.text, "ptr") { scan(sc); }
+    var mref = false;
+    var bracket = 0;
+    if tok_is(sc, '[') {
+        mref = true;
+        bracket = 1;
+        scan(sc);
+    }
+    var acc = ExprVal { .. };   // a displacement[registers] operand's first part
+    var have_acc = false;
+    var value = ExprVal { .. };
+    var hint = Hint { .. };
+    loop {
+        if mref {
+            loop {
+                let t = sc.tok;
+                if t.kind == TK_SPECIAL && t.num == SP_NOSPLIT { op.eaflags |= EAF_TIMESTWO; }
+                else if t.kind == TK_SPECIAL && t.num == SP_REL { op.eaflags |= EAF_REL; }
+                else if t.kind == TK_SPECIAL && t.num == SP_ABS { op.eaflags |= EAF_ABS; }
+                else if t.kind == TK_SIZE && t.num == 8 { op.disp_size = 8; op.eaflags |= EAF_BYTEOFFS; }
+                else if t.kind == TK_SIZE && (t.num == 16 || t.num == 32 || t.num == 64) {
+                    op.disp_size = t.num;
+                    op.eaflags |= EAF_WORDOFFS;
+                } else if t.kind == TK_PREFIX && t.num >= PX_A16 && t.num <= PX_A64 {
+                    if ins.pfx_asize != 0 && ins.pfx_asize != t.num { return "conflicting address size specifications"; }
+                    ins.pfx_asize = t.num;
+                } else if t.kind == TK_SIZE || t.kind == TK_SPECIAL || t.kind == TK_PREFIX {
+                    return "invalid size specification in effective address";
+                } else if tok_is(sc, '[') {
+                    bracket++;
+                } else {
+                    break;
+                }
+                scan(sc);
+            }
         }
-        let star = index_byte(term, '*');
-        if star >= 0 { // index*scale
-            let scale, sok = atoi(trim_space(term[star + 1..]));
-            if !sok || (scale != 1 && scale != 2 && scale != 4 && scale != 8) || op.mem_index != -1 { return op, false; }
-            let iname = trim_space(term[..star]);
-            let g, gok = lookup_gpr_lower(iname);
-            if gok {
-                op.mem_index = g.num;
-                op.mem_scale = scale;
-                op.index_rex = g.need_rex;
-                op.base_size = g.size;
+        // A register or a number alone, outside brackets, is what
+        // evaluate would make of it, without the descent through every
+        // level of the grammar.
+        var quick = false;
+        if !mref && bracket == 0 && (sc.tok.kind == TK_REG || sc.tok.kind == TK_NUM) {
+            var s2 = sc;
+            scan(s2);
+            if s2.tok.kind == TK_EOS || tok_is(s2, ',') {
+                if sc.tok.kind == TK_NUM {
+                    value = val_num(sc.tok.num);
+                } else {
+                    value = ExprVal { .. };
+                    value.regs.push(RegTerm { reg: sc.tok.num, k: 1 });
+                }
+                sc = s2;
+                quick = true;
+            }
+        }
+        if !quick {
+            let v, fwd, err = evaluate(sc, ctx, hint);
+            if err.len > 0 { return err; }
+            value = v;
+            if fwd { op.forward = true; }
+        }
+        if tok_is(sc, '[') && bracket == 0 {
+            // displacement[registers]
+            acc = if have_acc { val_add(acc, value) } else { value };
+            have_acc = true;
+            mref = true;
+            continue;
+        }
+        if tok_is(sc, ':') {
+            let ok_reg = value.regs.len == 1 && value.regs[0].k == 1 && value.segs.len == 0 && !value.unknown &&
+                         !value.has_num;
+            let sreg = ok_reg && reg_cls(value.regs[0].reg) == RC_SREG;
+            if !mref && ok_reg && !sreg {
+                // A register pair (APX's push2 r1:r2): the colon ends it.
+            } else if mref || sreg {
+                if !ok_reg || !sreg { return "invalid segment override"; }
+                if ins.pfx_seg >= 0 { return "instruction has conflicting segment overrides"; }
+                ins.pfx_seg = reg_num(value.regs[0].reg);
+                if ins.pfx_seg == 4 { op.eaflags |= EAF_FS; }
+                if ins.pfx_seg == 5 { op.eaflags |= EAF_GS; }
+                mref = true;
+                scan(sc);
                 continue;
             }
-            let vr, vok = lookup_vreg(iname);
-            if !vok || (vr.cls != RC_XMM && vr.cls != RC_YMM && vr.cls != RC_ZMM) { return op, false; }
-            op.mem_index = vr.num;
-            op.mem_scale = scale;
-            op.index_cls = vr.cls;
-            op.index_rex = vr.num & 8 != 0;
-            continue;
         }
-        if equal_fold(term, "rip") {
-            op.mem_rip = true;
-            continue;
-        }
-        let g, gok = lookup_gpr_lower(term);
-        if gok {
-            if op.mem_base == -1 {
-                op.mem_base = g.num;
-                op.base_rex = g.need_rex;
-                op.base_size = g.size;
-            } else if op.mem_index == -1 {
-                op.mem_index = g.num;
-                op.mem_scale = 1;
-                op.index_rex = g.need_rex;
-            } else {
-                return op, false;
-            }
-            continue;
-        }
-        // A vector register is a VSIB index (nasm makes it the index
-        // wherever it is written, with a scale of 1 if it has none).
-        let vr, vok = lookup_vreg(term);
-        if vok {
-            if (vr.cls != RC_XMM && vr.cls != RC_YMM && vr.cls != RC_ZMM) || op.mem_index != -1 { return op, false; }
-            op.mem_index = vr.num;
-            op.mem_scale = 1;
-            op.index_cls = vr.cls;
-            op.index_rex = vr.num & 8 != 0;
-            continue;
-        }
-        let v0, iok = parse_imm(term);
-        if iok {
-            var v = v0;
-            if neg { v = wrap_neg(v); }
-            op.mem_disp = wrap_add(op.mem_disp, v);
-            op.mem_has_disp = true;
-            continue;
-        }
-        // A bare identifier is a symbol reference (resolved at program assembly
-        // against the label table). At most one per address.
-        if op.mem_sym.len > 0 || neg || !is_label_name(term) {
-            return op, false;
-        }
-        op.mem_sym = term;
+        break;
     }
+    if have_acc { value = val_add(acc, value); }
+    if mref {
+        if bracket == 1 {
+            if !tok_is(sc, ']') { return "expecting ] at end of memory operand"; }
+            scan(sc);
+        } else if bracket > 1 {
+            return "excess brackets in memory operand";
+        }
+        while sc.tok.kind == TK_BRACE {
+            if !apply_brace(op, sc.tok.text) { return str("invalid decorator ", quoted(sc.tok.text)); }
+            scan(sc);
+        }
+        if !tok_is(sc, ',') && sc.tok.kind != TK_EOS {
+            return str("comma, decorator or end of line expected, got ", quoted(sc.s[sc.tok.at..]));
+        }
+        return set_mem(op, value, hint, ctx);
+    }
+    if tok_is(sc, ':') { op.mods |= MOD_COLON; }
+    while sc.tok.kind == TK_BRACE && rounding_decoration(sc.tok.text) == 0 {
+        if !apply_brace(op, sc.tok.text) { return str("invalid decorator ", quoted(sc.tok.text)); }
+        scan(sc);
+    }
+    if value.regs.len == 0 {
+        // An immediate: a number, or something relocatable.
+        if !value.unknown && !is_reloc(value, ctx.here_seg) {
+            return "invalid operand type";
+        }
+        op.kind = OP_IMM;
+        op.imm = if value.unknown { 0 } else { value.num };
+        op.seg = reloc_seg(value);
+        op.wrt = value.wrt;
+        op.unknown = value.unknown;
+        op.selfrel = is_self_relative(value, ctx.here_seg);
+        op.simple = is_simple(value);
+        return "";
+    }
+    // A register, or a register set (zmm4+3).
+    if value.regs.len != 1 || value.regs[0].k != 1 || value.segs.len > 0 || value.unknown || value.wrt != NO_SEG {
+        return "invalid operand type";
+    }
+    set_reg(op, value.regs[0].reg);
+    if value.has_num && value.num != 0 {
+        let rs = value.num + 1;
+        if rs & (rs - 1) != 0 || rs >= 32 { return "invalid register set size"; }
+        op.regset = rs;
+    }
+    if op.mods & MOD_TO != 0 { op.to = true; }
+    // A size keyword on a register: ignored where the register has a size,
+    // kept where it has none ("oword xmm0").
+    return "";
+}
+
+// set_mem makes op the memory reference value stands for, as nasm's
+// parse_mref and mref_set_optype do: a general register with multiplier 1
+// is the base if there is none yet, a register is otherwise the index (its
+// multiplier the scale), and the rest is the displacement.
+fn set_mem(op: operand&, value: const ExprVal&, hint: const Hint&, ctx: const EvalCtx&) -> u8[>..] {
+    op.kind = OP_MEM;
+    op.mem_size = op.xsize;
+    var b = 0;
+    var i = 0;
+    var s = 0;
+    for &t in value.regs {
+        let is_gpr = reg_cls(t.reg) == RC_GPR;
+        if is_gpr && t.k == 1 && b == 0 {
+            b = t.reg;
+        } else if i == 0 {
+            i = t.reg;
+            s = t.k;
+        } else if b == 0 {
+            return "invalid effective address: two index registers";
+        } else if !is_gpr {
+            return "invalid effective address: impossible register";
+        } else {
+            return "invalid effective address: too many registers";
+        }
+    }
+    op.base_id = b;
+    op.index_id = i;
+    op.mem_scale = s;
+    op.hint_reg = hint.reg;
+    op.hint_kind = hint.kind;
+    op.unknown = value.unknown;
+    op.mem_disp = if value.unknown { 0 } else { value.num };
+    op.wrt = value.wrt;
+    if !value.unknown {
+        var minus = false;
+        for &t in value.segs {
+            if t.k == 1 {
+                if op.seg != NO_SEG { return "invalid effective address: multiple base segments"; }
+                op.seg = t.seg;
+            } else if t.k == -1 && t.seg == ctx.here_seg && !minus {
+                minus = true;
+                op.selfrel = true;
+            } else {
+                return "invalid effective address: impossible segment base multiplier";
+            }
+        }
+    }
+    op.simple = !value.unknown && value.segs.len == 0 && value.wrt == NO_SEG;
+    // The encoder's view of the registers.
+    if b != 0 {
+        op.mem_base = reg_num(b);
+        op.base_rex = reg_rex(b);
+        op.base_size = reg_bits(b);
+    }
+    if i != 0 {
+        op.mem_index = reg_num(i);
+        op.index_cls = reg_cls(i);
+        if op.index_cls == RC_GPR {
+            op.index_rex = reg_rex(i);
+            if op.base_size == 0 { op.base_size = reg_bits(i); }
+        } else {
+            op.index_rex = op.mem_index & 8 != 0;
+        }
+    }
+    if op.eaflags & EAF_REL != 0 { op.mem_rip = true; }
+    return "";
+}
+
+// parse_operand reads one operand from text, with no symbols (a name is an
+// error): the operand and whether it is one. nasm's "to" is for an x87
+// register only.
+fn parse_operand(s: const u8[:]) -> operand, bool {
+    var ins = Insn { .. };
+    var sc = scanner(s);
+    let ctx = EvalCtx { .. };
+    let err = parse_operands(ins, sc, ctx);
+    if err.len > 0 || ins.nops != 1 { return operand { .. }, false; }
+    let op = ins.ops[0];
+    if op.to && !(op.kind == OP_REG && op.cls == RC_FPU) { return op, false; }
     return op, true;
 }
 
-// cut_word removes a leading space-separated keyword (case-insensitive) from
-// s, returning the remainder and whether the keyword was present.
-fn cut_word(s: const u8[:], word: const u8[:]) -> const u8[:], bool {
-    if s.len > word.len && equal_fold(s[..word.len], word) &&
-       (s[word.len] == ' ' || s[word.len] == '\t') {
-        return trim_space(s[word.len + 1..]), true;
-    }
-    return s, false;
-}
-
-// parse_imm parses a decimal or 0x-hex integer literal with optional sign.
+// parse_imm parses a number with an optional sign.
 fn parse_imm(s0: const u8[:]) -> i64, bool {
     var s = trim_space(s0);
     var neg = false;
@@ -423,58 +561,14 @@ fn parse_imm(s0: const u8[:]) -> i64, bool {
     } else if has_prefix(s, "+") {
         s = s[1..];
     }
-    let v, ok = parse_number(s);
+    if s.len == 0 || !((s[0] >= '0' && s[0] <= '9') || s[0] == '$') { return 0, false; }
+    let v, ok = read_number(s);
     if !ok { return 0, false; }
+    var e = 0;
+    while e < s.len && (is_num_char(s[e]) || (e == 0 && s[e] == '$')) { e++; }
+    if e != s.len { return 0, false; }
     if neg { return wrap_neg(v), true; }
     return v, true;
-}
-
-// num_prefixes and num_suffix are nasm's radix markers. Both spellings exist
-// for each base: the C-style prefix (0x1f) and nasm's own suffix (1Fh),
-// which is what older and tutorial-style assembly tends to use.
-struct NumPrefix { pfx: const u8[:], base: i64 }
-
-let num_prefixes: const NumPrefix[8] = [
-    NumPrefix { "0x", 16 }, NumPrefix { "0h", 16 },
-    NumPrefix { "0b", 2 }, NumPrefix { "0y", 2 },
-    NumPrefix { "0o", 8 }, NumPrefix { "0q", 8 },
-    NumPrefix { "0d", 10 }, NumPrefix { "0t", 10 },
-];
-
-// num_suffix: the base a lower-case radix suffix names, or 0.
-fn num_suffix(c: u8) -> i64 {
-    if c == 'h' { return 16; }
-    if c == 'b' || c == 'y' { return 2; }
-    if c == 'o' || c == 'q' { return 8; }
-    if c == 'd' || c == 't' { return 10; }
-    return 0;
-}
-
-// parse_number reads a nasm numeric literal in any of its radix spellings.
-//
-// Prefixes are tried before suffixes so "0x1b" stays hex rather than being
-// read as a binary literal with a 'b' suffix; the suffix pass then still
-// catches "0Bh", where the prefix reading fails. A suffixed literal must
-// start with a digit — that is how nasm keeps "0FFh" (a number) distinct
-// from "ffh" (an identifier), and it is what stops a label being mistaken
-// for one here.
-fn parse_number(s: const u8[:]) -> i64, bool {
-    for &f in num_prefixes {
-        if s.len > 2 && has_prefix_fold(s, f.pfx) {
-            let u, ok = parse_uint(s[2..], f.base, 64);
-            if ok { return u as! i64, true; }
-        }
-    }
-    if s.len > 1 && s[0] >= '0' && s[0] <= '9' {
-        let base = num_suffix(lower_byte(s[s.len - 1]));
-        if base != 0 {
-            let u, ok = parse_uint(s[..s.len - 1], base, 64);
-            if ok { return u as! i64, true; }
-        }
-    }
-    let v, ok = parse_int(s, 10, 64);
-    if ok { return v, true; }
-    return 0, false;
 }
 
 fn fits_signed(v: i64, bits: i64) -> bool {

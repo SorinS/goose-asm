@@ -23,9 +23,11 @@ import text;
 import macros;
 import generators;
 import operands;
+import matching;
 import encode;
 import vector;
-import expr;
+import eval;
+import float;
 import preproc;
 import program;
 
@@ -33,24 +35,38 @@ import program;
 // compiled.
 let insns_dat: const u8[:] = embed_file("insns.dat");
 
-// build_table parses insns.dat, dispatching the generator macros ($arith,
-// $shift, $xshift, $k) and size-expanding the rest. Generator macros not
-// reimplemented ($br jumps, $eshift and $xshift evex=1 for APX, $hint) are
-// skipped here rather than mis-expanded, tracked by skipped_macros for
-// visibility.
+// build_table parses insns.dat: a plain line is a form (or several, see
+// add_line), and a macro line ("$bwdq ...", "$arith ...") the lines nasm's
+// preinsns.pl makes of it (macros.goose). A macro line no rule expands is
+// kept in skipped_macros, for the table's test to see.
 var skipped_macros: const u8[:][>..];
 
-// table is the complete, macro-expanded instruction table, parsed once.
-let table: Form[>..] = build_table(insns_dat);
+// insns_exp is the table build_table makes of insns.dat, written out
+// (insns.exp: one form per line, tab-separated: mnemonic, operands, encoding
+// order, tuple type, code, flags). test/table.goose writes it and holds it
+// to build_table's table. The assembler reads a mnemonic's forms from it
+// when it first meets the mnemonic, so it starts without expanding or
+// parsing the whole table.
+let insns_exp: const u8[:] = embed_file("insns.exp");
 
-// table_links indexes the table by mnemonic. Its first HEAD_SLOTS entries
-// are an open-addressed hash of the mnemonics, each slot the table index of
-// a mnemonic's first form (or -1); entry HEAD_SLOTS + k is the next form
-// after form k with its mnemonic (or -1). first_form and next_form walk a
-// mnemonic's forms in table order. It is built by the first lookup, so a
-// program that assembles nothing does not build it.
+// table holds the forms read so far, a mnemonic's forms together and in
+// insns.exp's order; form_next links a form to the next of its mnemonic
+// (-1 after the last).
+var table: Form[>..];
+var form_next: i64[>..];
+
+// The index of insns.exp, built by the first lookup: per line, where it
+// starts and the next line of its mnemonic (-1 after the last); per
+// mnemonic (numbered in order of appearance), its first and last line and
+// its first form in table (-1 until read); and mn_slot, an open-addressed
+// hash of HEAD_SLOTS slots from a mnemonic to its number (or -1).
 let HEAD_SLOTS = 8192;
-var table_links: i64[>..];
+var exp_start: i64[>..];
+var exp_next: i64[>..];
+var mn_first: i64[>..];
+var mn_last: i64[>..];
+var mn_form: i64[>..];
+var mn_slot: i64[>..];
 
 // form_bits caches what matching asks of each form, filled in when its
 // mnemonic is first looked up: FB_KNOWN once filled, then whether it is a
@@ -74,56 +90,69 @@ fn build_table(data: const u8[:]) -> Form[>..] {
         let raw = data[pos..end];
         pos = end + 1;
         let line = trim_right_set(raw, " \t\r");
-        if line.len == 0 || line[0] == ';' { continue; }
-        if has_prefix(line, "$arith") {
-            gen_eightfold(forms, arith_members, arith_templates);
-        } else if has_prefix(line, "$shift") {
-            gen_eightfold(forms, shift_members, shift_templates);
-        } else if has_prefix(line, "$xshift") && str_contains(line, "evex=0") {
-            gen_xshift(forms);
-        } else if has_prefix(line, "$k ") {
-            gen_k(forms, trim_space(line[3..]));
-        } else if has_prefix(line, "$eshift") || has_prefix(line, "$xshift") ||
-                  has_prefix(line, "$br") || has_prefix(line, "$hint") {
-            skipped_macros.push(line);
+        let lt = trim_left_set(line, " \t");
+        if lt.len == 0 || lt[0] == ';' { continue; }
+        if line[0] == '$' {
+            add_macro(forms, line);
         } else {
-            add_line(forms, line);
+            add_line(forms, line, false);
         }
     }
-    // The relative-branch forms ($br: JMP/Jcc/CALL) are generated here rather
-    // than from the skipped $br template lines.
-    gen_br(forms);
     return forms;
 }
 
-// add_line parses one table line and appends its forms: one per size of a
-// size macro, the relaxed forms of a VEX, EVEX or XOP form (relax_form), and
-// one per condition of a cc template.
-fn add_line(forms: Form[>..]&, line: const u8[:]) {
+// add_macro appends the forms a macro line stands for. Its lines may be
+// macros in turn, two deep at most (a $br line's are size macros, whose
+// lines are forms).
+fn add_macro(forms: Form[>..]&, line: const u8[:]) {
+    var a = LineBuf { .. };
+    if !expand_macro(a, macro_text(line)) {
+        skipped_macros.push(line);
+        return;
+    }
+    for i in a.ends.len {
+        let la = line_at(a, i);
+        let ta = macro_text(la);
+        if ta.len == 0 { add_line(forms, la, true); continue; }
+        var b = LineBuf { .. };
+        if !expand_macro(b, ta) { continue; }
+        for j in b.ends.len {
+            let lb = line_at(b, j);
+            let tb = macro_text(lb);
+            if tb.len == 0 { add_line(forms, lb, true); continue; }
+            var c = LineBuf { .. };
+            if !expand_macro(c, tb) { continue; }
+            for k in c.ends.len { add_line(forms, line_at(c, k), true); }
+        }
+    }
+}
+
+// add_line parses one table line and appends its forms: the form, or one
+// per condition of a cc template, and the relaxed forms of a VEX, EVEX or
+// XOP form (relax_form). A line a macro made (generated) is first adjusted
+// as preinsns.pl adjusts it (adjust_long), which may drop it; insns.dat's
+// own lines need no adjustment.
+fn add_line(forms: Form[>..]&, line: const u8[:], generated: bool) {
     // Most lines are one form, as parsed: parsed into its place.
     forms.push(Form { .. });
     let last = forms.len - 1;
-    if !parse_line_into(forms[last], line) {
+    if !parse_line_into(forms[last], line) || (generated && !adjust_long(forms[last])) {
         forms.pop();
         return;
     }
     let pf = &forms[last];
-    if pf.macro.len == 0 && !str_contains(pf.mnemonic, "cc") {
-        // A VEX, EVEX or XOP form's relaxed forms follow it in the table.
-        if is_vex_code(pf.code) { relax_last(forms); }
+    if !str_contains(pf.mnemonic, "cc") {
+        // A form's relaxed forms follow it in the table.
+        relax_last(forms);
         return;
     }
     let f = forms.pop();
-    var sized: Form[>..] = [];
-    if f.macro.len == 0 { sized.push(f); } else { expand_form(sized, f); }
-    for &g in sized {
-        var relaxed: Form[>..] = [];
-        relax_form(relaxed, g);
-        for &h in relaxed {
-            // A cc template expands into one form per condition;
-            // anything else is kept as parsed.
-            if !expand_cc(forms, h) { forms.push(h); }
-        }
+    var relaxed: Form[>..] = [];
+    relax_form(relaxed, f);
+    for &h in relaxed {
+        // A cc template expands into one form per condition; anything
+        // else is kept as parsed.
+        if !expand_cc(forms, h) { forms.push(h); }
     }
 }
 
@@ -134,44 +163,125 @@ fn mnem_hash(m: const u8[:]) -> i64 {
     return ((h >> 20) as! i64) & (HEAD_SLOTS - 1);
 }
 
-// build_links builds table_links: the hash of each mnemonic's first form,
-// then the links from each form to the next with its mnemonic.
-fn build_links(forms: const Form[:]) -> i64[>..] {
-    var links: i64[>..] = [];
-    var last: i64[>..] = [];
-    links.push_n(-1, HEAD_SLOTS + forms.len);
-    last.push_n(-1, HEAD_SLOTS);
-    var s = 0;
-    for &f, k in forms {
-        // A mnemonic's forms mostly follow each other: the slot of the form
-        // before serves again without a hash.
-        if k == 0 || forms[k - 1].mnemonic != f.mnemonic {
-            s = mnem_hash(f.mnemonic);
-            while links[s] >= 0 && forms[links[s]].mnemonic != f.mnemonic { s = (s + 1) & (HEAD_SLOTS - 1); }
+// exp_line is line i of insns.exp, and exp_name its mnemonic.
+fn exp_line(i: i64) -> const u8[:] {
+    let st = exp_start[i];
+    let nl = index_byte(insns_exp[st..], '\n');
+    return if nl < 0 { insns_exp[st..] } else { insns_exp[st..st + nl] };
+}
+
+fn exp_name(i: i64) -> const u8[:] {
+    let st = exp_start[i];
+    let tab = index_byte(insns_exp[st..], '\t');
+    return insns_exp[st..st + tab];
+}
+
+// build_exp_index indexes insns.exp by mnemonic.
+fn build_exp_index() {
+    mn_slot.push_n(-1, HEAD_SLOTS);
+    let d = insns_exp;
+    var pos = 0;
+    var last_m = -1;
+    var last_name = d[0..0];
+    while pos < d.len {
+        let nl = index_byte(d[pos..], '\n');
+        let end = if nl < 0 { d.len } else { pos + nl };
+        if end > pos && d[pos] != '#' {
+            let tab = index_byte(d[pos..end], '\t');
+            let name = d[pos..pos + tab];
+            let i = exp_start.len;
+            exp_start.push(pos);
+            exp_next.push(-1);
+            // A mnemonic's lines mostly follow each other: the number of the
+            // line before serves again without a hash.
+            var m = -1;
+            if last_m >= 0 && name == last_name {
+                m = last_m;
+            } else {
+                var s = mnem_hash(name);
+                while mn_slot[s] >= 0 && exp_name(mn_first[mn_slot[s]]) != name { s = (s + 1) & (HEAD_SLOTS - 1); }
+                m = mn_slot[s];
+                if m < 0 {
+                    m = mn_first.len;
+                    mn_slot[s] = m;
+                    mn_first.push(i);
+                    mn_last.push(-1);
+                    mn_form.push(-1);
+                }
+            }
+            if mn_last[m] >= 0 { exp_next[mn_last[m]] = i; }
+            mn_last[m] = i;
+            last_m = m;
+            last_name = name;
         }
-        if links[s] < 0 { links[s] = k; } else { links[HEAD_SLOTS + last[s]] = k; }
-        last[s] = k;
+        pos = end + 1;
     }
-    return links;
 }
 
 // first_form is the table index of mnem's first form, or -1; next_form
-// gives the rest in turn.
+// gives the rest in turn. A mnemonic's forms are read from insns.exp the
+// first time it is looked up.
 fn first_form(mnem: const u8[:]) -> i64 {
-    if table_links.len == 0 {
-        table_links.append(build_links(table));
-        form_bits.push_n(0, table.len);
-    }
+    if mn_slot.len == 0 { build_exp_index(); }
     var s = mnem_hash(mnem);
-    while table_links[s] >= 0 {
-        let k = table_links[s];
-        if table[k].mnemonic == mnem {
-            if form_bits[k] == 0 { fill_form_bits(k); }
-            return k;
+    while mn_slot[s] >= 0 {
+        let m = mn_slot[s];
+        if exp_name(mn_first[m]) == mnem {
+            if mn_form[m] < 0 { mn_form[m] = read_forms(m); }
+            return mn_form[m];
         }
         s = (s + 1) & (HEAD_SLOTS - 1);
     }
     return -1;
+}
+
+// read_forms reads mnemonic m's forms into table: the index of the first.
+fn read_forms(m: i64) -> i64 {
+    var first = -1;
+    var prev = -1;
+    var i = mn_first[m];
+    while i >= 0 {
+        let k = table.len;
+        table.push(Form { .. });
+        form_next.push(-1);
+        form_bits.push(0);
+        form_info_at.push(-1);
+        parse_exp_line(table[k], exp_line(i));
+        if prev >= 0 { form_next[prev] = k; } else { first = k; }
+        prev = k;
+        i = exp_next[i];
+    }
+    fill_form_bits(first);
+    return first;
+}
+
+// parse_exp_line reads a line of insns.exp into a form (empty).
+fn parse_exp_line(f: Form&, line: const u8[:]) {
+    var field = 0;
+    var start = 0;
+    for j in line.len + 1 {
+        if j < line.len && line[j] != '\t' { continue; }
+        let t = line[start..j];
+        if field == 0 { f.mnemonic.append(t); }
+        else if field == 1 { push_list(f.operands, t); }
+        else if field == 2 { f.enc_order.append(t); }
+        else if field == 3 { f.tuple.append(t); }
+        else if field == 4 { f.code.append(t); }
+        else if field == 5 { f.flags.append(t); }
+        field++;
+        start = j + 1;
+    }
+}
+
+// exp_text writes a form as a line of insns.exp.
+fn exp_text(out: u8[>..]&, f: const Form&) {
+    out.append(f.mnemonic);
+    out.push('\t');
+    for o, i in f.operands {
+        if i > 0 { out.push(','); }
+        out.append(o);
+    }
+    format(out, "\t", f.enc_order, "\t", f.tuple, "\t", f.code, "\t", f.flags, "\n");
 }
 
 // fill_form_bits fills form_bits for form k and the rest of its mnemonic.
@@ -186,24 +296,43 @@ fn fill_form_bits(k0: i64) {
         if has_flag(f, "LONG") { b |= FB_LONG; }
         if is_vex_code(f.code) { b |= if is_evex_form(f) { FB_EVEX } else { FB_VEX }; }
         form_bits[k] = b as! u8;
+        if b & FB_SIMD == 0 { fill_form_info(k); }
         k = next_form(k);
     }
 }
 
 // next_form is the table index of the next form after form k with its
 // mnemonic, or -1.
-fn next_form(k: i64) -> i64 { table_links[HEAD_SLOTS + k] }
+fn next_form(k: i64) -> i64 { form_next[k] }
+
+// full_table is every form of insns.exp, in order, read by the first call
+// of table().
+var full_table: Form[>..];
 
 // table returns the complete set of x86/x86-64 encoding forms from NASM's
-// instruction table, with all size-macro families expanded. The slice is
-// shared; callers must not mutate it.
-fn table() -> const Form[:] { return table; }
+// instruction table, with every macro expanded, in nasm's order. The slice
+// is shared; callers must not mutate it.
+fn table() -> const Form[:] {
+    if full_table.len == 0 {
+        let d = insns_exp;
+        var pos = 0;
+        while pos < d.len {
+            let nl = index_byte(d[pos..], '\n');
+            let end = if nl < 0 { d.len } else { pos + nl };
+            if end > pos && d[pos] != '#' {
+                full_table.push(Form { .. });
+                parse_exp_line(full_table[full_table.len - 1], d[pos..end]);
+            }
+            pos = end + 1;
+        }
+    }
+    return full_table;
+}
 
 // A Form is one encoding form from the instruction table: a mnemonic, its
 // operand-type signature, the operand-encoding order, the byte-code string,
-// and the instruction flags. Size-macro template lines (e.g. "$bwdq MOV …")
-// are kept verbatim with macro set; expand_macros turns each into the
-// concrete per-size forms.
+// and the instruction flags. parse_table keeps a macro line ("$bwdq MOV …")
+// as it is, with macro set; the table has the lines it expands to.
 //
 // The fields are inline strings so that the table is an array that can be
 // indexed. test/table.goose checks that insns.dat's longest fields fit with
@@ -219,8 +348,8 @@ struct Form {
     macro:     u8[..10]       = "",    // size-macro prefix if a template line (e.g. "$bwdq"); else ""
 }
 
-// parse_table parses NASM insns.dat text into raw forms. Size-macro template
-// lines are returned unexpanded (macro != ""); call expand_macros to flatten.
+// parse_table parses NASM insns.dat text into raw forms. Macro lines are
+// returned unexpanded (macro != "").
 fn parse_table(data: const u8[:]) -> Form[>..] {
     var forms: Form[>..] = [];
     for raw in split(data, '\n') {
