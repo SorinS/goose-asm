@@ -243,6 +243,54 @@ fn test_go_lists() {
         "addps xmm0{k1}, xmm1", "paddb mm1, xmm2", "crc32 eax, xmm1", "aesenc xmm1, ymm2", "movq xmm0, mm1",
         "addps xmm0, dword [rax]"], 64);
     rejects("LegacySIMD 32 refused", ["addps xmm8, xmm1", "movq xmm0, rax"], 32);
+    // VEX and XOP: AVX, AVX2, FMA, F16C, BMI1/2 (with RORX, SARX, SHLX,
+    // SHRX), VAES, VPCLMULQDQ, GFNI, the {vex} forms nasm needs a prefix
+    // for (AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT, AVX-VNNI-INT8/INT16), SHA512,
+    // SM3, SM4, CMPccXADD, the mask instructions, AMX, XOP, FMA4, TBM, LWP:
+    // both vector lengths, registers 8-15 in each field (the two- or
+    // three-byte prefix), VSIB with and without a base, /is4, {vex2} and
+    // {vex3}.
+    strict("VEX", [
+        "vaddps xmm0, xmm1, xmm2", "vaddps ymm8, ymm9, ymm10", "vaddps ymm0, ymm1, ymm10", "vaddps xmm1, xmm9, xmm3",
+        "vaddpd xmm0, xmm1, [r9+r10*8+0x80]", "vmulsd xmm0, xmm1, qword [rax]", "vmovaps xmm0, xmm8",
+        "vmovaps xmm8, xmm0", "vmovdqu ymm3, [rsp+0x20]", "vpshufb ymm1, ymm2, [rbp]", "vpermq ymm1, ymm2, 0x1b",
+        "vperm2i128 ymm1, ymm2, ymm3, 0x31", "vinserti128 ymm1, ymm2, xmm3, 1", "vextracti128 xmm1, ymm2, 1",
+        "vpbroadcastd ymm1, xmm2", "vbroadcastss ymm1, [rax]", "vpsllvq ymm1, ymm2, ymm3", "vpsrldq ymm1, ymm2, 4",
+        "vfmadd132pd ymm1, ymm2, [rax]", "vfnmsub231ss xmm9, xmm10, xmm11", "vfmaddsub213ps ymm1, ymm2, ymm3",
+        "vcvtph2ps ymm1, [rax]", "vcvtps2ph [rax], ymm2, 0", "vblendvpd ymm1, ymm2, ymm3, ymm4",
+        "vpblendvb xmm8, xmm9, xmm10, xmm11", "vgatherdpd ymm1, [rax+xmm2*8], ymm3",
+        "vgatherqps xmm1, [rax+ymm2*4], xmm3", "vpgatherdd xmm1, [xmm2*4], xmm3",
+        "vpgatherdq ymm9, [r13+xmm10*2], ymm11", "vpgatherqq xmm1, [rbp+xmm2], xmm3",
+        "vgatherdps ymm1, [rax+ymm9*4+0x10], ymm3", "vaesenc xmm1, xmm2, [rax]", "vaesdeclast ymm8, ymm9, ymm10",
+        "vpclmulqdq xmm1, xmm2, xmm3, 0x00", "vpclmullqhqdq ymm1, ymm2, ymm3", "vgf2p8affineqb ymm1, ymm2, ymm3, 7",
+        "andn r9, r10, [r11]", "bextr eax, ebx, ecx", "blsr r8, r9", "bzhi eax, [rax], ecx", "mulx r8, r9, r10",
+        "pdep eax, ebx, ecx", "pext rax, rbx, [rcx]", "rorx r8d, r9d, 31", "rolx eax, ebx, 1", "sarx rax, rbx, rcx",
+        "shlx eax, ecx", "shrx r9d, [rax], r10d", "{vex} vpdpbusd ymm1, ymm2, ymm3",
+        "{vex} vpdpwssds xmm1, xmm2, [rax]", "{vex} vpmadd52luq ymm1, ymm2, ymm3", "{vex} vcvtneps2bf16 xmm1, ymm2",
+        "{vex} vpdpbssd xmm1, xmm2, xmm3", "{vex} vpdpwsud ymm1, ymm2, ymm3", "vbcstnesh2ps ymm1, [rax]",
+        "vsha512msg1 ymm1, xmm2", "vsm3msg1 xmm1, xmm2, xmm3", "vsm4key4 ymm1, ymm2, ymm3",
+        "{vex2} vaddps xmm8, xmm1, xmm2", "{vex3} vaddps xmm0, xmm1, xmm2", "{vex3} andn eax, ebx, ecx",
+        "vpdpbusd {vex} xmm0, xmm1, xmm2", "cmpbexadd [rax], ecx, edx", "cmpzxadd [rbx+8], r9, r10",
+        "vldmxcsr [rax]", "vzeroupper", "kmovw k1, [rax]", "kmovq rax, k3", "kandnd k1, k2, k3",
+        "kshiftlq k1, k2, 63", "kunpckbw k1, k2, k3", "kortestw k1, k2", "ldtilecfg [rax]",
+        "tileloadd tmm1, [rax+rbx*4]", "tdpbssd tmm1, tmm2, tmm3", "tilestored [r9+r10], tmm7", "tilezero tmm3",
+        "vpcmov xmm1, xmm2, xmm3, xmm4", "vpcmov ymm1, ymm2, [rax], ymm4", "vpcmov xmm1, xmm2, xmm3, [rax]",
+        "vprotb xmm1, xmm2, 3", "vprotd xmm1, [rax], xmm3", "vpcomb xmm1, xmm2, xmm3, 5", "vfrczps ymm1, [rax]",
+        "vpmacsdd xmm1, xmm2, xmm3, xmm4", "vfmaddps ymm1, ymm2, ymm3, [rax]", "vfmaddsd xmm1, xmm2, [rax], xmm4",
+        "blcfill r9, [rax]", "bextr eax, ebx, 0x1234", "llwpcb rax", "lwpins eax, ecx, 0x12345678"], 64);
+    strict("VEX 32", ["vaddps xmm0, xmm1, xmm2", "vaddps ymm7, ymm6, [eax+ecx*4+8]", "vgatherdps xmm1, [eax+xmm2*4], xmm3",
+        "andn eax, ebx, ecx", "vfmadd231ps xmm1, xmm2, xmm3", "vpermq ymm1, ymm2, 1", "rorx eax, ebx, 3", "kmovd k1, eax",
+        "vpcmov xmm1, xmm2, xmm3, xmm4"], 32);
+    rejects("VEX refused", ["{vex2} vaddps xmm0, xmm1, xmm8", "{vex} vaddps xmm0{k1}, xmm1, xmm2",
+        "vgatherdps xmm0, [rax+ymm1*4], xmm2", "vblendvps xmm1, xmm2, xmm3, ymm4", "andn eax, ebx, rcx",
+        "vaddps xmm0, ymm1, ymm2", "vgatherdps xmm0, [rax], xmm2", "{vex} vaddps xmm0, xmm1, xmm16",
+        "vpcmov xmm1, xmm2, xmm3, xmm16", "vaddps xmm0, xmm1, oword [rax]{1to4}", "vaddps xmm0, xmm1, ah"], 64);
+    rejects("VEX 32 refused", ["vaddps xmm0, xmm1, xmm8", "andn eax, ebx, r8d"], 32);
+    programs("VEX RIP", [
+        "  vmovdqa ymm0, [rel data]\n  vpaddd ymm1, ymm0, [rel data + 32]\n  vpgatherdd xmm2, [rax+xmm3*4], xmm4\n  ret\ndata: dq 1, 2, 3, 4, 5, 6, 7, 8\n",
+        "  vaddps xmm0, xmm1, [rel v]\n  vfmadd231ps xmm0, xmm1, [rel v]\n  vpcmov xmm1, xmm2, [rel v], xmm4\n  ret\nv: dd 1, 2, 3, 4\n",
+        "  tileloadd tmm1, [rax+rbx*4]\n  andn eax, ebx, [rel w]\n  rorx eax, [rel w], 3\n  ret\nw: dd 7\n",
+        "  {vex} vpdpbusd xmm0, xmm1, [rel q]\n  vbroadcastsd ymm1, [rel q]\n  ret\nq: dq 9\n"], false);
     // A prefixed instruction before a branch, which must count its prefix.
     programs("RepPrefixProgram", ["BITS 64\nstart:\n  mov rcx, 4\n  xor eax, eax\n  rep stosb\n  dec rbx\n  jnz start\n  ret\n"], false);
 }
@@ -535,6 +583,7 @@ fn test_coverage_sweep() {
                                hexs(mine_buf[mine_at[i]..mine_at[i] + mine_len[i]]), "  (nasm refuses)\n");
                     } else {
                         lines_both++;
+                        format(report, "BOTH ", fam, " ", kind, " ", src, "  (both refuse)\n");
                     }
                     continue;
                 }

@@ -413,7 +413,8 @@ recursive fn assemble_insn_to(out: u8[>..]&, src: const u8[:], addr: i64, syms0:
 fn assemble_insn_body(out: u8[>..]&, src: const u8[:], addr: i64, syms0: symbols, mode: Mode, origin: i64) -> u8[>..] {
     var syms = syms0;
     syms.here = addr; // "$" is this line's own address
-    let mnem, op_strs = parse_insn(src);
+    let force, mnem, op_strs, perr = split_enc_prefixes(src);
+    if perr.len > 0 { return str("asm ", quoted(src), ": ", perr); }
     if mnem.len == 0 { return ""; }
     if is_ignored_directive(mnem) { return ""; }
     if is_equ_line(src) { return ""; } // a constant definition, already collected
@@ -510,17 +511,18 @@ fn assemble_insn_body(out: u8[>..]&, src: const u8[:], addr: i64, syms0: symbols
     if mnem == "IMUL" && ops.len == 2 && ops[0].kind == OP_REG && ops[1].kind == OP_IMM {
         ops.insert_at(1, ops[0]);
     }
-    if !has_sym { return encode_ops_to(out, src, mnem, ops, mode); }
-    let merr = resolve_mem_syms(src, mnem, ops, addr, syms.labels, mode);
+    if !has_sym { return encode_ops_to(out, src, mnem, ops, mode, force); }
+    let merr = resolve_mem_syms(src, mnem, ops, addr, syms.labels, mode, force);
     if merr.len > 0 { return copy(merr); }
-    return encode_ops_to(out, src, mnem, ops, mode);
+    return encode_ops_to(out, src, mnem, ops, mode, force);
 }
 
 // resolve_mem_syms resolves a symbol in a memory operand to a displacement.
 // A [rel sym] is RIP-relative (origin-independent — the form that runs
 // correctly in the loaded image); a bare [sym] is absolute. At most one
 // symbol per instruction (x86 allows a single memory operand).
-fn resolve_mem_syms(src: const u8[:], mnem: const u8[:], ops: operand[:], addr: i64, labels: SymMap?, mode: Mode) -> u8[>..] {
+fn resolve_mem_syms(src: const u8[:], mnem: const u8[:], ops: operand[:], addr: i64, labels: SymMap?, mode: Mode,
+                    force: i64) -> u8[>..] {
     var k = -1;
     for &o, i in ops {
         if o.mem_sym.len > 0 {
@@ -551,7 +553,7 @@ fn resolve_mem_syms(src: const u8[:], mnem: const u8[:], ops: operand[:], addr: 
     // disp 0.
     let base = ops[k].mem_disp;
     ops[k].mem_disp = 0;
-    let probe, err = encode_ops(src, mnem, ops, mode);
+    let probe, err = encode_ops(src, mnem, ops, mode, force);
     if err.len > 0 {
         ops[k].mem_sym = name; // restore for a useful error
         return copy(err);

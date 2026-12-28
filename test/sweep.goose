@@ -399,7 +399,7 @@ fn build_sweep(sw: Sweep&) {
         let src, ok = sample_source(f);
         if ok { add(k, src, false, true); }
         let fam = form_family(f);
-        if fam.len == 0 || fam == "APX" || asm::is_vex_code(f.code) { continue; }
+        if fam.len == 0 || fam == "APX" || asm::is_evex_form(f) { continue; }
         form_variants(f) { text, prog => add(k, text, prog, false); };
     }
 }

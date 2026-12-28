@@ -73,11 +73,58 @@ recursive fn assemble_mode_to(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8
     return assemble_mode_body(out, src, mode);
 }
 
+// The encoding prefixes nasm takes before an instruction or before its
+// first operand: {vex} (a VEX or XOP form), {vex2} and {vex3} (with a two-
+// or three-byte prefix) and {evex}. nasm needs {vex} for the VEX forms of
+// AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT and AVX-VNNI-INT8/INT16, which it
+// otherwise leaves to their EVEX forms.
+let ENC_NONE = 0;
+let ENC_VEX = 1;
+let ENC_VEX2 = 2;
+let ENC_VEX3 = 3;
+let ENC_EVEX = 4;
+
+// enc_prefix reads a leading braced prefix of s: the ENC_ value (0 when s
+// does not start with '{'), the rest of s, and an error or "".
+fn enc_prefix(s0: const u8[:]) -> i64, const u8[:], u8[>..] {
+    let s = trim_space(s0);
+    if s.len == 0 || s[0] != '{' { return ENC_NONE, s, ""; }
+    let close = index_byte(s, '}');
+    if close < 0 { return ENC_NONE, s, "unterminated braces"; }
+    let t = str_lower(trim_space(s[1..close]));
+    let rest = trim_space(s[close + 1..]);
+    if t == "vex" { return ENC_VEX, rest, ""; }
+    if t == "vex2" { return ENC_VEX2, rest, ""; }
+    if t == "vex3" { return ENC_VEX3, rest, ""; }
+    if t == "evex" { return ENC_EVEX, rest, ""; }
+    return ENC_NONE, rest, str("the {", t, "} prefix is not supported");
+}
+
+// split_enc_prefixes takes the encoding prefix off a line, where nasm takes
+// one: before the mnemonic or before the first operand. It returns the
+// ENC_ value, the mnemonic and the operands, and an error or "".
+fn split_enc_prefixes(src: const u8[:]) -> i64, u8[>..], const u8[:][>..], u8[>..] {
+    let force, body, perr = enc_prefix(strip_comment(src));
+    if perr.len > 0 { return 0, [], [], copy(perr); }
+    var mnem, op_strs = parse_insn(body);
+    if op_strs.len > 0 && op_strs[0].len > 0 && op_strs[0][0] == '{' {
+        let f2, rest, err2 = enc_prefix(op_strs[0]);
+        if err2.len > 0 { return 0, [], [], copy(err2); }
+        if force != ENC_NONE { return 0, [], [], "instruction has conflicting prefixes"; }
+        op_strs[0] = rest;
+        if rest.len == 0 { op_strs.remove_at(0); }
+        return f2, mnem, op_strs, "";
+    }
+    if force != ENC_NONE && body.len > 0 && body[0] == '{' { return 0, [], [], "instruction has conflicting prefixes"; }
+    return force, mnem, op_strs, "";
+}
+
 // assemble_mode_body is the rest of assemble_mode_to, for a line with no
 // prefix: a function of its own, since a recursive function may not store
 // references and the operands hold views of the source.
 fn assemble_mode_body(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
-    let mnem, op_strs = parse_insn(src);
+    let force, mnem, op_strs, perr = split_enc_prefixes(src);
+    if perr.len > 0 { return str("asm ", quoted(src), ": ", perr); }
     if mnem.len == 0 { return ""; }
     let w = data_width(mnem);
     if w != 0 { return assemble_data_to(out, w, op_strs); }
@@ -88,7 +135,7 @@ fn assemble_mode_body(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
         if !pok { return str("asm ", quoted(src), ": cannot parse operand ", quoted(s)); }
         ops.push(op);
     }
-    return encode_ops_to(out, src, mnem, ops, mode);
+    return encode_ops_to(out, src, mnem, ops, mode, force);
 }
 
 // attach_rounding handles an operand that is only a rounding or SAE
@@ -105,14 +152,14 @@ fn attach_rounding(ops: operand[>..]&, s: const u8[:]) -> bool {
 
 // encode_ops finds the matching table form for parsed operands and encodes
 // it.
-fn encode_ops(src: const u8[:], mnem: const u8[:], ops: operand[:], mode: Mode) -> u8[>..], u8[>..] {
+fn encode_ops(src: const u8[:], mnem: const u8[:], ops: operand[:], mode: Mode, force: i64 = 0) -> u8[>..], u8[>..] {
     var out: u8[>..] = [];
-    let err = encode_ops_to(out, src, mnem, ops, mode);
+    let err = encode_ops_to(out, src, mnem, ops, mode, force);
     if err.len > 0 { return [], copy(err); }
     return out, "";
 }
 
-fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operand[:], mode: Mode) -> u8[>..] {
+fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operand[:], mode: Mode, force: i64 = 0) -> u8[>..] {
     // nasm peephole: "mov r64, imm" with imm in [0, 0xFFFFFFFF] is emitted as
     // the 32-bit "mov r32, imm" (which zero-extends to 64 bits) — 5-6 bytes
     // instead of the REX.W imm32 form's 7. Negative or wider immediates keep
@@ -128,8 +175,8 @@ fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operan
         let f = &table[k];
         k = next_form(k);
         if f.operands.len != ops.len { continue; }
-        if !match_form(f, ops, mode) { continue; }
-        let b, err = encode_form(f, ops, mode);
+        if !match_form(f, ops, mode, force) { continue; }
+        let b, err = encode_form(f, ops, mode, force);
         if err.len == 0 {
             out.append(b);
             return "";
@@ -140,6 +187,8 @@ fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operan
         if first_err.len == 0 { first_err.append(err); }
     }
     if first_err.len > 0 { return str("asm ", quoted(src), ": ", first_err); }
+    if force == ENC_EVEX { return str("asm ", quoted(src), ": instruction not encodable with {evex} prefix"); }
+    if force != ENC_NONE { return str("asm ", quoted(src), ": instruction not encodable with {vex} prefix"); }
     return str("asm ", quoted(src), ": no matching encoding form");
 }
 
@@ -204,7 +253,7 @@ fn split_operands(s: const u8[:]) -> const u8[:][>..] {
     return out;
 }
 
-fn match_form(f: const Form&, ops: const operand[:], mode: Mode) -> bool {
+fn match_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0) -> bool {
     if f.operands.len != ops.len { return false; }
     // nasm takes an NF! form only with APX's {nf} prefix ("ror ecx, edx, 7"
     // as RORX), which goose-asm does not take.
@@ -215,7 +264,11 @@ fn match_form(f: const Form&, ops: const operand[:], mode: Mode) -> bool {
         if fl == "NOLONG" && mode == BITS64 { return false; }
         if fl == "LONG" && mode != BITS64 { return false; }
     }
-    if is_simd_form(f) { return match_simd(f, ops); }
+    if force != ENC_NONE {
+        // {vex}, {vex2}, {vex3} take a VEX or XOP form, {evex} an EVEX one.
+        if !is_simd_form(f) || !is_vex_code(f.code) || is_evex_form(f) != (force == ENC_EVEX) { return false; }
+    }
+    if is_simd_form(f) { return match_simd(f, ops, force); }
     for tok, i in f.operands {
         if decorated(ops[i]) || !match_operand(strip_mods(tok), ops[i]) { return false; }
     }
@@ -284,14 +337,17 @@ fn is_silent_token(tok: const u8[:]) -> bool {
 
 // encode_form interprets a form's code-string into machine code for the
 // given operands. Operand roles come from the form's enc_order ("mr", "rm",
-// "mi", …; a '+' gives the operand before it a second role, as in "r+vm").
-fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8[>..] {
+// "mi", "rvm", …; a '+' gives the operand before it a second role, as in
+// "r+vm").
+fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0) -> u8[>..], u8[>..] {
     // Each role's operand, by index: a role letter takes the next operand,
     // and a '+' steps back so that the next letter takes the same one.
     var ri = -1;
     var mi = -1;
     var ii = -1;
     var ji = -1;
+    var vi = -1;
+    var si = -1;
     var k = 0;
     for role in f.enc_order {
         if role == '+' { k--; continue; }
@@ -306,17 +362,23 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         // `enter 16, 3` became `enter 16, 16`, a working instruction with the
         // wrong nesting level, which is the kind of wrong that runs.
         else if role == 'j' { ji = k; }
+        else if role == 'v' { vi = k; }
+        else if role == 's' { si = k; }
         k++;
     }
     var reg_op:  const operand? = null;
     var rm_op:   const operand? = null;
     var imm_op:  const operand? = null;
     var imm2_op: const operand? = null;
+    var vex_op:  const operand? = null;
+    var is4_op:  const operand? = null;
     for &o, i in ops {
         if i == ri { reg_op .= o; }
         if i == mi { rm_op .= o; }
         if i == ii { imm_op .= o; }
         if i == ji { imm2_op .= o; }
+        if i == vi { vex_op .= o; }
+        if i == si { is4_op .= o; }
     }
 
     // Immediate tokens consume these in order. The fallback when the queue
@@ -351,6 +413,8 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
     var reg_field: u8 = 0;
     var rm_fixed = -1;          // /mrb: the r/m field fixed, mod 3
     var prefix_ok = true;       // no opcode byte or map yet
+    var vx = VexFields { .. };  // a VEX, XOP or EVEX prefix's fields
+    var vsib = 0;               // the VSIB index class the form takes
     let is_simd = is_simd_form(f);
 
     var no_w = false;
@@ -377,6 +441,12 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         } else if tok == "0f3a" {
             opcode.push(0x0f);
             opcode.push(0x3a);
+            prefix_ok = false;
+        } else if has_prefix(tok, "vex.") || has_prefix(tok, "xop.") || has_prefix(tok, "evex.") {
+            let v, vok = parse_vex(tok);
+            if !vok || v.apx { return [], str("unsupported code token ", quoted(tok), " (in ", quoted(f.code), ")"); }
+            if v.kind == VX_EVEX { return [], str("unsupported code token ", quoted(tok), " (in ", quoted(f.code), ")"); }
+            vx = v;
             prefix_ok = false;
         } else if tok == "wait" {
             opcode.push(0x9b); // x87 FWAIT prefix (F-variant of FNxxx)
@@ -426,6 +496,13 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         } else if tok == "ib" || tok == "ib,s" || tok == "ib,u" {
             imm.push(next_imm() as! u8);
             prefix_ok = false;
+        } else if has_prefix(tok, "ib^") || has_prefix(tok, "ib,u^") || has_prefix(tok, "ib,s^") {
+            // An immediate XORed with a constant (ROLX is RORX with the count
+            // reflected).
+            let x, xok = parse_uint(tok[index_byte(tok, '^') + 1..], 16, 8);
+            if !xok { return [], str("unsupported code token ", quoted(tok), " (in ", quoted(f.code), ")"); }
+            imm.push((next_imm() ^ x as i64) as! u8);
+            prefix_ok = false;
         } else if tok == "iw" {
             append_le(imm, next_imm(), 2);
             prefix_ok = false;
@@ -435,6 +512,21 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         } else if tok == "iq" {
             append_le(imm, next_imm(), 8);
             prefix_ok = false;
+        } else if tok == "/is4" {
+            // A register in the immediate's high nibble: the s operand, with
+            // the low nibble the i operand's (or 0).
+            let s = is4_op;
+            guard s && s.kind == OP_REG else { return [], "/is4 needs a register operand"; }
+            var low: i64 = 0;
+            if imm_op != null { low = next_imm() & 15; }
+            imm.push(((s.reg << 4) | ((s.reg & 0x10) >> 1) | low) as! u8);
+            prefix_ok = false;
+        } else if tok == "vsibx" || tok == "vm32x" || tok == "vm64x" {
+            vsib = RC_XMM;
+        } else if tok == "vsiby" || tok == "vm32y" || tok == "vm64y" {
+            vsib = RC_YMM;
+        } else if tok == "vsibz" || tok == "vm32z" || tok == "vm64z" {
+            vsib = RC_ZMM;
         } else if tok == "rel8" {
             imm.push(imm_val(imm_op) as! u8); // branch displacement (rel8)
         } else if tok == "rel" || tok == "rel32" {
@@ -448,10 +540,14 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
         }
     }
 
-    // A vector register numbered 16-31 needs EVEX.
+    // A vector register numbered 16-31 needs EVEX; a high-byte register
+    // cannot be in a VEX or XOP instruction.
     for &o in ops {
         if o.kind == OP_REG && o.cls != RC_GPR && o.reg >= 16 {
             return [], "registers 16-31 need an EVEX encoding";
+        }
+        if vx.kind != 0 && o.kind == OP_REG && o.high_byte {
+            return [], "cannot use a high byte register in a VEX instruction";
         }
     }
 
@@ -469,7 +565,7 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
                 if m.reg >= 8 { rex_b = true; }
                 if m.need_rex { rex_forced = true; }
             } else {
-                let rx, rb, err = encode_mem(modrm, m, reg_field, mode, 0, is_simd, has_flag(f, "SIB"));
+                let rx, rb, err = encode_mem(modrm, m, reg_field, mode, vsib, is_simd, has_flag(f, "SIB"));
                 if err.len > 0 { return [], copy(err); }
                 rex_x = rex_x || rx;
                 rex_b = rex_b || rb;
@@ -480,9 +576,19 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
                 if mode == BITS64 && m.base_size == 32 { p67 = true; }
             }
         }
+    } else if vsib != 0 {
+        return [], "VSIB needs a memory operand";
     }
 
     var out: u8[>..] = [];
+    if vx.kind != 0 {
+        let err = vex_prefix(out, vx, p67, rex_w, rex_r, rex_x, rex_b, vex_op, mode, force);
+        if err.len > 0 { return [], copy(err); }
+        out.append(opcode);
+        out.append(modrm);
+        out.append(imm);
+        return out, "";
+    }
 
     if no_w { rex_w = false; }
     // 32-bit protected mode has no REX prefix: a form that needs one (a
@@ -506,6 +612,37 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8
     out.append(modrm);
     out.append(imm);
     return out, "";
+}
+
+// vex_prefix appends 67 if the address size needs it and the VEX or XOP
+// prefix: two bytes (C5) where the map is 0F and X, B and W are clear, as
+// nasm chooses, otherwise three (C4, or 8F for XOP).
+fn vex_prefix(out: u8[>..]&, vx: const VexFields&, p67: bool, rex_w0: bool, rex_r: bool, rex_x: bool, rex_b: bool,
+              vex_op: const operand?, mode: Mode, force: i64) -> u8[>..] {
+    var vreg: i64 = 0;
+    if vex_op != null { vreg = vex_op.reg; }
+    // W is the form's, or REX.W (the operand size) for a ww form.
+    let w = if vx.ww { rex_w0 } else { vx.w != 0 };
+    if mode != BITS64 && (rex_r || rex_x || rex_b || vreg > 7 || (vx.ww && w)) {
+        return "invalid operands in non-64-bit mode";
+    }
+    if p67 { out.push(0x67); }
+    let vvvv = (~vreg & 15) as! u8;
+    let lpp = ((vx.l & 1) << 2 | vx.pp) as! u8;
+    if vx.kind == VX_VEX && vx.map == 1 && !rex_x && !rex_b && !w && force != ENC_VEX3 {
+        out.push(0xC5);
+        out.push((if rex_r { 0 } else { 0x80 }) | vvvv << 3 | lpp);
+        return "";
+    }
+    if force == ENC_VEX2 { return "instruction not encodable with {vex2} prefix"; }
+    out.push(if vx.kind == VX_XOP { 0x8F } else { 0xC4 });
+    var b1 = (vx.map & 31) as! u8;
+    if !rex_r { b1 |= 0x80; }
+    if !rex_x { b1 |= 0x40; }
+    if !rex_b { b1 |= 0x20; }
+    out.push(b1);
+    out.push((if w { 0x80 } else { 0 }) | vvvv << 3 | lpp);
+    return "";
 }
 
 // encode_mem appends the ModRM (+ SIB + displacement) bytes for a memory

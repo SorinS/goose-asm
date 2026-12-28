@@ -63,7 +63,8 @@ fn is_apx_form(f: const Form&) -> bool {
 // forms are not (APX is not encoded): they keep the integer matcher, and
 // fail as unsupported where they match.
 fn is_simd_form(f: const Form&) -> bool {
-    if is_apx_form(f) || is_vex_code(f.code) { return false; }
+    if is_apx_form(f) { return false; }
+    if is_vex_code(f.code) { return true; }
     for o in f.operands {
         if str_contains(o, "xmm") || str_contains(o, "ymm") || str_contains(o, "zmm") || str_contains(o, "mmx") ||
            str_contains(o, "tmm") || str_contains(o, "kreg") || str_contains(o, "krm") || str_contains(o, "xmem") ||
@@ -230,9 +231,12 @@ fn spec_takes(sp: const OpSpec&, op: const operand&, l16: bool) -> bool {
 
 // match_simd reports whether a SIMD form takes these operands (the count
 // and the mode are checked already).
-fn match_simd(f: const Form&, ops: const operand[:]) -> bool {
+fn match_simd(f: const Form&, ops: const operand[:], force: i64) -> bool {
+    // A LATEVEX form is nasm's only when EVEX is not to be used, which by
+    // default means with {vex}.
+    if has_flag(f, "NF!") || (has_flag(f, "LATEVEX") && force == 0) { return false; }
     let n = ops.len;
-    let l16 = true;
+    let l16 = !is_evex_form(f);
 
     // The size flags: the size an unsized operand is taken to have, and
     // the operands that applies to (all of them unless ARn says).
