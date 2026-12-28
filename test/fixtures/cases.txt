@@ -1,0 +1,1452 @@
+# goose-asm's hand-written test cases. test/regression.goose --update (make
+# baseline) records their results, with the coverage sweep's lines and the
+# lines of random.txt, in expected.txt, which test/regression.goose holds
+# goose-asm to. Every single line is also assembled as a program of that one
+# line (after "BITS 32" for a 32-bit one): only a program evaluates
+# expressions and symbols.
+#
+#   @l64 SRC / @l32 SRC        one line, in 64-bit / 32-bit mode
+#   @prog ORIGIN ... @end      a program, assembled for that load address
+#   @inc ORIGIN ... @end       a program whose %include sees the @file files
+#   @file NAME ... @end        a file for %include
+#   @pre ... @end              the preprocessor, with the @file files
+#   @pre0 ... @end             the preprocessor, without %include
+#   @detect ... @end           the BITS a program asks for
+#   @syms MODE LINE ... @end   LINE against the symbols of the buffer that follows
+#   @labels MODE LINE ... @end LINE against the labels of the buffer that follows
+
+# ---------------------------------------------------------------------------
+# The lists of the differential tests (test/difftest.goose)
+# ---------------------------------------------------------------------------
+
+# Fixed encodings
+@l64 nop
+@l64 ret
+@l64 leave
+@l64 int3
+@l64 syscall
+@l64 cpuid
+@l64 cwde
+@l64 cdqe
+@l64 cdq
+@l64 cqo
+@l64 cbw
+@l64 cwd
+@l64 clc
+@l64 stc
+@l64 cmc
+@l64 cld
+@l64 std
+@l64 cli
+@l64 sti
+@l64 hlt
+@l64 pause
+@l64 lfence
+@l64 sfence
+@l64 mfence
+@l64 rdtsc
+@l64 rdtscp
+@l64 wbinvd
+@l64 sahf
+@l64 lahf
+
+# Register operands
+@l64 add rax, rbx
+@l64 sub rcx, rdx
+@l64 and r8, r9
+@l64 or rax, r15
+@l64 cmp rbx, rax
+@l64 xor eax, eax
+@l64 add eax, ebx
+@l64 mov rax, rbx
+@l64 mov eax, ebx
+@l64 add al, bl
+@l64 mov cl, dl
+@l64 xor r10b, r11b
+@l64 push rax
+@l64 push r12
+@l64 pop rbx
+@l64 pop r15
+@l64 inc rcx
+@l64 dec rdx
+@l64 not rax
+@l64 neg r8
+@l64 add eax, 10
+@l64 sub rax, 5
+@l64 and ecx, 0xff
+@l64 cmp rdx, 0x100
+@l64 shl rax, 1
+@l64 shr eax, 1
+@l64 sar rbx, 1
+
+# Memory operands
+@l64 mov rax, [rbx]
+@l64 mov [rbx], rax
+@l64 mov rax, [rbx+8]
+@l64 mov rax, [rbx-8]
+@l64 mov rax, [rbx+0x100]
+@l64 mov rax, [rsp]
+@l64 mov rax, [rbp]
+@l64 mov rax, [r12]
+@l64 mov rax, [r13]
+@l64 mov rax, [rbx+rcx]
+@l64 mov rax, [rbx+rcx*4]
+@l64 mov rax, [rbx+rcx*4+8]
+@l64 mov rax, [rax+r8*8+0x10]
+@l64 mov rax, [r8+r9]
+@l64 mov rax, [0x1000]
+@l64 mov eax, [rbx]
+@l64 mov al, [rbx]
+@l64 lea rax, [rbx+rcx*2+4]
+@l64 add rax, [rbx]
+@l64 sub [rbx+8], rcx
+@l64 and ecx, [rdx]
+@l64 inc qword [rax]
+@l64 dec dword [rbx]
+@l64 neg byte [rcx]
+@l64 mov dword [rax], 1
+@l64 mov byte [rbx], 5
+@l64 add qword [rsp+8], 0x20
+
+# Two immediates
+@l64 enter 16, 3
+@l64 enter 0x20, 0
+@l64 enter 16, 35
+@l64 enter 0, 31
+@l64 enter 0xFFF, 1
+
+# rep and lock prefixes, 64-bit
+@l64 rep stosb
+@l64 rep stosd
+@l64 rep movsb
+@l64 rep movsd
+@l64 rep movsq
+@l64 repe cmpsb
+@l64 repne scasb
+@l64 repz cmpsd
+@l64 repnz scasd
+@l64 lock add qword [rax], 1
+@l64 lock xadd [rdi], rax
+@l64 lock cmpxchg [rsi], rbx
+@l64 lock inc dword [rax]
+
+# rep and lock prefixes, 32-bit
+@l32 rep stosb
+@l32 rep stosd
+@l32 rep movsb
+@l32 rep movsd
+@l32 repe cmpsb
+@l32 repne scasb
+@l32 lock add dword [eax], 1
+@l32 lock xadd [edi], eax
+@l32 lock inc dword [eax]
+
+# 32-bit mode
+@l32 mov eax, ebx
+@l32 mov eax, 5
+@l32 mov eax, 0x12345678
+@l32 mov ecx, edx
+@l32 add eax, ebx
+@l32 add eax, [ebx]
+@l32 add eax, [ebx + ecx*4 + 8]
+@l32 sub esp, 0x10
+@l32 and eax, 0xff
+@l32 or ebx, ecx
+@l32 xor eax, eax
+@l32 cmp eax, ebx
+@l32 cmp dword [ebx], 0
+@l32 push eax
+@l32 push 0x10
+@l32 pop ebx
+@l32 lea edi, [ebx + 8]
+@l32 lea esi, [eax + ebx*2]
+@l32 inc ecx
+@l32 dec edx
+@l32 neg eax
+@l32 not ebx
+@l32 shl eax, 1
+@l32 shl eax, cl
+@l32 shr edx, 3
+@l32 sar eax, 5
+@l32 mov dword [eax], 1
+@l32 mov byte [eax], 0x7f
+@l32 mov word [eax], 0x1234
+@l32 mov ebx, [0x1000]
+@l32 test eax, eax
+@l32 imul eax, ebx
+@l32 ret
+@l32 nop
+@l32 int3
+@l32 leave
+@l32 cdq
+
+# 64-bit-only forms in 32-bit mode
+@l32 mov rax, rbx
+@l32 mov r8d, eax
+@l32 add rax, 1
+@l32 mov rax, [rip + 8]
+
+# ---------------------------------------------------------------------------
+# Numbers: every radix spelling, signs, range
+# ---------------------------------------------------------------------------
+
+@l64 mov eax, 0x1f
+@l64 mov eax, 0X1F
+@l64 mov eax, 1fh
+@l64 mov eax, 1FH
+@l64 mov eax, 0FFh
+@l64 mov eax, ffh
+@l64 mov eax, 0b101
+@l64 mov eax, 101b
+@l64 mov eax, 0y101
+@l64 mov eax, 101y
+@l64 mov eax, 0o17
+@l64 mov eax, 17o
+@l64 mov eax, 0q17
+@l64 mov eax, 17q
+@l64 mov eax, 0d99
+@l64 mov eax, 99d
+@l64 mov eax, 0t99
+@l64 mov eax, 99t
+@l64 mov eax, 0h1f
+@l64 mov eax, 0x1b
+@l64 mov eax, 0Bh
+@l64 mov eax, 1_000
+@l64 mov eax, 0x1_f
+@l64 mov eax, 0x
+@l64 mov eax, 0xg
+@l64 mov eax, -1
+@l64 mov eax, +5
+@l64 mov eax, --5
+@l64 mov eax, +-5
+@l64 mov rax, 0xffffffffffffffff
+@l64 mov rax, 18446744073709551615
+@l64 mov rax, 18446744073709551616
+@l64 mov rax, 9223372036854775807
+@l64 mov rax, 9223372036854775808
+@l64 mov rax, -9223372036854775808
+@l64 mov rax, -9223372036854775809
+@l64 mov rax, 0x10000000000000000
+@l64 mov rax, 0xffffffff
+@l64 mov rax, 0x100000000
+@l64 mov rax, -0x80000000
+@l64 mov rax, -0x80000001
+@l64 mov r8, 5
+@l64 mov r15, 0xffffffff
+@l64 add rax, 0x7fffffff
+@l64 add rax, 0x80000000
+@l64 add eax, -129
+@l64 add al, 255
+@l64 add al, 256
+@l64 add al, -129
+@l64 mov ax, 0xffff
+@l64 mov ax, 0x10000
+@l64 push 0x7f
+@l64 push 0x80
+@l64 push -1
+@l64 imul eax, 10
+@l64 imul rax, rbx, 1000
+@l64 imul r9, 7
+
+# ---------------------------------------------------------------------------
+# Expressions
+# ---------------------------------------------------------------------------
+
+@l64 mov eax, 2*4
+@l64 mov eax, (1+2)*3
+@l64 mov eax, 1<<4
+@l64 mov eax, -1>>1
+@l64 mov eax, 7/2
+@l64 mov eax, -7/2
+@l64 mov eax, -7%3
+@l64 mov eax, 7%-3
+@l64 mov eax, 1/0
+@l64 mov eax, 1%0
+@l64 mov eax, ~0
+@l64 mov eax, 'A'
+@l64 mov eax, 'AB'
+@l64 mov rax, 'ABCDEFGH'
+@l64 mov eax, ''
+@l64 mov eax, '123456789'
+@l64 mov eax, 'a
+@l64 mov eax, "A"
+@l64 mov rax, 1 << 64
+@l64 mov rax, 1 << 63
+@l64 mov rax, 1 << -1
+@l64 mov rax, -1 >> 70
+@l64 mov rax, -8 >> 1
+@l64 mov rax, 0x7fffffffffffffff + 1
+@l64 mov rax, 0x7fffffffffffffff * 2
+@l64 mov rax, -9223372036854775807 - 2
+@l64 mov rax, -(-9223372036854775807 - 1)
+@l64 mov rax, (-9223372036854775807 - 1) / -1
+@l64 mov rax, (-9223372036854775807 - 1) % -1
+@l64 mov eax, 1 < 2
+@l64 mov eax, 1 > 2
+@l64 mov eax, 1 @ 2
+@l64 mov eax, (1
+@l64 mov eax, 1)
+@l64 mov eax, 1 2
+@l64 mov eax, ()
+@l64 mov eax, 1+
+@l64 mov eax, $
+@l64 mov eax, $$
+@l64 mov eax, $-$
+@l64 mov eax, $+4
+@l64 mov eax, undefined_sym
+@l64 mov eax, undefined_sym+1
+@l64 mov eax, -$
+@l64 mov eax, ~$
+@l64 mov eax, $+$
+@l64 mov eax, 1-$
+@l64 mov eax, $*2
+@l64 mov eax, 1|2^3&4
+@l64 mov eax, 4-2-1
+@l64 mov eax, 2*3+4*5
+@l64 mov eax, 100/10/5
+@l64 mov eax, 10//3
+@l64 mov eax, 1 + 2 * 3 << 1
+@l64 mov eax, ((((1))))
+@l64 mov eax, - - 3
+@l64 mov eax, +$
+@l64 mov eax, 1 + 'a'
+@l64 mov eax, 1 + "ab
+@l64 mov eax, é
+@l64 mov eax, 1 é
+
+# ---------------------------------------------------------------------------
+# Operands: registers, memory, size keywords, errors
+# ---------------------------------------------------------------------------
+
+@l64 MOV RAX, RBX
+@l64 Mov Eax, Ebx
+@l64 mov rax, [RBX]
+@l64 mov rax,[rbx+8]
+@l64 mov rax, [ rbx + 8 ]
+@l64 mov rax, [rbx+ -8]
+@l64 mov rax, [rbx - -8]
+@l64 mov rax, [rbx--8]
+@l64 mov rax, [-8+rbx]
+@l64 mov rax, [rbx+8+8]
+@l64 mov rax, [rbx+0x7f]
+@l64 mov rax, [rbx+0x80]
+@l64 mov rax, [rbx-0x80]
+@l64 mov rax, [rbx-0x81]
+@l64 mov rax, [rbp+0]
+@l64 mov rax, [r13+0]
+@l64 mov rax, [rsp+rbp]
+@l64 mov rax, [rbp+rsp]
+@l64 mov rax, [rsp*2]
+@l64 mov rax, [rbx+rcx+rdx]
+@l64 mov rax, [rax*3]
+@l64 mov rax, [rax*0]
+@l64 mov rax, [rax * 8]
+@l64 mov rax, [8*rax]
+@l64 mov rax, [r12+r13*2+0x80]
+@l64 mov rax, [rcx*2]
+@l64 mov rax, [eax]
+@l64 mov rax, [eax+ebx*4]
+@l64 mov eax, [ecx*8+0x10]
+@l64 mov rax, [ax]
+@l64 mov rax, [rip]
+@l64 mov rax, [rip+8]
+@l64 mov rax, [RIP+0x10]
+@l64 mov rax, [rel 0x1000]
+@l64 mov rax, [abs 0x1000]
+@l64 mov rax, [REL 0x10]
+@l64 mov rax, [foo]
+@l64 mov rax, [rel foo]
+@l64 mov rax, [-foo]
+@l64 mov rax, [foo+bar]
+@l64 mov rax, [rbx+foo]
+@l64 mov rax, [2foo]
+@l64 mov rax, []
+@l64 mov rax, [
+@l64 mov rax, ]
+@l64 mov rax, qword ptr [rbx]
+@l64 mov rax, ptr [rbx]
+@l64 mov rax, QWORD [rbx]
+@l64 mov eax, dword[rbx]
+@l64 mov byte [rax], 0x100
+@l64 mov word [rax], -1
+@l64 mov qword [rax], 0x80000000
+@l64 mov qword [rax], -1
+@l64 movzx eax, byte [rbx]
+@l64 movzx eax, word [rbx]
+@l64 movzx rax, bl
+@l64 movsx rax, word [rbx]
+@l64 movsx eax, ax
+@l64 movsx ax, al
+@l64 movsxd rax, dword [rbx]
+@l64 movsxd rax, ecx
+@l64 tword [rax]
+@l64 fld tword [rax]
+@l64 mov ah, bl
+@l64 mov ah, sil
+@l64 mov spl, al
+@l64 mov r8b, ah
+@l64 xchg rax, rbx
+@l64 xchg eax, eax
+@l64 test al, 1
+@l64 test rax, 0x7fffffff
+@l64 cmovz eax, ebx
+@l64 cmovnle rax, [rbx]
+@l64 setz al
+@l64 setnge byte [rax]
+@l64 bswap eax
+@l64 bswap r9
+@l64 xadd [rax], ebx
+@l64 cmpxchg8b [rax]
+@l64 cmpxchg16b [rax]
+@l64 bt eax, 3
+@l64 bts qword [rax], rcx
+@l64 shld eax, ebx, 4
+@l64 shrd rax, rbx, cl
+@l64 rol eax, cl
+@l64 rcr byte [rax], 1
+@l64 sal rbx, 3
+@l64 in al, dx
+@l64 out 0x80, al
+@l64 int 0x80
+@l64 crc32 eax, byte [rbx]
+@l64 popcnt rax, rbx
+@l64 lzcnt eax, ecx
+@l64 tzcnt r8, r9
+@l64 movbe eax, [rbx]
+@l64 adc rax, -1
+@l64 sbb dword [rax+rbx*8], 0x12345678
+@l64 mul rcx
+@l64 div qword [rsp]
+@l64 idiv bl
+@l64 loop 0x10
+@l64 jmp 0x10
+@l64 jmp rax
+@l64 jmp [rax]
+@l64 call qword [rax+8]
+@l64 call rbx
+@l64 push qword [rax]
+@l64 pop word [rax]
+@l64 ret 8
+@l64 retf
+@l64 iretq
+@l64 sysret
+@l64 ud2
+@l64 xlatb
+@l64 mov cr0, rax
+@l64 mov rax, cs
+@l64 notaninsn rax, rbx
+@l64 mov
+@l64 mov rax
+@l64 mov rax, rbx, rcx
+@l64 add rax, ,
+@l64 nop rax
+@l64 mov rax, xmm0
+
+# Prefixes and odd spacing
+@l64 REP STOSB
+@l64 rep  stosb
+@l64 rep	stosb
+@l64 rep rep stosb
+@l64 lock rep stosb
+@l64 rep
+@l64 lock
+@l64 lock notaninsn
+@l64 rep mov rax, foo
+@l64   nop
+@l64 nop ; a comment
+@l64 ; only a comment
+@l64
+@l64
+
+# Data
+@l64 db 1, 2, 3
+@l64 db "abc", 0
+@l64 db 'a;b'
+@l64 db 'hello, world', 10
+@l64 db "", 1
+@l64 db 256
+@l64 db -1
+@l64 db -129
+@l64 dw 0x1234, -1
+@l64 dd 1.5
+@l64 dd 0x12345678
+@l64 dq -1
+@l64 dq 0xffffffffffffffff
+@l64 db
+@l64 db "unterminated
+@l64 db 'a', "b"
+@l64 dw "ab"
+@l64 db 1,,2
+@l64 db sym
+@l64 DB 7
+@l32 db 1, 2
+
+# Comments of other assemblers
+@l64 // comment
+@l64 /* comment */
+@l64 # comment
+@l64 mov eax, 1 // x
+@l64 mov eax, 1 # x
+@l64 mov eax, 1 /* x */
+
+# Directives on their own line (single-line mode knows none of them)
+@l64 section .text
+@l64 bits 64
+@l64 align 16
+@l64 global main
+@l64 extern printf
+@l64 times 4 nop
+@l64 org 0x100
+
+# 32-bit only
+@l32 push ax
+@l32 mov ax, bx
+@l32 inc eax
+@l32 dec ax
+@l32 mov eax, [0x1000]
+@l32 mov eax, [rip+8]
+@l32 jmp eax
+@l32 call dword [eax]
+@l32 pusha
+@l32 popad
+@l32 aaa
+@l32 das
+@l32 into
+@l32 bound eax, [ebx]
+@l32 mov eax, [esp]
+@l32 mov eax, [ebp]
+@l32 mov eax, [esp+ebp*2]
+@l32 lea eax, [eax*2]
+@l32 mov eax, [ax]
+@l32 mov r8, rax
+@l32 mov spl, al
+@l32 movzx eax, byte [ebx]
+@l32 xchg eax, ebx
+@l32 shld eax, ebx, 3
+@l32 enter 16, 1
+
+# ---------------------------------------------------------------------------
+# Programs of the differential tests (test/difftest.goose), with the BITS 64
+# line nasm is given
+# ---------------------------------------------------------------------------
+
+@prog 0
+start:
+  xor eax, eax
+  inc eax
+  jmp start
+@end
+
+@prog 0
+  jmp fwd
+  nop
+  nop
+fwd:
+  ret
+@end
+
+@prog 0
+loop1:
+  dec rcx
+  jnz loop1
+  ret
+@end
+
+@prog 0
+  cmp rax, rbx
+  je equal
+  mov rax, 1
+  ret
+equal:
+  xor eax, eax
+  ret
+@end
+
+@prog 0
+  test rax, rax
+  jz done
+  call sub1
+done:
+  ret
+sub1:
+  inc rax
+  ret
+@end
+
+@prog 0
+  lea rsi, [rel arr]
+  mov rax, [rsi]
+  hlt
+arr: dq 42, 43, 44
+@end
+
+@prog 0
+  lea rdi, [rel msg]
+  mov al, [rdi]
+  ret
+msg: db "hi", 0
+@end
+
+@prog 0
+  mov eax, [rel val]
+  ret
+val: dd 0x12345678
+@end
+
+@prog 0
+  lea rax, [rel tbl + 8]
+  ret
+tbl: dq 1, 2, 3
+@end
+
+@prog 0
+  movzx rax, word [rel w]
+  ret
+w: dw 0xbeef
+@end
+
+@prog 0
+BITS 32
+start:
+  mov ecx, 3
+l1:
+  dec ecx
+  jnz l1
+  ret
+@end
+
+@prog 0
+BITS 32
+  xor eax, eax
+  cmp eax, 1
+  je done
+  inc eax
+done:
+  ret
+@end
+
+@prog 0
+BITS 32
+  push ebp
+  mov ebp, esp
+  jmp over
+  nop
+over:
+  pop ebp
+  ret
+@end
+
+@prog 0
+BITS 64
+start:
+  mov rcx, 4
+  xor eax, eax
+  rep stosb
+  dec rbx
+  jnz start
+  ret
+@end
+
+# ---------------------------------------------------------------------------
+# Programs: branches and their sizes
+# ---------------------------------------------------------------------------
+
+# A forward jump that needs rel32 (difftest's 200 nops are 130 bytes here).
+@prog 0
+  jmp far_away
+  times_is_not_supported_so_db: db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+  db 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+far_away:
+  ret
+@end
+
+# The edges of rel8: 127 forward and 128 back fit, one more does not.
+@prog 0
+  jmp e127
+  resb 127
+e127:
+  jmp e128
+  resb 128
+e128:
+  ret
+@end
+
+@prog 0
+b128:
+  resb 126
+  jmp b128
+b129:
+  resb 127
+  jmp b129
+@end
+
+@prog 0
+  jz short_ok
+  resb 100
+short_ok:
+  jnz near_one
+  resb 200
+near_one:
+  call short_ok
+  jmp short short_ok
+  jmp near near_one
+  ret
+@end
+
+@prog 0
+top:
+  loop top
+  loope top
+  loopnz top
+  jecxz_not_here: nop
+@end
+
+@prog 0
+top:
+  resb 200
+  loop top
+@end
+
+@prog 0
+  jmp nowhere
+@end
+
+@prog 0
+  jmp 0x100
+  jmp -1
+  call 0
+@end
+
+@prog 0
+  jmp rax
+  jmp [rax]
+  jmp qword [rel tbl]
+  call rbx
+tbl: dq 0
+@end
+
+@prog 0
+  rep jmp next
+next:
+  lock add [rel counter], eax
+  ret
+counter: dd 0
+@end
+
+# ---------------------------------------------------------------------------
+# Programs: data, labels, EQU, $, align, reservations
+# ---------------------------------------------------------------------------
+
+@prog 0
+msg db "hello", 10
+msglen equ $-msg
+  mov ecx, msglen
+  mov edx, msglen*2
+  lea rsi, [rel msg]
+@end
+
+@prog 0
+  mov eax, LATER
+LATER equ 5
+@end
+
+@prog 0
+A equ B+1
+B equ 10
+  mov eax, A
+@end
+
+@prog 0
+A equ B
+B equ A
+  mov eax, A
+@end
+
+@prog 0
+X: equ 7
+Y EQU 8
+Z Equ 9
+  mov eax, X+Y
+  mov eax, Z
+@end
+
+@prog 0
+x equ
+  nop
+@end
+
+@prog 0
+start:
+here equ $
+  mov eax, here
+  mov eax, $
+  mov eax, $$
+  mov eax, $-start
+@end
+
+@prog 0
+a: b: c: nop
+.local: nop
+$dollar: nop
+w@at: nop
+  jmp .local
+  jmp b
+@end
+
+@prog 0
+buf resb 8
+buf2 resw 2
+buf3 resd 1
+buf4 resq 1
+buf5 rest 1
+buf6 reso 1
+buf7 resy 1
+buf8 resz 1
+  lea rax, [rel buf8]
+@end
+
+@prog 0
+  resb -1
+@end
+
+@prog 0
+  resb 0x100001
+@end
+
+@prog 0
+  resb 0x100000
+  ret
+@end
+
+@prog 0
+  resb
+@end
+
+@prog 0
+  resb 1, 2
+@end
+
+@prog 0
+  resb undefined_count
+@end
+
+@prog 0
+  nop
+  align 8
+  nop
+  alignb 4
+  db 1
+  align 16
+  ret
+@end
+
+@prog 0
+  align 3
+@end
+
+@prog 0
+  align 0
+@end
+
+@prog 0
+  align 16, db 0
+@end
+
+@prog 0
+  align undefined
+@end
+
+@prog 0
+  nop
+  align 1
+  ret
+@end
+
+@prog 0
+  times 4 nop
+@end
+
+@prog 0
+  org 0x100
+@end
+
+@prog 0
+  db 'a;b', 0 ; comment ; more
+  dw 1, 2
+  dd -1
+  dq 0x1122334455667788
+  db "x", 'y', 0x7f
+@end
+
+# ---------------------------------------------------------------------------
+# Programs: directives, externs, the entry point, origins
+# ---------------------------------------------------------------------------
+
+@prog 0
+section .data
+msg: db "hi"
+section .text
+global _start
+_start:
+  mov eax, 60
+  syscall
+@end
+
+@prog 0
+global main
+extern printf, puts
+extern printf
+main:
+  call printf
+  call puts
+  lea rdi, [rel printf]
+  ret
+@end
+
+@prog 0
+extern exit
+exit:
+  ret
+  call exit
+@end
+
+@prog 0
+global entry:
+entry:
+  nop
+main:
+  ret
+@end
+
+@prog 0
+global missing
+main:
+  nop
+_start:
+  ret
+@end
+
+@prog 0x400000
+msg: db "hi", 0
+msglen equ $-msg
+_start:
+  mov rsi, msg
+  mov ecx, msglen
+  lea rdi, [rel msg]
+  mov rax, [msg]
+  mov eax, _start
+  mov eax, msg+1
+@end
+
+@prog 0x1000
+  mov eax, $
+  mov eax, $-$$
+@end
+
+@prog 0
+CPU x64
+USE64
+SEGMENT .text
+default abs
+  nop
+@end
+
+@prog 0
+default rel
+  nop
+@end
+
+@prog 0
+BITS 16
+  nop
+@end
+
+@prog 0
+bits 64
+[BITS 64]
+  mov rax, rbx
+@end
+
+@prog 0
+BITS 32
+  mov eax, [msg]
+  push msg
+msg: db 1
+@end
+
+@prog 0
+[bits 32]
+  mov rax, rbx
+@end
+
+@prog 0
+BITS 99
+@end
+
+@prog 0
+BITS x
+  nop
+@end
+
+# Comments and errors that name the line
+@prog 0
+  nop // a C comment
+@end
+
+@prog 0
+# a shell comment
+  nop
+@end
+
+@prog 0
+  mov eax, (1 +
+@end
+
+@prog 0
+  mov eax, [rel undefined]
+@end
+
+@prog 0
+  mov eax, undefined
+@end
+
+@prog 0
+  bogus eax
+@end
+
+@prog 0
+  %macro m 0
+@end
+
+@prog 0
+@end
+
+@prog 0
+; nothing but a comment
+@end
+
+@prog 0
+  nop
+  mov eax, ebx
+@end
+
+# ---------------------------------------------------------------------------
+# The preprocessor in programs: %define, conditionals
+# ---------------------------------------------------------------------------
+
+@prog 0
+%define N 4
+%define M N*2
+  mov eax, N
+  mov eax, M
+  db 'N', "M"
+  mov eax, NN
+@end
+
+@prog 0
+%DEFINE Big 0x100
+%define big 1
+  mov eax, Big
+  mov eax, big
+@end
+
+@prog 0
+%define A B
+%define B A
+  mov eax, A
+@end
+
+@prog 0
+%define f(x) x+1
+  mov eax, f(2)
+@end
+
+@prog 0
+%define EMPTY
+  mov eax, 1 EMPTY
+@end
+
+@prog 0
+%define V 1 ; a comment
+  mov eax, V
+@end
+
+@prog 0
+%define REG rax
+%define OP mov
+  OP REG, rbx
+@end
+
+@prog 0
+%define DEBUG
+%ifdef DEBUG
+  mov eax, 1
+%else
+  mov eax, 2
+%endif
+%ifndef DEBUG
+  mov eax, 3
+%elifdef DEBUG
+  mov eax, 4
+%endif
+%ifdef NOPE
+  mov eax, 5
+%elifndef NOPE
+  mov eax, 6
+%else
+  mov eax, 7
+%endif
+@end
+
+@prog 0
+%ifdef A
+  nop
+%elifdef B
+  nop
+%else
+  int3
+%elifdef A
+  hlt
+%endif
+@end
+
+@prog 0
+%ifdef X
+%ifdef Y
+  nop
+%endif
+%else
+  ret
+%endif
+@end
+
+@prog 0
+%IFDEF X
+%ELSE
+  ret
+%ENDIF
+@end
+
+@prog 0
+%ifdef X
+  nop
+@end
+
+@prog 0
+  nop
+%ifdef X
+%endif
+%ifndef Y
+  nop
+@end
+
+@prog 0
+%else
+@end
+
+@prog 0
+%endif
+@end
+
+@prog 0
+%elifdef X
+@end
+
+@prog 0
+%ELIFNDEF X
+@end
+
+@prog 0
+%ifdef
+  nop
+%endif
+@end
+
+@prog 0
+%include "x.inc"
+@end
+
+@prog 0
+%if 1
+@end
+
+# ---------------------------------------------------------------------------
+# %include
+# ---------------------------------------------------------------------------
+
+@file defs.inc
+%define COUNT 3
+WIDTH equ 8
+@end
+
+@file code.inc
+  mov eax, COUNT
+  mov ebx, WIDTH
+@end
+
+@file nested.inc
+%include "code.inc"
+  nop
+@end
+
+@file cycle_a.inc
+%include "cycle_b.inc"
+@end
+
+@file cycle_b.inc
+%include "cycle_a.inc"
+@end
+
+@file self.inc
+%include "self.inc"
+@end
+
+@file empty.inc
+@end
+
+@file labels.inc
+helper:
+  ret
+@end
+
+@file noname.inc
+%include
+@end
+
+@file open.inc
+%ifdef SOMETHING
+@end
+
+@inc 0
+%include "defs.inc"
+  mov ecx, COUNT
+%include "code.inc"
+  ret
+@end
+
+@inc 0
+%include "defs.inc"
+%include "nested.inc"
+@end
+
+@inc 0
+  call helper
+%include 'labels.inc'
+  ret
+@end
+
+@inc 0
+%include "empty.inc"
+  nop
+@end
+
+@inc 0
+%include "missing.inc"
+@end
+
+@inc 0
+%include "cycle_a.inc"
+@end
+
+@inc 0
+%include "self.inc"
+@end
+
+@inc 0
+%include
+@end
+
+@inc 0
+%include "noname.inc"
+@end
+
+@inc 0
+%include "open.inc"
+  nop
+@end
+
+@inc 0
+%include defs.inc
+  mov eax, COUNT
+@end
+
+@inc 0
+%INCLUDE "defs.inc" ; the comment
+  mov eax, WIDTH
+@end
+
+@inc 0
+%include "unterminated
+@end
+
+@inc 0
+%ifdef NOPE
+%include "missing.inc"
+%endif
+  nop
+@end
+
+# ---------------------------------------------------------------------------
+# The preprocessor on its own
+# ---------------------------------------------------------------------------
+
+@pre
+%define A 1
+  mov eax, A
+%include "defs.inc"
+  mov eax, COUNT
+%include "nested.inc"
+@end
+
+@pre
+%ifdef A
+x
+%else
+y
+%endif
+@end
+
+@pre
+%include "missing.inc"
+@end
+
+@pre0
+%define A 1
+  mov eax, A
+@end
+
+@pre0
+%include "defs.inc"
+@end
+
+@pre0
+%ifdef A
+@end
+
+@pre0
+@end
+
+# ---------------------------------------------------------------------------
+# DetectBits
+# ---------------------------------------------------------------------------
+
+@detect
+mov rax, rbx
+@end
+
+@detect
+BITS 64
+ mov rax, rbx
+@end
+
+@detect
+BITS 32
+ mov eax, ebx
+@end
+
+@detect
+  bits 32
+@end
+
+@detect
+[BITS 32]
+@end
+
+@detect
+; BITS 32 in a comment
+@end
+
+@detect
+BITS 16
+@end
+
+@detect
+BITS 16
+BITS 32
+@end
+
+@detect
+BITS 32 extra
+@end
+
+# ---------------------------------------------------------------------------
+# Lines against a buffer's symbols (the editor entry points)
+# ---------------------------------------------------------------------------
+
+@syms 64 je done
+start:
+  je done
+  jmp start
+done:
+  ret
+@end
+
+@syms 64 jmp start
+start:
+  je done
+done:
+@end
+
+@syms 64   loop: dec rcx
+start:
+@end
+
+@syms 64 je nowhere
+start:
+@end
+
+@syms 64 done:
+done:
+@end
+
+@syms 64 mov eax, SIZE
+SIZE equ 16
+@end
+
+@syms 64 call printf
+extern printf
+@end
+
+@syms 64 mov eax, COUNT
+%define COUNT 3
+@end
+
+@syms 64 lea rsi, [rel msg]
+msg db "x"
+@end
+
+@syms 32 mov eax, msg
+msg db "x"
+@end
+
+@syms 64 buf resb 8
+@end
+
+@syms 64 msg db 1, 2
+@end
+
+@syms 64 mov eax, [rel undefined]
+@end
+
+@labels 64 je done
+start:
+  je done
+done:
+@end
+
+@labels 64 mov eax, SIZE
+SIZE equ 16
+@end
+
+@labels 64 X equ 5
+@end
+
+@labels 64 jmp printf
+extern printf
+@end
+
+@labels 32 jmp start
+start:
+@end

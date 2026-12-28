@@ -1,0 +1,2003 @@
+# goose-asm's pseudo-random test lines, a fixed corpus: one per line, "64 " or
+# "32 " (the mode) and the line, with \\, \n, \t, \r and other control bytes
+# escaped. test/regression.goose assembles each alone and as a program.
+64 dq +5, "hi", 0x7f
+32 repne VP4DPWSSD\ttword [rcx]
+64 VPMOVM2B
+32 bzhi  0x80, byte [1], qword [sym0] // x
+64 CVTPS2PD  sym0, r8 , byte [di-esi*4]
+32 PMULLD\tr13
+64 VFMSUBADD123PS  0h1f,eax ; comment
+32 VPCMPNGTD\t12t
+64 repne BLSIC
+32 TCVTROWPS2BF16L // x
+64 INCBIN  ah, -0x80000000
+32 VREDUCESD
+64 VMOVNTQQ  r9
+32 movntss
+64 SAR  0x7f,ebp,0x8000
+32 VSCATTERPF1QPD sym0, sym0
+64 VSM3MSG2
+32 PMOVZXBQ  edi,12t, 1_0
+64 lock PCMPGTQ ; comment
+32 FSINCOS
+64 PEXTRQ  ebx
+32 vpmovusdb  17q, BYTE [r15 + rbx*1],qword [r12 + 0h1f]
+64 sidt
+32 dw 0xg
+64 RDPID // x
+32 CMOVPE qword [rel rip-ebp-sil*3-0x100] , cl
+64 vpmaxuw 1<<-1
+32 SMINT  17q , tword [ecx - eax*2 - -0x80000000], ch
+64 VCMPNEQPD\tsi, 0xff
+32 VCVTUSI2SD\tedx # y
+64 vpabsb\tsym0,1 // x
+32 VCVTTSD2SI -0x80000000
+64 LAR  256
+32 PBNDKB
+64 repne VEXTRACTF32X4  0xg, $
+32 CMP word [0q7], qword ptr [sym0-0b101]
+64 VPCMPGTUQ bp
+32 VREDUCEPH  cl , 0x, ebx
+64 lock VPHADDW  rbx,RAX , ptr [sym0]
+32 VCOMPRESSPS
+64 WRGSBASE\t-7/2 , 0xffff
+32 VMOVAPS
+64 VORPD  ecx
+32 PMINUD
+64 vmulph\t0xff
+32 XSHA1  sym0,-1 , 0x80 // x
+64 vucomxss\tbyte [rip] , sp
+32 MOVNTPS\t0x ; comment
+64 vcmpunordps\ttword [esi]
+32 vgetexppd\t-0x80000000 , r9 , sym0
+64 VPCMPGEUW sp, ax , word [r8 - ch*-2 - 0t12]
+32 encodekey128  byte [r12*8 - 17q] , $ # y
+64 PSUBQ edx , dl
+32 CLD sym1
+64 CMPORDSS\t1fh , (1
+32 mulps // x
+64 PMINSD 0x80 , bl, word [REL 0x1000 - ecx - dh*4 - +5]
+32 VMOVNTDQA  rbp
+64 lock VPMACSWD  2*3+4*5,[]
+32 pvalidate qword ptr [] , -2147483649
+64 ORPS\tr12,rdx, 0b101 // x
+32 VPCMPQ  255
+64 jpe # y
+32 VPMOVSXWQ
+64 VMOVDQU8
+32 AESDECLAST  rcx
+64 VCVTSH2SD
+32 VFMSUBADD231PH
+64 VINSERTPS # y
+32 VPDPBSUDS\tedx , dword [rel 0x1000+r9w+esi*8+1fh]
+64 DW\t7%-3,ptr [rsi*2]
+32 lock vpermilps ; comment
+64 VFMADD321SD byte [0x80000000] # y
+32 FABS // x
+64 VRSQRT28SD
+32 LOADALL 0x7f, 0y11, edi
+64 db "unterminated, "x;y", 0xg
+32 VRSQRT14SS\t255, dword [rel 0x1000+bh+bh*4+0x80]
+64 dq "x;y", 0x80, "x;y"
+32 VFMADDSUBPS\trbp,'', $-$
+64 UIRET
+32 xsavec\tr10d, $$
+64 dw '
+32 VINSERTF64X4 edi
+64 repne VPERMI2Q  sym0
+32 db 0h1f
+64 LTR  r13
+32 RETND
+64 VCMPNEQSD
+32 VRSQRTPH bp, rdi,$
+64 db 0x7fff, "hi", 'ABCDEFGH'
+32 BNDCU bx,byte [REL rip + bh + 0x10000],1<<-1
+64 VPCMPB  BYTE [al-r15*2-0b101],bp ; comment
+32 CVTTPD2DQ
+64 VPHADDWQ\trdi,'A'
+32 VFNMSUB132SD eax,9999999999999999999999
+64 pavgb  7%-3
+32 VHADDPD rcx
+64 cmpss  rcx,edx,spl // x
+32 ibts  al, 'A',rdx ; comment
+64 REPZ vmptrld
+32 PFMAX\tr11b , 0x7fff
+64 dd 0x80, 256, 12t
+32 dw 'a,b', "unterminated
+64 REPZ VPHADDBW
+32 uwrmsr 1<<4
+64 VCVTPH2PS
+32 vcvtsh2sd\t0x80,sym1,rdi ; comment
+64 lgdt\tqword [] , 0x80,1))
+32 REPZ JNGE\t0h1f , 0q7
+64 FNSTCW\trdi, sym2
+32 VSQRTPH
+64 dq 17q, "unterminated
+32 VCVTPS2PH bx , sil
+64 PACKUSDW\tsym2 // x
+32 CMOVL\t[rel rip + 0xffffffff], sym2
+64 lock VMULPS\tsym2, sym0 ; comment
+32 VFMSUBADD321PS  sym1,x-y
+64 VPERMW\tr11b // x
+32 CMOVNZ
+64 vpcmpud\tsym1 , si
+32 VPHADDW  0d99,r9w
+64 VPMOVQW  r8,0x80,BYTE []
+32 REPZ vpdpwuuds  -1>>1 , 128 , dword [r9w*8-0x100]
+64 dd 1_0
+32 db 0y11
+64 JNLE  sym2, 4-2-1 // x
+32 PUSHF
+64 LOOPZ -7%3
+32 LDTILECFG  0x7fffffffffffffff , [abs rip-sil]
+64 FINCSTP  [dx-r12*1-0x7fffffffffffffff] // x
+32 LDDQU  spl, [rip + sp + 0]
+64 VFMSUBADD312PS 0xg,0x80 , 99d
+32 VFMSUB213SH sym2
+64 repne VMOVNTDQA word [ch + 128]
+32 VFNMADD312PS\tsym0, [bh--0x80000000] , qword [sym0 + sp + rdi*2 + 'AB']
+64 repne VPABSD\trbp
+32 INVD sym1 , sil , ebp
+64 VCVT2PS2PHX ptr [al]
+32 VPROTB  0x , r12
+64 VUNPCKHPS
+32 ROL\t0x10000 , 0t12
+64 REPZ vreduceps\t9999999999999999999999
+32 REPZ VFNMSUBPD
+64 vpermi2d
+32 db 0xg, "unterminated
+64 lock VMOVSH dx
+32 JPE esp,1|2^3&4 , (1+2)*3 // x
+64 VFMADD132PH
+32 VPSUBSW sym2,sym2
+64 PUNPCKLBW
+32 dw -128
+64 DQ 127
+32 VFMSUB321PD
+64 VPROTW\t--1
+32 TCMMRLFP16PS
+64 RCL\trsp, spl ; comment
+32 dw 0q7, 9999999999999999999999
+64 VFNMADD213SS $*2, tword [0x1000 - r9w]
+32 VERW r15
+64 db "x;y"
+32 VFNMADD213SD word [di*3 + 0xffffffffffffffff], qword [rel rip - rax - dl*3 - 'A'] , spl
+64 VPCMPNEQD  byte [0b101], sym1, r8d
+32 repne PUSHP
+64 PFMIN  r13, bx,[0q7]
+32 VRNDSCALESH\tbl, 0y11,[rel sym0-dx*0-9999999999999999999999]
+64 VPEXPANDD
+32 VFMADD132PD x-y
+64 slwpcb
+32 VBROADCASTI32X8 -1>>70 , r11b
+64 VPCMPNLTW\tptr [r8*4] , 1<<-1
+32 repne RDGSBASE  byte [-129]
+64 VCMPGTSS
+32 VPUNPCKLDQ\tdi, ptr [REL 0x1000+rsi] , sym1
+64 vptestmq  esi, rdi
+32 lock RESW\tBYTE [r15*3 + 256]
+64 vpaddd ebp, si
+32 db -2147483649
+64 PSLLQ  0xffffffffffffffff , --1, 12t
+32 VFMADD123SD sym0,127
+64 INT\tcx, 0t12, 0q7
+32 DAS # y
+64 dd ', 'A', 0x7fff
+32 fldpi  eax,-1>>70,ptr [abs 0x1000+ebx]
+64 vfmsub312ss\tdword [0x100000000],r9, dh
+32 PMINSD rbp
+64 VPMACSDQL 101b, 0x80 , sym0 // x
+32 cmpsq
+64 VCVTQQ2PH BYTE [r10d]
+32 fabs  1_0 , byte [bh*1-$], r13
+64 VPCMPLTD  qword [cl-1fh],bh
+32 FADD\tecx, 256
+64 paddb  10//3
+32 ud0
+64 VCMPTRUEPD  0b101, BYTE [ebx+rsi*3], 12t
+32 VFCMULCPH
+64 vcvtusi2ss  spl
+32 POPF ; comment
+64 VPCMPGTUB\tesi,dl,0b101 ; comment
+32 AESDECWIDE128KL\t1_0, rsp
+64 DQ ['A'] , []
+32 CMPPS
+64 CMOVNZ
+32 pmovsxbd  ah
+64 VFMSUB123SD edi , rbx, rcx
+32 VFNMSUB312SD  a+1 // x
+64 dd 12t, 1fh, 'A'
+32 VFMADD231SH  rsp
+64 INT1 (1, -7/2
+32 PSRLD\tdx
+64 UD2A\tbx,r13
+32 RDMSRLIST
+64 XRSTORS64  0h1f
+32 VCMPFALSEPD ptr [sil-0h1f] , 10//3 , ['']
+64 FIDIV
+32 VCMPEQSS  $-$, 0FFh, 0xffffffffffffffff
+64 vgf2p8affineqb eax , 0x8000
+32 dw "hi", 'A'
+64 VPMINUQ\tr9w
+32 STOSD
+64 STC
+32 dd 0xff, 9999999999999999999999, 0x7fff
+64 FXSAVE ptr [REL 0x1000] , -$ ; comment
+32 MOVSXD 0x7fffffff
+64 VPMOVMSKB\tqword ptr [99d],dword [dl+rcx*2]
+32 VGATHERQPD\t12t , $$ # y
+64 SAHF\t5%0, 'ABCDEFGH'
+32 VPSHAW\tdx, 0xg
+64 pmulhrwc\t[ebp+sp*0+0xffff]
+32 lock SAHF  1fh,sym0
+64 VCVTBIASPH2HF8S BYTE [ecx-12t] # y
+32 VFMSUB213SH\t0y11
+64 lock hsubpd BYTE [edi - eax*2 - -1] , (1+2)*3,0xffff # y
+32 VPGATHERDQ
+64 dq 'ABCDEFGH', 0xffffffff, 0x80
+32 ADOX // x
+64 VDPBF16PS $$
+32 VPMACSSWW ; comment
+64 FDISI BYTE [0x8000] // x
+32 VXORPS [sil - bp*2 - 9999999999999999999999]
+64 VBMACOR16X16X16 r11b , 1|2^3&4, esi // x
+32 rep VREDUCEBF16 sp, di , 256
+64 vfmsubadd123ps dword [dx-'A']
+32 VGETEXPSH tword [REL sym0 - dl*-2] # y
+64 VFMADD213SH edi , 0y11,tword [di]
+32 dw +5, 17q, 17q
+64 PEXTRD  sym0, dx , $$
+32 XSAVES 7
+64 rep vfnmsub213sd  rbx
+32 vpcmpgtub\t-1>>70
+64 rep VCVTSH2SS r15
+32 vcvtqq2pd  RAX
+64 VPCMPLED
+32 VPSLLW\tdx,+5
+64 dd 'a,b', 'A', "unterminated
+32 VFMADD213SH
+64 VFMULCPH
+32 fnop 1/0,'AB'
+64 dq 0xg, 0x7fffffffffffffff
+32 vcvttps2dqs\tptr [REL 0x1000-dx--0x80000000]
+64 fnstenv\t0h1f
+32 repne VPHADDWD byte [0x1000 + rbp + edi*3],ptr [rip-bh-dl*4-256]
+64 ENCLS\tsil
+32 lock EXTRQ  -1>>1 , ax // x
+64 lock vcvttsd2usis\trdi , word [esi+256] , 17q
+32 BLENDPS\tr13,sil ; comment
+64 CMOVAE\t0xffffffffffffffff, 12t,[r15] # y
+32 VBROADCASTF32X2 ptr [r10d + ebx*2],4-2-1,sym2 // x
+64 FBLD\t[di] , 2*4, sym1
+32 VCVTQQ2PS
+64 PMINUB
+32 VGETMANTSH  eax, qword [REL rip-ebp-0x7fff] , 0d99
+64 SQRTSD  sym2
+32 VGETMANTPH # y
+64 MOVSXB edi, $*2
+32 rep MOVNTDQA\tedi
+64 VCVTSI2SH\tdl, r9w, -128 ; comment
+32 rep VPMOVSXWQ
+64 REPZ lodsb  word [REL sym0] // x
+32 db $$
+64 vfrczps 0x10000 , 4-2-1,qword ptr [ebp*8] # y
+32 repne FUCOMI  0x100 , edx,ptr [$$]
+64 VSHA512RNDS2
+32 scasq -128, 1 ; comment
+64 VCMPGEPD\tr10d,$
+32 BNDCL rdi # y
+64 VPMADD52LUQ  128, r11b,0x80
+32 vpcmplew  tword [rel rip-r12-0b101], dword [rdx]
+64 vcvtss2sd  rdx,word [dl+r11b*2+0x8000],eax
+32 vfmsubadd213ps
+64 mulx  -1>>1
+32 VPCMPNGTUW
+64 VGATHERQPD 2*3+4*5,0x80
+32 rep VPSHUFBITQMB BYTE [esi - 'AB'] , 0,r9 // x
+64 SHL\t0y11 , dword [abs sym0]
+32 dw 0x7fffffff
+64 UD2B r8d , BYTE [rel 0x1000+r9w], ~$
+32 MWAIT  0x7fff ; comment
+64 movntsd\tr8,0x7fffffffffffffff, si // x
+32 db 0q7, 0x100, 'A'
+64 VPSRLVQ
+32 FIADD sym1,0xffffffff,dword [ebp*8] // x
+64 PADDUSW dword [0x80000000] , sym1,spl // x
+32 SETNS cl , []
+64 dd "unterminated
+32 VINSERTF64X4\trsp, ptr [rel 0x1000 + rsi + RAX*-2 + 0x100000000], -1>>1
+64 MOVHPD
+32 XRSTOR  ptr [REL rip + cx + rbp*4 + 0FFh] , rbp, sym2 // x
+64 VPRORVD\tsi, dword [rsp + -1], -0x80000000 // x
+32 repne VPRORQ // x
+64 rep VGATHERQPD  1<<64 , sym0, sil // x
+32 VFMSUB231PS
+64 dw 0x10000, --1
+32 LGDT  qword ptr [abs 0x1000 - r9w - 0x80000000],r12
+64 vpmovqw\tdl, BYTE [esi + ah*2 + 0x80]
+32 RDSSPQ [dl + 12t], sym1
+64 AOR\tesi, sym2
+32 VCVTPH2PSX\trbx,0xffff
+64 VPSUBUSW ; comment
+32 PCLMULLQLQDQ
+64 VPCMPGEB\tBYTE [rbx+0xffffffffffffffff] // x
+32 lock FNSAVE
+64 VCVTBIASPH2HF8S\t0h1f
+32 VPCMPNEQUB\t1fh
+64 VPCMPLTUQ [rdi + r8d*1],sym0,sym1 # y
+32 jna  word [edi], esp # y
+64 VPMOVQD sym2 , BYTE [] , byte [abs rip - 0o17]
+32 dq 127
+64 VPMAXSD word [rel rip-rcx] ; comment
+32 VSUBSS  ptr [0x] , qword ptr [rcx] , ~$ ; comment
+64 WRUSSQ
+32 rep VPMACSDD sym0,r9w , byte [edx]
+64 AOR\tsym2
+32 dq -2147483649
+64 VFMSUB231BF16 sym0 , -7%3, 1|2^3&4 # y
+32 vpcmpleuw  rcx, esp
+64 db +5, 7, 'a,b'
+32 VCVTTPS2IUBS
+64 FISTTP  esp, dword [-1] , byte [0b101]
+32 vfnmsub123pd\teax, byte [r8*2+12t]
+64 VCVTUSI2SD  esp , $+1 , 'AB'
+32 TCVTROWPS2BF16L
+64 repne seto  rbx , [rdx + 0q7],ptr [dl] // x
+32 retfd\tesp, -1>>1
+64 PCMPEQD  r15,0x80 // x
+32 VSCATTERPF1QPS byte [REL rip-$]
+64 RDPID  0x7fffffff
+32 XSAVEOPT64  +5, al
+64 dd 0d99
+32 REPZ vsm4key4
+64 ENCLS\tax,r15,0x80000000
+32 vcvtsi2sh -129, 2*4, edx ; comment
+64 REPZ VPCLMULHQLQDQ qword ptr []
+32 wbinvd  $-$
+64 repne FINIT
+32 AAD ; comment
+64 dq "hi"
+32 VPMOVZXDQ\tr11b
+64 xsavec  sym0 , byte [] # y
+32 dw '', '', --1
+64 VREDUCESD 0xffff,0q7
+32 JNC # y
+64 RESW  sym1
+32 do 99d, edi
+64 CVTTSD2SI  -1>>1
+32 LGS\tsym0 // x
+64 vptestmb $+1 , word [rsp + ch*4],sym2
+32 REPZ VFNMADD231SS 'ABCDEFGH', tword [dx+128],esi # y
+64 paddw
+32 dd 0t12, 'a,b'
+64 FYL2XP1\t--1, rbx
+32 fnsave  RAX , -129
+64 TEST  'A', ptr [r13+bp*2+0d99]
+32 VRCPBF16  Ecx, [cl], 0b101
+64 VPSHUFLW  [abs rip+spl+1]
+32 vpshrdvq\tqword ptr [sp + ch*0 + 0xffffffffffffffff], r12, r11b
+64 VFMSUBADD123PD\t0x7fffffffffffffff, rbx , -2147483649
+32 VCMPORDPS  rsp,0x , BYTE [dx-0d99] # y
+64 VCVTPH2HF8
+32 repne POPF r9w,qword [0x7fffffffffffffff] # y
+64 VCVTTSS2SI ; comment
+32 PADDUSW  dword [r8*1+0x7fff] // x
+64 vphadduwq rsp, qword ptr [rbp]
+32 CMC  qword ptr [rdx]
+64 tcvtrowps2phh ; comment
+32 db -128, 'AB', "unterminated
+64 dw 1_0
+32 VCMPNGTPS
+64 VZEROALL qword ptr [rel sym0-ebx-0x80000000]
+32 dw +5
+64 DMINT\tqword [REL sym0 + rdx + cl*-2 + 0b101] ; comment
+32 vpcmpgtuw // x
+64 lock VPMADDUBSW
+32 vfnmsub312ps  qword ptr [0xffffffffffffffff]
+64 rdgsbase  0y11,BYTE [eax*3]
+32 fldpi\tdword [dh*0]
+64 CMPSQ  dword [sp - ecx*4 - 17q], byte [REL sym0+ebp+r9*8+'ABCDEFGH'],1))
+32 VREDUCESD 7,-128
+64 rep ja
+32 VPMOVSXWD rax,qword [cl+0x10000]
+64 CMOVA  rsp,rbp, ebp
+32 vfmsub213pd  word [r13] // x
+64 PREFETCHRST2 ; comment
+32 VPDPWSUDS # y
+64 TPAUSE  rax # y
+32 lock neg  0xffff
+64 VPGATHERQQ\tbx // x
+32 MOVDQ2Q -1 # y
+64 vpcmpeqb
+32 REPZ PUSHAD\trsp, sym2,dword [ah]
+64 dq 12t, 'a,b', 256
+32 fucompp  0x10000 , r12 // x
+64 PADDSW
+32 jnl rsp
+64 repne VBROADCASTF32X2
+32 CVTPI2PS
+64 PREFETCHWT1  byte []
+32 TDPFP16PS\tsym0, eax # y
+64 PUNPCKHBW\tword [0x1000+di] , --1,sil
+32 vmlaunch  edi,7/2
+64 ANDPS\tsym2,sil
+32 vpmovdw qword ptr [rbp+-2147483649] ; comment
+64 VPTESTMD dh, 0, -1>>70
+32 cmovle 0xffff # y
+64 VSQRTSH
+32 VCMPLEPS  sym0
+64 lock PFCMPGE ; comment
+32 VPMOVDW  sym0
+64 CLAC 1
+32 VPMOVUSWB  $-$ , 1
+64 vfmadd231sh
+32 CWD
+64 FSAVE\trbp
+32 repne vshufi32x4  sym2 , 17q
+64 VPTEST
+32 xsave64 5%0,qword [ecx + bp*8 + +5]
+64 BNDSTX
+32 sha1rnds4  r11b
+64 CMPXCHG16B\t'A',tword [0x1000 + bh*8],ptr [REL sym0 + r12 + ah*-2] // x
+32 vpcmpngtd\t17q, rsp,128
+64 BLSI -$ , qword ptr [di-r9*2-0t12] // x
+32 INSW tword [r9+edi*2+0] , byte [r15 + esp*1 + 0], sym1
+64 vextractf64x2\tBYTE [7],17q,-1 // x
+32 STI 0x100 , dx
+64 PCLMULLQLQDQ  r8
+32 VFMADD321SD ; comment
+64 vinsertf32x4 0,ch // x
+32 HRESET\t-128
+64 INSW  ecx # y
+32 LOADIWKEY rbx , 1,-7/2 ; comment
+64 VMOVHPS\t-128 , 'ABCDEFGH',byte [dl]
+32 lock vgatherpf0qps sym1,1)),--1
+64 CMOVA  99d , 0q7
+32 FCMOVNU // x
+64 rep FUCOMPP\t99d, +5 # y
+32 VCVTNEOBF162PS Ecx, sp , sym1
+64 VPCMPLEUD  sym1, ch
+32 VGETEXPPD  sym1 # y
+64 VPMOVZXBD
+32 FXAM 9999999999999999999999
+64 TCONJTCMMIMFP16PS
+32 dq "x;y", 'ABCDEFGH'
+64 vcmpunordps
+32 VSQRTSS # y
+64 REPZ VFNMADD132SD\tsym2, rsi
+32 repne VPMINUD  0b101 , tword [rdi*2 - 255] // x
+64 VPSHLB
+32 test\t[bx],$*2
+64 FISUBR  0x7fffffffffffffff+1, x-y , 10//3 // x
+32 repne WRMSRNS [r9w*8],qword ptr [REL rip+cx+cl*3+0xffff], eax
+64 vrndscalesd  edx
+32 VPCMPGEUD\tqword [rbp-12t] , sym2
+64 VFNMADD123SD  1),ptr [0], -1>>70 # y
+32 vpcmpnleq\trdx , dh,7%-3 # y
+64 rep vinsertps\t0x100
+32 VPSUBB r9
+64 VPCMPLEUW qword ptr [] , -7/2, ptr [0x8000]
+32 dd 0x7fff
+64 SHA1MSG1  rdx
+32 VPSHAD  cl, sym1
+64 PSRLDQ\t[],7/2, al
+32 rep VPADDD\tptr [0xffffffff] # y
+64 LOOP rdi , r10d
+32 VCMPPD
+64 PSRAW  ptr ['AB'] , 0y11
+32 VCOMISS sym0 , ~0 , [0xg]
+64 VMOVDQA64 sym0
+32 dd 256, 0b101
+64 invept\t+5
+32 DW  ebx , byte [0x100]
+64 INT01  dl
+32 ROR rcx, bp , esi
+64 dw "unterminated, 'A', "x;y"
+32 dd 0x7fffffffffffffff
+64 VFPCLASSSS
+32 repne VPUNPCKHQDQ ecx
+64 db -1, 0b101
+32 XTEST ax
+64 psrldq  r8d , r8
+32 PCONFIG  dword [] , 'AB' ; comment
+64 dq 256
+32 AESDECWIDE256KL
+64 VFMADDSUB231PH ah , $+1
+32 PSADBW
+64 VGETEXPPS  sym1 , 0xg, byte [bp*3]
+32 db 0t12, 0xff, 0x80000000
+64 BLSFILL\tr10d, rcx // x
+32 lock PCMPEQD ; comment
+64 PSUBW qword ptr [abs 0x1000-r15] ; comment
+32 PAVGB\t255, 1<<-1
+64 db 0y11
+32 pcmpistrm\tax
+64 sysret 1 , 0b101, esp
+32 rep VMOVDQU32
+64 vfnmadd231ps 0x10000, $$,BYTE [REL 0x1000 - sil]
+32 db 0o17
+64 vpmovzxwd $-$
+32 BNDCU 9999999999999999999999
+64 VFMSUBADD123PS -$
+32 VCVTBIASPH2HF8S  tword [abs sym0 - r12 - 'A']
+64 VMOVSLDUP\trsp , sym2, 1/0
+32 vminpd
+64 VPCMPEQW spl, bh
+32 dw -2147483649, 9999999999999999999999
+64 VFMSUBADD213PD rax
+32 VRSQRTBF16 [] , r8d , word [r8]
+64 tcvtrowps2bf16l
+32 rep VFMADD132SH\tsi, [-2147483649] // x
+64 vminpd\tesp
+32 VFMSUB132PD\t0x7fffffff,sym0 // x
+64 db 12t, "x;y", "x;y"
+32 VREDUCEPS\t0q7
+64 cmovnae r9w , rsp,0o17
+32 outsb
+64 dw 0x7f, 0x80000000, 1fh
+32 PMOVZXWQ 12t, 0xffff, byte [r9w-ebx*1-17q]
+64 VPHSUBW ; comment
+32 ADDSS  $, eax, -128
+64 VCOMISBF16\t0FFh
+32 PACKSSDW\t[abs 0x1000 - rdx]
+64 UNPCKHPS  r8d
+32 VADDPS
+64 PMOVZXWQ bh,r12
+32 rep PADDW  word [si*3]
+64 VPMOVQW\t$*2
+32 FILD  0xffffffff , 'ABCDEFGH'
+64 dw "hi", -129
+32 PMULHRIW
+64 umov ah
+32 PSLLDQ  word [abs 0x1000 + cl*0], dword [r9],[edi*-2+0b101]
+64 VFMADD321PS  0x10000, -128,rsp
+32 VFNMSUB312PS\tr9 // x
+64 CMOVPE  qword ptr [ecx+-1],tword ['ABCDEFGH'],0x7fffffffffffffff+1 ; comment
+32 SLDT sil
+64 clflush
+32 PSWAPD ecx
+64 VFMADD213SD\tax
+32 PMOVSXDQ di ; comment
+64 VPERMT2W\tebp,rax, edx
+32 VMOVNTQQ // x
+64 CMOVLE\tbyte [r8d + 12t] , RAX , spl
+32 VMAXSS // x
+64 MOVSXB
+32 PMAXUD 5%0,0x100
+64 psubusw sym0, $$
+32 repne VPTESTNMW
+64 rep setc 0x7fffffffffffffff
+32 lock VRNDSCALEPD\t4-2-1 , sym2 # y
+64 dw -129, 'a,b'
+32 VCMPGEPS\t-1>>1 ; comment
+64 VFMSUB231SH sym0,101b
+32 VFMSUBADD213PH  sym2 , qword [r11b-0x7fff], sym2
+64 VCMPORDPS  dh
+32 VCVTNEEBF162PS # y
+64 enterd\tsym2,+5
+32 REPZ ltr qword ptr [ecx-ebx*2-0y11] , tword [rel 0x1000 + r13 + RAX*2], sil // x
+64 CVTSI2SD\tspl,''
+32 VINSERTF32X4 -128 , 2*4
+64 PHADDD spl,sym0
+32 dq 0q7
+64 VFIXUPIMMSD\t0x7f, sym0 , esp
+32 rep vtestps  0y11
+64 VSHUFF32X4
+32 PADDUSB
+64 vrsqrt14ss
+32 PCMPEQB\tsp
+64 RETF  1
+32 VCVTBIASPH2HF8 BYTE [abs sym0+128]
+64 BNDLDX\trcx , eax,99d
+32 lock vprotd
+64 VFMADDSUB123PS\t2*4
+32 vorps\tbyte [edi*8-0x7fffffffffffffff], BYTE [abs rip - spl - 'ABCDEFGH'] , 10//3
+64 vpcmpestri\tsym0,rax // x
+32 VFMSUB123PS dword [si+0x10000] ; comment
+64 vcvtsh2sd  1)) , -1>>70 # y
+32 VFNMSUBPS ptr [rel 0x1000+RAX+cl*8+0x7f] , [REL 0x1000 - r13 - 12t], [abs sym0 + rbx*0 + --1]
+64 XSAVEC64
+32 VFPCLASSPS edi
+64 BLENDPD  0h1f # y
+32 fsetpm  sym0, Ecx, r9 // x
+64 vpcmpequq
+32 PMOVSXDQ ptr [REL rip + edi*8],0d99
+64 retfd
+32 db -128, -128
+64 dd $
+32 VFMADD231PD  r9w
+64 BSF\ttword [0x8000]
+32 VAESDECLAST\t[r9w+ebx*3+1fh],sil
+64 VFNMSUB132PD tword [0xg],0x7fffffffffffffff+1
+32 VPCMPNGTW # y
+64 VCMPSH  bp , sym2 , 9999999999999999999999
+32 VPMOVM2Q\tbyte [0x1000 - bx - al*2]
+64 VPMULLQ
+32 VPEXPANDD  [99d]
+64 PMOVZXBD // x
+32 repne VCVTBIASPH2BF8
+64 VFNMSUB213PH\tr9w
+32 VFMSUBADD123PD
+64 rep PBLENDVB  1_0 , 17q // x
+32 CLWB\t12t , r13,dx
+64 vrcp14ps  128 , dh
+32 PAVGB\trbp , sym2 # y
+64 VRNDSCALESH qword [dx-rax*-2] , r12 # y
+32 vpsrlvw  $*2,ptr [] # y
+64 pconfig rbp,0FFh, tword [ax + r8d*8]
+32 MOVAPS  ax, 2*4 , ''
+64 PMINUW  eax,rdi , byte [dx - 128]
+32 REPZ VFNMSUBPD 0x7fffffffffffffff , sym1,dl ; comment
+64 vinserti64x4 bx, --1 , esi
+32 FLDL2E\tsym1
+64 dw "x;y"
+32 VPMOVM2B byte [cx - rbx*-2] ; comment
+64 dq 0b101, 0xffffffff, 0x80000000
+32 PUNPCKLQDQ\t99d, 1|2^3&4 , sym1
+64 dw ', 0y11, "x;y"
+32 stac\tsi,r8d , 0x100000000 ; comment
+64 VBROADCASTF32X2  rbp , tword [dh - 0h1f],ebx
+32 lock VPCMPNGTUB  0xffff, rcx
+64 VCOMXSD sil,--1,qword [0y11]
+32 VPCMPUD x-y
+64 VFRCZPS  0x
+32 REPZ VDIVBF16
+64 VPEXTRQ 99d
+32 VPINSRB # y
+64 VADDPD 0x100 ; comment
+32 UWRMSR  sym0 , tword [abs rip - rcx - rsi*2 - 'ABCDEFGH'] , sym0 ; comment
+64 dd 1, 0xffffffff, "x;y"
+32 dw 'ABCDEFGH', 0t12, "x;y"
+64 MOVLPS qword [bx],0xg // x
+32 FIDIVR
+64 VPDPBUSD bh , dword [REL 0x1000+1_0]
+32 popaw // x
+64 WBINVD # y
+32 VFNMSUB213PD  0h1f, 101b
+64 MUL\tdword [rel sym0 - r12 - al*3 - 0y11], -$ , qword ptr [REL 0x1000 + bh*1]
+32 VPSHLD\tr12
+64 VFMADD321SS\trbp ; comment
+32 CQO
+64 PUNPCKLDQ
+32 vphsubw\t2*4
+64 FYL2X\tptr [di] , cl
+32 BLENDPS  bp
+64 lock VCMPTRUESD  1<<-1, r12 , 0FFh
+32 repne VPMACSWW\tbyte [al]
+64 VMOVLHPS  0x80
+32 VPSRLVQ\t0xg,sym0
+64 ADDSD al
+32 RETD # y
+64 db 0
+32 VGETEXPSS\tbx, r12
+64 lock rsqrtss 10//3,ptr [-2147483649] ; comment
+32 VFNMADD321SS  rdi , ptr [si] ; comment
+64 REPZ VPCLMULLQHQDQ
+32 MONITORD rdx, qword ptr [sym0 + r8*8]
+64 REPZ vcomisd  sp , ebp, ebp // x
+32 JG
+64 PSHUFHW
+32 cvtps2pd
+64 vcvtuw2ph\t0x7fffffff
+32 vrcp14ss
+64 rep VFNMSUB231SD esi,rdx , dx # y
+32 RSM\t-1>>1, -128 # y
+64 TDPBSSD
+32 vfmadd213ss dx
+64 VCVTSD2USI\t0FFh, 99d,Ecx
+32 VPMAXUW ebp
+64 VFNMADD213PH -129 ; comment
+32 dw 0x7f, 0x100000000
+64 sqrtps\tqword [0x1000-bl-dl*1-99d] , word [bh + 101b],1 // x
+32 VPCOMW  $-$, 0FFh
+64 dq "hi", $
+32 dd 'a,b'
+64 sha256msg2 -1>>1,0q7
+32 REPZ VPMAXSD
+64 VPMOVQD
+32 dw 9999999999999999999999
+64 VPCMPNLTQ
+32 rep VCMPNEQSS  ecx
+64 vpavgw  ptr ['A'],0xffffffffffffffff,sym0
+32 cmovnz
+64 VCVTBIASPH2HF8 sym1, 0x7f , ptr [di - 0x7f]
+32 JAE
+64 FDECSTP\tEcx, tword [bx] # y
+32 V4FNMADDSS  sym2
+64 rep VINSERTI32X8  dword [r12 + 99d] ; comment
+32 lock VPTESTMW  0x7fffffff
+64 VCMPGTSS
+32 VCVTSI2SD\tdword [abs 0x1000-ch] # y
+64 dw "x;y"
+32 VPCMPNLEUB\t0x7fff, ptr [0x100000000], spl
+64 VPMOVW2M
+32 FRSTOR  BYTE [r10d-esi*3-0x100],a+1 , r11b
+64 VPHADDUDQ
+32 UNPCKHPD // x
+64 CMPXCHG16B
+32 VFMSUB312SS ch, ch
+64 SETB // x
+32 dq 0x100000000, 0xffffffffffffffff
+64 dq 0xffffffffffffffff, 0xffffffffffffffff
+32 dq 0x7fffffffffffffff, "unterminated
+64 VCMPSS sym2 , 0q7, ebp
+32 vfmsubsd
+64 VFMADDSUB123PS 99d , Ecx,'ABCDEFGH'
+32 CLTS\tr9w,r8d
+64 smint  esi, 0FFh # y
+32 vcvttps2dqs
+64 TDPHF8PS\t0x7fff , -1,0FFh # y
+32 VRCP14SS  bh , 1)
+64 pminsw dword [sp - al*3 - 0x7fffffffffffffff] , rsp
+32 VPDPBUSD  si
+64 lock VPLZCNTQ  dword [cl],rax
+32 CMPNLTSD\t2*3+4*5
+64 VFMADD213PD\tdword [0x1000 + dl] , 255 , sym1
+32 CMOVNZ ; comment
+64 dd 'a,b', $
+32 REPZ PMULHRSW // x
+64 VMINSS
+32 VPCMPNLEB  rax , r8 // x
+64 vfnmadd321ps dword [rbp*0]
+32 VFMSUBADD231PS ebp # y
+64 VFMSUB312PS 1<<64
+32 REPZ SETNC # y
+64 vpshldvd  [bx*4-'ABCDEFGH']
+32 repne VRSQRT28SD  tword [cl - bp*3], rbp
+64 vfixupimmsd\t'ABCDEFGH', rbp,dword [abs sym0 + ebx] // x
+32 VPDPWSUD
+64 XSAVEOPT64\tbyte [edi + rdx*3 + 0y11] , tword [abs sym0 - bx - +5], qword ptr [r15] # y
+32 dq "x;y"
+64 VMINPS 0q7
+32 VBLENDMPS
+64 VCVTTPD2UDQ  1<<-1
+32 BSF
+64 vpmovb2m
+32 JLE
+64 VPRORVD  $$
+32 vrcp14ps  edi , tword [-129] , di
+64 pbndkb # y
+32 vpcmpgeud
+64 VPAVGB
+32 VFMSUBADD321PD
+64 LOADALL286
+32 VFMSUB213SH  ah, BYTE [esp - 0x100]
+64 SQRTPD
+32 das rdi, 0xffffffffffffffff
+64 VUCOMISH  [sym0-di-0x8000],255
+32 VPHADDWD\tsym1 , sym2 // x
+64 VPERMB
+32 VFMSUB132PS  ebx, tword [abs rip - edx*3 - -129] , 0xffffffff
+64 VCMPNEQSD bh,rbx , ah
+32 VMINPS word [],tword []
+64 VEXTRACTI32X4\tr12
+32 REPZ VFMSUBADDPS
+64 ENTER  2*3+4*5
+32 VPSIGNB\tEcx
+64 vandnpd sym0
+32 RDPID 0xffff,dh, ''
+64 SETBE
+32 SCASD\t(1+2)*3, rbp
+64 CLUI
+32 INSD sym2,dl , sp # y
+64 PMAXSD\t17q, x-y
+32 vfmaddsubpd
+64 dq 'AB', "unterminated, -0x80000000
+32 vcmpordsd (1 , word [sym0 - bp*8] , qword [dx + -1] # y
+64 VPERMI2D // x
+32 CMOVNBE 4-2-1
+64 VPCMPLEQ 0xffff,a+1 , al
+32 JBE r15
+64 dw "unterminated, "unterminated, '
+32 VCVTTPH2DQ\t0xffff,esp, 12t # y
+64 VPCOMUD  ptr [ebp+ebx*1]
+32 REPZ BLENDVPD\tcl
+64 RCL\tsym2, ebp,1_0
+32 repne VPDPBSSDS
+64 SHA1NEXTE\tdword [r9w-101b], sym1
+32 VRSQRT28PS
+64 CMPXCHG8B\tdx
+32 UMWAIT\t10//3
+64 VFNMSUB132BF16
+32 VFMADD231PD\t-7%3
+64 VFNMSUB132PS
+32 VPMAXSD ; comment
+64 PCLMULLQHQDQ Ecx,0x80 # y
+32 fldl2t
+64 into  sym0, +5 , sym2 // x
+32 pusha dword [bp*1 + +5],rcx # y
+64 pextrq\tEcx, RAX , 0x80000000
+32 repne VSCATTERPF1QPD 0d99,(1+2)*3 , sym2
+64 CMOVNAE sym2, dword [abs 0x1000 - eax - 0x7fffffffffffffff]
+32 VPACKSSWB dword [256] , $-$
+64 VPERMT2PS
+32 VCMPPS\t1-$,-1 , rax // x
+64 JA\tsym1, ~0 ; comment
+32 PMAXSB
+64 VFMADDSUB132PD
+32 vcvtph2bf8s  r13 , qword ptr [0x1000-rax-'A'] , byte [sp+0t12]
+64 vpcmpnleub  1<<-1, rbp
+32 vpcmpneqd # y
+64 CMOVNBE\t0x
+32 movsb
+64 REPZ VFNMADDPD rdx,rbx , 0xffffffff
+32 VPSLLVW
+64 rep VCVTPS2PH  0x100, bx ; comment
+32 VPCMPUW dword [di - 9999999999999999999999] , spl
+64 VDIVSH # y
+32 REPZ VSQRTPH\t0x8000,qword ptr [r10d - r10d*8 - 0d99]
+64 SQRTSD // x
+32 vpalignr
+64 dw 255, 101b
+32 extrq
+64 VPTERNLOGQ 0y11, 5%0 // x
+32 JS
+64 vfnmsub321pd byte [],-1>>70 , 17q
+32 vcmplepd  ebp,dword []
+64 FNOP\tword [0] ; comment
+32 vcmplepd
+64 VCMPUNORDSD
+32 REPZ vcvtneebf162ps
+64 fyl2xp1\t[bh] , tword [] ; comment
+32 VPCMPNLEUB  bl,''
+64 dd "hi", $, "unterminated
+32 REPZ SAVEPREVSSP
+64 dw "x;y"
+32 XCRYPTCBC
+64 cvttpd2pi
+32 CVTSS2SI  ~0 , sil
+64 VPSCATTERQD a+1 ; comment
+32 VMOVSH $-$ , 0h1f, BYTE []
+64 VFMSUB312SS
+32 BSR
+64 blendvpd  ptr [sp] , sym2
+32 vcvtps2ph spl , dh,ebp
+64 VAESIMC\tsym1, 0t12, bx
+32 LOOPNZ
+64 vcvtpd2udq
+32 VPCMPLEUB\tsym1, ch , ebx
+64 VPERMD
+32 vfmadd213ph # y
+64 CVTSI2SS  rbp
+32 VFNMADD132SH  word [r9w*0-0]
+64 db -2147483649, 0x10000
+32 VFNMSUB132SS\t1)
+64 VINSERTF64X4
+32 VP4DPWSSDS\tesp,-0x80000000,edi
+64 vcmpunordsd
+32 dppd\tdword [bh+r8d*2+$$], --1 // x
+64 XRSTOR64
+32 VCMPORDPD  dword [bx], 1fh
+64 VEXTRACTF128 byte [r15 - edx*1 - 0o17], 0xff , ebp
+32 VGETMANTSD
+64 CMPPD\t0, 0x7fffffffffffffff, 0x10000
+32 SERIALIZE\tqword [sil+dx*2+'AB'],-1>>70 , 2*4
+64 db -2147483649, "unterminated
+32 RETND // x
+64 repne VCVTPD2PH
+32 dd 0xffffffff, "unterminated
+64 dd 1, 17q, 0b101
+32 IRET  1<<64,sym2,rbp
+64 VMRUN\t$
+32 PSUBW\tsym0 , 0x8000, RAX
+64 dw -2147483649, 0o17, $
+32 VPHSUBD dword [eax], ecx,bh
+64 rep CMPORDPD ; comment
+32 PSRLDQ  Ecx , dword [r8d*1 - --1]
+64 VPSCATTERQD  0FFh
+32 JC ptr [r12] , 128 // x
+64 vexpandpd
+32 dd 9999999999999999999999, $, 'a,b'
+64 vpdpbssd 0xg,dword [abs sym0+edi+1_0]
+32 RMPADJUST\t1<<-1, 0FFh
+64 SETL  BYTE [abs sym0 - rbx - 17q]
+32 lock vpmovm2b  r9w
+64 VMOVUPD  sp, 0x7fffffffffffffff+1,esi
+32 repne MINSD 1-$ ; comment
+64 COMISD  ecx , 5%0
+32 VPDPWUUDS  rax, word [bl + 1fh]
+64 FCMOVNBE
+32 rep VFMADD132SH\tdx, ebx
+64 jnz  r8d # y
+32 repne VSCATTERPF1QPD  5%0,qword [rel rip+bx*8]
+64 VANDNPD\t0xffff , [rsp-$$] ; comment
+32 db 0xffff, "unterminated, 0y11
+64 SYSENTER 7 , -1>>1 , ptr [eax*0-0x7fffffffffffffff]
+32 XCRYPTCFB
+64 PSADBW [rdi+rdi*1], ptr [r15],ptr [al - rcx*3 - ''] // x
+32 VPMINUW  1<<4
+64 SETG // x
+32 AESDECWIDE128KL  Ecx , sym2
+64 CMPSD sym0 , dword [dh - $], spl
+32 dd 0xffff, +5, 0FFh
+64 packuswb  qword ptr [edx+r13*1+0xffff], r15
+32 DIVPS  qword ptr [r10d*8 - 0x], sym2 ; comment
+64 JPO\tsym0
+32 VMASKMOVPD  word [rel rip+al+0x80],qword [rip + ch + dh*1], 2*4
+64 tcvtrowps2bf16h
+32 FNSTENV  0x80000000, r12,sym0 # y
+64 setae  qword ptr [edx]
+32 STOSQ\tsym2
+64 HSUBPD
+32 VPCMPEQQ
+64 FSTSW 0d99, sym1
+32 vpaddd\t-2147483649
+64 VPSHAW ebp, bh
+32 VPHSUBSW
+64 PMINUD
+32 dq 0t12
+64 dq ', 0t12, -1
+32 VFMADDPS r8
+64 FYL2XP1 qword [ebp + 0]
+32 SETNG  ptr [bx-0x8000] # y
+64 vprotw  edi
+32 PCLMULLQHQDQ  7%-3, 0,''
+64 CMOVE\t127, sym0, [REL sym0+sil]
+32 dw 'a,b'
+64 JMP  rdi
+32 AESENC128KL ; comment
+64 vfmaddsub312pd ; comment
+32 PADDSB  sym0, qword [dl] , ch
+64 RSTORSSP
+32 FST  byte [0x1000-ch]
+64 AESIMC // x
+32 IDIV $*2 , esp , sym0
+64 MOVAPS  word [ecx-eax*2]
+32 db 0x7fff, 'a,b'
+64 mul edx,word [] # y
+32 JNBE sym2 , 0x7fffffffffffffff , r13
+64 db --1, 101b
+32 vpblendmd 1<<-1, --1 ; comment
+64 VMOVMSKPD ; comment
+32 TZCNT  1,0h1f,0
+64 VPHADDUBQ qword [dx + rbx*1 + 0xg] , r8d
+32 VMOVNTQQ 0b101
+64 SETAE\tbl , 2*3+4*5 , sym2
+32 VPSLLQ
+64 vreducesd ax,256 , ~$ ; comment
+32 dq 0xffffffff, 9999999999999999999999
+64 CVTSI2SD  edi,byte [abs rip + 0o17] // x
+32 tilestored 0x100, 0x100
+64 VPHSUBWD  1/0 , -129
+32 MOVZXW rsi,bl,byte [rbp + 256]
+64 db -129
+32 WRUSSQ\t0xffff, 'A', eax
+64 VPSRLQ sym1
+32 VBMACOR16X16X16
+64 VCMPNLTPS\t0d99, 0x7fffffffffffffff,rcx
+32 ADC
+64 BNDCL
+32 VGATHERPF0DPD sym0,spl, qword ptr [rel sym0 - 'A']
+64 BT  r11b, ebp, rbp
+32 VPXOR  sym1 , $*2 # y
+64 PDEP
+32 hsubps\trsp,0x80,$
+64 MWAITX
+32 dd "unterminated
+64 vcmpbf16
+32 VFMSUBADD231PS  dx
+64 STAC # y
+32 VCMPNLESS  edx , -7/2 , 0x100
+64 PUSH  sym1, edi # y
+32 vcmpgtss eax
+64 FXSAVE64\tr8d, [rbp]
+32 xcryptctr
+64 rep CMPNLTPS  qword [sym0 + -0x80000000] // x
+32 REPZ SYSEXIT\tword [bp], 0xff , r8
+64 XCHG  2*4
+32 VFMSUB213PD
+64 VPCMPNGTW
+32 VPMADDWD\tbyte [Ecx]
+64 vpcmpneqd
+32 VPSLLVW word [spl+dx*1+'']
+64 dd 0x100, 0d99, 0h1f
+32 VPDPWUSD\tqword [0x1000+si++5]
+64 PMINSW\tqword [ah*4] , rbx
+32 LODSB  sym1 , 0xff
+64 PMVZB  1<<64, qword ptr [dx+esi*1]
+32 VPCMPLEUW
+64 LOOP
+32 VPHSUBSW 17q // x
+64 lock WBNOINVD 0xffffffffffffffff , sym1
+32 vsqrtss
+64 ENTERD  rax ; comment
+32 VSCALEFPH  0x7fffffffffffffff+1
+64 dq 'a,b', 0y11
+32 MOVNTQ\t256
+64 vpxord byte [abs rip + ebx + sp*0]
+32 setssbsy
+64 vgetmantsd // x
+32 T2RPNTLVWZ0T1 // x
+64 INVLPG  sym2, sym1
+32 VFMADDSUBPD  ebx,256
+64 vfmaddsub213ph\t101b
+32 SETNL # y
+64 DAS  r15 , 0h1f
+32 VBCSTNEBF16PS
+64 vfmsub213ss  r13 , sym2
+32 MOVLPD
+64 db 1_0, 0x
+32 VHADDPS  sym1, dword [dl+0x] ; comment
+64 FXCH  -$ # y
+32 REPZ PMAXUD\ttword [rel sym0+0xffffffffffffffff]
+64 VUCOMXSS  qword [], $+1,r13
+32 prefetch
+64 lock VFNMADD312PS  ptr [rel rip - sil*3],sym1 // x
+32 UD2A 'AB', eax , qword [ch-rsp*3-0FFh]
+64 vfmsub213ss r11b , 0xffffffff
+32 VPSLLVD
+64 VPCMPNLEUQ
+32 VPCMPLEUB 0xffffffffffffffff,'' ; comment
+64 REPZ vphsubbw # y
+32 lock stmxcsr\tebx
+64 VPANDND\tr8d,bh
+32 SQRTSD # y
+64 VSM3MSG1 ah , sym1
+32 VPMINUD // x
+64 blendps BYTE [abs sym0+0FFh], rbp
+32 fdivp
+64 fidiv ; comment
+32 rep RSQRTSS\tword [si] , rcx # y
+64 FABS sym1, 0x100000000 , 0h1f
+32 VFNMADD123PD
+64 SETNB
+32 VRCP14SS\ttword [r13] , [0x7f],0x8000
+64 CLDEMOTE  1_0, r12
+32 BSR\ttword [rax + ebp*-2 + 0h1f], ebx, rsp
+64 vextracti128  bh
+32 vsubps\trcx,1fh
+64 dw 1fh
+32 FSUB # y
+64 SLWPCB r10d, qword [0x80000000],0xffff
+32 packuswb  BYTE [r15]
+64 VSCATTERPF0DPS // x
+32 XSAVEOPT64 # y
+64 VFMADDSS bh,ebp , word [rsi]
+32 rsm  qword [REL rip + ah*0]
+64 lock vcomisbf16  bl
+32 MOVDQU\tsym0,RAX, sp
+64 iretq RAX,tword [] # y
+32 vpcmpistrm
+64 VCMPLTSS sym2, [edi + ch*8]
+32 mulsd
+64 ibts\tbyte [r13-ecx*-2-101b]
+32 rep VMOVQQA  rdx, qword ptr [128] , r8
+64 VFMADD123SS  BYTE [ax - r11b*0],al
+32 REPZ CVTPS2PD dword [esi]
+64 XLAT\tdl , 7/2 ; comment
+32 CVTSD2SI
+64 VMRESUME cx , +5, sym0
+32 PSUBUSW // x
+64 rep vpcmpq  cx
+32 PMOVMSKB # y
+64 VCMPORDSS  sym1, rcx, dword [edi*3]
+32 VPCMPISTRM\ta+1 , dx
+64 VFMSUB132SD ah, 0x8000, sym2
+32 vfpclasssd  7
+64 db 'a,b', 'a,b', 'a,b'
+32 BLENDPD\t1)
+64 MASKMOVQ tword [rel sym0 + RAX], rax, sym1 # y
+32 VPCLMULHQLQDQ\t12t , cx,$+1
+64 lock BLSIC  -1>>1, $ ; comment
+32 dw 12t, $$
+64 ENDBR64
+32 CLFLUSH\tr9,byte [abs rip + di] , sym2
+64 FIMUL byte [ebx+r9w*4],rbx , 0xg
+32 CMOVBE # y
+64 rep VEXPANDPD
+32 REPZ stac 10//3, edx
+64 VAESKEYGENASSIST
+32 db "x;y"
+64 ANDNPS\trax, esp,byte [rdi - -129]
+32 CLI\tr13
+64 pslld ecx,$+1 ; comment
+32 rep FUCOM
+64 PCMPEQQ
+32 vbroadcasti32x2\tbh , dword [rbp+0xg],1<<-1
+64 rep VPSIGNB  qword [edi+sil*0], BYTE [bp*0], --1
+32 VRCPPS  BYTE [r9w + 0xffffffffffffffff] , [eax], rax
+64 vptest 0x100, Ecx , r9
+32 rep pushfw\tbp,-129, 0h1f
+64 dw 0x80
+32 vcvttps2qqs\tesi
+64 VPDPWUSD  ~$, BYTE [r9*1 + 0x80] ; comment
+32 vphaddwd  Ecx
+64 UMWAIT bl
+32 dq 0xff, '
+64 PMAXUD\tsil, qword ptr [abs rip + bh] // x
+32 dq 128
+64 db "unterminated
+32 VMGEXIT  ah, tword [rsi+0o17], rdi
+64 vfnmsub213bf16\trdi , sym2, dword [rdx-cx*-2]
+32 repne vfmsub321pd\tdi , cx
+64 BNDCL  bh
+32 repne CMOVNE  sym1
+64 VCVTSH2SI  r8, 10//3
+32 VPSCATTERQD\tdword [0t12] , esi
+64 LWPVAL
+32 vpcmpud word [dx+$$] , qword [sym0 + r8]
+64 VCVTSS2USI // x
+32 VPCMPNEQB -$, r12, BYTE [cx-r8d*4-0xg]
+64 repne FNOP // x
+32 lodsq
+64 VCVT2PH2BF8S\tqword ptr [rbp-'ABCDEFGH'] , ecx
+32 VPCOMPRESSW cx , 0x7fffffffffffffff+1,ebx
+64 dw 12t, "x;y"
+32 vunpckhps  sym2, 4-2-1
+64 lock VXORPS // x
+32 SYSEXIT tword [0xffff]
+64 FCMOVBE\tqword ptr [cx+0d99]
+32 vpcmpnleuw
+64 vucomisd # y
+32 clwb\tsym1 , r8d,word [REL 0x1000+1_0]
+64 vaeskeygenassist rsi,0y11
+32 VGETEXPSD rcx, sym1
+64 vorpd\t-0x80000000 ; comment
+32 dw ', ''
+64 vshufpd  sym1, Ecx
+32 VPCMPLEB sym1 , byte [sp+bp*1+$],1/0 // x
+64 vpmovswb\t0x7fffffff , esi , 2*3+4*5
+32 VFPCLASSSS  0x8000 , BYTE [-129]
+64 rep VPMACSDQL sym1, sym0 , word [si]
+32 MOVLPD
+64 dq 0x80
+32 VPBLENDW 0x7fffffffffffffff, edi, 0x80
+64 VMINMAXPS ah , 12t,rdx
+32 vp4dpwssds  edx, 0x // x
+64 PI2FW # y
+32 vcvttph2ibs  eax, [] , 0t12 // x
+64 dq 1_0, 0x80
+32 VEXTRACTF128  word [r8 + 0x7fffffffffffffff]
+64 CPUID  0x7fff # y
+32 VCMPGESD 0y11 , -7/2 ; comment
+64 VFMADD132SS sym0,sym1
+32 VGETMANTSD  r8d, r15
+64 loopne\t$$
+32 VCVTTPS2UQQS
+64 repne JNB sym2 , 1/0
+32 CVTPS2PD # y
+64 sub
+32 VPSHLDVQ 0xffffffff
+64 SCASD\tbyte [rip + r8 + 0b101] , 128 , Ecx // x
+32 fldl2t
+64 FRSTOR 0x,rsi
+32 MOVZXW\tch,ptr [] // x
+64 PMOVSXBQ\tword []
+32 CMOVBE
+64 VCVTTPD2UDQ  0xffffffffffffffff , bl, qword [rdx]
+32 DIVPS  RAX , r8
+64 NOT\tsym1,rbx
+32 EXTRQ dword [REL rip+rdx+-1],a+1
+64 PCLMULHQLQDQ\t0h1f
+32 RETQ\t0x10000 , -$ # y
+64 phaddd  $-$
+32 ADD  rsp ; comment
+64 VPSHLDVD
+32 VCVTQQ2PS\t127,0x100000000
+64 REPZ VSHA512MSG2 101b , BYTE [rsi*8-0t12]
+32 VPSCATTERDD
+64 VBCSTNESH2PS
+32 dd 128, -128, 'a,b'
+64 CMPSB  rsi , r8 , dword [REL sym0+r11b]
+32 vgatherpf0qps ; comment
+64 VPMINUD // x
+32 pavgb r9w
+64 repne TTDPFP16PS 0xffffffffffffffff, Ecx
+32 PMVZB\tsym0,[rbp], BYTE [ebx*8 - 0t12]
+64 PSUBSW 9999999999999999999999 , 0x7fffffff
+32 dq 'AB'
+64 RESD\trbx, ebp , 0xff ; comment
+32 VBROADCASTI32X2 rcx,qword [sym0 - bp], eax
+64 VBLENDMPS\t1)
+32 lock FPREM  0x100, ecx
+64 VPCLMULHQHQDQ
+32 lock VFNMSUB213BF16 1)
+64 VPMACSWW  0FFh,1<<64 , byte [rdx-7]
+32 CMPUNORDPS  qword [RAX + 0h1f], 0d99, ecx # y
+64 VBROADCASTI32X2 7%-3, dword [REL rip + -128], byte [esp + '']
+32 CMPNLEPD  esp , edi,al
+64 clflushopt\trbp , Ecx, 0xg # y
+32 XCRYPTCTR  0x80 , si,sym1
+64 VSUBPH (1 , 0y11
+32 VCVTTPH2IUBS al,rsi
+64 VANDPS $ // x
+32 vphsubbw
+64 VFMSUB312SD  r9w
+32 SKINIT  qword ptr [esi+rbx*1] , 127 , r13
+64 vsqrtps cl // x
+32 VPTESTNMD  word [bl],-7%3
+64 SHR\t128 , -0x80000000, BYTE [sil - edi*3]
+32 MULX  sym0,ptr [0x1000-dl-dx*-2-0xg],'A'
+64 dd 255
+32 VPMACSWD  rbx,byte [REL rip + r9 + dl*4],qword ptr [REL rip+dl*2+0xffff]
+64 VCVTQQ2PD\t101b,0d99,101b
+32 PADDB  -$
+64 UMWAIT -$, ax // x
+32 SUBPD\tr15,bp,r10d
+64 vfmaddsub321ps
+32 vpmulhw r8
+64 paddusw # y
+32 dd 'a,b', "unterminated
+64 VCVTBIASPH2HF8S  rdx,Ecx
+32 VMOVSHDUP
+64 BNDCL # y
+32 PCLMULQDQ eax,'AB' // x
+64 VFPCLASSPS rcx, 4-2-1
+32 VDBPSADBW sym2 , rdi , r9 ; comment
+64 vpermt2q\tax,[rsp],tword [REL 0x1000 + ecx + 0xff] ; comment
+32 CMPEQSD\tsym1, [abs 0x1000+rbx+esi*0+0xffffffffffffffff]
+64 ENQCMDS\t127, byte [0x1000 + esi + 0x100000000], 0x7fffffffffffffff ; comment
+32 vfnmadd231ph r8, sym2,rax
+64 PFMIN  rbp
+32 VCVTUW2PH\tword [REL 0x1000 + r11b] , ptr [],r13
+64 vpermt2w  dword [rel rip+dx]
+32 vrcp28ps 1/0 , r15 , qword [abs rip-r12-cx*-2-0x7fffffffffffffff]
+64 VPMOVUSDB\tdword [r8d + 0x80000000]
+32 PCMPISTRI  ptr [di+RAX*3+0t12], +5
+64 cmovng  rbp, 127
+32 CWD eax, word [esi+rcx*4] , BYTE [rsp + 0h1f]
+64 vrndscalebf16  di , 1<<4
+32 ANDNPS  sym1,0d99
+64 CLZERO  esi , sym2 # y
+32 CVTPS2PI -1>>1 , sym2
+64 dw 7, -1
+32 CMPLTPS  ptr [127] , tword [bh + 12t]
+64 vfnmadd231sd sym2, ~0
+32 MPSADBW  0x10000 , 7
+64 VRCPSS ; comment
+32 dd "unterminated, -2147483649, 255
+64 vpmovsdw $-$, [rel sym0 + bh*0], ax ; comment
+32 vmovsh\t0h1f, rsi , 'AB'
+64 dd ', 'ABCDEFGH', "unterminated
+32 GF2P8AFFINEINVQB -2147483649
+64 rep vcmpgtss ; comment
+32 dq 0x100, 0q7, 'a,b'
+64 VREDUCEPH (1
+32 VPOPCNTD  0o17 , 1)
+64 INCSSPQ  word [rsi], sym1,0xffff // x
+32 FSIN sym1, 1<<64 , 1<<4 // x
+64 lock BLSR edi , rsp
+32 rep VFNMADD213SH -$
+64 FADD  r13,sil , sym1 # y
+32 dd "x;y", '
+64 CMPXCHG486 edi,0x100000000, 0h1f
+32 VPCMPNEQUW 255, rcx, cx
+64 fabs  sym0,0q7 // x
+32 vpdpwsud
+64 VCMPPH\tsym0, dword [r9w - -128] // x
+32 MINPS
+64 repne PBLENDVB\tbyte [0o17], tword [esp*1 - 0x100],1<<-1
+32 dd "x;y", 0x80
+64 VCVTTPS2DQS
+32 VFMSUBADD123PD  --1
+64 VPBLENDVB  r8d , [rsi + 0x10000]
+32 incbin\tdword [abs 0x1000 + rcx + spl*3],bl ; comment
+64 pop\tqword [bx + -129] , -1>>1,r8
+32 VCVTDQ2PS  qword [REL 0x1000 - bl - cl*2 - 255],[]
+64 dw '
+32 vmovlps sym2 , 1<<4
+64 RETND
+32 DMINT  qword [r10d]
+64 PREFETCHT1 ptr [al + cl*0]
+32 MINPD qword ptr [abs 0x1000]
+64 TILELOADDT1 qword [bx],$-$ , rbp
+32 repne VSUBPS // x
+64 VCVTPS2QQ  word [ecx - 0], sym0
+32 tdphbf8ps 4-2-1,128,0x100000000
+64 ADD di , sym2 # y
+32 dw 0x7f, 0x7fffffffffffffff
+64 dd 0x7fffffffffffffff
+32 VADDSD\t1<<64
+64 VPMACSDQL  rdi
+32 PREFETCHW ; comment
+64 VPMASKMOVD
+32 vfmadd321ps # y
+64 vfmadd321ps  word [bl*2-+5]
+32 vreduceph
+64 LODSQ Ecx,0x7fff ; comment
+32 VPCMPLTW  0x80 , 1<<-1
+64 POP2P
+32 VLDMXCSR  7%-3
+64 VSUBBF16\t1/0, $$ , tword [rdx]
+32 DIV  r8 , x-y , RAX
+64 pblendw  --1,sym0, -$
+32 vpmovusqw
+64 PAVGW // x
+32 BZHI bp
+64 lock MOVSXD 7 , di, 0xff // x
+32 VFNMADD132SD\ttword [eax], dl
+64 PEXTRQ
+32 VUNPCKLPS  rdi
+64 AESDEC256KL  sym0
+32 VPCMPNLEQ sym0,r10d
+64 VGETEXPSD\tedx, r8d , 0x7fffffffffffffff // x
+32 CMPSW\tBYTE [r9 - ax*2 - 9999999999999999999999],17q , ptr [bh-128] # y
+64 VPADDSB  r15,word [0x1000+ch+rcx*2] , 0xg // x
+32 VFNMADD132SD  al ; comment
+64 FINIT  -129,byte [], byte [rax*0]
+32 CMPXCHG8B
+64 LOOPNZ 0q7, rbx
+32 vcvtneebf162ps word [ebx+si*2]
+64 feni  12t
+32 CDQE 0FFh , dword [rdi+r15*1+0q7], (1+2)*3
+64 VPABSD byte [al+1],byte [r8d - --1] # y
+32 repne SLWPCB
+64 ENTERQ\tBYTE [abs sym0 + dl] ; comment
+32 vphadduwq\ttword [bh],sym2 ; comment
+64 vfmaddsub123pd qword ptr [eax - si*3 - $] , ptr [0x], r12 // x
+32 VCVTPH2PD cx , r10d , dl
+64 lock VFIXUPIMMSS\t-129,tword [REL rip - 99d],ptr [dx*3]
+32 PMVZB  dword [], 0b101
+64 CMOVP\tax , rbp // x
+32 VPCMPEQQ  [] , eax , ptr [r11b + 0] // x
+64 VCVTPD2PS
+32 PDISTIB  sil , qword [eax]
+64 VPMOVUSQB rbx, 0xff
+32 VUNPCKHPS qword ptr [REL rip+rcx+r12*-2], 0xg , -1
+64 IBTS edx,-1>>1
+32 repne VCVTTPD2QQS\tBYTE [di], sym2
+64 lock PFSUB -7%3, 0x100
+32 VCVTSI2SD\t12t
+64 vsm4rnds4 ; comment
+32 VRANGEPD  99d
+64 VPSIGNB
+32 CMOVZ
+64 vsqrtsd  -7%3, 0x7fff
+32 DIV\tqword [rel sym0 - dh - 0x100],-0x80000000
+64 CMPSW BYTE [al-ch*-2]
+32 VHADDPS
+64 pcmpestrm  0x7f # y
+32 CMPSD  'AB' // x
+64 VPCOMPRESSQ\t'ABCDEFGH'
+32 VPCMPGTUB qword ptr [ah+-2147483649],BYTE [12t] // x
+64 VFMADDSUB312PS -2147483649, word [rip + $] // x
+32 VPBROADCASTD  word [dh + sil*-2]
+64 jna  dword [0t12], r10d
+32 dd 101b, "x;y"
+64 vmovshdup\t'ABCDEFGH',edx
+32 pdep
+64 FLD  qword ptr [sil - ''] , 0x7fffffff,2*3+4*5
+32 VFMSUB213PH\t1<<-1
+64 rep VFNMSUB213BF16 -1>>70, 2*3+4*5
+32 VFMADD312PD\tqword [bh] , -1>>1, [rel sym0] // x
+64 ptwrite rsp,-7%3 , 0x7fff
+32 PBLENDVB dword [si+0xg],bp # y
+64 CVTPD2DQ  r8,0xffff , 0
+32 RCR\tbx
+64 vrcp28ss  tword [sp*-2],'AB',RAX # y
+32 SHA1MSG2\tbh, -1>>1 ; comment
+64 VCMPGTSD
+32 ROR 1)) , r13,+5
+64 FNDISI  dword [dh-0x80000000], si // x
+32 rep CMPLESS\t0FFh , 'A',0y11
+64 VPCMPESTRI 0x10000 , 7%-3 , 0x100
+32 dd ', 1fh, 'ABCDEFGH'
+64 vcvttss2si\tdx # y
+32 VPTEST
+64 VCVTNEPS2BF16  0x7fff
+32 adc ; comment
+64 VFIXUPIMMSS
+32 VFMADDSUB321PD
+64 ORPD
+32 equ
+64 movhpd\tqword [REL 0x1000 - esi],eax
+32 VFMADD132BF16  256,dword [rel sym0 + 'ABCDEFGH']
+64 popf\t256 , -2147483649
+32 resy
+64 VFMADDSUB231PD sym0 , sym1 , (1+2)*3 // x
+32 VPACKUSDW  r9
+64 vpcmpgtd  r13
+32 db "unterminated, 0FFh
+64 VCVTSS2USI  dx, 0x100000000
+32 BLCIC
+64 SETNB  dword [abs sym0+rdi*-2],tword [ax - r8*1]
+32 vbroadcastsd\t0o17, eax, 1<<-1
+64 SETPE ebp , qword [] , si
+32 VRSQRT28PD  [rdx + 17q],~0 , 0x7fffffffffffffff
+64 XSAVEC64 sym1, 7%-3, sym1
+32 lock WRMSR # y
+64 dd ', 'A', 1_0
+32 dw 1, 12t
+64 lock CLD rbx
+32 FST  rax, rdi
+64 TILEZERO
+32 TDPBF8PS
+64 JNAE  tword []
+32 VPHADDDQ
+64 VCVTPD2DQ ; comment
+32 VPCOMUW\tBYTE [r8 - si*2] , [REL 0x1000-dx-ebp*2-+5], bx
+64 vpblendmq
+32 VMOVUPS  edi,byte [dh + 1fh],dl
+64 VLDDQU 0q7, byte [r10d++5], 127
+32 BNDCU\tspl
+64 VMOVAPS\tptr [ax], dl,qword ptr []
+32 JNL // x
+64 pmovsxwd  $*2 # y
+32 VCVTSI2SH dword [r15 + 0y11] , r9,rcx
+64 VPSLLW ax, sym0, byte [] # y
+32 FCOMI BYTE [sym0-'AB']
+64 VPEXTRW\tr8d, tword [r9 - ''],qword ptr [r10d + $$]
+32 FINIT  $$ , 101b,r9w
+64 VPMINSB // x
+32 rep vcmplesd\tr8d , 0FFh, (1
+64 XSAVE64
+32 VCVTPH2PSX 17q,''
+64 CMPLEPS // x
+32 VPMOVUSDB\tdword [rel sym0-ebx] , word [esi*1 + 0x], 0q7
+64 REPZ VPMINUQ  0q7
+32 dq '
+64 phsubw
+32 VCMPEQPS\tsym1
+64 VTESTPD\tsym2 , BYTE [sym0+127]
+32 lock PSUBSB
+64 MOVSQ
+32 VPINSRQ\tqword [abs 0x1000 + RAX],2*4
+64 REPZ BLCI\tbh , ptr [edi*4], 0x7f
+32 SETL ; comment
+64 vmulbf16  sym1 , -129 , -1 # y
+32 rep VINSERTF64X4  (1+2)*3, -0x80000000,0x7fffffffffffffff+1
+64 VPHADDWD
+32 VPEXTRW  [abs sym0 - r12 - r9*1] ; comment
+64 VUNPCKLPD\tBYTE [RAX - 0x100] ; comment
+32 VCMPGTSS
+64 OUTSB  ~$
+32 VMULSH  rsp // x
+64 cmppd  17q,12t,bx
+32 VFNMADD132SD
+64 VINSERTF64X2
+32 BNDMK  r8 , 0h1f
+64 MOVSLDUP 'ABCDEFGH'
+32 VFNMADD321PS
+64 tileloaddrst1 ebx , +5, 0x7fffffff
+32 TPAUSE qword [edi]
+64 vucomxsd
+32 VPCMPNEQB  sym2,edx
+64 vroundsd
+32 rep FLDLG2
+64 vfcmulcsh\tqword [rcx-0x10000] , 101b,sym2
+32 dd 1fh, 9999999999999999999999, 0xg
+64 vfmadd312ps\tsi,rax , dl
+32 vgetexpsh  -1, tword [esi + sp*1]
+64 repne VPCMPNLEW ch
+32 VPCMPNEQB\t[rel rip-rsp*4] , sym2 // x
+64 dq 0t12
+32 PSIGNW\t-129 , edi
+64 rep VPCMPEQW qword ptr [ebp], rbp, ptr [RAX + 0o17] # y
+32 SQRTSD
+64 VPSLLW
+32 PSUBSB # y
+64 rep PUSH2P rbp , rbx , -2147483649 # y
+32 TDPBSSD
+64 vfnmsub231ss r13 // x
+32 VPSUBW ptr [r9],sym1
+64 fbld  1<<-1 // x
+32 REPZ fucomi
+64 VMULPD
+32 CMPNLTPS dl
+64 VMXON rax , r11b , ''
+32 RDMSR  1)), 0x7fffffffffffffff
+64 dd 256
+32 dd 'AB', 'a,b', "hi"
+64 JNAE  edx
+32 VREDUCEPH 0x8000, r11b,spl ; comment
+64 VPCOMD
+32 VPABSD\tBYTE [r9 - 'ABCDEFGH'], +5, -7%3
+64 CMPNEQPD\tbx,rbx , rax
+32 VCMPFALSEPD  1_0, -1>>70 , sil
+64 HLT\tdl , sym0, sym2
+32 rep VREDUCESH\tword [REL sym0-r10d]
+64 dd 0x100, '
+32 VDIVSS  0x
+64 SCASQ
+32 VPHADDSW\t'',ah
+64 VCVTNEEBF162PS  ebp, byte [rdx*3+0x100],[rel 0x1000-esp-al*2-1fh] // x
+32 FYL2X ; comment
+64 vpcomuw\tBYTE [esp*1-0x100000000], ebx # y
+32 db 0b101, ', 128
+64 VPROLVQ 0b101,eax ; comment
+32 VCMPTRUEPS // x
+64 dw 1fh, "unterminated, -129
+32 VREDUCESS -7/2 , byte [rbp]
+64 tzmsk ~$, word [0b101]
+32 VSCATTERPF1QPD  sym0 , 0x7fff
+64 vpblendmw  99d
+32 dq '
+64 dq 1_0
+32 AESENCWIDE128KL ; comment
+64 VFMADD231SS\t[rdx-edx*1--2147483649],tword [0d99],dx
+32 dq +5, 9999999999999999999999, 0x80000000
+64 CMPSS bh, --1 , 1
+32 MASKMOVQ
+64 VPCLMULLQHQDQ ; comment
+32 FEMMS
+64 vbroadcastf32x4\t-129,cl , sym2
+32 VPACKUSWB ; comment
+64 dw 99d, 'a,b'
+32 VSM4KEY4  edx , qword ptr [rbp - -0x80000000], -0x80000000
+64 VPADDUSB ptr [rsi*0 - 0x7fffffffffffffff], qword [abs sym0 - di]
+32 VFNMSUBPS rbp,$+1 ; comment
+64 VSHUFF32X4 # y
+32 dw $, -128, 0xffff
+64 VPDPWSUDS [rsp - 1_0], byte [al - 255],cl
+32 PMOVMSKB 0x7f , 0b101
+64 CMOVBE 17q , rsp
+32 VFMSUBADD231PH sil, r13 , tword []
+64 fsin dx , 2*3+4*5 , r8
+32 SWAPGS  edi
+64 REPZ VPSCATTERDQ  -1>>1
+32 VMOVD  0t12 , 1-$, r12
+64 JA  -0x80000000 , 1_0 , edx
+32 VPADDW 1<<64, qword ptr [rsi]
+64 jnp  tword [0x1000 - edx - r8*2 - 12t] , sym2 // x
+32 BLENDPD
+64 MONITORQ
+32 VFPCLASSPD\tRAX , dword [r8d*0] # y
+64 FNSTSW
+32 slwpcb\tsym1 # y
+64 VMAXPD r11b,0o17,'AB'
+32 vporq\tqword ptr [dx-r9w*4-$$] , rsp,1|2^3&4
+64 FDIVRP  BYTE [$$] , tword [al - 0x10000]
+32 VFMSUBADD231PH
+64 setp
+32 T2RPNTLVWZ0T1\tsym1 , [r10d*-2],sym1
+64 rep VPMOVZXBD
+32 PABSD\t1<<4 , r9w
+64 dw '
+32 VHADDPD bp ; comment
+64 rep PHADDD 1_0
+32 VFMADDSUB231PD
+64 vcmpeqps
+32 fcompp ; comment
+64 lock PFMAX si,sym1 , tword [0q7]
+32 POPFD  dh , ptr [0x7fffffffffffffff] , 0t12
+64 vsm3rnds2  bx, sym1, r9w ; comment
+32 db "hi", "hi", 0q7
+64 vinserti64x4 ; comment
+32 FILD tword [],sym0, dword [abs 0x1000-r9w-255]
+64 VPCMPNGTUB sym0, tword [rcx - 7]
+32 vaddph
+64 FCOM  RAX , qword [r12 - 17q] , -1
+32 REPZ VCVTDQ2PH 2*4, rsi
+64 dw 0xffffffff, 0xff
+32 PUNPCKHQDQ cx,rbp,0x10000 ; comment
+64 vinsertf64x4  ebx , [rip-cl-rax*2-$]
+32 REPZ pmaxub\tBYTE [cl+0b101],sym2,ecx
+64 VPCMPNLTW
+32 VCVTTPS2UDQS\tBYTE [di+'']
+64 fcos 0x10000, '', 0FFh
+32 REPZ VPBLENDMD\tsil, dword [ah + ch*3 + 0x]
+64 blsr  -129 , sym1, si
+32 LODSW\tch,dl
+64 ENCODEKEY128
+32 vgetmantbf16  -1,-$
+64 pmaxub ptr [abs rip + rsi],dword [edx - r9*1]
+32 dw "x;y", 'a,b'
+64 VREDUCESH 7/2 // x
+32 dq ', 0x7f, "hi"
+64 VPAVGB\tr8d
+32 dw 'ABCDEFGH', "hi"
+64 dq ', 101b, 'a,b'
+32 VPCMPLEUW
+64 PSUBW\t0x80
+32 vphsubdq ; comment
+64 LTR sym1 , dx , 255
+32 vpsravw  ax ; comment
+64 VFPCLASSSH\tcl , edi,17q
+32 PUNPCKHWD tword [], r8 // x
+64 rep CMOVNA\tsym0,'AB'
+32 LDS edi
+64 VCVTSS2SI --1,rax # y
+32 dd ', "hi", "unterminated
+64 REPZ VFMADD123SS\tsi , cx, r8d
+32 BRKPT qword [bh]
+64 VFMADD213SD
+32 VFMADD312PS\t0h1f,dword [abs sym0-dh-0x8000]
+64 REPZ faddp
+32 VCMPEQPD
+64 vminmaxsd
+32 dd '
+64 dd ', 7, 99d
+32 dd 0x10000, 'a,b', 0x7fffffffffffffff
+64 PSUBB\tsi , +5,bl
+32 RMPADJUST\tr11b
+64 VUCOMISH\tsym0,(1+2)*3, rbx
+32 dw 0x7fffffffffffffff
+64 PSRLDQ
+32 vpxord\tr12, cl, 1 // x
+64 rep VPMOVSXDQ
+32 VCMPLTPS
+64 dw 0y11, 0q7
+32 CMPSD // x
+64 dq 0x8000, 0x80
+32 VRCPBF16
+64 VGETMANTPD\tEcx
+32 movsd word [r8 - r11b*8],1<<4, rax # y
+64 VCMPEQSS
+32 EXTRACTPS r9w
+64 HSUBPD\tsym1 , byte [Ecx]
+32 dq "hi", 'a,b', "hi"
+64 rep VFMSUB231SH 0x7f
+32 REPZ cmpeqpd bl
+64 rep FNSTSW  sym0,0d99 ; comment
+32 vmovdqu8\t0x8000
+64 vcvtbiasph2bf8  spl,spl ; comment
+32 rep FFREE cx,byte [REL 0x1000-rbp-0xffffffff]
+64 VMINSH  -129, sym2
+32 dq 9999999999999999999999, $
+64 vmovq sym2,sil
+32 t2rpntlvwz0
+64 SETNO
+32 VCVTPH2UW dx
+64 PSHUFB\tesp
+32 GF2P8MULB  0x80000000,esp ; comment
+64 CVTPS2DQ $+1, dword [RAX - 0q7]
+32 vdivph\t5%0, [ecx]
+64 PCONFIG  99d,edi,bx
+32 VPCMOV  0h1f # y
+64 ttcmmrlfp16ps\trdi , rdx , word [-1]
+32 vrcp28pd\tsym1 , 10//3
+64 XSAVE64\t127 ; comment
+32 dd 'AB', 0x7fffffff
+64 vfmadd123ps // x
+32 vpbroadcastq r10d, dl
+64 VFNMADD312SD
+32 LDDQU  $*2,dword [ebp-99d]
+64 repne vscatterpf0qps
+32 dd 0x7f, 0xffffffff
+64 setno  r8d,-129 , qword ptr [rel rip]
+32 resb\tsi,-7/2 , 0x100
+64 crc32
+32 pabsd\tptr [rbp], r9w , dh
+64 CMPLESD
+32 PUNPCKHWD\t0x7fffffffffffffff,1-$
+64 PFMIN
+32 PMINSW\tBYTE [spl + di*0],7 // x
+64 NOP2 sym0
+32 VMINSS cl,qword [],ebx # y
+64 VP2INTERSECTD
+32 dd --1, 0x7fff
+64 VPRORVD rsp, [rip - ax - bp*0 - 0d99], 256 ; comment
+32 VCVTTPH2UQQ  BYTE [abs sym0+bp] , sym1
+64 VPROTD  rbx
+32 SETG
+64 dq 0x, '
+32 FDECSTP edi, rbx // x
+64 VPCMPLTB 0d99
+32 VPHADDD\t0x, al ; comment
+64 VMINBF16  'ABCDEFGH'
+32 rep pminsw  sym2, 101b,eax // x
+64 VPHADDUWQ dword [ax + $], r8
+32 VCMPNLTPS // x
+64 vptestmw 0xffffffff, r13 , BYTE [0FFh]
+32 PMADDWD\tr15,127
+64 BLSMSK
+32 CMOVNC
+64 VFNMSUB123PD\tdword [edx-0x7f], eax , r11b // x
+32 MOVNTI  0q7 , qword ptr [rcx*3] # y
+64 VPHADDWQ  'ABCDEFGH',ch
+32 vfmadd132ps  'AB', cx
+64 db "x;y", 'ABCDEFGH', 0x80
+32 REPZ sysenter\tsym1 , 0x80000000
+64 BLENDVPD  BYTE [eax*1] # y
+32 VFMSUBADD231PH\tr15 , tword [sil]
+64 PMULUDQ
+32 umov ah, edi
+64 VGETMANTPH [0x1000+di] , esp
+32 VFMSUBADDPD
+64 VBROADCASTSD  tword [r15], -1>>1,rdi
+32 db 0x80, 0h1f, 0x7fffffff
+64 SHA256RNDS2  r10d, rbx
+32 REPZ HSUBPD  0xffffffff
+64 repne PABSB  rdx,1<<64
+32 repne VGATHERPF0DPS\tal , --1
+64 vpshlq word [abs rip+rsp], sil, edi
+32 BTC  edx , 0,ebp
+64 dw 'A', 0y11, '
+32 VPMOVM2W 1<<-1, byte [rip]
+64 paddq  bh // x
+32 VPEXTRQ word [bh*0 + 0xg] , [ch]
+64 tdpfp16ps
+32 SQRTSD\tdh
+64 db 0FFh, 0h1f, -128
+32 rep VREDUCESH\t1|2^3&4,$$, 0x80000000
+64 VCMPNGESD  7, al
+32 MOVZXW
+64 VPMADD52HUQ  r8 ; comment
+32 LDMXCSR\t1), qword [rdi]
+64 VPDPBUSDS 7/2,0x10000
+32 VMCALL
+64 SETNA  ah
+32 PINSRW
+64 VFMSUB213PH
+32 VPMADDWD
+64 TDPBUUD  BYTE [99d] , 256 , 99d
+32 VSCATTERDPS\tptr [ecx*2+0xffffffff]
+64 CMPNLEPS  BYTE [rel 0x1000 - si - rsi*1 - 0o17], BYTE [ch] # y
+32 VFNMADD231SD // x
+64 dw --1, 'ABCDEFGH', 0x7fffffffffffffff
+32 dd 0x10000
+64 VCVTPD2QQ  127 , 0d99
+32 VPMOVDW ~0
+64 VSHUFI64X2\t1-$ , tword [Ecx*3 + -1],r9
+32 VFMSUBADD123PS r8d, qword ptr [rsi*3],r10d
+64 vfixupimmps eax, ax
+32 VPCMPGTUB +5, 1fh,sil // x
+64 dq 'a,b', 7, "hi"
+32 dq -128
+64 vpmadd52luq  r12
+32 VSHA512MSG1
+64 VCMPPH  128,(1,$
+32 lock VPMOVM2D ptr []
+64 VBLENDVPD\tsym0 ; comment
+32 vcvtpd2qq\tdword [ebp + -129] , qword ptr [sym0+128],BYTE [0xff]
+64 VGETMANTSH\tecx
+32 pf2id
+64 repne VGETMANTPH 0xff , eax
+32 VCVTBF162IBS
+64 CVTPI2PD -0x80000000,rbp , sym0
+32 PACKSSDW\t~0
+64 lock CMPSS  1<<4, dword [r8d - 7]
+32 INSD
+64 cmpsd
+32 VCVT2PS2PHX  0xffffffffffffffff
+64 VSCATTERPF1QPS\tsym2, 7/2
+32 VGETMANTPS  r11b,sym0
+64 dw "x;y"
+32 VFMSUB132PH  byte [ax + rax*1], sym0 # y
+64 VPGATHERQD\t1<<-1 , 0q7 , r12
+32 DIV\tr10d , 2*3+4*5 , bl
+64 xrstor64 sym1 , ptr [abs rip+r15+bp*8+0t12], 1
+32 VFMSUB231SD
+64 VCVTNEPS2BF16 edi , esi,edx
+32 tcvtrowps2phl  qword ptr [ebx+ebx*0+12t] // x
+64 FCMOVNU  sym0,$ # y
+32 CMOVLE r15,sil , ptr [sp + 0x] # y
+64 VCMPEQPD
+32 db "unterminated, '
+64 PAND\tdl
+32 CVTSD2SI\t(1+2)*3,1), cx
+64 LODSQ r9, sym2, qword ptr [sym0 + r8]
+32 SGDT 0q7 // x
+64 REPZ CMPLTSD  ptr [ah+rbx*-2+0xff]
+32 vcvtne2ps2bf16\tptr [r12 + 0xffffffff] , BYTE [rel sym0-ah-bh*8--128]
+64 lock VSCALEFSS  -0x80000000
+32 sbb
+64 VPMADCSSWD
+32 vcmpunordpd  rcx , sym2,qword ptr [abs 0x1000 - rdx - si*2 - 0xffffffff]
+64 LLDT ; comment
+32 VSQRTPD  dword [0xffff],word [r8 - edx*0 - 'ABCDEFGH']
+64 MOVSLDUP bh, ptr [sp]
+32 cmpneqps\tdl, 0x7f,0x8000 // x
+64 INCSSPQ  sym2 , -128
+32 REPZ AADD cx, sym0
+64 rep vfmsub231ps  r8d,si , byte [bx - $] // x
+32 VCMPORDPD bx,sym1 // x
+64 vinsertf64x2  [],9999999999999999999999,$$
+32 db 0x8000, 0x7f
+64 XOR  sym2
+32 VHSUBPD edx ; comment
+64 VPCMPUQ
+32 SHA1MSG2 Ecx
+64 vfmadd213sd  eax,word [rax+$$] , bl # y
+32 repne VPSHLDD
+64 PUNPCKLQDQ
+32 PFRSQIT1\tsil,BYTE [0d99]
+64 VPINSRD  0x7f // x
+32 VPMAXUQ
+64 repne TILEMOVROW\t$$,0t12
+32 tdpbssd dword [r12*1-101b], 0x80
+64 PREFETCH
+32 rep pdep sp
+64 VSHUFF32X4  dword [abs 0x1000+12t] , sil
+32 CMPEQPS # y
+64 JNB\tEcx
+32 VPCMPNLTUW  0q7 # y
+64 AESENCWIDE256KL bp ; comment
+32 BLSIC sym2,qword [spl]
+64 repne VFPCLASSSH cx
+32 VPUNPCKHDQ
+64 IMUL BYTE [edx+r9w*0+-2147483649] , 0h1f
+32 VPCMPLTD
+64 push2p\t1<<64
+32 vpcmpgeub // x
+64 VPMOVB2M  -7/2 , BYTE [],r15 # y
+32 VCMPTRUESD bl,0x7fffffff, RAX # y
+64 ANDNPS ptr [rsi-ebx*4-0xffffffff], 0xffff,r9w
+32 MOVD  101b,0x7fffffffffffffff+1
+64 ENCLU  sym2 , RAX, byte [sp+0xffffffff]
+32 VMINSH # y
+64 VPCMPGEUW  0xffffffff
+32 VPDPWSUDS bx, 0x10000
+64 VCVTTPS2QQS  ecx, edi, edx
+32 VMOVQQA\t[rel sym0-r12]
+64 TCONJTFP16 ; comment
+32 VPMOVM2Q r13,ptr [127]
+64 VCMPTRUEPD // x
+32 VFNMSUB213BF16\trbx, dh # y
+64 REPZ PMINUB spl, sym2,0q7
+32 VPEXTRD -0x80000000,+5,dx
+64 ptest  qword ptr [r15-rbx*-2-0xffffffffffffffff], -129
+32 VBROADCASTF32X4\t0x7fff // x
+64 VMRESUME\t0b101 , BYTE [rel rip - r8],0
+32 VPGATHERDD  0y11, 0b101
+64 TDPBF16PS BYTE [bh]
+32 vcmptruesd ch
+64 VUCOMISS dl
+32 repne XCRYPTCTR
+64 VAESENCLAST  rax,rsp
+32 repne cmpordss
+64 repne t2rpntlvwz0rst1 # y
+32 PMAXUD  [], 0xg, rcx
+64 VFMADD231SS\tdl,5%0
+32 VCVTNEEPH2PS
+64 MOVSXW
+32 VPCMPEQUQ\tr9,10//3 ; comment
+64 VBROADCASTSS 0d99 , 10//3 , 0x80000000
+32 AESENC256KL  esp , 17q , Ecx
+64 pabsd
+32 FLDL2E // x
+64 VPHADDWD
+32 dw 0y11
+64 db 0q7, "x;y"
+32 vmovapd  4-2-1
+64 CMPLTPS word [rdi] , dword [spl-0x100] # y
+32 vcmpnless  RAX, r13 ; comment
+64 CMOVLE\t1<<-1, sym2
+32 vpandnd\tptr [ebx] , dword [sym0 - rax]
+64 lock FADDP\tdl, dx ; comment
+32 vpcmpgtq  BYTE []
+64 REPZ VPERMW  12t, qword [r9w + 0x100000000]
+32 bzhi\t127
+64 dw "hi"
+32 bextr\t1_0,bh
+64 VCVTSH2SD byte [dx] // x
+32 pmulhrsw\tax,$
+64 VPROLVQ\tsym2,1fh , -1>>70 # y
+32 SETLE\tbyte [1fh] , rdx,qword ptr [rsp]
+64 PF2ID  rdx, sym1
+32 INSERTPS
+64 PSUBW\t(1,0t12 , al
+32 PAVGB ~$
+64 MOVRS  1<<-1, 12t , BYTE [r8d]
+32 VPRORD
+64 FSIN
+32 LZCNT
+64 dw 256, 0b101, 101b
+32 REPZ VRCPSS 1,si
+64 repne vmovdqu # y
+32 RETF\tbyte [],qword ptr []
+64 REPZ VPABSB\tdi
+32 VPDPBUUDS
+64 ADDSS al
+32 repne AESDEC # y
+64 PREFETCHIT1\tsym2 ; comment
+32 VPMINUB
+64 STAC\tdi, di, 0x7f # y
+32 VPTESTNMW  byte [spl + r8*3 + 'ABCDEFGH']
+64 VPERMI2W 128 , x-y ; comment
+32 repne MOVSB\tsym1, spl, RAX # y
+64 VCVTSH2SS
+32 sha256msg2
+64 LEAVEW\tsi, ax,qword ptr [r9w + dh*4 + 0] // x
+32 pclmullqlqdq // x
+64 vcmpph  qword ptr [cx+bh*2+-2147483649] , 17q, word [0x7fff] ; comment
+32 VPCMPNEQQ
+64 MOVSQ\t1/0,12t,ecx
+32 dd 101b
+64 VSHUFPS\tsi,bh, 0x100
+32 MINSD byte []
+64 VCVTTPH2QQ  $, 0x7fffffffffffffff # y
+32 ICEBP
+64 VMOVDQA64\tr12
+32 dw "unterminated
+64 db 0x8000, 0x100000000, '
+32 PCMPEQQ
+64 repne VPCMPNLEB  ~0,dword [al--2147483649]
+32 POR  0xffffffffffffffff
+64 DT  bl , 10//3,sym1
+32 vpshufd
+64 vfnmadd312pd sym1
+32 repne WRMSRLIST BYTE [ecx], bp, BYTE [REL rip + edx + di*0]
+64 VPHSUBD
+32 GF2P8MULB -128,x-y,byte [abs 0x1000-r12*2]
+64 dw 99d
+32 IBTS
+64 VREDUCESD  edx , rbp
+32 VRCPSS
+64 dw 'AB', 0y11
+32 VFMSUBSD  rsp
+64 dd 'A', 0xffffffffffffffff
+32 VFNMSUB231SH  ebp , 10//3
+64 MOVSX  r9w, ah , rdi ; comment
+32 vucomisd\tptr [ch + rax*-2] ; comment
+64 VCVTPD2DQ\tsym2, dword [rdi+0b101] , -128 // x
+32 dd 0FFh, $
+64 VCOMISH BYTE [rel 0x1000 + r10d], tword [0xffffffffffffffff],[r13 - eax*8 - -0x80000000]
+32 db 0x100000000
+64 vpcmpltq\tptr [ah+dx*0++5]
+32 XSUSLDTRK sym2,0x,cx // x
+64 FIDIV // x
+32 fist
+64 RDFSBASE\t~0, di, ecx
+32 VGATHERPF1DPD  2*3+4*5, $*2
+64 SCASW  bx,sym1,word [abs sym0 - ax - 'A']
+32 vmpsadbw\tbx,dword [ebx],ptr [rcx]
+64 FSIN  byte [] , bx ; comment
+32 INSW [] , sym2,BYTE [REL sym0+r8+17q]
+64 VFNMSUB213PH
+32 VRCPPH\tdword [rsi] , qword ptr [REL 0x1000+ah*4+0x7f],si
+64 VCVTSH2SS
+32 PCMPESTRI
+64 vpshldvd
+32 dq -0x80000000, "unterminated
+64 MOVNTDQA\tcx
+32 VFMSUBSD BYTE [$$], cl , (1
+64 rep SETA\t0x80,edx
+32 vmovddup 1_0
+64 POPAW
+32 ENCLV
+64 dd 'a,b', 0xff, "hi"
+32 fxsave\t7/2
+64 pblendvb\t$+1 , edi # y
+32 VFMADD213BF16 dh,0x100000000, 0x7f
+64 VMASKMOVPS\tsym1, 0y11, rbx
+32 VRCP28SS  rbx, r11b
+64 IN  'AB', esi
+32 vexpandps
+64 PUSHFW 0x7fffffffffffffff,bl,0xffff
+32 db "unterminated
+64 vpmovqw  -128,sym0, word [sp]
+32 BNDCU
+64 pcmpestrm
+32 VFNMADD231PD
+64 VPMOVUSDB\t0b101, [--1] , si
+32 VPSCATTERQD ; comment
+64 rep SWAPGS  rcx , 10//3,0x8000 ; comment
+32 VFRCZPS
+64 vpminuq
+32 vmgexit
+64 BTC # y
+32 IN
+64 PCMPGTD\t0h1f , 0x80000000
+32 lock TILESTORED\t0xffff , edx,si
+64 VPCMPNEQQ  sym2, Ecx,1) ; comment
+32 vrndscalesh  BYTE [rsi-$$],0y11 // x
+64 vcvttsd2sis
+32 CMOVLE\trcx,qword [rel sym0 - 0] , r11b
+64 VCMPTRUESS 255 , rdx
+32 vscatterpf0qps BYTE [r9+0],esp
+64 rep RETFD  128, edx , al
+32 UNPCKLPS 0x80 // x
+64 FSUBR cl
+32 CMPXCHG
+64 BLENDPS
+32 JNA\tdi, 0x100
+64 SETNLE
+32 vcvtph2bf8s
+64 VPMINUB  byte [REL sym0 + 128]
+32 PFADD
+64 VCMPNGESS ; comment
+32 PADDUSB
+64 VFMSUB132SS\tdl
+32 VFMSUBPS  bx // x
+64 VEXTRACTI64X4
+32 TDPBSSD qword ptr [spl + rcx*4 + 17q] , r9
+64 db 0h1f
+32 REPZ VPINSRW  si , [rbx - 0x7f] , rbx
+64 VCVTPS2IUBS\tesi, sym2 // x
+32 VMOVAPS rbp ; comment
+64 lock pcmpgtb 0t12
+32 PVALIDATE r10d , [r15 + 127]
+64 pfsub\tsym1 , BYTE [ebp + 127], ebp
+32 FLDCW  sym0,r9,esi
+64 FUCOMPP\t''
+32 PINSRQ\tsym0, $+1 // x
+64 VPMINUD  r8d,ebp , spl
+32 LTR  BYTE []
+64 mpsadbw  [rel sym0 + 0x7f] , $ , rdi # y
+32 tconjtcmmimfp16ps sym1,7%-3, r11b # y
+64 dw -0x80000000, 0x7fff
+32 dd "x;y"
+64 repne VFNMSUB231SS dword [abs rip+rsi*4] , tword [dl + rcx*2], sym2
+32 RMPADJUST\trsp

@@ -22,6 +22,11 @@ import std;
 import text;
 import macros;
 import generators;
+import operands;
+import encode;
+import expr;
+import preproc;
+import program;
 
 // insns_dat is the vendored insns.dat, whole, embedded when the program is
 // compiled.

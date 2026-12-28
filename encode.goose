@@ -1,0 +1,515 @@
+// asm.encode: matching an instruction to a table form and encoding it.
+
+namespace asm;
+
+import std;
+import text;
+import operands;
+
+// A Mode is the CPU operating mode an instruction is assembled for. It
+// selects which table forms are valid and how the encoder emits prefixes
+// (REX, address-size, absolute vs RIP-relative memory).
+type Mode = i64;
+
+let BITS64 = 64; // long mode (default)
+let BITS32 = 32; // 32-bit protected mode
+
+// assemble encodes a single NASM/Intel-syntax instruction, in 64-bit mode,
+// to machine code: the bytes, and an error or "". Coverage is data-driven
+// from the NASM table and grows as code-string tokens are implemented;
+// unsupported forms return an error rather than wrong bytes. Byte-exactness
+// is checked against nasm in the differential tests.
+fn assemble(src: const u8[:]) -> u8[>..], u8[>..] { return assemble_mode(src, BITS64); }
+
+// data_width: the element byte width of a data-definition directive, or 0.
+fn data_width(mnem: const u8[:]) -> i64 {
+    if mnem == "DB" { return 1; }
+    if mnem == "DW" { return 2; }
+    if mnem == "DD" { return 4; }
+    if mnem == "DQ" { return 8; }
+    return 0;
+}
+
+// prefix_byte: a leading repeat/lock prefix mnemonic (upper-case) and its
+// group-1 legacy prefix byte. These prefix an
+// instruction on the same line — "rep stosb", "lock add [rax], 1" — and are
+// emitted before the rest of the encoding (REX/66/67 follow), matching
+// nasm's byte order.
+fn prefix_byte(word: const u8[:]) -> u8, bool {
+    if equal_fold(word, "REP") || equal_fold(word, "REPE") || equal_fold(word, "REPZ") { return 0xF3, true; }
+    if equal_fold(word, "REPNE") || equal_fold(word, "REPNZ") { return 0xF2, true; }
+    if equal_fold(word, "LOCK") { return 0xF0, true; }
+    return 0, false;
+}
+
+// split_prefix reports a leading rep/repe/repne/lock prefix on a source line
+// and returns the prefix byte plus the remaining instruction text (comment
+// stripped). ok is false when the line has no such prefix (or is bare).
+fn split_prefix(src: const u8[:]) -> u8, const u8[:], bool {
+    let s = trim_space(strip_comment(src));
+    let sp = index_any(s, " \t");
+    if sp < 0 { return 0, "", false; }
+    let b, is_pfx = prefix_byte(s[..sp]);
+    if is_pfx { return b, trim_space(s[sp + 1..]), true; }
+    return 0, "", false;
+}
+
+// assemble_mode is assemble for an explicit CPU mode (BITS32 or BITS64).
+fn assemble_mode(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    let err = assemble_mode_to(out, src, mode);
+    if err.len > 0 { return [], copy(err); }
+    return out, "";
+}
+
+// assemble_mode_to is assemble_mode appending to out; on an error, what it
+// appended is not to be used. A prefix is assembled by recursion.
+recursive fn assemble_mode_to(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
+    let pfx, rest, ok = split_prefix(src);
+    if ok {
+        out.push(pfx);
+        return assemble_mode_to(out, rest, mode);
+    }
+    return assemble_mode_body(out, src, mode);
+}
+
+// assemble_mode_body is the rest of assemble_mode_to, for a line with no
+// prefix: a function of its own, since a recursive function may not store
+// references and the operands hold views of the source.
+fn assemble_mode_body(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
+    let mnem, op_strs = parse_insn(src);
+    if mnem.len == 0 { return ""; }
+    let w = data_width(mnem);
+    if w != 0 { return assemble_data_to(out, w, op_strs); }
+    var ops: operand[>..] = [];
+    for s in op_strs {
+        let op, pok = parse_operand(s);
+        if !pok { return str("asm ", quoted(src), ": cannot parse operand ", quoted(s)); }
+        ops.push(op);
+    }
+    return encode_ops_to(out, src, mnem, ops, mode);
+}
+
+// encode_ops finds the matching table form for parsed operands and encodes
+// it.
+fn encode_ops(src: const u8[:], mnem: const u8[:], ops: operand[:], mode: Mode) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    let err = encode_ops_to(out, src, mnem, ops, mode);
+    if err.len > 0 { return [], copy(err); }
+    return out, "";
+}
+
+fn encode_ops_to(out: u8[>..]&, src: const u8[:], mnem: const u8[:], ops: operand[:], mode: Mode) -> u8[>..] {
+    // nasm peephole: "mov r64, imm" with imm in [0, 0xFFFFFFFF] is emitted as
+    // the 32-bit "mov r32, imm" (which zero-extends to 64 bits) — 5-6 bytes
+    // instead of the REX.W imm32 form's 7. Negative or wider immediates keep
+    // the 64-bit form. 64-bit-only (no r64 in 32-bit mode).
+    if mode == BITS64 && mnem == "MOV" && ops.len == 2 && ops[0].kind == OP_REG && ops[0].size == 64 &&
+       ops[1].kind == OP_IMM && ops[1].imm >= 0 && ops[1].imm <= 0xFFFFFFFF {
+        ops[0].size = 32;
+    }
+
+    var first_err: u8[>..] = [];
+    for &f in table {
+        if f.mnemonic != mnem || f.operands.len != ops.len { continue; }
+        if !match_form(f, ops, mode) { continue; }
+        let b, err = encode_form(f, ops, mode);
+        if err.len == 0 {
+            out.append(b);
+            return "";
+        }
+        if first_err.len == 0 { first_err.append(err); }
+    }
+    if first_err.len > 0 { return str("asm ", quoted(src), ": ", first_err); }
+    return str("asm ", quoted(src), ": no matching encoding form");
+}
+
+// assemble_data emits the bytes for a db/dw/dd/dq directive: comma-separated
+// integers, and (for db) simple "…"/'…' string literals.
+fn assemble_data(width: i64, args: const u8[:][:]) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    let err = assemble_data_to(out, width, args);
+    if err.len > 0 { return [], copy(err); }
+    return out, "";
+}
+
+fn assemble_data_to(out: u8[>..]&, width: i64, args: const u8[:][:]) -> u8[>..] {
+    for a0 in args {
+        let a = trim_space(a0);
+        if a.len == 0 { continue; }
+        if width == 1 && a.len >= 2 && (a[0] == '"' || a[0] == '\'') && a[a.len - 1] == a[0] {
+            out.append(a[1..a.len - 1]); // simple string literal (no escapes)
+            continue;
+        }
+        let v, ok = parse_imm(a);
+        if !ok { return str("asm: bad data value ", quoted(a)); }
+        for i in width {
+            out.push((v as! u64 >> (8 * i)) as! u8);
+        }
+    }
+    return "";
+}
+
+// parse_insn splits a source line into an upper-case mnemonic and operands.
+fn parse_insn(src0: const u8[:]) -> u8[>..], const u8[:][>..] {
+    var ops: const u8[:][>..] = [];
+    let src = trim_space(strip_comment(src0));
+    if src.len == 0 { return [], ops; }
+    let sp = index_any(src, " \t");
+    if sp < 0 { return str_upper(src), ops; }
+    for o0 in split_operands(src[sp + 1..]) {
+        let o = trim_space(o0);
+        if o.len > 0 { ops.push(o); }
+    }
+    return str_upper(src[..sp]), ops;
+}
+
+// split_operands splits an operand list on commas that are not inside a
+// string literal, so "db 'hello, world', 10" is two operands rather than
+// three.
+fn split_operands(s: const u8[:]) -> const u8[:][>..] {
+    var out: const u8[:][>..] = [];
+    var start = 0;
+    var quote: u8 = 0;
+    for c, i in s {
+        if quote != 0 {
+            if c == quote { quote = 0; }
+        } else if c == '\'' || c == '"' {
+            quote = c;
+        } else if c == ',' {
+            out.push(s[start..i]);
+            start = i + 1;
+        }
+    }
+    out.push(s[start..]);
+    return out;
+}
+
+fn match_form(f: const Form&, ops: const operand[:], mode: Mode) -> bool {
+    if f.operands.len != ops.len { return false; }
+    for fl in f.flags {
+        // NOLONG: not valid in 64-bit (long) mode. LONG: valid only in long
+        // mode (i.e. not in 32-bit). Filter by the target mode.
+        if fl == "NOLONG" && mode == BITS64 { return false; }
+        if fl == "LONG" && mode != BITS64 { return false; }
+    }
+    for tok, i in f.operands {
+        if !match_operand(strip_mods(tok), ops[i]) { return false; }
+    }
+    return true;
+}
+
+// strip_mods removes operand-type modifiers we don't yet act on.
+fn strip_mods(tok0: const u8[:]) -> const u8[:] {
+    var tok = tok0;
+    let i = index_byte(tok, '|');
+    if i >= 0 { tok = tok[..i]; }
+    return trim_right_set(tok, "?*");
+}
+
+fn match_operand(tok: const u8[:], op: const operand&) -> bool {
+    if has_prefix(tok, "reg_") {
+        if op.kind != OP_REG { return false; }
+        let g, ok = lookup_gpr(tok[4..]);
+        return ok && op.reg == g.num && op.size == g.size && op.high_byte == g.high_byte;
+    }
+    if tok == "reg8" || tok == "reg16" || tok == "reg32" || tok == "reg64" {
+        return op.kind == OP_REG && op.size == reg_tok_size(tok);
+    }
+    if tok == "rm8" || tok == "rm16" || tok == "rm32" || tok == "rm64" {
+        let n = reg_tok_size(tok);
+        if op.kind == OP_REG { return op.size == n; }
+        return op.kind == OP_MEM && (op.mem_size == n || op.mem_size == 0);
+    }
+    if tok == "mem" { return op.kind == OP_MEM; }
+    if tok == "mem8" || tok == "mem16" || tok == "mem32" || tok == "mem64" {
+        return op.kind == OP_MEM && (op.mem_size == reg_tok_size(tok) || op.mem_size == 0);
+    }
+    if tok == "imm" { return op.kind == OP_IMM; }
+    if tok == "imm8" || tok == "imm16" || tok == "imm32" {
+        return op.kind == OP_IMM && fits_imm(op.imm, reg_tok_size(tok));
+    }
+    if tok == "imm64" { return op.kind == OP_IMM; }
+    if tok == "unity" { return op.kind == OP_IMM && op.imm == 1; }
+    if tok == "sbyteword16" || tok == "sbytedword32" || tok == "sbytedword64" {
+        return op.kind == OP_IMM && fits_signed(op.imm, 8);
+    }
+    if tok == "sdword64" { return op.kind == OP_IMM && fits_signed(op.imm, 32); }
+    if tok == "short" || tok == "near" || tok == "near|short" { return op.kind == OP_TARGET; }
+    return false;
+}
+
+fn reg_tok_size(tok: const u8[:]) -> i64 {
+    if has_suffix(tok, "8") { return 8; }
+    if has_suffix(tok, "16") { return 16; }
+    if has_suffix(tok, "32") { return 32; }
+    if has_suffix(tok, "64") { return 64; }
+    return 0;
+}
+
+// The code-string tokens that emit nothing in this mode: prefix and
+// constraint markers.
+fn is_silent_token(tok: const u8[:]) -> bool {
+    return tok == "o32" || tok == "o8" || tok == "osz" || tok == "osm" || tok == "odf" || tok == "nw" || tok == "o64nw" ||
+        tok == "a16" || tok == "a32" || tok == "a64" || tok == "asz" || tok == "adf" ||
+        has_prefix(tok, "norex") || has_prefix(tok, "nof") || has_prefix(tok, "norep") ||
+        tok == "repe" || tok == "repne" || tok == "rep" ||
+        tok == "nohi" || tok == "np" || tok == "hle" || tok == "hlexr" || has_prefix(tok, "hlen") ||
+        tok == "wait" || tok == "resb";
+}
+
+// encode_form interprets a form's code-string into machine code for the
+// given operands. Operand roles come from the form's enc_order ("mr", "rm",
+// "mi", …).
+fn encode_form(f: const Form&, ops: const operand[:], mode: Mode) -> u8[>..], u8[>..] {
+    var reg_op:  const operand? = null;
+    var rm_op:   const operand? = null;
+    var imm_op:  const operand? = null;
+    var imm2_op: const operand? = null;
+    for &o, i in ops {
+        var role: u8 = '-';
+        if i < f.enc_order.len { role = f.enc_order[i]; }
+        if role == 'r' {
+            reg_op .= o;
+        } else if role == 'm' {
+            rm_op .= o;
+        } else if role == 'i' {
+            imm_op .= o;
+        } else if role == 'j' {
+            // The second immediate. Four shapes in insns.dat carry one:
+            // ENTER (iw ib,u), far JMP and CALL ptr16:16/32 (i# iw), and
+            // EXTRQ/INSERTQ (ib,u ib,u). Until this case existed the role was
+            // unhandled, every immediate token read the first operand, and
+            // each of those instructions assembled with its first immediate
+            // emitted twice — `enter 16, 3` became `enter 16, 16`, a working
+            // instruction with the wrong nesting level, which is the kind of
+            // wrong that runs.
+            imm2_op .= o;
+        }
+    }
+
+    // Immediate tokens consume these in order. The fallback when the queue
+    // runs dry is the old behaviour — reuse the first immediate — so forms
+    // with a single immediate encode exactly as they did.
+    let queue_len = if imm2_op != null { 2 } else { 1 };
+    var imm_idx = 0;
+    fn next_imm() -> i64 {
+        if imm_idx < queue_len {
+            let k = imm_idx;
+            imm_idx++;
+            if k == 0 { return imm_val(imm_op); }
+            return imm_val(imm2_op);
+        }
+        return imm_val(imm_op);
+    }
+
+    var legacy: u8[>..] = [];
+    var rex_w = false;
+    var rex_r = false;
+    var rex_x = false;
+    var rex_b = false;
+    var rex_forced = false;
+    var opcode: u8[>..] = [];
+    var imm:    u8[>..] = [];
+    var have_modrm = false;
+    var reg_field: u8 = 0;
+
+    var no_w = false;
+    for t in fields(f.code) {
+        if t == "nw" || t == "o64nw" { no_w = true; }
+    }
+
+    for tok in fields(f.code) {
+        if is_hex_byte(tok) {
+            let b, _ = parse_uint(tok, 16, 8);
+            opcode.push(b as! u8);
+        } else if tok == "0f38" {
+            opcode.push(0x0f);
+            opcode.push(0x38);
+        } else if tok == "0f3a" {
+            opcode.push(0x0f);
+            opcode.push(0x3a);
+        } else if tok == "wait" {
+            opcode.push(0x9b); // x87 FWAIT prefix (F-variant of FNxxx)
+        } else if tok.len == 4 && tok[2..] == "+r" && is_hex_byte(tok[..2]) {
+            let b, _ = parse_uint(tok[..2], 16, 8);
+            var r = reg_op;
+            if r == null { r .= rm_op; }
+            guard r && r.kind == OP_REG else { return [], "+r needs a register operand"; }
+            opcode.push((b + (r.reg & 7) as u64) as! u8);
+            if r.reg >= 8 { rex_b = true; }
+            if r.need_rex { rex_forced = true; }
+        } else if tok == "/r" {
+            let r = reg_op;
+            guard r else { return [], "/r needs a reg operand"; }
+            have_modrm = true;
+            reg_field = (r.reg & 7) as u8;
+            if r.reg >= 8 { rex_r = true; }
+            if r.need_rex { rex_forced = true; }
+        } else if tok.len == 2 && tok[0] == '/' && tok[1] >= '0' && tok[1] <= '7' {
+            have_modrm = true;
+            reg_field = tok[1] - '0';
+        } else if tok == "o16" {
+            legacy.push(0x66);
+        } else if tok == "o64" {
+            rex_w = true;
+        } else if tok == "f3i" {
+            legacy.push(0xF3);
+        } else if tok == "f2i" {
+            legacy.push(0xF2);
+        } else if tok == "66i" {
+            legacy.push(0x66);
+        } else if tok == "ib" || tok == "ib,s" || tok == "ib,u" {
+            imm.push(next_imm() as! u8);
+        } else if tok == "iw" {
+            append_le(imm, next_imm(), 2);
+        } else if tok == "id" || tok == "id,s" {
+            append_le(imm, next_imm(), 4);
+        } else if tok == "iq" {
+            append_le(imm, next_imm(), 8);
+        } else if tok == "rel8" {
+            imm.push(imm_val(imm_op) as! u8); // branch displacement (rel8)
+        } else if tok == "rel" || tok == "rel32" {
+            append_le(imm, imm_val(imm_op), 4); // branch displacement (rel32)
+        } else if tok == "os" {
+            // branch operand-size marker — no prefix in 64-bit mode.
+        } else if is_silent_token(tok) {
+            // Prefix/constraint markers with no byte output in this mode.
+        } else {
+            return [], str("unsupported code token ", quoted(tok), " (in ", quoted(f.code), ")");
+        }
+    }
+
+    // ModRM (+ SIB + displacement), built once the reg field and rm operand
+    // are known.
+    var modrm: u8[>..] = [];
+    if have_modrm {
+        let m = rm_op;
+        guard m else { return [], "ModRM needs an rm operand"; }
+        if m.kind == OP_REG {
+            modrm.push(0xC0 | reg_field << 3 | (m.reg & 7) as u8);
+            if m.reg >= 8 { rex_b = true; }
+            if m.need_rex { rex_forced = true; }
+        } else {
+            let rx, rb, err = encode_mem(modrm, m, reg_field, mode);
+            if err.len > 0 { return [], copy(err); }
+            rex_x = rex_x || rx;
+            rex_b = rex_b || rb;
+            // Address-size override (0x67) is needed when the memory operand's
+            // register width differs from the mode's default address size:
+            // 32-bit registers in 64-bit mode, or 16-bit in 32-bit mode (the
+            // latter unsupported here).
+            if mode == BITS64 && m.base_size == 32 {
+                legacy.insert_at(0, 0x67 as u8);
+            }
+        }
+    }
+
+    if no_w { rex_w = false; }
+    // 32-bit protected mode has no REX prefix: a form that needs one (a
+    // 64-bit operand via o64, or an extended register r8–r15 / SPL-style byte
+    // reg) is simply not encodable here.
+    if mode != BITS64 && (rex_w || rex_r || rex_x || rex_b || rex_forced) {
+        return [], "form requires REX (64-bit only), not valid in 32-bit mode";
+    }
+    var out: u8[>..] = [];
+    out.append(legacy);
+    if rex_w || rex_r || rex_x || rex_b || rex_forced {
+        var rex: u8 = 0x40;
+        if rex_w { rex |= 0x08; }
+        if rex_r { rex |= 0x04; }
+        if rex_x { rex |= 0x02; }
+        if rex_b { rex |= 0x01; }
+        out.push(rex);
+    }
+    out.append(opcode);
+    out.append(modrm);
+    out.append(imm);
+    return out, "";
+}
+
+// encode_mem appends the ModRM (+ SIB + displacement) bytes for a memory
+// operand, given the ModRM.reg field value, and reports whether REX.X /
+// REX.B are needed, and an error or "".
+fn encode_mem(out: u8[>..]&, m: const operand&, reg: u8, mode: Mode) -> bool, bool, u8[>..] {
+    var rex_x = false;
+    var rex_b = false;
+    if m.mem_rip {
+        if mode != BITS64 { return false, false, "RIP-relative addressing is 64-bit only"; }
+        out.push(reg << 3 | 0x05); // mod=00, rm=101 → RIP-relative disp32
+        append_le(out, m.mem_disp, 4);
+        return false, false, "";
+    }
+    let base = m.mem_base;
+    let index = m.mem_index;
+    if index == 4 { return false, false, "rsp cannot be an index register"; }
+    if index >= 0 && m.index_rex { rex_x = true; }
+    if base >= 0 && m.base_rex { rex_b = true; }
+
+    // A no-base absolute [disp32]: in 64-bit mode mod=00/rm=101 means
+    // RIP-relative, so an absolute address must go through a SIB with no
+    // base. In 32-bit mode mod=00/rm=101 *is* absolute disp32, so use it
+    // directly (unless there's an index, which still needs a SIB).
+    if base < 0 && index < 0 && mode != BITS64 {
+        out.push(reg << 3 | 0x05);
+        append_le(out, m.mem_disp, 4);
+        return rex_x, rex_b, "";
+    }
+
+    let use_sib = index >= 0 || base < 0 || (base & 7) == 4;
+
+    var mod:  u8      = 0;
+    var disp: u8[>..] = [];
+    if base < 0 {
+        append_le(disp, m.mem_disp, 4); // disp32, no base
+    } else if !m.mem_has_disp && (base & 7) != 5 {
+        mod = 0;
+    } else if fits_signed(m.mem_disp, 8) {
+        mod = 1;
+        disp.push(m.mem_disp as! u8);
+    } else {
+        mod = 2;
+        append_le(disp, m.mem_disp, 4);
+    }
+    if base >= 0 && (base & 7) == 5 && mod == 0 { // rbp/r13: force disp8=0
+        mod = 1;
+        disp.clear();
+        disp.push(0);
+    }
+
+    if use_sib {
+        var scale_bits: u8 = 0;
+        if m.mem_scale == 2 { scale_bits = 1; }
+        else if m.mem_scale == 4 { scale_bits = 2; }
+        else if m.mem_scale == 8 { scale_bits = 3; }
+        var idx: u8 = 4; // 100 = no index
+        if index >= 0 { idx = (index & 7) as u8; }
+        var bse: u8 = 5; // 101 = no base (with mod=00 → disp32)
+        if base >= 0 { bse = (base & 7) as u8; }
+        out.push(mod << 6 | reg << 3 | 4); // rm=100 → SIB follows
+        out.push(scale_bits << 6 | idx << 3 | bse);
+    } else {
+        out.push(mod << 6 | reg << 3 | (base & 7) as u8);
+    }
+    out.append(disp);
+    return rex_x, rex_b, "";
+}
+
+fn imm_val(o: const operand?) -> i64 {
+    guard o else { return 0; }
+    return o.imm;
+}
+
+fn append_le(b: u8[>..]&, v: i64, n: i64) {
+    for i in n {
+        b.push((v >> (8 * i)) as! u8);
+    }
+}
+
+fn is_hex_byte(tok: const u8[:]) -> bool {
+    if tok.len != 2 { return false; }
+    for c in tok {
+        if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) { return false; }
+    }
+    return true;
+}
