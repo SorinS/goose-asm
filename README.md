@@ -63,7 +63,7 @@ and the message names the line: `asm "mov eax, foo": undefined symbol "foo"`.
 | `collect_symbols(s, src)`, `collect_labels(s, src)` | the names a buffer defines (labels, EQU constants, externs) |
 | `assemble_line_with(line, s, mode)`, `assemble_line(line, labels)` | one line of a buffer against those names, as an editor checks a line |
 | `detect_bits(src)` | the mode a program asks for |
-| `table()` | the expanded instruction table, 6,384 forms |
+| `table()` | the expanded instruction table, 6,393 forms |
 
 `Listing`, `Symbols` and `PreprocessResult` are root structs: the caller
 declares one (`var l = asm::Listing { .. };`) and passes it in.
@@ -105,13 +105,13 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   32-bit mode, `rep` and `lock`. Each group has its pass rule; most must
   match exactly.
 - **The coverage sweep** takes every integer form of the table, writes one
-  instruction for it (1,242 lines), and assembles each with both.
+  instruction for it (1,243 lines), and assembles each with both.
 - **The corpus**: every line and program of the regression baseline that
   goose-asm assembles (the hand-written cases of `test/fixtures/cases.txt`,
   the sweep, 2,000 pseudo-random lines, each single line also as a program)
   goes past nasm too, and each difference is written to a report.
 - **The regression baseline** (`make test`) holds goose-asm to its recorded
-  results for all 6,313 cases: bytes, error messages, listings,
+  results for all 6,314 cases: bytes, error messages, listings,
   preprocessor output.
 
 ### Results
@@ -260,11 +260,11 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
 `../goose.git/build/goose`.
 
 - `test/table.goose`: the embedded `insns.dat` against the file, the whole
-  table parsed (5,493 forms), lines split into fields, the size macros
-  expanded (6,384 forms) and the expanded table against the recorded one.
+  table parsed (5,502 forms), lines split into fields, the size macros
+  expanded (6,393 forms) and the expanded table against the recorded one.
 - `test/units.goose`: `detect_bits`, 64-bit-only forms refused in 32-bit
   mode, single lines against a buffer's labels, quoting and number parsing.
-- `test/regression.goose`: the 6,313 cases of the baseline.
+- `test/regression.goose`: the 6,314 cases of the baseline.
 - `test/difftest.goose`: against nasm, as above.
 
 | goose v2026.7 | `make test` | `make test-native` | `make difftest` |

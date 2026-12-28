@@ -7163,6 +7163,9 @@ S UD2A rdx, rdx
 S UDB
 = d6
 .
+S UDW
+= ffff
+.
 S FWAIT
 = 9b
 .

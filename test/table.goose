@@ -58,7 +58,7 @@ fn test_parse_table() {
     for n, k in names { check(seen[k], str("form ", n, " found")); }
     print("     ingested ", forms.len, " forms: ", plain, " plain, ", macros, " size-macro templates");
     // The figures for this insns.dat.
-    check(forms.len == 5493 && plain == 5189 && macros == 304, "5493 forms, 5189 plain, 304 templates");
+    check(forms.len == 5502 && plain == 5198 && macros == 304, "5502 forms, 5198 plain, 304 templates");
 }
 
 // The field-splitting on hand-picked lines, so that a format regression is
@@ -133,7 +133,7 @@ fn test_table_recorded(update: bool) {
         check(false, "read test/fixtures/table.txt (run from the repository's top)");
         return;
     }
-    check(asm::table().len == 6384, str(asm::table().len, " forms (6384)"));
+    check(asm::table().len == 6393, str(asm::table().len, " forms (6393)"));
     check(got == want, "the expanded table is the recorded one, form for form");
     if got != want {
         // The first line that differs.
