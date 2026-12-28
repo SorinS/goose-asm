@@ -20,6 +20,7 @@ import sys.process;
 import sweep;
 
 var nasm: u8[>..];
+var nasm_major = 0;        // nasm's major version: the SIMD groups are strict from 3 on
 var tmp:  u8[>..];         // our own directory, under TMPDIR
 var failed = 0;
 var report: u8[>..];       // every difference, for --report
@@ -112,6 +113,86 @@ fn lenient(name: const u8[:], insns: const u8[:][:]) {
     }
     if pass == 0 { fail(str(name, ": no instruction matched nasm")); }
     else { print("ok   ", name, ": ", pass, " match nasm, ", bad, " miss/diff"); }
+}
+
+// simd_strict is strict for the SIMD groups with nasm 3 and later, whose
+// instruction table goose-asm reads. An older nasm does not know many of
+// these instructions and encodes some of the rest otherwise (its own bugs,
+// fixed since, and size prefixes it did not leave out): against it the
+// lines it refuses and the differences are recorded in the report, as
+// what that nasm does, and do not fail.
+fn simd_strict(name: const u8[:], insns: const u8[:][:], bits: i64) {
+    if nasm_major >= 3 {
+        strict(name, insns, bits);
+        return;
+    }
+    var pass = 0;
+    var refused = 0;
+    var differ = 0;
+    for src in insns {
+        let want, ok = nasm_assemble(src, bits);
+        if !ok {
+            refused++;
+            format(report, "OLD ", name, " ", asm::quoted(src), "  (nasm refuses)\n");
+            continue;
+        }
+        let got, err = asm::assemble_mode(src, bits);
+        if err.len > 0 { fail(str(name, ": ", err)); continue; }
+        if got != want {
+            differ++;
+            format(report, "OLD ", name, " ", asm::quoted(src), "  got ", hexs(got), "  nasm ", hexs(want), "\n");
+            continue;
+        }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", insns.len, " match nasm; this nasm refuses ", refused, " and encodes ", differ,
+          " otherwise (in the report)");
+}
+
+// simd_rejects is rejects with nasm 3 and later; against an older nasm the
+// lines it takes are recorded.
+fn simd_rejects(name: const u8[:], insns: const u8[:][:], bits: i64) {
+    if nasm_major >= 3 {
+        rejects(name, insns, bits);
+        return;
+    }
+    var pass = 0;
+    for src in insns {
+        let want, ok = nasm_assemble(src, bits);
+        let got, err = asm::assemble_mode(src, bits);
+        if err.len == 0 { fail(str(name, ": goose-asm takes ", asm::quoted(src), " (", hexs(got), ")")); continue; }
+        if ok {
+            format(report, "OLD ", name, " ", asm::quoted(src), "  nasm takes it: ", hexs(want), "\n");
+            continue;
+        }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", insns.len, " refused by both; the rest this nasm takes (in the report)");
+}
+
+// simd_programs is programs with nasm 3 and later; against an older nasm
+// the differences are recorded.
+fn simd_programs(name: const u8[:], progs: const u8[:][:]) {
+    if nasm_major >= 3 {
+        programs(name, progs, false);
+        return;
+    }
+    var pass = 0;
+    for src, i in progs {
+        let want, ok = run_nasm(str("BITS 64\n", src, "\n"));
+        if !ok {
+            format(report, "OLD ", name, " prog ", i, "  (nasm refuses)\n");
+            continue;
+        }
+        let got, err = asm::assemble_program(src);
+        if err.len > 0 { fail(str(name, " prog ", i, ": ", err)); continue; }
+        if got != want {
+            format(report, "OLD ", name, " prog ", i, "  got ", hexs(got), "  nasm ", hexs(want), "\n");
+            continue;
+        }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", progs.len, " programs match nasm; the rest are in the report");
 }
 
 // rejects checks that nasm and goose-asm both refuse each line: the
@@ -226,7 +307,7 @@ fn test_go_lists() {
     // PCLMULQDQ, SHA, GFNI, CRC32, POPCNT, LZCNT, ADX; registers 8-15, SIB
     // and displacements, mandatory prefixes before REX, a fixed byte after
     // the ModRM (the CMPccPS and PCLMUL aliases).
-    strict("LegacySIMD", ["aesenc xmm8, [r9+rcx*4+0x10]", "aesdeclast xmm1, xmm15", "aeskeygenassist xmm2, xmm3, 0x1b",
+    simd_strict("LegacySIMD", ["aesenc xmm8, [r9+rcx*4+0x10]", "aesdeclast xmm1, xmm15", "aeskeygenassist xmm2, xmm3, 0x1b",
         "aesimc xmm9, [rax]", "pclmulqdq xmm9, [rax], 0x11", "pclmulhqhqdq xmm1, xmm2", "sha1rnds4 xmm1, xmm2, 3",
         "sha256rnds2 xmm1, [rsp+8]", "sha256rnds2 xmm1, xmm2, xmm0", "sha256msg1 xmm8, xmm9", "sha1nexte xmm3, [r12]",
         "gf2p8affineinvqb xmm1, xmm2, 0x10", "gf2p8mulb xmm10, [rbp]", "crc32 r8d, byte [r9]", "crc32 rax, qword [rbx]",
@@ -237,12 +318,12 @@ fn test_go_lists() {
         "maskmovdqu xmm1, xmm2", "cmpltps xmm1, xmm2", "cmpneqsd xmm9, [rax+8]", "cmpps xmm1, xmm2, 7",
         "addpd xmm0, qword [rax]", "blendvps xmm1, xmm2, xmm0", "pshufd xmm0, xmm1, 300", "movq2dq xmm0, mm1",
         "extrq xmm1, 4, 8", "insertq xmm1, xmm2", "movntsd [rax], xmm1", "ldmxcsr [rax]", "emms"], 64);
-    strict("LegacySIMD 32", ["addps xmm1, [eax]", "aesenc xmm7, xmm6", "pshufb mm1, [ebx+ecx*4]", "crc32 eax, byte [esi]",
+    simd_strict("LegacySIMD 32", ["addps xmm1, [eax]", "aesenc xmm7, xmm6", "pshufb mm1, [ebx+ecx*4]", "crc32 eax, byte [esi]",
         "movd xmm0, eax", "pextrw eax, xmm1, 2", "pclmulqdq xmm0, [esp+4], 1", "sha256msg2 xmm1, xmm2"], 32);
-    rejects("LegacySIMD refused", ["addps xmm16, xmm1", "addps ymm0, ymm1", "addps xmm0, [rax+xmm1*4]", "pshufb mm8, mm1",
+    simd_rejects("LegacySIMD refused", ["addps xmm16, xmm1", "addps ymm0, ymm1", "addps xmm0, [rax+xmm1*4]", "pshufb mm8, mm1",
         "addps xmm0{k1}, xmm1", "paddb mm1, xmm2", "crc32 eax, xmm1", "aesenc xmm1, ymm2", "movq xmm0, mm1",
         "addps xmm0, dword [rax]"], 64);
-    rejects("LegacySIMD 32 refused", ["addps xmm8, xmm1", "movq xmm0, rax"], 32);
+    simd_rejects("LegacySIMD 32 refused", ["addps xmm8, xmm1", "movq xmm0, rax"], 32);
     // VEX and XOP: AVX, AVX2, FMA, F16C, BMI1/2 (with RORX, SARX, SHLX,
     // SHRX), VAES, VPCLMULQDQ, GFNI, the {vex} forms nasm needs a prefix
     // for (AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT, AVX-VNNI-INT8/INT16), SHA512,
@@ -250,7 +331,7 @@ fn test_go_lists() {
     // both vector lengths, registers 8-15 in each field (the two- or
     // three-byte prefix), VSIB with and without a base, /is4, {vex2} and
     // {vex3}.
-    strict("VEX", [
+    simd_strict("VEX", [
         "vaddps xmm0, xmm1, xmm2", "vaddps ymm8, ymm9, ymm10", "vaddps ymm0, ymm1, ymm10", "vaddps xmm1, xmm9, xmm3",
         "vaddpd xmm0, xmm1, [r9+r10*8+0x80]", "vmulsd xmm0, xmm1, qword [rax]", "vmovaps xmm0, xmm8",
         "vmovaps xmm8, xmm0", "vmovdqu ymm3, [rsp+0x20]", "vpshufb ymm1, ymm2, [rbp]", "vpermq ymm1, ymm2, 0x1b",
@@ -278,26 +359,26 @@ fn test_go_lists() {
         "vprotb xmm1, xmm2, 3", "vprotd xmm1, [rax], xmm3", "vpcomb xmm1, xmm2, xmm3, 5", "vfrczps ymm1, [rax]",
         "vpmacsdd xmm1, xmm2, xmm3, xmm4", "vfmaddps ymm1, ymm2, ymm3, [rax]", "vfmaddsd xmm1, xmm2, [rax], xmm4",
         "blcfill r9, [rax]", "bextr eax, ebx, 0x1234", "llwpcb rax", "lwpins eax, ecx, 0x12345678"], 64);
-    strict("VEX 32", ["vaddps xmm0, xmm1, xmm2", "vaddps ymm7, ymm6, [eax+ecx*4+8]", "vgatherdps xmm1, [eax+xmm2*4], xmm3",
+    simd_strict("VEX 32", ["vaddps xmm0, xmm1, xmm2", "vaddps ymm7, ymm6, [eax+ecx*4+8]", "vgatherdps xmm1, [eax+xmm2*4], xmm3",
         "andn eax, ebx, ecx", "vfmadd231ps xmm1, xmm2, xmm3", "vpermq ymm1, ymm2, 1", "rorx eax, ebx, 3", "kmovd k1, eax",
         "vpcmov xmm1, xmm2, xmm3, xmm4"], 32);
-    rejects("VEX refused", ["{vex2} vaddps xmm0, xmm1, xmm8", "{vex} vaddps xmm0{k1}, xmm1, xmm2",
+    simd_rejects("VEX refused", ["{vex2} vaddps xmm0, xmm1, xmm8", "{vex} vaddps xmm0{k1}, xmm1, xmm2",
         "vgatherdps xmm0, [rax+ymm1*4], xmm2", "vblendvps xmm1, xmm2, xmm3, ymm4", "andn eax, ebx, rcx",
         "vaddps xmm0, ymm1, ymm2", "vgatherdps xmm0, [rax], xmm2", "{vex} vaddps xmm0, xmm1, xmm16",
         "vpcmov xmm1, xmm2, xmm3, xmm16", "vaddps xmm0, xmm1, oword [rax]{1to4}", "vaddps xmm0, xmm1, ah"], 64);
-    rejects("VEX 32 refused", ["vaddps xmm0, xmm1, xmm8", "andn eax, ebx, r8d"], 32);
-    programs("VEX RIP", [
+    simd_rejects("VEX 32 refused", ["vaddps xmm0, xmm1, xmm8", "andn eax, ebx, r8d"], 32);
+    simd_programs("VEX RIP", [
         "  vmovdqa ymm0, [rel data]\n  vpaddd ymm1, ymm0, [rel data + 32]\n  vpgatherdd xmm2, [rax+xmm3*4], xmm4\n  ret\ndata: dq 1, 2, 3, 4, 5, 6, 7, 8\n",
         "  vaddps xmm0, xmm1, [rel v]\n  vfmadd231ps xmm0, xmm1, [rel v]\n  vpcmov xmm1, xmm2, [rel v], xmm4\n  ret\nv: dd 1, 2, 3, 4\n",
         "  tileloadd tmm1, [rax+rbx*4]\n  andn eax, ebx, [rel w]\n  rorx eax, [rel w], 3\n  ret\nw: dd 7\n",
-        "  {vex} vpdpbusd xmm0, xmm1, [rel q]\n  vbroadcastsd ymm1, [rel q]\n  ret\nq: dq 9\n"], false);
+        "  {vex} vpdpbusd xmm0, xmm1, [rel q]\n  vbroadcastsd ymm1, [rel q]\n  ret\nq: dq 9\n"]);
     // EVEX: AVX-512 and AVX10.2 in all three vector lengths, registers
     // 16-31 in each field, masking and zeroing, broadcasts of 16-, 32- and
     // 64-bit elements, embedded rounding and SAE (where nasm writes them),
     // disp8*N on both sides of its boundaries for full, half, scalar,
     // tuple and mem tuple types, VSIB gathers and scatters with indexes
     // 16-31, register sets, {evex}.
-    strict("EVEX", [
+    simd_strict("EVEX", [
         "vaddps zmm0, zmm1, zmm2", "vaddps xmm16, xmm17, xmm18", "vaddps ymm16, ymm1, ymm31",
         "vaddps zmm31, zmm30, zmm29", "vaddps xmm0{k1}, xmm1, xmm2", "vaddps ymm0{k7}{z}, ymm1, ymm2",
         "vaddps zmm0 {z}{k3}, zmm1, zmm2", "vaddps zmm0, zmm1, [rax]{1to16}",
@@ -330,17 +411,29 @@ fn test_go_lists() {
         "vexpandpd zmm0{k1}{z}, [rax+0x40]", "vfpclassps k1, [rax]{1to16}, 0x10", "vrndscaleps zmm0, zmm1, {sae}, 4",
         "vgetmantpd zmm0{k1}, [rax+0x80]{1to8}, 3", "vmovw xmm0, ax", "vpgatherdd zmm0, [rax+zmm1*4]",
         "vaddps zmm0, zmm1, zmm2, {rn-sae}, {rz-sae}", "vaddps zmm0, zmm1, [rax]{1to16}{1to16}"], 64);
-    strict("EVEX 32", ["vaddps zmm0, zmm1, zmm2", "vaddps zmm0{k1}{z}, zmm1, [eax+0x40]", "vaddps zmm7, zmm6, [ecx]{1to16}",
+    simd_strict("EVEX 32", ["vaddps zmm0, zmm1, zmm2", "vaddps zmm0{k1}{z}, zmm1, [eax+0x40]", "vaddps zmm7, zmm6, [ecx]{1to16}",
         "vpgatherdd zmm0{k1}, [eax+zmm1*4]", "vaddps zmm0, zmm1, zmm2, {rz-sae}"], 32);
-    rejects("EVEX refused", ["vaddps xmm0, xmm1, xmm2{k1}", "vaddps zmm0{k0}, zmm1, zmm2",
+    simd_rejects("EVEX refused", ["vaddps xmm0, xmm1, xmm2{k1}", "vaddps zmm0{k0}, zmm1, zmm2",
         "vaddps zmm0, zmm1, qword [rax]{1to16}", "vaddps zmm0, zmm1, [rax]{1to8}", "vaddps zmm0, zmm1, zmm2{1to16}",
         "vaddps ymm0, ymm1, ymm2, {rn-sae}", "vaddps zmm0, zmm1, [rax], {rn-sae}", "vaddps zmm0, zmm1, zmm2, {sae}",
         "vmaxps zmm0, zmm1, zmm2, {rn-sae}", "vmovaps [rax]{k1}{z}, zmm1", "vpgatherdd zmm0{k1}, [rax+ymm1*4]",
         "vaddps zmm0{k1}{k2}, zmm1, zmm2", "vcmpps k1{z}, zmm2, zmm3, 0", "vcvtph2pd xmm0, [rax]{1to2}"], 64);
-    rejects("EVEX 32 refused", ["vaddps zmm8, zmm1, zmm2", "vaddps zmm0, zmm16, zmm2"], 32);
-    programs("EVEX RIP", [
+    simd_rejects("EVEX 32 refused", ["vaddps zmm8, zmm1, zmm2", "vaddps zmm0, zmm16, zmm2"], 32);
+    simd_programs("EVEX RIP", [
         "  vaddps zmm0{k1}{z}, zmm1, [rel v]\n  vaddps zmm0, zmm1, [rel v]{1to16}\n  vmovdqu64 [rel v]{k2}, zmm31\n  ret\nv: dq 1, 2, 3, 4, 5, 6, 7, 8\n",
-        "  vpbroadcastq zmm25, [rel q]\n  vcvtph2ps zmm1, [rel q]\n  vfmadd231ph zmm0, zmm1, [rel q]{1to32}\n  ret\nq: dq 9\n"], false);
+        "  vpbroadcastq zmm25, [rel q]\n  vcvtph2ps zmm1, [rel q]\n  vfmadd231ph zmm0, zmm1, [rel q]{1to32}\n  ret\nq: dq 9\n"]);
+    // The x87 register operands (with nasm's "to") and the segment,
+    // control and debug registers, in both modes.
+    simd_strict("x87 and system registers", ["fadd st1", "fadd to st1", "fadd st0, st3", "fadd st3, st0", "faddp st2",
+        "fxch st4", "fxch", "fld st1", "fstp st7", "fcmovb st0, st2", "fucomip st0, st1", "fmul to st2", "fdivr st5, st0",
+        "fld tword [rax]", "fstp tword [r9+8]", "fsave [r9+64]", "fstsw ax", "mov ax, cs", "mov eax, ds", "mov rax, es",
+        "mov cs, ax", "mov fs, rax", "mov word [rax], ss", "mov gs, word [rbx]", "push fs", "pop gs", "mov rax, cr0",
+        "mov cr3, rax", "mov rax, cr8", "mov cr8, r9", "mov r10, dr7", "mov dr0, rax", "lldt ax", "sldt [rax]", "str ecx",
+        "ltr word [rax]", "cmpxchg16b [rax]"], 64);
+    simd_strict("x87 and system registers 32", ["mov eax, cr8", "mov cr8, eax", "mov eax, cr0", "mov ax, ds",
+        "mov eax, ds", "mov ds, ax", "push es", "pop ds", "push cs", "mov eax, dr7", "fadd to st1", "fsave [ebx+8]"], 32);
+    simd_rejects("x87 and system registers refused", ["fadd to eax", "push es", "mov ecx, cr2", "fadd st8"],
+        64);
     // A prefixed instruction before a branch, which must count its prefix.
     programs("RepPrefixProgram", ["BITS 64\nstart:\n  mov rcx, 4\n  xor eax, eax\n  rep stosb\n  dec rbx\n  jnz start\n  ret\n"], false);
 }
@@ -411,7 +504,8 @@ fn nasm_batch(sw: const Sweep&, lo: i64, hi: i64, r: NasmResults&) {
             var pos = 0;
             for i, j in active {
                 let p = tab + 4 * j;
-                let n = out[p] as i64 | out[p + 1] as i64 << 8 | out[p + 2] as i64 << 16 | out[p + 3] as i64 << 24;
+                var n: i64 = 0;
+                for x in 4 { n |= (out[p + x] as i64) << (8 * x); }
                 r.ok[i] = true;
                 r.at[i] = r.buf.len;
                 r.len[i] = n;
@@ -622,6 +716,8 @@ fn test_coverage_sweep() {
             var same = 0;
             var differ = 0;
             var missing = 0;
+            var extras: u8[>..] = []; // the form's lines goose-asm takes and nasm refuses
+            var nextra = 0;
             for i in k..j {
                 let src = sweep_text(sw, sw.entries[i]);
                 let kind = if sw.entries[i].prog { "P" } else { "L" };
@@ -629,7 +725,8 @@ fn test_coverage_sweep() {
                     if mine_ok[i] {
                         fams[fi].extra++;
                         lines_extra++;
-                        format(report, "EXTRA ", fam, " ", kind, " ", src, "  got ",
+                        nextra++;
+                        format(extras, "EXTRA ", fam, " ", kind, " ", src, "  got ",
                                hexs(mine_buf[mine_at[i]..mine_at[i] + mine_len[i]]), "  (nasm refuses)\n");
                     } else {
                         lines_both++;
@@ -651,6 +748,17 @@ fn test_coverage_sweep() {
                 differ++;
                 lines_diff++;
                 format(report, "DIFF ", fam, " ", kind, " ", src, "  got ", hexs(got), "  nasm ", hexs(want), "\n");
+            }
+            // A form nasm refuses whole (an instruction it does not know) is
+            // one line of the report; a form it refuses in part, a line per
+            // line refused.
+            if taken == 0 && nextra > 0 {
+                let ff = asm::table()[form];
+                format(report, "REFUSED ", fam, " ", ff.mnemonic);
+                for o, x in ff.operands { format(report, if x == 0 { " " } else { "," }, o); }
+                format(report, "  (nasm refuses all ", j - k, " lines; goose-asm takes ", nextra, ")\n");
+            } else {
+                report.append(extras);
             }
             fams[fi].forms++;
             if taken == 0 { fams[fi].refused++; }
@@ -690,6 +798,12 @@ fn test_coverage_sweep() {
           " both refuse");
     format(report, "SIMD lines: ", lines_same, " identical, ", lines_diff, " differ, ", lines_miss, " not encoded, ",
            lines_extra, " taken by goose-asm and refused by nasm, ", lines_both, " refused by both\n");
+    // Against nasm 3, whose table goose-asm reads, every SIMD line must be
+    // the same; an older nasm's differences are its own (in the report).
+    if nasm_major >= 3 && lines_diff + lines_miss + lines_extra > 0 {
+        fail(str("SIMD sweep: ", lines_diff, " lines differ from nasm, ", lines_miss, " are not encoded, ", lines_extra,
+                 " are taken where nasm refuses them"));
+    }
     if failed == 0 || pass >= 870 { print("ok   CoverageSweep"); }
 }
 
@@ -837,6 +951,11 @@ fn main() {
     }
     print("nasm: ", nasm, ": ", trim_end(ver));
     format(report, "# goose-asm difftest: ", trim_end(ver), "\n");
+    let vk = find(ver, "version ");
+    if vk >= 0 {
+        var q = vk + 8;
+        while q < ver.len && ver[q] >= '0' && ver[q] <= '9' { nasm_major = nasm_major * 10 + (ver[q] as i64 - '0'); q++; }
+    }
 
     var base: u8[>..] = [];
     if !env("TMPDIR", base) { base.append("/tmp"); }
