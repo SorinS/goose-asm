@@ -1,0 +1,6 @@
+// goose-asm's sidecar. The package has no C: it is Goose throughout.
+//
+// The package's own programs (the tests, the command, the examples) and its
+// scripts, not its modules: test/difftest.goose's requirement on goose-sys
+// is the tests' alone.
+exclude = ["test", "tools", "examples", "scripts"];
