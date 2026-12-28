@@ -12,16 +12,122 @@ DIFF sweep  PUSH 0x1234  got 66 68 34 12  nasm 68 34 12 00 00
 DIFF sweep  ENTER 0x100  got c8 00 00 01  nasm c8 00 01 00
 DIFF sweep  ENTERW 0x100  got 66 c8 00 00 01  nasm 66 c8 00 01 00
 DIFF sweep  ENTERQ 0x100  got c8 00 00 01  nasm c8 00 01 00
-DIFF sweep  CRC32 ecx, rdx  got 48 f2 0f 38 f1 ca  nasm f2 48 0f 38 f1 ca
-DIFF sweep  CRC32 rdx, rdx  got 48 f2 0f 38 f1 d2  nasm f2 48 0f 38 f1 d2
-DIFF sweep  PTWRITE rdx  got 48 f3 0f ae e2  nasm f3 48 0f ae e2
-DIFF sweep  INCSSPQ rdx  got 48 f3 0f ae ea  nasm f3 48 0f ae ea
-DIFF sweep  RDSSPQ rdx  got 48 f3 0f 1e ca  nasm f3 48 0f 1e ca
-DIFF sweep  WRUSSQ qword [rax], rdx  got 48 66 0f 38 f5 10  nasm 66 48 0f 38 f5 10
-DIFF sweep  AAND qword [rax], rdx  got 48 66 0f 38 fc 10  nasm 66 48 0f 38 fc 10
-DIFF sweep  AOR qword [rax], rdx  got 48 f2 0f 38 fc 10  nasm f2 48 0f 38 fc 10
-DIFF sweep  AXOR qword [rax], rdx  got 48 f3 0f 38 fc 10  nasm f3 48 0f 38 fc 10
-coverage sweep: 1167 GPR forms, 1016 match nasm (87.1%), 129 miss, 22 diff  [75 nasm-rejected, excluded]
+coverage sweep: 1358 GPR forms, 1250 match nasm (92.0%), 95 miss, 13 diff  [107 nasm-rejected, excluded]
+BOTH Segment, control, debug L MOV ecx, cr2  (both refuse)
+BOTH Segment, control, debug L MOV r9d, cr8  (both refuse)
+BOTH Segment, control, debug L MOV cr0, edx  (both refuse)
+BOTH Segment, control, debug L MOV cr8, r10d  (both refuse)
+BOTH Segment, control, debug L MOV ecx, dr1  (both refuse)
+BOTH Segment, control, debug L MOV r9d, dr6  (both refuse)
+BOTH Segment, control, debug L MOV dr0, edx  (both refuse)
+BOTH Segment, control, debug L MOV dr7, r10d  (both refuse)
+BOTH Segment, control, debug L MOV ecx, tr6  (both refuse)
+BOTH Segment, control, debug L MOV r9d, tr7  (both refuse)
+BOTH Segment, control, debug L MOV tr6, edx  (both refuse)
+BOTH Segment, control, debug L MOV tr7, r10d  (both refuse)
+BOTH Segment, control, debug L RSDC ds, tword [rax+64]  (both refuse)
+BOTH Segment, control, debug L RSDC fs, tword [r9+64]  (both refuse)
+BOTH Segment, control, debug L RSDC ds, tword [rax+rcx*4+64]  (both refuse)
+BOTH Segment, control, debug L RSDC fs, tword [r13+74565]  (both refuse)
+BOTH Segment, control, debug P rip_l: RSDC ds, tword [rel rip_l]  (both refuse)
+BOTH Segment, control, debug L SVDC tword [rax+64], es  (both refuse)
+BOTH Segment, control, debug L SVDC tword [r9+64], gs  (both refuse)
+BOTH Segment, control, debug L SVDC tword [rax+rcx*4+64], es  (both refuse)
+BOTH Segment, control, debug L SVDC tword [r13+74565], gs  (both refuse)
+BOTH Segment, control, debug P rip_l: SVDC tword [rel rip_l], es  (both refuse)
+BOTH Segment, control, debug L PUSH es  (both refuse)
+BOTH Segment, control, debug L PUSH cs  (both refuse)
+BOTH Segment, control, debug L PUSH ss  (both refuse)
+BOTH Segment, control, debug L PUSH ds  (both refuse)
+BOTH Segment, control, debug L POP es  (both refuse)
+BOTH Segment, control, debug L POP cs  (both refuse)
+BOTH Segment, control, debug L POP ss  (both refuse)
+BOTH Segment, control, debug L POP ds  (both refuse)
+BOTH AMX P rip_l: TILELOADD tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: TILELOADDT1 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: TILESTORED [rel rip_l], tmm2  (both refuse)
+BOTH AMX P rip_l: TILELOADDRS tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: TILELOADDRST1 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ0 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ0T1 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ1 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ1T1 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ0RS tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ0RST1 tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ1RS tmm1, [rel rip_l]  (both refuse)
+BOTH AMX P rip_l: T2RPNTLVWZ1RST1 tmm1, [rel rip_l]  (both refuse)
+SIMD families (forms): family | forms | encoded | identical | differ | not encoded | nasm refuses | extra lines
+SSE | 68 | 68 | 68 | 0 | 0 | 0 | 0
+SSE2 | 167 | 167 | 167 | 0 | 0 | 0 | 0
+SSE3 | 10 | 10 | 10 | 0 | 0 | 0 | 0
+SSSE3 | 16 | 16 | 16 | 0 | 0 | 0 | 0
+SSE4.1 | 57 | 57 | 57 | 0 | 0 | 0 | 0
+SSE4.2 | 5 | 5 | 5 | 0 | 0 | 0 | 0
+SSE4A | 6 | 6 | 6 | 0 | 0 | 0 | 0
+MMX | 116 | 116 | 116 | 0 | 0 | 0 | 0
+AES-NI | 6 | 6 | 6 | 0 | 0 | 0 | 0
+PCLMULQDQ | 5 | 5 | 5 | 0 | 0 | 0 | 0
+SHA | 8 | 8 | 8 | 0 | 0 | 0 | 0
+GFNI | 3 | 3 | 3 | 0 | 0 | 0 | 0
+CRC32 | 8 | 8 | 8 | 0 | 0 | 0 | 0
+POPCNT | 3 | 3 | 3 | 0 | 0 | 0 | 0
+LZCNT | 3 | 3 | 3 | 0 | 0 | 0 | 0
+ADX | 4 | 4 | 4 | 0 | 0 | 0 | 0
+3DNow! | 29 | 29 | 29 | 0 | 0 | 0 | 0
+x87 | 221 | 221 | 221 | 0 | 0 | 0 | 0
+Segment, control, debug | 32 | 16 | 16 | 0 | 0 | 16 | 0
+AVX | 1192 | 1192 | 1192 | 0 | 0 | 0 | 0
+AVX2 | 302 | 302 | 302 | 0 | 0 | 0 | 0
+FMA | 192 | 192 | 192 | 0 | 0 | 0 | 0
+F16C | 4 | 4 | 4 | 0 | 0 | 0 | 0
+BMI1 | 14 | 14 | 14 | 0 | 0 | 0 | 0
+BMI2 | 84 | 84 | 84 | 0 | 0 | 0 | 0
+VAES | 8 | 8 | 8 | 0 | 0 | 0 | 0
+VPCLMULQDQ | 10 | 10 | 10 | 0 | 0 | 0 | 0
+GFNI (VEX) | 12 | 12 | 12 | 0 | 0 | 0 | 0
+AVX-VNNI | 8 | 8 | 8 | 0 | 0 | 0 | 0
+AVX-IFMA | 4 | 4 | 4 | 0 | 0 | 0 | 0
+AVX-NE-CONVERT | 16 | 16 | 16 | 0 | 0 | 0 | 0
+AVX-VNNI-INT8 | 12 | 12 | 12 | 0 | 0 | 0 | 0
+AVX-VNNI-INT16 | 12 | 12 | 12 | 0 | 0 | 0 | 0
+SHA512 | 3 | 3 | 3 | 0 | 0 | 0 | 0
+SM3 | 3 | 3 | 3 | 0 | 0 | 0 | 0
+SM4 | 4 | 4 | 4 | 0 | 0 | 0 | 0
+CMPccXADD | 60 | 60 | 60 | 0 | 0 | 0 | 0
+MSR-IMM | 2 | 2 | 2 | 0 | 0 | 0 | 0
+AVX512 mask | 292 | 292 | 292 | 0 | 0 | 0 | 0
+AMX | 38 | 38 | 38 | 0 | 0 | 0 | 0
+XOP | 150 | 150 | 150 | 0 | 0 | 0 | 0
+FMA4 | 128 | 128 | 128 | 0 | 0 | 0 | 0
+TBM | 22 | 22 | 22 | 0 | 0 | 0 | 0
+LWP | 8 | 8 | 8 | 0 | 0 | 0 | 0
+VEX, other | 2 | 2 | 2 | 0 | 0 | 0 | 0
+AVX512-F | 1763 | 1763 | 1763 | 0 | 0 | 0 | 0
+AVX512-BW | 560 | 560 | 560 | 0 | 0 | 0 | 0
+AVX512-DQ | 177 | 177 | 177 | 0 | 0 | 0 | 0
+AVX512-CD | 18 | 18 | 18 | 0 | 0 | 0 | 0
+AVX512-ER | 14 | 14 | 14 | 0 | 0 | 0 | 0
+AVX512-PF | 16 | 16 | 16 | 0 | 0 | 0 | 0
+AVX512-FP16 | 368 | 368 | 368 | 0 | 0 | 0 | 0
+AVX512-BF16 | 15 | 15 | 15 | 0 | 0 | 0 | 0
+AVX512-VNNI | 24 | 24 | 24 | 0 | 0 | 0 | 0
+AVX512-IFMA | 6 | 6 | 6 | 0 | 0 | 0 | 0
+AVX512-VBMI | 18 | 18 | 18 | 0 | 0 | 0 | 0
+AVX512-VBMI2 | 90 | 90 | 90 | 0 | 0 | 0 | 0
+AVX512-BITALG | 9 | 9 | 9 | 0 | 0 | 0 | 0
+AVX512-VPOPCNTDQ | 6 | 6 | 6 | 0 | 0 | 0 | 0
+AVX512-VP2INTERSECT | 6 | 6 | 6 | 0 | 0 | 0 | 0
+AVX512-4FMAPS | 4 | 4 | 4 | 0 | 0 | 0 | 0
+AVX512-4VNNIW | 2 | 2 | 2 | 0 | 0 | 0 | 0
+AVX512-BMM | 7 | 7 | 7 | 0 | 0 | 0 | 0
+GFNI (EVEX) | 18 | 18 | 18 | 0 | 0 | 0 | 0
+VAES (EVEX) | 24 | 24 | 24 | 0 | 0 | 0 | 0
+VPCLMULQDQ (EVEX) | 30 | 30 | 30 | 0 | 0 | 0 | 0
+SM4 (EVEX) | 6 | 6 | 6 | 0 | 0 | 0 | 0
+AVX10.2 | 260 | 260 | 260 | 0 | 0 | 0 | 0
+AMX-AVX512 | 12 | 12 | 12 | 0 | 0 | 0 | 0
+all | 6802 | 6786 | 6786 | 0 | 0 | 16 | 0
+SIMD lines: 38175 identical, 0 differ, 0 not encoded, 0 taken by goose-asm and refused by nasm, 43 refused by both
 DIFF L64 "push 0x80"
      got  6a 80
      nasm 68 80 00 00 00
@@ -76,9 +182,6 @@ DIFF L64 "jmp [rax]"
 DIFF P "jmp [rax]"
      got  66 ff 20
      nasm ff 20
-DIFF L64 "mov rax, cs"
-     got  b8 00 00 00 00
-     nasm 8c c8
 DIFF L64 "rep rep stosb"
      got  f3 f3 aa
      nasm f3 aa
@@ -133,4 +236,4 @@ DIFF L32 "repne XCRYPTCTR"
 DIFF P "BITS 32\nrepne XCRYPTCTR"
      got  f2 f3 0f a7 d8
      nasm f2 0f a7 d8
-corpus: 1029 assembled by goose-asm, 42 rejected by nasm, 950 match, 37 differ
+corpus: 1244 assembled by goose-asm, 41 rejected by nasm, 1167 match, 36 differ
