@@ -135,7 +135,14 @@ fn form_family(f: const asm::Form&) -> const u8[:] {
     if m == "POPCNT" { return "POPCNT"; }
     if has_flag(f, "LZCNT") && m == "LZCNT" { return "LZCNT"; }
     if m == "ADCX" || m == "ADOX" { return "ADX"; }
-    if has_flag(f, "3DNOW") { return ""; }
+    if has_flag(f, "3DNOW") { return "3DNow!"; }
+    if has_flag(f, "FPU") { return "x87"; }
+    for o in f.operands {
+        if asm::str_contains(o, "sreg") || asm::str_contains(o, "creg") || asm::str_contains(o, "dreg") ||
+           asm::str_contains(o, "treg") || (o.len == 6 && asm::has_prefix(o, "reg_") && o[5] == 's') {
+            return "Segment, control, debug";
+        }
+    }
     if has_mmx(f) || has_flag(f, "MMX") { return "MMX"; }
     if has_flag(f, "SSE4A") { return "SSE4A"; }
     if has_flag(f, "SSE42") { return "SSE4.2"; }
@@ -148,8 +155,8 @@ fn form_family(f: const asm::Form&) -> const u8[:] {
 }
 
 // The families in the order the reports list them.
-let families: const u8[:][67] = ["SSE", "SSE2", "SSE3", "SSSE3", "SSE4.1", "SSE4.2", "SSE4A", "MMX", "AES-NI",
-    "PCLMULQDQ", "SHA", "GFNI", "CRC32", "POPCNT", "LZCNT", "ADX",
+let families: const u8[:][70] = ["SSE", "SSE2", "SSE3", "SSSE3", "SSE4.1", "SSE4.2", "SSE4A", "MMX", "AES-NI",
+    "PCLMULQDQ", "SHA", "GFNI", "CRC32", "POPCNT", "LZCNT", "ADX", "3DNow!", "x87", "Segment, control, debug",
     "AVX", "AVX2", "FMA", "F16C", "BMI1", "BMI2", "VAES", "VPCLMULQDQ", "GFNI (VEX)", "AVX-VNNI", "AVX-IFMA",
     "AVX-NE-CONVERT", "AVX-VNNI-INT8", "AVX-VNNI-INT16", "SHA512", "SM3", "SM4", "CMPccXADD", "MSR-IMM",
     "AVX512 mask", "AMX", "XOP", "FMA4", "TBM", "LWP", "VEX, other",
@@ -235,8 +242,23 @@ fn vreg_prefix(rc: i64) -> const u8[:] {
     if rc == asm::RC_ZMM { return "zmm"; }
     if rc == asm::RC_MMX { return "mm"; }
     if rc == asm::RC_TMM { return "tmm"; }
+    if rc == asm::RC_FPU { return "st"; }
+    if rc == asm::RC_CREG { return "cr"; }
+    if rc == asm::RC_DREG { return "dr"; }
+    if rc == asm::RC_TREG { return "tr"; }
     return "k";
 }
+
+// The x87, segment, control and debug registers a variant uses, by
+// operand position.
+let low_fpu:   const i64[5] = [1, 2, 3, 4, 5];
+let high_fpu:  const i64[5] = [7, 6, 5, 4, 3];
+let low_sreg:  const i64[5] = [3, 0, 2, 3, 0];
+let high_sreg: const i64[5] = [4, 5, 4, 5, 4];
+let low_creg:  const i64[5] = [0, 2, 3, 4, 0];
+let high_creg: const i64[5] = [8, 8, 8, 8, 8];
+let low_dreg:  const i64[5] = [0, 1, 2, 3, 6];
+let high_dreg: const i64[5] = [7, 6, 7, 6, 7];
 
 // variant_line writes a form's line for a variant, or reports false when
 // the variant does not apply to it (a decoration it does not take, no
@@ -299,6 +321,15 @@ fn variant_line(out: u8[>..]&, f: const asm::Form&, v: const Variant&, evex: boo
             else { out.append("7"); }
         } else if sp.rc == asm::RC_GPR {
             out.append(gpr_name(sp.size, if hi { high_gpr[i] } else { low_gpr[i] }));
+        } else if sp.rc == asm::RC_SREG {
+            out.append(asm::seg_names[if sp.regnum >= 0 { sp.regnum } else if hi { high_sreg[i] } else { low_sreg[i] }]);
+        } else if sp.rc == asm::RC_FPU || sp.rc == asm::RC_CREG || sp.rc == asm::RC_DREG || sp.rc == asm::RC_TREG {
+            var n = if sp.regnum >= 0 { sp.regnum } else if sp.rc == asm::RC_FPU { if hi { high_fpu[i] } else { low_fpu[i] } }
+                    else if sp.rc == asm::RC_CREG { if hi { high_creg[i] } else { low_creg[i] } }
+                    else if sp.rc == asm::RC_DREG { if hi { high_dreg[i] } else { low_dreg[i] } }
+                    else if hi { 7 } else { 6 };
+            if sp.to { out.append("to "); }
+            format(out, vreg_prefix(sp.rc), n);
         } else if sp.regnum >= 0 {
             format(out, vreg_prefix(sp.rc), sp.regnum);
         } else if sp.rc == asm::RC_KREG || sp.rc == asm::RC_MMX || sp.rc == asm::RC_TMM {

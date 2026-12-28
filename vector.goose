@@ -40,6 +40,7 @@ struct OpSpec {
     er:       bool = false,
     sae:      bool = false,
     rs:       i64  = 0,      // register set size
+    to:       bool = false,  // nasm's "to" (fpureg|to)
 }
 
 // is_apx_form reports whether a form is one of APX's, which goose-asm does
@@ -115,6 +116,7 @@ fn parse_spec(tok: const u8[:]) -> OpSpec {
             else if d == "sae" { sp.sae = true; }
             else if d == "rs2" { sp.rs = 2; }
             else if d == "rs4" { sp.rs = 4; }
+            else if d == "to" { sp.to = true; }
             else { return OpSpec { .. }; }
         }
     }
@@ -159,6 +161,24 @@ fn parse_spec(tok: const u8[:]) -> OpSpec {
         sp.kind = SK_MEM;
         sp.size = n;
         return sp;
+    }
+    // The x87, segment, control, debug and test registers.
+    if base == "fpureg" || base == "fpu0" {
+        sp.kind = SK_REG;
+        sp.rc = RC_FPU;
+        if base == "fpu0" { sp.regnum = 0; }
+        return sp;
+    }
+    if base == "reg_sreg" || base == "reg_creg" || base == "reg_dreg" || base == "reg_treg" {
+        sp.kind = SK_REG;
+        sp.rc = if base == "reg_sreg" { RC_SREG } else if base == "reg_creg" { RC_CREG } else if base == "reg_dreg" { RC_DREG }
+                else { RC_TREG };
+        return sp;
+    }
+    if base.len == 6 && has_prefix(base, "reg_") && base[5] == 's' {
+        for sn, i in seg_names {
+            if base[4..] == sn { sp.kind = SK_REG; sp.rc = RC_SREG; sp.regnum = i; return sp; }
+        }
     }
     if has_prefix(base, "reg") || has_prefix(base, "rm") {
         let isreg = has_prefix(base, "reg");

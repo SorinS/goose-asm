@@ -69,7 +69,11 @@ fn expand_form(out: Form[>..]&, f: const Form&) {
         }
         var code: u8[>..] = [];
         subst_code(code, resolve_conds(f.code, i), i, s);
-        nf.code.append(code);
+        // A token may expand to none (optd# for no size) or two ("optd o32").
+        for t, j in fields(code) {
+            if j > 0 { nf.code.push(' '); }
+            nf.code.append(t);
+        }
         // 32/64-bit forms of 8086/186/286 base instructions imply 386.
         if s >= 32 && !flags_have(nf.flags, "386") &&
            (flags_have(nf.flags, "8086") || flags_have(nf.flags, "186") || flags_have(nf.flags, "286")) {
@@ -249,6 +253,27 @@ recursive fn subst_hash(out: u8[>..]&, t: const u8[:], i: i64, s: i64) {
     }
     if t == "w##" {
         out.append(if (i - 1) & 1 != 0 { "w1" } else { "w0" });
+        return;
+    }
+    // sel#: a segment selector, memory for z ("mem16"), a register of the
+    // size otherwise.
+    if t == "sel#" {
+        if i == 0 { out.append("mem16"); } else { format(out, "reg", s); }
+        return;
+    }
+    // opt#, optw#, optd#: the size's o# token, after optw or optd where the
+    // operation is the same at more than one size (nasm leaves the prefix
+    // out then): optd is not written for 16 bits, nor optq at all.
+    if t == "opt#" || t == "optw#" || t == "optd#" {
+        if i >= 2 {
+            var opt: u8[>..] = [];
+            if t == "optw#" { opt.append("optw"); } else if t == "optd#" { opt.append("optd"); } else { format(opt, "opt", size_name[i]); }
+            if !(opt == "optd" && s == 16) && opt != "optq" {
+                out.append(opt);
+                if s > 0 { out.push(' '); }
+            }
+        }
+        if s > 0 { format(out, "o", s); }
         return;
     }
     let is_op, plus_r, double = match_opcode(t);

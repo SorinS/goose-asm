@@ -2526,10 +2526,12 @@ P 0 tword [rax]
 E asm "tword [rax]": no matching encoding form
 .
 L64 fld tword [rax]
-E asm "fld tword [rax]": no matching encoding form
+= db28
 .
 P 0 fld tword [rax]
-E asm "fld tword [rax]": no matching encoding form
+= db28
+s 0 0 2
+n 0 
 .
 L64 mov ah, bl
 = 88dc
@@ -2660,10 +2662,12 @@ s 0 0 3
 n 0 
 .
 L64 cmpxchg16b [rax]
-E asm "cmpxchg16b [rax]": no matching encoding form
+= 480fc708
 .
 P 0 cmpxchg16b [rax]
-E asm "cmpxchg16b [rax]": no matching encoding form
+= 480fc708
+s 0 0 4
+n 0 
 .
 L64 bt eax, 3
 = 0fbae003
@@ -2936,16 +2940,20 @@ s 0 0 1
 n 0 
 .
 L64 mov cr0, rax
-E asm "mov cr0, rax": no matching encoding form
+= 0f22c0
 .
 P 0 mov cr0, rax
-E asm "mov cr0, rax": undefined symbol "cr0"
+= 0f22c0
+s 0 0 3
+n 0 
 .
 L64 mov rax, cs
-= b800000000
+= 8cc8
 .
 P 0 mov rax, cs
-E asm "mov rax, cs": undefined symbol "cs"
+= 8cc8
+s 0 0 2
+n 0 
 .
 L64 notaninsn rax, rbx
 E asm "notaninsn rax, rbx": no matching encoding form
@@ -3832,6 +3840,138 @@ s 1 10 10
 s 2 20 10
 s 3 30 1
 s 4 31 64
+n 0 
+.
+L64 fadd st1
+= d8c1
+.
+P 0 fadd st1
+= d8c1
+s 0 0 2
+n 0 
+.
+L64 fadd to st1
+= dcc1
+.
+P 0 fadd to st1
+= dcc1
+s 0 0 2
+n 0 
+.
+L64 fcmovb st0, st2
+= dac2
+.
+P 0 fcmovb st0, st2
+= dac2
+s 0 0 2
+n 0 
+.
+L64 fsave [r9+64]
+= 9b41dd7140
+.
+P 0 fsave [r9+64]
+= 9b41dd7140
+s 0 0 5
+n 0 
+.
+L64 fstsw ax
+= 9bdfe0
+.
+P 0 fstsw ax
+= 9bdfe0
+s 0 0 3
+n 0 
+.
+L64 mov ax, cs
+= 668cc8
+.
+P 0 mov ax, cs
+= 668cc8
+s 0 0 3
+n 0 
+.
+L64 mov fs, rax
+= 8ee0
+.
+P 0 mov fs, rax
+= 8ee0
+s 0 0 2
+n 0 
+.
+L64 mov gs, word [rbx]
+= 8e2b
+.
+P 0 mov gs, word [rbx]
+= 8e2b
+s 0 0 2
+n 0 
+.
+L64 push fs
+= 0fa0
+.
+P 0 push fs
+= 0fa0
+s 0 0 2
+n 0 
+.
+L64 mov cr8, r9
+= 450f22c1
+.
+P 0 mov cr8, r9
+= 450f22c1
+s 0 0 4
+n 0 
+.
+L64 mov r10, dr7
+= 410f21fa
+.
+P 0 mov r10, dr7
+= 410f21fa
+s 0 0 4
+n 0 
+.
+L64 sldt [rax]
+= 0f0000
+.
+P 0 sldt [rax]
+= 0f0000
+s 0 0 3
+n 0 
+.
+L64 push es
+E asm "push es": no matching encoding form
+.
+P 0 push es
+E asm "push es": no matching encoding form
+.
+L64 fadd to eax
+E asm "fadd to eax": cannot parse operand "to eax"
+.
+P 0 fadd to eax
+E asm "fadd to eax": cannot parse operand "to eax"
+.
+L32 mov eax, cr8
+= f00f20c0
+.
+P 0 BITS 32\nmov eax, cr8
+= f00f20c0
+s 1 0 4
+n 0 
+.
+L32 mov ds, ax
+= 8ed8
+.
+P 0 BITS 32\nmov ds, ax
+= 8ed8
+s 1 0 2
+n 0 
+.
+L32 push cs
+= 0e
+.
+P 0 BITS 32\npush cs
+= 0e
+s 1 0 1
 n 0 
 .
 L64 REP STOSB
@@ -9119,6 +9259,66 @@ S SMSW rdx
 S SMSW ecx
 = 0f01e1
 .
+S MOV ecx, cr2
+E asm "MOV ecx, cr2": no matching encoding form
+.
+S MOV r9d, cr8
+E asm "MOV r9d, cr8": no matching encoding form
+.
+S MOV cr0, edx
+E asm "MOV cr0, edx": no matching encoding form
+.
+S MOV cr8, r10d
+E asm "MOV cr8, r10d": no matching encoding form
+.
+S MOV rcx, cr2
+= 0f20d1
+.
+S MOV r9, cr8
+= 450f20c1
+.
+S MOV cr0, rdx
+= 0f22c2
+.
+S MOV cr8, r10
+= 450f22c2
+.
+S MOV ecx, dr1
+E asm "MOV ecx, dr1": no matching encoding form
+.
+S MOV r9d, dr6
+E asm "MOV r9d, dr6": no matching encoding form
+.
+S MOV dr0, edx
+E asm "MOV dr0, edx": no matching encoding form
+.
+S MOV dr7, r10d
+E asm "MOV dr7, r10d": no matching encoding form
+.
+S MOV rcx, dr1
+= 0f21c9
+.
+S MOV r9, dr6
+= 410f21f1
+.
+S MOV dr0, rdx
+= 0f23c2
+.
+S MOV dr7, r10
+= 410f23fa
+.
+S MOV ecx, tr6
+E asm "MOV ecx, tr6": no matching encoding form
+.
+S MOV r9d, tr7
+E asm "MOV r9d, tr7": no matching encoding form
+.
+S MOV tr6, edx
+E asm "MOV tr6, edx": no matching encoding form
+.
+S MOV tr7, r10d
+E asm "MOV tr7, r10d": no matching encoding form
+.
 S WRMSR
 = 0f30
 .
@@ -9205,6 +9405,36 @@ E asm "WRSHR ecx": no matching encoding form
 .
 S RDSHR ecx
 E asm "RDSHR ecx": no matching encoding form
+.
+S RSDC ds, tword [rax+64]
+E asm "RSDC ds, tword [rax+64]": no matching encoding form
+.
+S RSDC fs, tword [r9+64]
+E asm "RSDC fs, tword [r9+64]": no matching encoding form
+.
+S RSDC ds, tword [rax+rcx*4+64]
+E asm "RSDC ds, tword [rax+rcx*4+64]": no matching encoding form
+.
+S RSDC fs, tword [r13+74565]
+E asm "RSDC fs, tword [r13+74565]": no matching encoding form
+.
+SP rip_l: RSDC ds, tword [rel rip_l]
+E asm "RSDC ds, tword [rel rip_l]": no matching encoding form
+.
+S SVDC tword [rax+64], es
+E asm "SVDC tword [rax+64], es": no matching encoding form
+.
+S SVDC tword [r9+64], gs
+E asm "SVDC tword [r9+64], gs": no matching encoding form
+.
+S SVDC tword [rax+rcx*4+64], es
+E asm "SVDC tword [rax+rcx*4+64], es": no matching encoding form
+.
+S SVDC tword [r13+74565], gs
+E asm "SVDC tword [r13+74565], gs": no matching encoding form
+.
+SP rip_l: SVDC tword [rel rip_l], es
+E asm "SVDC tword [rel rip_l], es": no matching encoding form
 .
 S HLT
 = f4
@@ -9314,6 +9544,72 @@ S OUT dx, ax
 S OUT dx, eax
 = ef
 .
+S MOV word [rax+64], es
+= 8c4040
+.
+S MOV word [r9+64], gs
+= 418c6940
+.
+S MOV word [rax+rcx*4+64], es
+= 8c448840
+.
+S MOV word [r13+74565], gs
+= 418cad45230100
+.
+SP rip_l: MOV word [rel rip_l], es
+= 8c05faffffff
+.
+S MOV cx, es
+= 668cc1
+.
+S MOV r9w, gs
+= 66418ce9
+.
+S MOV ecx, es
+= 8cc1
+.
+S MOV r9d, gs
+= 418ce9
+.
+S MOV rcx, es
+= 8cc1
+.
+S MOV r9, gs
+= 418ce9
+.
+S MOV ds, word [rax+64]
+= 8e5840
+.
+S MOV fs, word [r9+64]
+= 418e6140
+.
+S MOV ds, word [rax+rcx*4+64]
+= 8e5c8840
+.
+S MOV fs, word [r13+74565]
+= 418ea545230100
+.
+SP rip_l: MOV ds, word [rel rip_l]
+= 8e1dfaffffff
+.
+S MOV ds, dx
+= 8eda
+.
+S MOV fs, r10w
+= 418ee2
+.
+S MOV ds, edx
+= 8eda
+.
+S MOV fs, r10d
+= 418ee2
+.
+S MOV ds, rdx
+= 8eda
+.
+S MOV fs, r10
+= 418ee2
+.
 S LDS cx, word [rax]
 E asm "LDS cx, word [rax]": no matching encoding form
 .
@@ -9352,6 +9648,42 @@ S LSS ecx, dword [rax]
 .
 S LSS rdx, qword [rax]
 = 480fb210
+.
+S PUSH es
+E asm "PUSH es": no matching encoding form
+.
+S PUSH cs
+E asm "PUSH cs": no matching encoding form
+.
+S PUSH ss
+E asm "PUSH ss": no matching encoding form
+.
+S PUSH ds
+E asm "PUSH ds": no matching encoding form
+.
+S PUSH fs
+= 0fa0
+.
+S PUSH gs
+= 0fa8
+.
+S POP es
+E asm "POP es": no matching encoding form
+.
+S POP cs
+E asm "POP cs": no matching encoding form
+.
+S POP ss
+E asm "POP ss": no matching encoding form
+.
+S POP ds
+E asm "POP ds": no matching encoding form
+.
+S POP fs
+= 0fa1
+.
+S POP gs
+= 0fa9
 .
 S RDFSBASE ecx
 = f30faec1
@@ -9404,6 +9736,30 @@ S LIDT dword [rax]
 S LIDT qword [rax]
 = 0f0118
 .
+S LLDT word [rax]
+= 0f0010
+.
+S LLDT cx
+= 0f00d1
+.
+S LLDT ecx
+= 0f00d1
+.
+S LLDT rdx
+= 0f00d2
+.
+S LTR word [rax]
+= 0f0018
+.
+S LTR cx
+= 0f00d9
+.
+S LTR ecx
+= 0f00d9
+.
+S LTR rdx
+= 0f00da
+.
 S SGDT word [rax]
 = 660f0100
 .
@@ -9422,6 +9778,30 @@ S SIDT dword [rax]
 S SIDT qword [rax]
 = 0f0108
 .
+S SLDT word [rax]
+= 0f0000
+.
+S SLDT cx
+= 660f00c1
+.
+S SLDT ecx
+= 0f00c1
+.
+S SLDT rdx
+= 0f00c2
+.
+S STR word [rax]
+= 0f0008
+.
+S STR cx
+= 660f00c9
+.
+S STR ecx
+= 0f00c9
+.
+S STR rdx
+= 0f00ca
+.
 S LOADALL
 = 0f07
 .
@@ -9437,20 +9817,146 @@ S FABS
 S FADD dword [rax]
 = d800
 .
+S FADD dword [rax+64]
+= d84040
+.
+S FADD dword [r9+64]
+= 41d84140
+.
+S FADD dword [rax+rcx*4+64]
+= d8448840
+.
+S FADD dword [r13+74565]
+= 41d88545230100
+.
+SP rip_l: FADD dword [rel rip_l]
+= d805faffffff
+.
 S FADD qword [rax]
 = dc00
+.
+S FADD qword [rax+64]
+= dc4040
+.
+S FADD qword [r9+64]
+= 41dc4140
+.
+S FADD qword [rax+rcx*4+64]
+= dc448840
+.
+S FADD qword [r13+74565]
+= 41dc8545230100
+.
+SP rip_l: FADD qword [rel rip_l]
+= dc05faffffff
+.
+S FADD to st1
+= dcc1
+.
+S FADD to st7
+= dcc7
+.
+S FADD st1
+= d8c1
+.
+S FADD st7
+= d8c7
+.
+S FADD st1, st0
+= dcc1
+.
+S FADD st7, st0
+= dcc7
+.
+S FADD st0, st2
+= d8c2
+.
+S FADD st0, st6
+= d8c6
 .
 S FADD
 = dec1
 .
+S FADDP st1
+= dec1
+.
+S FADDP st7
+= dec7
+.
+S FADDP st1, st0
+= dec1
+.
+S FADDP st7, st0
+= dec7
+.
 S FADDP
 = dec1
+.
+S FBLD tword [rax+64]
+= df6040
+.
+S FBLD tword [r9+64]
+= 41df6140
+.
+S FBLD tword [rax+rcx*4+64]
+= df648840
+.
+S FBLD tword [r13+74565]
+= 41dfa545230100
+.
+SP rip_l: FBLD tword [rel rip_l]
+= df25faffffff
 .
 S FBLD [rax]
 = df20
 .
+S FBLD [rax+64]
+= df6040
+.
+S FBLD [r9+64]
+= 41df6140
+.
+S FBLD [rax+rcx*4+64]
+= df648840
+.
+S FBLD [r13+74565]
+= 41dfa545230100
+.
+SP rip_l: FBLD [rel rip_l]
+= df25faffffff
+.
+S FBSTP tword [rax+64]
+= df7040
+.
+S FBSTP tword [r9+64]
+= 41df7140
+.
+S FBSTP tword [rax+rcx*4+64]
+= df748840
+.
+S FBSTP tword [r13+74565]
+= 41dfb545230100
+.
+SP rip_l: FBSTP tword [rel rip_l]
+= df35faffffff
+.
 S FBSTP [rax]
 = df30
+.
+S FBSTP [rax+64]
+= df7040
+.
+S FBSTP [r9+64]
+= 41df7140
+.
+S FBSTP [rax+rcx*4+64]
+= df748840
+.
+S FBSTP [r13+74565]
+= 41dfb545230100
+.
+SP rip_l: FBSTP [rel rip_l]
+= df35faffffff
 .
 S FCHS
 = d9e0
@@ -9458,26 +9964,122 @@ S FCHS
 S FCLEX
 = 9bdbe2
 .
+S FCMOVB st1
+= dac1
+.
+S FCMOVB st7
+= dac7
+.
+S FCMOVB st0, st2
+= dac2
+.
+S FCMOVB st0, st6
+= dac6
+.
 S FCMOVB
 = dac1
+.
+S FCMOVBE st1
+= dad1
+.
+S FCMOVBE st7
+= dad7
+.
+S FCMOVBE st0, st2
+= dad2
+.
+S FCMOVBE st0, st6
+= dad6
 .
 S FCMOVBE
 = dad1
 .
+S FCMOVE st1
+= dac9
+.
+S FCMOVE st7
+= dacf
+.
+S FCMOVE st0, st2
+= daca
+.
+S FCMOVE st0, st6
+= dace
+.
 S FCMOVE
 = dac9
+.
+S FCMOVNB st1
+= dbc1
+.
+S FCMOVNB st7
+= dbc7
+.
+S FCMOVNB st0, st2
+= dbc2
+.
+S FCMOVNB st0, st6
+= dbc6
 .
 S FCMOVNB
 = dbc1
 .
+S FCMOVNBE st1
+= dbd1
+.
+S FCMOVNBE st7
+= dbd7
+.
+S FCMOVNBE st0, st2
+= dbd2
+.
+S FCMOVNBE st0, st6
+= dbd6
+.
 S FCMOVNBE
 = dbd1
+.
+S FCMOVNE st1
+= dbc9
+.
+S FCMOVNE st7
+= dbcf
+.
+S FCMOVNE st0, st2
+= dbca
+.
+S FCMOVNE st0, st6
+= dbce
 .
 S FCMOVNE
 = dbc9
 .
+S FCMOVNU st1
+= dbd9
+.
+S FCMOVNU st7
+= dbdf
+.
+S FCMOVNU st0, st2
+= dbda
+.
+S FCMOVNU st0, st6
+= dbde
+.
 S FCMOVNU
 = dbd9
+.
+S FCMOVU st1
+= dad9
+.
+S FCMOVU st7
+= dadf
+.
+S FCMOVU st0, st2
+= dada
+.
+S FCMOVU st0, st6
+= dade
 .
 S FCMOVU
 = dad9
@@ -9485,14 +10087,80 @@ S FCMOVU
 S FCOM dword [rax]
 = d810
 .
+S FCOM dword [rax+64]
+= d85040
+.
+S FCOM dword [r9+64]
+= 41d85140
+.
+S FCOM dword [rax+rcx*4+64]
+= d8548840
+.
+S FCOM dword [r13+74565]
+= 41d89545230100
+.
+SP rip_l: FCOM dword [rel rip_l]
+= d815faffffff
+.
 S FCOM qword [rax]
 = dc10
+.
+S FCOM qword [rax+64]
+= dc5040
+.
+S FCOM qword [r9+64]
+= 41dc5140
+.
+S FCOM qword [rax+rcx*4+64]
+= dc548840
+.
+S FCOM qword [r13+74565]
+= 41dc9545230100
+.
+SP rip_l: FCOM qword [rel rip_l]
+= dc15faffffff
+.
+S FCOM st1
+= d8d1
+.
+S FCOM st7
+= d8d7
+.
+S FCOM st0, st2
+= d8d2
+.
+S FCOM st0, st6
+= d8d6
 .
 S FCOM
 = d8d1
 .
+S FCOMI st1
+= dbf1
+.
+S FCOMI st7
+= dbf7
+.
+S FCOMI st0, st2
+= dbf2
+.
+S FCOMI st0, st6
+= dbf6
+.
 S FCOMI
 = dbf1
+.
+S FCOMIP st1
+= dff1
+.
+S FCOMIP st7
+= dff7
+.
+S FCOMIP st0, st2
+= dff2
+.
+S FCOMIP st0, st6
+= dff6
 .
 S FCOMIP
 = dff1
@@ -9500,8 +10168,50 @@ S FCOMIP
 S FCOMP dword [rax]
 = d818
 .
+S FCOMP dword [rax+64]
+= d85840
+.
+S FCOMP dword [r9+64]
+= 41d85940
+.
+S FCOMP dword [rax+rcx*4+64]
+= d85c8840
+.
+S FCOMP dword [r13+74565]
+= 41d89d45230100
+.
+SP rip_l: FCOMP dword [rel rip_l]
+= d81dfaffffff
+.
 S FCOMP qword [rax]
 = dc18
+.
+S FCOMP qword [rax+64]
+= dc5840
+.
+S FCOMP qword [r9+64]
+= 41dc5940
+.
+S FCOMP qword [rax+rcx*4+64]
+= dc5c8840
+.
+S FCOMP qword [r13+74565]
+= 41dc9d45230100
+.
+SP rip_l: FCOMP qword [rel rip_l]
+= dc1dfaffffff
+.
+S FCOMP st1
+= d8d9
+.
+S FCOMP st7
+= d8df
+.
+S FCOMP st0, st2
+= d8da
+.
+S FCOMP st0, st6
+= d8de
 .
 S FCOMP
 = d8d9
@@ -9521,11 +10231,77 @@ S FDISI
 S FDIV dword [rax]
 = d830
 .
+S FDIV dword [rax+64]
+= d87040
+.
+S FDIV dword [r9+64]
+= 41d87140
+.
+S FDIV dword [rax+rcx*4+64]
+= d8748840
+.
+S FDIV dword [r13+74565]
+= 41d8b545230100
+.
+SP rip_l: FDIV dword [rel rip_l]
+= d835faffffff
+.
 S FDIV qword [rax]
 = dc30
 .
+S FDIV qword [rax+64]
+= dc7040
+.
+S FDIV qword [r9+64]
+= 41dc7140
+.
+S FDIV qword [rax+rcx*4+64]
+= dc748840
+.
+S FDIV qword [r13+74565]
+= 41dcb545230100
+.
+SP rip_l: FDIV qword [rel rip_l]
+= dc35faffffff
+.
+S FDIV to st1
+= dcf9
+.
+S FDIV to st7
+= dcff
+.
+S FDIV st1
+= d8f1
+.
+S FDIV st7
+= d8f7
+.
+S FDIV st1, st0
+= dcf9
+.
+S FDIV st7, st0
+= dcff
+.
+S FDIV st0, st2
+= d8f2
+.
+S FDIV st0, st6
+= d8f6
+.
 S FDIV
 = def9
+.
+S FDIVP st1
+= def9
+.
+S FDIVP st7
+= deff
+.
+S FDIVP st1, st0
+= def9
+.
+S FDIVP st7, st0
+= deff
 .
 S FDIVP
 = def9
@@ -9533,11 +10309,77 @@ S FDIVP
 S FDIVR dword [rax]
 = d838
 .
+S FDIVR dword [rax+64]
+= d87840
+.
+S FDIVR dword [r9+64]
+= 41d87940
+.
+S FDIVR dword [rax+rcx*4+64]
+= d87c8840
+.
+S FDIVR dword [r13+74565]
+= 41d8bd45230100
+.
+SP rip_l: FDIVR dword [rel rip_l]
+= d83dfaffffff
+.
 S FDIVR qword [rax]
 = dc38
 .
+S FDIVR qword [rax+64]
+= dc7840
+.
+S FDIVR qword [r9+64]
+= 41dc7940
+.
+S FDIVR qword [rax+rcx*4+64]
+= dc7c8840
+.
+S FDIVR qword [r13+74565]
+= 41dcbd45230100
+.
+SP rip_l: FDIVR qword [rel rip_l]
+= dc3dfaffffff
+.
+S FDIVR to st1
+= dcf1
+.
+S FDIVR to st7
+= dcf7
+.
+S FDIVR st1, st0
+= dcf1
+.
+S FDIVR st7, st0
+= dcf7
+.
+S FDIVR st1
+= d8f9
+.
+S FDIVR st7
+= d8ff
+.
+S FDIVR st0, st2
+= d8fa
+.
+S FDIVR st0, st6
+= d8fe
+.
 S FDIVR
 = def1
+.
+S FDIVRP st1
+= def1
+.
+S FDIVRP st7
+= def7
+.
+S FDIVRP st1, st0
+= def1
+.
+S FDIVRP st7, st0
+= def7
 .
 S FDIVRP
 = def1
@@ -9548,8 +10390,20 @@ S FEMMS
 S FENI
 = 9bdbe0
 .
+S FFREE st1
+= ddc1
+.
+S FFREE st7
+= ddc7
+.
 S FFREE
 = ddc1
+.
+S FFREEP st1
+= dfc1
+.
+S FFREEP st7
+= dfc7
 .
 S FFREEP
 = dfc1
@@ -9557,47 +10411,272 @@ S FFREEP
 S FIADD dword [rax]
 = da00
 .
+S FIADD dword [rax+64]
+= da4040
+.
+S FIADD dword [r9+64]
+= 41da4140
+.
+S FIADD dword [rax+rcx*4+64]
+= da448840
+.
+S FIADD dword [r13+74565]
+= 41da8545230100
+.
+SP rip_l: FIADD dword [rel rip_l]
+= da05faffffff
+.
 S FIADD word [rax]
 = de00
+.
+S FIADD word [rax+64]
+= de4040
+.
+S FIADD word [r9+64]
+= 41de4140
+.
+S FIADD word [rax+rcx*4+64]
+= de448840
+.
+S FIADD word [r13+74565]
+= 41de8545230100
+.
+SP rip_l: FIADD word [rel rip_l]
+= de05faffffff
 .
 S FICOM dword [rax]
 = da10
 .
+S FICOM dword [rax+64]
+= da5040
+.
+S FICOM dword [r9+64]
+= 41da5140
+.
+S FICOM dword [rax+rcx*4+64]
+= da548840
+.
+S FICOM dword [r13+74565]
+= 41da9545230100
+.
+SP rip_l: FICOM dword [rel rip_l]
+= da15faffffff
+.
 S FICOM word [rax]
 = de10
+.
+S FICOM word [rax+64]
+= de5040
+.
+S FICOM word [r9+64]
+= 41de5140
+.
+S FICOM word [rax+rcx*4+64]
+= de548840
+.
+S FICOM word [r13+74565]
+= 41de9545230100
+.
+SP rip_l: FICOM word [rel rip_l]
+= de15faffffff
 .
 S FICOMP dword [rax]
 = da18
 .
+S FICOMP dword [rax+64]
+= da5840
+.
+S FICOMP dword [r9+64]
+= 41da5940
+.
+S FICOMP dword [rax+rcx*4+64]
+= da5c8840
+.
+S FICOMP dword [r13+74565]
+= 41da9d45230100
+.
+SP rip_l: FICOMP dword [rel rip_l]
+= da1dfaffffff
+.
 S FICOMP word [rax]
 = de18
+.
+S FICOMP word [rax+64]
+= de5840
+.
+S FICOMP word [r9+64]
+= 41de5940
+.
+S FICOMP word [rax+rcx*4+64]
+= de5c8840
+.
+S FICOMP word [r13+74565]
+= 41de9d45230100
+.
+SP rip_l: FICOMP word [rel rip_l]
+= de1dfaffffff
 .
 S FIDIV dword [rax]
 = da30
 .
+S FIDIV dword [rax+64]
+= da7040
+.
+S FIDIV dword [r9+64]
+= 41da7140
+.
+S FIDIV dword [rax+rcx*4+64]
+= da748840
+.
+S FIDIV dword [r13+74565]
+= 41dab545230100
+.
+SP rip_l: FIDIV dword [rel rip_l]
+= da35faffffff
+.
 S FIDIV word [rax]
 = de30
+.
+S FIDIV word [rax+64]
+= de7040
+.
+S FIDIV word [r9+64]
+= 41de7140
+.
+S FIDIV word [rax+rcx*4+64]
+= de748840
+.
+S FIDIV word [r13+74565]
+= 41deb545230100
+.
+SP rip_l: FIDIV word [rel rip_l]
+= de35faffffff
 .
 S FIDIVR dword [rax]
 = da38
 .
+S FIDIVR dword [rax+64]
+= da7840
+.
+S FIDIVR dword [r9+64]
+= 41da7940
+.
+S FIDIVR dword [rax+rcx*4+64]
+= da7c8840
+.
+S FIDIVR dword [r13+74565]
+= 41dabd45230100
+.
+SP rip_l: FIDIVR dword [rel rip_l]
+= da3dfaffffff
+.
 S FIDIVR word [rax]
 = de38
+.
+S FIDIVR word [rax+64]
+= de7840
+.
+S FIDIVR word [r9+64]
+= 41de7940
+.
+S FIDIVR word [rax+rcx*4+64]
+= de7c8840
+.
+S FIDIVR word [r13+74565]
+= 41debd45230100
+.
+SP rip_l: FIDIVR word [rel rip_l]
+= de3dfaffffff
 .
 S FILD dword [rax]
 = db00
 .
+S FILD dword [rax+64]
+= db4040
+.
+S FILD dword [r9+64]
+= 41db4140
+.
+S FILD dword [rax+rcx*4+64]
+= db448840
+.
+S FILD dword [r13+74565]
+= 41db8545230100
+.
+SP rip_l: FILD dword [rel rip_l]
+= db05faffffff
+.
 S FILD word [rax]
 = df00
+.
+S FILD word [rax+64]
+= df4040
+.
+S FILD word [r9+64]
+= 41df4140
+.
+S FILD word [rax+rcx*4+64]
+= df448840
+.
+S FILD word [r13+74565]
+= 41df8545230100
+.
+SP rip_l: FILD word [rel rip_l]
+= df05faffffff
 .
 S FILD qword [rax]
 = df28
 .
+S FILD qword [rax+64]
+= df6840
+.
+S FILD qword [r9+64]
+= 41df6940
+.
+S FILD qword [rax+rcx*4+64]
+= df6c8840
+.
+S FILD qword [r13+74565]
+= 41dfad45230100
+.
+SP rip_l: FILD qword [rel rip_l]
+= df2dfaffffff
+.
 S FIMUL dword [rax]
 = da08
 .
+S FIMUL dword [rax+64]
+= da4840
+.
+S FIMUL dword [r9+64]
+= 41da4940
+.
+S FIMUL dword [rax+rcx*4+64]
+= da4c8840
+.
+S FIMUL dword [r13+74565]
+= 41da8d45230100
+.
+SP rip_l: FIMUL dword [rel rip_l]
+= da0dfaffffff
+.
 S FIMUL word [rax]
 = de08
+.
+S FIMUL word [rax+64]
+= de4840
+.
+S FIMUL word [r9+64]
+= 41de4940
+.
+S FIMUL word [rax+rcx*4+64]
+= de4c8840
+.
+S FIMUL word [r13+74565]
+= 41de8d45230100
+.
+SP rip_l: FIMUL word [rel rip_l]
+= de0dfaffffff
 .
 S FINCSTP
 = d9f7
@@ -9608,44 +10687,275 @@ S FINIT
 S FIST dword [rax]
 = db10
 .
+S FIST dword [rax+64]
+= db5040
+.
+S FIST dword [r9+64]
+= 41db5140
+.
+S FIST dword [rax+rcx*4+64]
+= db548840
+.
+S FIST dword [r13+74565]
+= 41db9545230100
+.
+SP rip_l: FIST dword [rel rip_l]
+= db15faffffff
+.
 S FIST word [rax]
 = df10
+.
+S FIST word [rax+64]
+= df5040
+.
+S FIST word [r9+64]
+= 41df5140
+.
+S FIST word [rax+rcx*4+64]
+= df548840
+.
+S FIST word [r13+74565]
+= 41df9545230100
+.
+SP rip_l: FIST word [rel rip_l]
+= df15faffffff
 .
 S FISTP dword [rax]
 = db18
 .
+S FISTP dword [rax+64]
+= db5840
+.
+S FISTP dword [r9+64]
+= 41db5940
+.
+S FISTP dword [rax+rcx*4+64]
+= db5c8840
+.
+S FISTP dword [r13+74565]
+= 41db9d45230100
+.
+SP rip_l: FISTP dword [rel rip_l]
+= db1dfaffffff
+.
 S FISTP word [rax]
 = df18
+.
+S FISTP word [rax+64]
+= df5840
+.
+S FISTP word [r9+64]
+= 41df5940
+.
+S FISTP word [rax+rcx*4+64]
+= df5c8840
+.
+S FISTP word [r13+74565]
+= 41df9d45230100
+.
+SP rip_l: FISTP word [rel rip_l]
+= df1dfaffffff
 .
 S FISTP qword [rax]
 = df38
 .
+S FISTP qword [rax+64]
+= df7840
+.
+S FISTP qword [r9+64]
+= 41df7940
+.
+S FISTP qword [rax+rcx*4+64]
+= df7c8840
+.
+S FISTP qword [r13+74565]
+= 41dfbd45230100
+.
+SP rip_l: FISTP qword [rel rip_l]
+= df3dfaffffff
+.
 S FISTTP word [rax]
 = df08
+.
+S FISTTP word [rax+64]
+= df4840
+.
+S FISTTP word [r9+64]
+= 41df4940
+.
+S FISTTP word [rax+rcx*4+64]
+= df4c8840
+.
+S FISTTP word [r13+74565]
+= 41df8d45230100
+.
+SP rip_l: FISTTP word [rel rip_l]
+= df0dfaffffff
 .
 S FISTTP dword [rax]
 = db08
 .
+S FISTTP dword [rax+64]
+= db4840
+.
+S FISTTP dword [r9+64]
+= 41db4940
+.
+S FISTTP dword [rax+rcx*4+64]
+= db4c8840
+.
+S FISTTP dword [r13+74565]
+= 41db8d45230100
+.
+SP rip_l: FISTTP dword [rel rip_l]
+= db0dfaffffff
+.
 S FISTTP qword [rax]
 = dd08
+.
+S FISTTP qword [rax+64]
+= dd4840
+.
+S FISTTP qword [r9+64]
+= 41dd4940
+.
+S FISTTP qword [rax+rcx*4+64]
+= dd4c8840
+.
+S FISTTP qword [r13+74565]
+= 41dd8d45230100
+.
+SP rip_l: FISTTP qword [rel rip_l]
+= dd0dfaffffff
 .
 S FISUB dword [rax]
 = da20
 .
+S FISUB dword [rax+64]
+= da6040
+.
+S FISUB dword [r9+64]
+= 41da6140
+.
+S FISUB dword [rax+rcx*4+64]
+= da648840
+.
+S FISUB dword [r13+74565]
+= 41daa545230100
+.
+SP rip_l: FISUB dword [rel rip_l]
+= da25faffffff
+.
 S FISUB word [rax]
 = de20
+.
+S FISUB word [rax+64]
+= de6040
+.
+S FISUB word [r9+64]
+= 41de6140
+.
+S FISUB word [rax+rcx*4+64]
+= de648840
+.
+S FISUB word [r13+74565]
+= 41dea545230100
+.
+SP rip_l: FISUB word [rel rip_l]
+= de25faffffff
 .
 S FISUBR dword [rax]
 = da28
 .
+S FISUBR dword [rax+64]
+= da6840
+.
+S FISUBR dword [r9+64]
+= 41da6940
+.
+S FISUBR dword [rax+rcx*4+64]
+= da6c8840
+.
+S FISUBR dword [r13+74565]
+= 41daad45230100
+.
+SP rip_l: FISUBR dword [rel rip_l]
+= da2dfaffffff
+.
 S FISUBR word [rax]
 = de28
+.
+S FISUBR word [rax+64]
+= de6840
+.
+S FISUBR word [r9+64]
+= 41de6940
+.
+S FISUBR word [rax+rcx*4+64]
+= de6c8840
+.
+S FISUBR word [r13+74565]
+= 41dead45230100
+.
+SP rip_l: FISUBR word [rel rip_l]
+= de2dfaffffff
 .
 S FLD dword [rax]
 = d900
 .
+S FLD dword [rax+64]
+= d94040
+.
+S FLD dword [r9+64]
+= 41d94140
+.
+S FLD dword [rax+rcx*4+64]
+= d9448840
+.
+S FLD dword [r13+74565]
+= 41d98545230100
+.
+SP rip_l: FLD dword [rel rip_l]
+= d905faffffff
+.
 S FLD qword [rax]
 = dd00
+.
+S FLD qword [rax+64]
+= dd4040
+.
+S FLD qword [r9+64]
+= 41dd4140
+.
+S FLD qword [rax+rcx*4+64]
+= dd448840
+.
+S FLD qword [r13+74565]
+= 41dd8545230100
+.
+SP rip_l: FLD qword [rel rip_l]
+= dd05faffffff
+.
+S FLD tword [rax+64]
+= db6840
+.
+S FLD tword [r9+64]
+= 41db6940
+.
+S FLD tword [rax+rcx*4+64]
+= db6c8840
+.
+S FLD tword [r13+74565]
+= 41dbad45230100
+.
+SP rip_l: FLD tword [rel rip_l]
+= db2dfaffffff
+.
+S FLD st1
+= d9c1
+.
+S FLD st7
+= d9c7
 .
 S FLD
 = d9c1
@@ -9656,8 +10966,38 @@ S FLD1
 S FLDCW [rax]
 = d928
 .
+S FLDCW [rax+64]
+= d96840
+.
+S FLDCW [r9+64]
+= 41d96940
+.
+S FLDCW [rax+rcx*4+64]
+= d96c8840
+.
+S FLDCW [r13+74565]
+= 41d9ad45230100
+.
+SP rip_l: FLDCW [rel rip_l]
+= d92dfaffffff
+.
 S FLDENV [rax]
 = d920
+.
+S FLDENV [rax+64]
+= d96040
+.
+S FLDENV [r9+64]
+= 41d96140
+.
+S FLDENV [rax+rcx*4+64]
+= d9648840
+.
+S FLDENV [r13+74565]
+= 41d9a545230100
+.
+SP rip_l: FLDENV [rel rip_l]
+= d925faffffff
 .
 S FLDL2E
 = d9ea
@@ -9680,11 +11020,77 @@ S FLDZ
 S FMUL dword [rax]
 = d808
 .
+S FMUL dword [rax+64]
+= d84840
+.
+S FMUL dword [r9+64]
+= 41d84940
+.
+S FMUL dword [rax+rcx*4+64]
+= d84c8840
+.
+S FMUL dword [r13+74565]
+= 41d88d45230100
+.
+SP rip_l: FMUL dword [rel rip_l]
+= d80dfaffffff
+.
 S FMUL qword [rax]
 = dc08
 .
+S FMUL qword [rax+64]
+= dc4840
+.
+S FMUL qword [r9+64]
+= 41dc4940
+.
+S FMUL qword [rax+rcx*4+64]
+= dc4c8840
+.
+S FMUL qword [r13+74565]
+= 41dc8d45230100
+.
+SP rip_l: FMUL qword [rel rip_l]
+= dc0dfaffffff
+.
+S FMUL to st1
+= dcc9
+.
+S FMUL to st7
+= dccf
+.
+S FMUL st1, st0
+= dcc9
+.
+S FMUL st7, st0
+= dccf
+.
+S FMUL st1
+= d8c9
+.
+S FMUL st7
+= d8cf
+.
+S FMUL st0, st2
+= d8ca
+.
+S FMUL st0, st6
+= d8ce
+.
 S FMUL
 = dec9
+.
+S FMULP st1
+= dec9
+.
+S FMULP st7
+= decf
+.
+S FMULP st1, st0
+= dec9
+.
+S FMULP st7, st0
+= decf
 .
 S FMULP
 = dec9
@@ -9707,14 +11113,74 @@ S FNOP
 S FNSAVE [rax]
 = dd30
 .
+S FNSAVE [rax+64]
+= dd7040
+.
+S FNSAVE [r9+64]
+= 41dd7140
+.
+S FNSAVE [rax+rcx*4+64]
+= dd748840
+.
+S FNSAVE [r13+74565]
+= 41ddb545230100
+.
+SP rip_l: FNSAVE [rel rip_l]
+= dd35faffffff
+.
 S FNSTCW [rax]
 = d938
+.
+S FNSTCW [rax+64]
+= d97840
+.
+S FNSTCW [r9+64]
+= 41d97940
+.
+S FNSTCW [rax+rcx*4+64]
+= d97c8840
+.
+S FNSTCW [r13+74565]
+= 41d9bd45230100
+.
+SP rip_l: FNSTCW [rel rip_l]
+= d93dfaffffff
 .
 S FNSTENV [rax]
 = d930
 .
+S FNSTENV [rax+64]
+= d97040
+.
+S FNSTENV [r9+64]
+= 41d97140
+.
+S FNSTENV [rax+rcx*4+64]
+= d9748840
+.
+S FNSTENV [r13+74565]
+= 41d9b545230100
+.
+SP rip_l: FNSTENV [rel rip_l]
+= d935faffffff
+.
 S FNSTSW [rax]
 = dd38
+.
+S FNSTSW [rax+64]
+= dd7840
+.
+S FNSTSW [r9+64]
+= 41dd7940
+.
+S FNSTSW [rax+rcx*4+64]
+= dd7c8840
+.
+S FNSTSW [r13+74565]
+= 41ddbd45230100
+.
+SP rip_l: FNSTSW [rel rip_l]
+= dd3dfaffffff
 .
 S FNSTSW ax
 = dfe0
@@ -9737,8 +11203,38 @@ S FRNDINT
 S FRSTOR [rax]
 = dd20
 .
+S FRSTOR [rax+64]
+= dd6040
+.
+S FRSTOR [r9+64]
+= 41dd6140
+.
+S FRSTOR [rax+rcx*4+64]
+= dd648840
+.
+S FRSTOR [r13+74565]
+= 41dda545230100
+.
+SP rip_l: FRSTOR [rel rip_l]
+= dd25faffffff
+.
 S FSAVE [rax]
 = 9bdd30
+.
+S FSAVE [rax+64]
+= 9bdd7040
+.
+S FSAVE [r9+64]
+= 9b41dd7140
+.
+S FSAVE [rax+rcx*4+64]
+= 9bdd748840
+.
+S FSAVE [r13+74565]
+= 9b41ddb545230100
+.
+SP rip_l: FSAVE [rel rip_l]
+= 9bdd35f9ffffff
 .
 S FSCALE
 = d9fd
@@ -9758,8 +11254,44 @@ S FSQRT
 S FST dword [rax]
 = d910
 .
+S FST dword [rax+64]
+= d95040
+.
+S FST dword [r9+64]
+= 41d95140
+.
+S FST dword [rax+rcx*4+64]
+= d9548840
+.
+S FST dword [r13+74565]
+= 41d99545230100
+.
+SP rip_l: FST dword [rel rip_l]
+= d915faffffff
+.
 S FST qword [rax]
 = dd10
+.
+S FST qword [rax+64]
+= dd5040
+.
+S FST qword [r9+64]
+= 41dd5140
+.
+S FST qword [rax+rcx*4+64]
+= dd548840
+.
+S FST qword [r13+74565]
+= 41dd9545230100
+.
+SP rip_l: FST qword [rel rip_l]
+= dd15faffffff
+.
+S FST st1
+= ddd1
+.
+S FST st7
+= ddd7
 .
 S FST
 = ddd1
@@ -9767,14 +11299,95 @@ S FST
 S FSTCW [rax]
 = 9bd938
 .
+S FSTCW [rax+64]
+= 9bd97840
+.
+S FSTCW [r9+64]
+= 9b41d97940
+.
+S FSTCW [rax+rcx*4+64]
+= 9bd97c8840
+.
+S FSTCW [r13+74565]
+= 9b41d9bd45230100
+.
+SP rip_l: FSTCW [rel rip_l]
+= 9bd93df9ffffff
+.
 S FSTENV [rax]
 = 9bd930
+.
+S FSTENV [rax+64]
+= 9bd97040
+.
+S FSTENV [r9+64]
+= 9b41d97140
+.
+S FSTENV [rax+rcx*4+64]
+= 9bd9748840
+.
+S FSTENV [r13+74565]
+= 9b41d9b545230100
+.
+SP rip_l: FSTENV [rel rip_l]
+= 9bd935f9ffffff
 .
 S FSTP dword [rax]
 = d918
 .
+S FSTP dword [rax+64]
+= d95840
+.
+S FSTP dword [r9+64]
+= 41d95940
+.
+S FSTP dword [rax+rcx*4+64]
+= d95c8840
+.
+S FSTP dword [r13+74565]
+= 41d99d45230100
+.
+SP rip_l: FSTP dword [rel rip_l]
+= d91dfaffffff
+.
 S FSTP qword [rax]
 = dd18
+.
+S FSTP qword [rax+64]
+= dd5840
+.
+S FSTP qword [r9+64]
+= 41dd5940
+.
+S FSTP qword [rax+rcx*4+64]
+= dd5c8840
+.
+S FSTP qword [r13+74565]
+= 41dd9d45230100
+.
+SP rip_l: FSTP qword [rel rip_l]
+= dd1dfaffffff
+.
+S FSTP tword [rax+64]
+= db7840
+.
+S FSTP tword [r9+64]
+= 41db7940
+.
+S FSTP tword [rax+rcx*4+64]
+= db7c8840
+.
+S FSTP tword [r13+74565]
+= 41dbbd45230100
+.
+SP rip_l: FSTP tword [rel rip_l]
+= db3dfaffffff
+.
+S FSTP st1
+= ddd9
+.
+S FSTP st7
+= dddf
 .
 S FSTP
 = ddd9
@@ -9782,17 +11395,98 @@ S FSTP
 S FSTSW [rax]
 = 9bdd38
 .
+S FSTSW [rax+64]
+= 9bdd7840
+.
+S FSTSW [r9+64]
+= 9b41dd7940
+.
+S FSTSW [rax+rcx*4+64]
+= 9bdd7c8840
+.
+S FSTSW [r13+74565]
+= 9b41ddbd45230100
+.
+SP rip_l: FSTSW [rel rip_l]
+= 9bdd3df9ffffff
+.
 S FSTSW ax
 = 9bdfe0
 .
 S FSUB dword [rax]
 = d820
 .
+S FSUB dword [rax+64]
+= d86040
+.
+S FSUB dword [r9+64]
+= 41d86140
+.
+S FSUB dword [rax+rcx*4+64]
+= d8648840
+.
+S FSUB dword [r13+74565]
+= 41d8a545230100
+.
+SP rip_l: FSUB dword [rel rip_l]
+= d825faffffff
+.
 S FSUB qword [rax]
 = dc20
 .
+S FSUB qword [rax+64]
+= dc6040
+.
+S FSUB qword [r9+64]
+= 41dc6140
+.
+S FSUB qword [rax+rcx*4+64]
+= dc648840
+.
+S FSUB qword [r13+74565]
+= 41dca545230100
+.
+SP rip_l: FSUB qword [rel rip_l]
+= dc25faffffff
+.
+S FSUB to st1
+= dce9
+.
+S FSUB to st7
+= dcef
+.
+S FSUB st1, st0
+= dce9
+.
+S FSUB st7, st0
+= dcef
+.
+S FSUB st1
+= d8e1
+.
+S FSUB st7
+= d8e7
+.
+S FSUB st0, st2
+= d8e2
+.
+S FSUB st0, st6
+= d8e6
+.
 S FSUB
 = dee9
+.
+S FSUBP st1
+= dee9
+.
+S FSUBP st7
+= deef
+.
+S FSUBP st1, st0
+= dee9
+.
+S FSUBP st7, st0
+= deef
 .
 S FSUBP
 = dee9
@@ -9800,11 +11494,77 @@ S FSUBP
 S FSUBR dword [rax]
 = d828
 .
+S FSUBR dword [rax+64]
+= d86840
+.
+S FSUBR dword [r9+64]
+= 41d86940
+.
+S FSUBR dword [rax+rcx*4+64]
+= d86c8840
+.
+S FSUBR dword [r13+74565]
+= 41d8ad45230100
+.
+SP rip_l: FSUBR dword [rel rip_l]
+= d82dfaffffff
+.
 S FSUBR qword [rax]
 = dc28
 .
+S FSUBR qword [rax+64]
+= dc6840
+.
+S FSUBR qword [r9+64]
+= 41dc6940
+.
+S FSUBR qword [rax+rcx*4+64]
+= dc6c8840
+.
+S FSUBR qword [r13+74565]
+= 41dcad45230100
+.
+SP rip_l: FSUBR qword [rel rip_l]
+= dc2dfaffffff
+.
+S FSUBR to st1
+= dce1
+.
+S FSUBR to st7
+= dce7
+.
+S FSUBR st1, st0
+= dce1
+.
+S FSUBR st7, st0
+= dce7
+.
+S FSUBR st1
+= d8e9
+.
+S FSUBR st7
+= d8ef
+.
+S FSUBR st0, st2
+= d8ea
+.
+S FSUBR st0, st6
+= d8ee
+.
 S FSUBR
 = dee1
+.
+S FSUBRP st1
+= dee1
+.
+S FSUBRP st7
+= dee7
+.
+S FSUBRP st1, st0
+= dee1
+.
+S FSUBRP st7, st0
+= dee7
 .
 S FSUBRP
 = dee1
@@ -9812,14 +11572,62 @@ S FSUBRP
 S FTST
 = d9e4
 .
+S FUCOM st1
+= dde1
+.
+S FUCOM st7
+= dde7
+.
+S FUCOM st0, st2
+= dde2
+.
+S FUCOM st0, st6
+= dde6
+.
 S FUCOM
 = dde1
+.
+S FUCOMI st1
+= dbe9
+.
+S FUCOMI st7
+= dbef
+.
+S FUCOMI st0, st2
+= dbea
+.
+S FUCOMI st0, st6
+= dbee
 .
 S FUCOMI
 = dbe9
 .
+S FUCOMIP st1
+= dfe9
+.
+S FUCOMIP st7
+= dfef
+.
+S FUCOMIP st0, st2
+= dfea
+.
+S FUCOMIP st0, st6
+= dfee
+.
 S FUCOMIP
 = dfe9
+.
+S FUCOMP st1
+= dde9
+.
+S FUCOMP st7
+= ddef
+.
+S FUCOMP st0, st2
+= ddea
+.
+S FUCOMP st0, st6
+= ddee
 .
 S FUCOMP
 = dde9
@@ -9829,6 +11637,24 @@ S FUCOMPP
 .
 S FXAM
 = d9e5
+.
+S FXCH st1
+= d9c9
+.
+S FXCH st7
+= d9cf
+.
+S FXCH st1, st0
+= d9c9
+.
+S FXCH st7, st0
+= d9cf
+.
+S FXCH st0, st2
+= d9ca
+.
+S FXCH st0, st6
+= d9ce
 .
 S FXCH
 = d9c9
@@ -10151,6 +11977,21 @@ S PAVEB mm5, [r13+74565]
 SP rip_l: PAVEB mm1, [rel rip_l]
 = 0f500df9ffffff
 .
+S PAVGUSB mm1, mm2
+= 0f0fcabf
+.
+S PAVGUSB mm5, mm6
+= 0f0feebf
+.
+S PAVGUSB mm1, [rax+rcx*4+64]
+= 0f0f4c8840bf
+.
+S PAVGUSB mm5, [r13+74565]
+= 410f0fad45230100bf
+.
+SP rip_l: PAVGUSB mm1, [rel rip_l]
+= 0f0f0df8ffffffbf
+.
 S PCMPEQB mm1, mm2
 = 0f74ca
 .
@@ -10256,6 +12097,261 @@ S PDISTIB mm5, [r13+74565]
 SP rip_l: PDISTIB mm1, [rel rip_l]
 = 0f540df9ffffff
 .
+S PF2ID mm1, mm2
+= 0f0fca1d
+.
+S PF2ID mm5, mm6
+= 0f0fee1d
+.
+S PF2ID mm1, [rax+rcx*4+64]
+= 0f0f4c88401d
+.
+S PF2ID mm5, [r13+74565]
+= 410f0fad452301001d
+.
+SP rip_l: PF2ID mm1, [rel rip_l]
+= 0f0f0df8ffffff1d
+.
+S PFACC mm1, mm2
+= 0f0fcaae
+.
+S PFACC mm5, mm6
+= 0f0feeae
+.
+S PFACC mm1, [rax+rcx*4+64]
+= 0f0f4c8840ae
+.
+S PFACC mm5, [r13+74565]
+= 410f0fad45230100ae
+.
+SP rip_l: PFACC mm1, [rel rip_l]
+= 0f0f0df8ffffffae
+.
+S PFADD mm1, mm2
+= 0f0fca9e
+.
+S PFADD mm5, mm6
+= 0f0fee9e
+.
+S PFADD mm1, [rax+rcx*4+64]
+= 0f0f4c88409e
+.
+S PFADD mm5, [r13+74565]
+= 410f0fad452301009e
+.
+SP rip_l: PFADD mm1, [rel rip_l]
+= 0f0f0df8ffffff9e
+.
+S PFCMPEQ mm1, mm2
+= 0f0fcab0
+.
+S PFCMPEQ mm5, mm6
+= 0f0feeb0
+.
+S PFCMPEQ mm1, [rax+rcx*4+64]
+= 0f0f4c8840b0
+.
+S PFCMPEQ mm5, [r13+74565]
+= 410f0fad45230100b0
+.
+SP rip_l: PFCMPEQ mm1, [rel rip_l]
+= 0f0f0df8ffffffb0
+.
+S PFCMPGE mm1, mm2
+= 0f0fca90
+.
+S PFCMPGE mm5, mm6
+= 0f0fee90
+.
+S PFCMPGE mm1, [rax+rcx*4+64]
+= 0f0f4c884090
+.
+S PFCMPGE mm5, [r13+74565]
+= 410f0fad4523010090
+.
+SP rip_l: PFCMPGE mm1, [rel rip_l]
+= 0f0f0df8ffffff90
+.
+S PFCMPGT mm1, mm2
+= 0f0fcaa0
+.
+S PFCMPGT mm5, mm6
+= 0f0feea0
+.
+S PFCMPGT mm1, [rax+rcx*4+64]
+= 0f0f4c8840a0
+.
+S PFCMPGT mm5, [r13+74565]
+= 410f0fad45230100a0
+.
+SP rip_l: PFCMPGT mm1, [rel rip_l]
+= 0f0f0df8ffffffa0
+.
+S PFMAX mm1, mm2
+= 0f0fcaa4
+.
+S PFMAX mm5, mm6
+= 0f0feea4
+.
+S PFMAX mm1, [rax+rcx*4+64]
+= 0f0f4c8840a4
+.
+S PFMAX mm5, [r13+74565]
+= 410f0fad45230100a4
+.
+SP rip_l: PFMAX mm1, [rel rip_l]
+= 0f0f0df8ffffffa4
+.
+S PFMIN mm1, mm2
+= 0f0fca94
+.
+S PFMIN mm5, mm6
+= 0f0fee94
+.
+S PFMIN mm1, [rax+rcx*4+64]
+= 0f0f4c884094
+.
+S PFMIN mm5, [r13+74565]
+= 410f0fad4523010094
+.
+SP rip_l: PFMIN mm1, [rel rip_l]
+= 0f0f0df8ffffff94
+.
+S PFMUL mm1, mm2
+= 0f0fcab4
+.
+S PFMUL mm5, mm6
+= 0f0feeb4
+.
+S PFMUL mm1, [rax+rcx*4+64]
+= 0f0f4c8840b4
+.
+S PFMUL mm5, [r13+74565]
+= 410f0fad45230100b4
+.
+SP rip_l: PFMUL mm1, [rel rip_l]
+= 0f0f0df8ffffffb4
+.
+S PFRCP mm1, mm2
+= 0f0fca96
+.
+S PFRCP mm5, mm6
+= 0f0fee96
+.
+S PFRCP mm1, [rax+rcx*4+64]
+= 0f0f4c884096
+.
+S PFRCP mm5, [r13+74565]
+= 410f0fad4523010096
+.
+SP rip_l: PFRCP mm1, [rel rip_l]
+= 0f0f0df8ffffff96
+.
+S PFRCPIT1 mm1, mm2
+= 0f0fcaa6
+.
+S PFRCPIT1 mm5, mm6
+= 0f0feea6
+.
+S PFRCPIT1 mm1, [rax+rcx*4+64]
+= 0f0f4c8840a6
+.
+S PFRCPIT1 mm5, [r13+74565]
+= 410f0fad45230100a6
+.
+SP rip_l: PFRCPIT1 mm1, [rel rip_l]
+= 0f0f0df8ffffffa6
+.
+S PFRCPIT2 mm1, mm2
+= 0f0fcab6
+.
+S PFRCPIT2 mm5, mm6
+= 0f0feeb6
+.
+S PFRCPIT2 mm1, [rax+rcx*4+64]
+= 0f0f4c8840b6
+.
+S PFRCPIT2 mm5, [r13+74565]
+= 410f0fad45230100b6
+.
+SP rip_l: PFRCPIT2 mm1, [rel rip_l]
+= 0f0f0df8ffffffb6
+.
+S PFRSQIT1 mm1, mm2
+= 0f0fcaa7
+.
+S PFRSQIT1 mm5, mm6
+= 0f0feea7
+.
+S PFRSQIT1 mm1, [rax+rcx*4+64]
+= 0f0f4c8840a7
+.
+S PFRSQIT1 mm5, [r13+74565]
+= 410f0fad45230100a7
+.
+SP rip_l: PFRSQIT1 mm1, [rel rip_l]
+= 0f0f0df8ffffffa7
+.
+S PFRSQRT mm1, mm2
+= 0f0fca97
+.
+S PFRSQRT mm5, mm6
+= 0f0fee97
+.
+S PFRSQRT mm1, [rax+rcx*4+64]
+= 0f0f4c884097
+.
+S PFRSQRT mm5, [r13+74565]
+= 410f0fad4523010097
+.
+SP rip_l: PFRSQRT mm1, [rel rip_l]
+= 0f0f0df8ffffff97
+.
+S PFSUB mm1, mm2
+= 0f0fca9a
+.
+S PFSUB mm5, mm6
+= 0f0fee9a
+.
+S PFSUB mm1, [rax+rcx*4+64]
+= 0f0f4c88409a
+.
+S PFSUB mm5, [r13+74565]
+= 410f0fad452301009a
+.
+SP rip_l: PFSUB mm1, [rel rip_l]
+= 0f0f0df8ffffff9a
+.
+S PFSUBR mm1, mm2
+= 0f0fcaaa
+.
+S PFSUBR mm5, mm6
+= 0f0feeaa
+.
+S PFSUBR mm1, [rax+rcx*4+64]
+= 0f0f4c8840aa
+.
+S PFSUBR mm5, [r13+74565]
+= 410f0fad45230100aa
+.
+SP rip_l: PFSUBR mm1, [rel rip_l]
+= 0f0f0df8ffffffaa
+.
+S PI2FD mm1, mm2
+= 0f0fca0d
+.
+S PI2FD mm5, mm6
+= 0f0fee0d
+.
+S PI2FD mm1, [rax+rcx*4+64]
+= 0f0f4c88400d
+.
+S PI2FD mm5, [r13+74565]
+= 410f0fad452301000d
+.
+SP rip_l: PI2FD mm1, [rel rip_l]
+= 0f0f0df8ffffff0d
+.
 S PMACHRIW mm1, [rax+64]
 = 0f5e4840
 .
@@ -10315,6 +12411,21 @@ S PMULHRIW mm5, [r13+74565]
 .
 SP rip_l: PMULHRIW mm1, [rel rip_l]
 = 0f5d0df9ffffff
+.
+S PMULHRWA mm1, mm2
+= 0f0fcab7
+.
+S PMULHRWA mm5, mm6
+= 0f0feeb7
+.
+S PMULHRWA mm1, [rax+rcx*4+64]
+= 0f0f4c8840b7
+.
+S PMULHRWA mm5, [r13+74565]
+= 410f0fad45230100b7
+.
+SP rip_l: PMULHRWA mm1, [rel rip_l]
+= 0f0f0df8ffffffb7
 .
 S PMULHRWC mm1, mm2
 = 0f59ca
@@ -10439,8 +12550,38 @@ SP rip_l: POR mm1, [rel rip_l]
 S PREFETCH [rax]
 = 0f0d00
 .
+S PREFETCH [rax+64]
+= 0f0d4040
+.
+S PREFETCH [r9+64]
+= 410f0d4140
+.
+S PREFETCH [rax+rcx*4+64]
+= 0f0d448840
+.
+S PREFETCH [r13+74565]
+= 410f0d8545230100
+.
+SP rip_l: PREFETCH [rel rip_l]
+= 0f0d05f9ffffff
+.
 S PREFETCHW [rax]
 = 0f0d08
+.
+S PREFETCHW [rax+64]
+= 0f0d4840
+.
+S PREFETCHW [r9+64]
+= 410f0d4940
+.
+S PREFETCHW [rax+rcx*4+64]
+= 0f0d4c8840
+.
+S PREFETCHW [r13+74565]
+= 410f0d8d45230100
+.
+SP rip_l: PREFETCHW [rel rip_l]
+= 0f0d0df9ffffff
 .
 S PSLLD mm1, mm2
 = 0ff2ca
@@ -13822,6 +15963,81 @@ S PSHUFW mm5, [r13+74565], 0x85
 .
 SP rip_l: PSHUFW mm1, [rel rip_l], 7
 = 0f700df8ffffff07
+.
+S PF2IW mm1, mm2
+= 0f0fca1c
+.
+S PF2IW mm5, mm6
+= 0f0fee1c
+.
+S PF2IW mm1, [rax+rcx*4+64]
+= 0f0f4c88401c
+.
+S PF2IW mm5, [r13+74565]
+= 410f0fad452301001c
+.
+SP rip_l: PF2IW mm1, [rel rip_l]
+= 0f0f0df8ffffff1c
+.
+S PFNACC mm1, mm2
+= 0f0fca8a
+.
+S PFNACC mm5, mm6
+= 0f0fee8a
+.
+S PFNACC mm1, [rax+rcx*4+64]
+= 0f0f4c88408a
+.
+S PFNACC mm5, [r13+74565]
+= 410f0fad452301008a
+.
+SP rip_l: PFNACC mm1, [rel rip_l]
+= 0f0f0df8ffffff8a
+.
+S PFPNACC mm1, mm2
+= 0f0fca8e
+.
+S PFPNACC mm5, mm6
+= 0f0fee8e
+.
+S PFPNACC mm1, [rax+rcx*4+64]
+= 0f0f4c88408e
+.
+S PFPNACC mm5, [r13+74565]
+= 410f0fad452301008e
+.
+SP rip_l: PFPNACC mm1, [rel rip_l]
+= 0f0f0df8ffffff8e
+.
+S PI2FW mm1, mm2
+= 0f0fca0c
+.
+S PI2FW mm5, mm6
+= 0f0fee0c
+.
+S PI2FW mm1, [rax+rcx*4+64]
+= 0f0f4c88400c
+.
+S PI2FW mm5, [r13+74565]
+= 410f0fad452301000c
+.
+SP rip_l: PI2FW mm1, [rel rip_l]
+= 0f0f0df8ffffff0c
+.
+S PSWAPD mm1, mm2
+= 0f0fcabb
+.
+S PSWAPD mm5, mm6
+= 0f0feebb
+.
+S PSWAPD mm1, [rax+rcx*4+64]
+= 0f0f4c8840bb
+.
+S PSWAPD mm5, [r13+74565]
+= 410f0fad45230100bb
+.
+SP rip_l: PSWAPD mm1, [rel rip_l]
+= 0f0f0df8ffffffbb
 .
 S MASKMOVDQU xmm1, xmm2
 = 660ff7ca
@@ -18037,6 +20253,36 @@ SP rip_l: POPCNT rcx, qword [rel rip_l]
 .
 S GETSEC
 = 0f37
+.
+S PFRCPV mm1, mm2
+= 0f0fca86
+.
+S PFRCPV mm5, mm6
+= 0f0fee86
+.
+S PFRCPV mm1, [rax+rcx*4+64]
+= 0f0f4c884086
+.
+S PFRCPV mm5, [r13+74565]
+= 410f0fad4523010086
+.
+SP rip_l: PFRCPV mm1, [rel rip_l]
+= 0f0f0df8ffffff86
+.
+S PFRSQRTV mm1, mm2
+= 0f0fca87
+.
+S PFRSQRTV mm5, mm6
+= 0f0fee87
+.
+S PFRSQRTV mm1, [rax+rcx*4+64]
+= 0f0f4c884087
+.
+S PFRSQRTV mm5, [r13+74565]
+= 410f0fad4523010087
+.
+SP rip_l: PFRSQRTV mm1, [rel rip_l]
+= 0f0f0df8ffffff87
 .
 S AESENC xmm1, xmm2
 = 660f38dcca
@@ -121463,10 +123709,12 @@ s 1 0 1
 n 0 
 .
 L64 LTR  r13
-E asm "LTR  r13": no matching encoding form
+= 410f00dd
 .
 P 0 LTR  r13
-E asm "LTR  r13": no matching encoding form
+= 410f00dd
+s 0 0 4
+n 0 
 .
 L32 RETND
 = c3

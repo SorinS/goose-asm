@@ -576,6 +576,25 @@ data: dq 1, 2, 3, 4, 5, 6, 7, 8
 v: dq 1, 2, 3, 4, 5, 6, 7, 8
 @end
 
+# x87, segment, control and debug registers
+@l64 fadd st1
+@l64 fadd to st1
+@l64 fcmovb st0, st2
+@l64 fsave [r9+64]
+@l64 fstsw ax
+@l64 mov ax, cs
+@l64 mov fs, rax
+@l64 mov gs, word [rbx]
+@l64 push fs
+@l64 mov cr8, r9
+@l64 mov r10, dr7
+@l64 sldt [rax]
+@l64 push es
+@l64 fadd to eax
+@l32 mov eax, cr8
+@l32 mov ds, ax
+@l32 push cs
+
 # Prefixes and odd spacing
 @l64 REP STOSB
 @l64 rep  stosb

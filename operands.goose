@@ -21,6 +21,11 @@ let RC_ZMM = 3;     // zmm0-31
 let RC_MMX = 4;     // mm0-7
 let RC_KREG = 5;    // k0-7, the AVX-512 mask registers
 let RC_TMM = 6;     // tmm0-7, the AMX tiles
+let RC_FPU = 7;     // st0-7, the x87 stack
+let RC_SREG = 8;    // es, cs, ss, ds, fs, gs (0-5), segr6, segr7
+let RC_CREG = 9;    // cr0-15
+let RC_DREG = 10;   // dr0-15
+let RC_TREG = 11;   // tr0-7
 
 // The rounding and SAE decorations (operand.rc), as nasm writes them after
 // an operand: {rn-sae}, {rd-sae}, {ru-sae}, {rz-sae} (EVEX.RC 0 to 3, plus
@@ -63,6 +68,7 @@ struct operand {
     rc_er:  bool = false, // some rounding decoration was written
     rc_sae: bool = false, // {sae} was written
     regset: i64  = 0,
+    to:     bool = false, // nasm's "to" before an x87 register ("fadd to st1")
 }
 
 // decorated reports whether op carries any decoration.
@@ -71,10 +77,21 @@ fn decorated(op: const operand&) -> bool { op.mask != 0 || op.zero || op.bcst !=
 // A vreg is a vector, mask or tile register's class and number.
 struct vreg { cls: i64, num: i64 }
 
-// lookup_vreg reads a vector, MMX, mask or tile register name, in any case:
-// xmm0-31, ymm0-31, zmm0-31, mm0-7, k0-7, tmm0-7 (nasm's spellings, so no
-// leading zeros).
+// seg_names are the segment registers by number.
+let seg_names: const u8[:][6] = ["es", "cs", "ss", "ds", "fs", "gs"];
+
+// lookup_vreg reads the name of a register other than a GPR, in any case:
+// xmm0-31, ymm0-31, zmm0-31, mm0-7, k0-7, tmm0-7, st0-7, the segment
+// registers, cr0-15, dr0-15, tr0-7 (nasm's spellings, so no leading zeros).
 fn lookup_vreg(name: const u8[:]) -> vreg, bool {
+    if name.len == 2 {
+        for sn, i in seg_names {
+            if equal_fold(name, sn) { return vreg { RC_SREG, i }, true; }
+        }
+    }
+    if name.len == 5 && equal_fold(name[..4], "segr") && (name[4] == '6' || name[4] == '7') {
+        return vreg { RC_SREG, name[4] - '0' }, true;
+    }
     var cls = -1;
     var p = 0;
     var top = 31;
@@ -84,6 +101,10 @@ fn lookup_vreg(name: const u8[:]) -> vreg, bool {
     else if name.len >= 4 && equal_fold(name[..3], "tmm") { cls = RC_TMM; p = 3; top = 7; }
     else if name.len >= 3 && equal_fold(name[..2], "mm") { cls = RC_MMX; p = 2; top = 7; }
     else if name.len >= 2 && lower_byte(name[0]) == 'k' { cls = RC_KREG; p = 1; top = 7; }
+    else if name.len >= 3 && equal_fold(name[..2], "st") { cls = RC_FPU; p = 2; top = 7; }
+    else if name.len >= 3 && equal_fold(name[..2], "cr") { cls = RC_CREG; p = 2; top = 15; }
+    else if name.len >= 3 && equal_fold(name[..2], "dr") { cls = RC_DREG; p = 2; top = 15; }
+    else if name.len >= 3 && equal_fold(name[..2], "tr") { cls = RC_TREG; p = 2; top = 7; }
     if cls < 0 { return vreg { 0, 0 }, false; }
     let d = name[p..];
     if d.len == 0 || d.len > 2 || (d.len == 2 && d[0] == '0') { return vreg { 0, 0 }, false; }
@@ -209,10 +230,21 @@ fn parse_operand(s0: const u8[:]) -> operand, bool {
     var dec = operand { .. };
     var s, dok = parse_decorations(dec, s0);
     if !dok { return operand { .. }, false; }
+    // nasm's "to", for the x87 forms that store into the register named
+    // ("fadd to st1").
+    var to = false;
+    if s.len > 3 && equal_fold(s[..2], "to") && (s[2] == ' ' || s[2] == '\t') {
+        to = true;
+        s = trim_space(s[3..]);
+    }
     var op, ok = parse_plain_operand(s);
     op.mask = dec.mask;
     op.zero = dec.zero;
     op.bcst = dec.bcst;
+    if to {
+        op.to = true;
+        return op, ok && op.kind == OP_REG && op.cls == RC_FPU;
+    }
     return op, ok;
 }
 

@@ -194,8 +194,57 @@ fn test_vector_operands() {
           asm::rounding_decoration("{k1}") == 0, "rounding_decoration: {rz-sae}, { SAE }, not {k1}");
 }
 
+// A few SIMD encodings, as nasm 3.02 writes them, which need no nasm here:
+// a mandatory prefix before REX, VEX's two- and three-byte prefixes, VSIB,
+// {vex}, EVEX with masking, zeroing, rounding and disp8*N on both sides.
+fn test_simd_encodings() {
+    let srcs: const u8[:][10] = ["addpd xmm8, [r9]", "crc32 rax, rbx", "vaddps xmm0, xmm1, xmm2",
+        "vmovaps xmm0, xmm8", "vgatherdps xmm0, [rax+xmm1*4], xmm2", "{vex} vpdpbusd xmm0, xmm1, xmm2",
+        "vpdpbusd xmm0, xmm1, xmm2", "vaddps zmm0{k1}{z}, zmm1, [rax+0x40]", "vaddps zmm0, zmm1, zmm2, {rz-sae}",
+        "vaddps zmm0, zmm1, [rax+0x41]"];
+    let want: const u8[:][10] = ["66 45 0f 58 01", "f2 48 0f 38 f1 c3", "c5 f0 58 c2", "c4 c1 78 28 c0",
+        "c4 e2 69 92 04 88", "c4 e2 71 50 c2", "62 f2 75 08 50 c2", "62 f1 74 c9 58 40 01", "62 f1 74 78 58 c2",
+        "62 f1 74 48 58 80 41 00 00 00"];
+    for src, i in srcs {
+        let b, err = asm::assemble(src);
+        check(err.len == 0 && hexs(b) == want[i], str(src, ": ", hexs(b), err, ", want ", want[i]));
+    }
+}
+
+// The x87, segment, control, debug and test registers, and nasm's "to".
+fn test_system_operands() {
+    let names: const u8[:][9] = ["st7", "ST0", "cs", "GS", "segr6", "cr8", "dr7", "tr6", "cr15"];
+    let cls: const i64[9] = [asm::RC_FPU, asm::RC_FPU, asm::RC_SREG, asm::RC_SREG, asm::RC_SREG, asm::RC_CREG,
+                             asm::RC_DREG, asm::RC_TREG, asm::RC_CREG];
+    let num: const i64[9] = [7, 0, 1, 5, 6, 8, 7, 6, 15];
+    for t, i in names {
+        let r, ok = asm::parse_operand(t);
+        check(ok && r.kind == asm::OP_REG && r.cls == cls[i] && r.reg == num[i], str(t, ": class ", cls[i], ", number ", num[i]));
+    }
+    let t1, ok1 = asm::parse_operand("to st1");
+    check(ok1 && t1.to && t1.cls == asm::RC_FPU && t1.reg == 1, "to st1: st1, with to");
+    let t2, ok2 = asm::parse_operand("to eax");
+    check(!ok2, "to eax: not an operand (to is for x87 registers)");
+    let bad: const u8[:][4] = ["st8", "cr16", "segr8", "tr8"];
+    for b in bad {
+        let r, ok = asm::parse_operand(b);
+        check(!ok || r.kind != asm::OP_REG, str(asm::quoted(b), " is not a register operand"));
+    }
+    // Encodings against nasm 3.02's, which need no nasm here.
+    let srcs: const u8[:][6] = ["fadd to st1", "mov rax, cs", "mov fs, rax", "mov cr8, r9", "push gs", "fxch st4"];
+    let want: const u8[:][6] = ["dc c1", "8c c8", "8e e0", "45 0f 22 c1", "0f a8", "d9 cc"];
+    for src, i in srcs {
+        let b, err = asm::assemble(src);
+        check(err.len == 0 && hexs(b) == want[i], str(src, ": ", hexs(b), err, ", want ", want[i]));
+    }
+    let b32, e32 = asm::assemble_mode("mov eax, cr8", asm::BITS32);
+    check(e32.len == 0 && hexs(b32) == "f0 0f 20 c0", str("mov eax, cr8 (32-bit): ", hexs(b32), e32, ", want f0 0f 20 c0"));
+}
+
 fn main() {
     test_vector_operands();
+    test_system_operands();
+    test_simd_encodings();
     test_detect_bits();
     test_mode32_rejects_long();
     test_assemble_line_label_context();

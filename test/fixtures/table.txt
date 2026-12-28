@@ -1104,14 +1104,14 @@ OUT|imm8,reg_eax|i-|o32 e7 ib,u|8086,NOAPX,386|
 OUT|reg_dx,reg_al|--|o8 ee|8086,NOAPX|
 OUT|reg_dx,reg_ax|--|o16 ef|8086,NOAPX|
 OUT|reg_dx,reg_eax|--|o32 ef|8086,NOAPX,386|
-MOV|sel0,reg_sreg|mr|optd0 8c /r|8086|
-MOV|sel16,reg_sreg|mr|optd16 8c /r|8086|
-MOV|sel32,reg_sreg|mr|optd32 8c /r|8086,386|
-MOV|sel64,reg_sreg|mr|optd64 8c /r|8086,386|
-MOV|reg_sreg,sel0|rm|optw0 8e /r|8086|
-MOV|reg_sreg,sel16|rm|optw16 8e /r|8086|
-MOV|reg_sreg,sel32|rm|optw32 8e /r|8086,386|
-MOV|reg_sreg,sel64|rm|optw64 8e /r|8086,386|
+MOV|mem16,reg_sreg|mr|8c /r|8086|
+MOV|reg16,reg_sreg|mr|o16 8c /r|8086|
+MOV|reg32,reg_sreg|mr|optd o32 8c /r|8086,386|
+MOV|reg64,reg_sreg|mr|optd o64 8c /r|8086,386|
+MOV|reg_sreg,mem16|rm|8e /r|8086|
+MOV|reg_sreg,reg16|rm|optw o16 8e /r|8086|
+MOV|reg_sreg,reg32|rm|optw o32 8e /r|8086,386|
+MOV|reg_sreg,reg64|rm|optw o64 8e /r|8086,386|
 LDS|reg16,mem16|rm|o16 c5 /r|8086,NOLONG|
 LDS|reg32,mem32|rm|o32 c5 /r|8086,NOLONG,386|
 LES|reg16,mem16|rm|o16 c4 /r|8086,NOLONG|
@@ -1145,14 +1145,14 @@ WRFSBASE|reg32|m|w0 f3 0f ae /2|LONG|
 WRFSBASE|reg64|m|w1 f3 0f ae /2|LONG|
 WRGSBASE|reg32|m|w0 f3 0f ae /3|LONG|
 WRGSBASE|reg64|m|w1 f3 0f ae /3|LONG|
-ARPL|rm16,reg16|mr|optw16 63 /r|286,PROT,SM,NOLONG|
-ARPL|rm16,reg32|mr|optw32 63 /r|286,PROT,SM,NOLONG,386|
-LAR|reg16,rm_sel|rm|optd16 0f 02 /r|286,PROT|
-LAR|reg32,rm_sel|rm|optd32 0f 02 /r|286,PROT,386|
-LAR|reg64,rm_sel|rm|optd64 0f 02 /r|286,PROT,386|
-LSL|reg16,rm_sel|rm|optd16 0f 03 /r|286,PROT|
-LSL|reg32,rm_sel|rm|optd32 0f 03 /r|286,PROT,386|
-LSL|reg64,rm_sel|rm|optd64 0f 03 /r|286,PROT,386|
+ARPL|rm16,reg16|mr|optw o16 63 /r|286,PROT,SM,NOLONG|
+ARPL|rm16,reg32|mr|optw o32 63 /r|286,PROT,SM,NOLONG,386|
+LAR|reg16,rm_sel|rm|o16 0f 02 /r|286,PROT|
+LAR|reg32,rm_sel|rm|optd o32 0f 02 /r|286,PROT,386|
+LAR|reg64,rm_sel|rm|optd o64 0f 02 /r|286,PROT,386|
+LSL|reg16,rm_sel|rm|o16 0f 03 /r|286,PROT|
+LSL|reg32,rm_sel|rm|optd o32 0f 03 /r|286,PROT,386|
+LSL|reg64,rm_sel|rm|optd o64 0f 03 /r|286,PROT,386|
 VERR|rm_sel|m|0f 00 /4|286,PROT|
 VERW|rm_sel|m|0f 00 /5|286,PROT|
 SWAPGS|||0f 01 f8|X86_64,LONG|
@@ -1163,28 +1163,28 @@ LGDT|mem64|m|nw o64 0f 01 /2|286,PRIV,OSIZE,386|
 LIDT|mem16|m|nw o16 0f 01 /3|286,PRIV,OSIZE|
 LIDT|mem32|m|nw o32 0f 01 /3|286,PRIV,OSIZE,386|
 LIDT|mem64|m|nw o64 0f 01 /3|286,PRIV,OSIZE,386|
-LLDT|sel0|m|optw0 0f 00 /2|286,PROT,PRIV|
-LLDT|sel16|m|optw16 0f 00 /2|286,PROT,PRIV|
-LLDT|sel32|m|optw32 0f 00 /2|286,PROT,PRIV,386|
-LLDT|sel64|m|optw64 0f 00 /2|286,PROT,PRIV,386|
-LTR|sel0|m|optw0 0f 00 /3|286,PROT,PRIV|
-LTR|sel16|m|optw16 0f 00 /3|286,PROT,PRIV|
-LTR|sel32|m|optw32 0f 00 /3|286,PROT,PRIV,386|
-LTR|sel64|m|optw64 0f 00 /3|286,PROT,PRIV,386|
+LLDT|mem16|m|0f 00 /2|286,PROT,PRIV|
+LLDT|reg16|m|optw o16 0f 00 /2|286,PROT,PRIV|
+LLDT|reg32|m|optw o32 0f 00 /2|286,PROT,PRIV,386|
+LLDT|reg64|m|optw o64 0f 00 /2|286,PROT,PRIV,386|
+LTR|mem16|m|0f 00 /3|286,PROT,PRIV|
+LTR|reg16|m|optw o16 0f 00 /3|286,PROT,PRIV|
+LTR|reg32|m|optw o32 0f 00 /3|286,PROT,PRIV,386|
+LTR|reg64|m|optw o64 0f 00 /3|286,PROT,PRIV,386|
 SGDT|mem16|m|nw o16 0f 01 /0|286,OSIZE|
 SGDT|mem32|m|nw o32 0f 01 /0|286,OSIZE,386|
 SGDT|mem64|m|nw o64 0f 01 /0|286,OSIZE,386|
 SIDT|mem16|m|nw o16 0f 01 /1|286,OSIZE|
 SIDT|mem32|m|nw o32 0f 01 /1|286,OSIZE,386|
 SIDT|mem64|m|nw o64 0f 01 /1|286,OSIZE,386|
-SLDT|sel0|m|optd0 0f 00 /0|286,PROT|
-SLDT|sel16|m|optd16 0f 00 /0|286,PROT|
-SLDT|sel32|m|optd32 0f 00 /0|286,PROT,386|
-SLDT|sel64|m|optd64 0f 00 /0|286,PROT,386|
-STR|sel0|m|optd0 0f 00 /1|286,PROT|
-STR|sel16|m|optd16 0f 00 /1|286,PROT|
-STR|sel32|m|optd32 0f 00 /1|286,PROT,386|
-STR|sel64|m|optd64 0f 00 /1|286,PROT,386|
+SLDT|mem16|m|0f 00 /0|286,PROT|
+SLDT|reg16|m|o16 0f 00 /0|286,PROT|
+SLDT|reg32|m|optd o32 0f 00 /0|286,PROT,386|
+SLDT|reg64|m|optd o64 0f 00 /0|286,PROT,386|
+STR|mem16|m|0f 00 /1|286,PROT|
+STR|reg16|m|o16 0f 00 /1|286,PROT|
+STR|reg32|m|optd o32 0f 00 /1|286,PROT,386|
+STR|reg64|m|optd o64 0f 00 /1|286,PROT,386|
 LOADALL|||0f 07|386,UNDOC,ND,OBSOLETE|
 LOADALL286|||0f 05|286,UNDOC,ND,OBSOLETE|
 F2XM1|||d9 f0|8086,FPU|

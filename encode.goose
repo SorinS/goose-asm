@@ -271,7 +271,9 @@ fn match_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0)
     }
     if is_simd_form(f) { return match_simd(f, ops, force); }
     for tok, i in f.operands {
-        if decorated(ops[i]) || !match_operand(strip_mods(tok), ops[i]) { return false; }
+        if decorated(ops[i]) || ops[i].to != str_contains(tok, "|to") || !match_operand(strip_mods(tok), ops[i]) {
+            return false;
+        }
     }
     return true;
 }
@@ -285,6 +287,18 @@ fn strip_mods(tok0: const u8[:]) -> const u8[:] {
 }
 
 fn match_operand(tok: const u8[:], op: const operand&) -> bool {
+    // The x87, segment, control, debug and test registers.
+    if tok == "fpureg" { return op.kind == OP_REG && op.cls == RC_FPU; }
+    if tok == "fpu0" { return op.kind == OP_REG && op.cls == RC_FPU && op.reg == 0; }
+    if tok == "reg_sreg" { return op.kind == OP_REG && op.cls == RC_SREG; }
+    if tok == "reg_creg" { return op.kind == OP_REG && op.cls == RC_CREG; }
+    if tok == "reg_dreg" { return op.kind == OP_REG && op.cls == RC_DREG; }
+    if tok == "reg_treg" { return op.kind == OP_REG && op.cls == RC_TREG; }
+    if tok.len == 6 && has_prefix(tok, "reg_") && tok[5] == 's' {
+        for sn, i in seg_names {
+            if tok[4..] == sn { return op.kind == OP_REG && op.cls == RC_SREG && op.reg == i; }
+        }
+    }
     if op.kind == OP_REG && op.cls != RC_GPR { return false; }
     if has_prefix(tok, "reg_") {
         if op.kind != OP_REG { return false; }
@@ -302,6 +316,12 @@ fn match_operand(tok: const u8[:], op: const operand&) -> bool {
     if tok == "mem" { return op.kind == OP_MEM; }
     if tok == "mem8" || tok == "mem16" || tok == "mem32" || tok == "mem64" {
         return op.kind == OP_MEM && (op.mem_size == reg_tok_size(tok) || op.mem_size == 0);
+    }
+    // The wider memory operands (mem80 of the x87 loads and stores, mem128
+    // of CMPXCHG16B, …).
+    if tok == "mem80" || tok == "mem128" || tok == "mem256" || tok == "mem512" {
+        let n, _ = atoi(tok[3..]);
+        return op.kind == OP_MEM && (op.mem_size == n || op.mem_size == 0);
     }
     if tok == "imm" { return op.kind == OP_IMM; }
     if tok == "imm8" || tok == "imm16" || tok == "imm32" {
@@ -400,6 +420,7 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
     // The legacy prefixes, in nasm's order: 67, 66, then F2 or F3. A 66,
     // F2 or F3 written before the opcode (and its map) is a mandatory
     // prefix of the instruction, and goes before REX with the others.
+    var pwait = false;
     var p67 = false;
     var p66 = false;
     var prep: u8 = 0;
@@ -408,6 +429,8 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
     var rex_x = false;
     var rex_b = false;
     var rex_forced = false;
+    var opt_mask = 0;           // optw, optd: operand sizes whose prefix is left out
+    var rex_l = false;          // rex.l: in 32-bit mode, LOCK is REX.R (cr8)
     var rex_r1 = false;         // EVEX: bit 4 of the reg field's register (R')
     var rex_b1 = false;         // EVEX: bit 4 of a vector r/m register (X)
     var rex_x1 = false;         // EVEX: bit 4 of a VSIB index (V')
@@ -452,7 +475,7 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
             vx = v;
             prefix_ok = false;
         } else if tok == "wait" {
-            opcode.push(0x9b); // x87 FWAIT prefix (F-variant of FNxxx)
+            pwait = true; // x87 FWAIT (F-variant of FNxxx), before every prefix as nasm writes it
         } else if tok.len == 4 && tok[2..] == "+r" && is_hex_byte(tok[..2]) {
             let b, _ = parse_uint(tok[..2], 16, 8);
             var r = reg_op;
@@ -486,9 +509,17 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
             rm_fixed = tok[3] - '0';
             prefix_ok = false;
         } else if tok == "o16" {
-            p66 = true;
+            if opt_mask & 16 == 0 { p66 = true; }
         } else if tok == "o64" || tok == "w1" {
-            rex_w = true;
+            if opt_mask & 64 == 0 { rex_w = true; }
+        } else if tok == "optw" {
+            // The operation is the same at 16, 32 and 64 bits (moves of a
+            // segment register): nasm leaves out the size prefix.
+            opt_mask = 16 | 32 | 64;
+        } else if tok == "optd" {
+            opt_mask = 64;
+        } else if tok == "rex.l" {
+            rex_l = true;
         } else if tok == "w0" {
             // REX.W not used (nasm's norexw): no byte.
         } else if tok == "f3i" {
@@ -622,13 +653,22 @@ fn encode_form(f: const Form&, ops: const operand[:], mode: Mode, force: i64 = 0
     }
 
     if no_w { rex_w = false; }
+    // In 32-bit mode a control register numbered 8-15 takes LOCK for
+    // REX.R (rex.l), as nasm writes it.
+    var plock = false;
+    if mode != BITS64 && rex_l && rex_r && !rex_w && !rex_x && !rex_b && !rex_forced {
+        plock = true;
+        rex_r = false;
+    }
     // 32-bit protected mode has no REX prefix: a form that needs one (a
     // 64-bit operand via o64, or an extended register r8–r15 / SPL-style byte
     // reg) is simply not encodable here.
     if mode != BITS64 && (rex_w || rex_r || rex_x || rex_b || rex_forced) {
         return [], "form requires REX (64-bit only), not valid in 32-bit mode";
     }
+    if pwait { out.push(0x9b); }
     if p67 { out.push(0x67); }
+    if plock { out.push(0xF0); }
     if p66 { out.push(0x66); }
     if prep != 0 { out.push(prep); }
     if rex_w || rex_r || rex_x || rex_b || rex_forced {

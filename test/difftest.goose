@@ -603,7 +603,7 @@ fn test_coverage_sweep() {
     // nasm takes goose-asm encodes to the same bytes, differs when one is
     // encoded otherwise, is missing when goose-asm cannot encode one, and is
     // refused when nasm takes none of its lines.
-    var fams: FamilyCount[67] = [FamilyCount { .. }; 67];
+    var fams: FamilyCount[70] = [FamilyCount { .. }; 70];
     var k = 0;
     var lines_same = 0;
     var lines_diff = 0;
