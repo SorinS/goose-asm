@@ -1,0 +1,143 @@
+// goose-asm: assemble NASM/Intel-syntax x86/x86-64 source to a flat binary,
+// with nasm's flags.
+//
+//     goose-asm [-f bin] [-o outfile] [-i dir]... [-E] [--] file.asm
+//
+// -f bin is the only format, and the default, as it is nasm's. Without -o
+// the output is the input's name without its extension (goose-asm.out when
+// that would be the input itself). %include looks in the current directory,
+// then in each -i (or -I) directory, as nasm does. -E writes the
+// preprocessed text instead (to -o, else standard output). On an error
+// nothing is written and the exit code is 1.
+
+import std;
+import os;
+import asm from "..";
+
+fn usage() {
+    write_stderr("""
+        usage: goose-asm [-f bin] [-o outfile] [-i dir]... [-E] [--] file.asm
+          -f bin      the output format: a flat binary (the only one, and the default)
+          -o outfile  where the output goes (default: file.asm's name without its extension)
+          -i dir      a directory %include looks in after the current one (also -I, -idir)
+          -E          preprocess only: write the preprocessed text (to -o, else standard output)
+          -v          print the version
+          -h          print this
+
+        """);
+}
+
+fn fatal(msg: const u8[:]) {
+    write_stderr(str("goose-asm: fatal: ", msg, "\n"));
+    exit(1);
+}
+
+// default_output is nasm's default for -f bin: the input without its
+// extension, or goose-asm.out where that is the input itself.
+fn default_output(input: const u8[:]) -> u8[>..] {
+    var slash = -1;
+    var dot = -1;
+    for c, i in input {
+        if c == '/' || c == '\\' { slash = i; dot = -1; }
+        else if c == '.' { dot = i; }
+    }
+    var out: u8[>..] = [];
+    if dot > slash + 1 { out.append(input[..dot]); } else { out.append(input); }
+    if out == input {
+        write_stderr(str("goose-asm: warning: default output file same as input, using `goose-asm.out' for output\n"));
+        out.clear();
+        out.append("goose-asm.out");
+    }
+    return out;
+}
+
+fn main() {
+    var input:  u8[>..] = [];
+    var output: u8[>..] = [];
+    var dirs:   u8[>..] = [];    // the -i directories, each ending in '/' and a NUL
+    var preprocess_only = false;
+    var no_more_options = false;
+    let args = args();
+    var k = 1;
+    while k < args.len {
+        let a = args[k];
+        k++;
+        if no_more_options || a.len == 0 || a[0] != '-' || a == "-" {
+            if input.len > 0 { fatal("more than one input file specified"); }
+            input.append(a);
+            continue;
+        }
+        if a == "--" { no_more_options = true; continue; }
+        if a == "-h" || a == "--help" { usage(); exit(0); }
+        if a == "-v" || a == "--version" {
+            print("goose-asm version ", asm::VERSION, " (the asm package of goose-asm; instruction table from NASM's insns.dat)");
+            exit(0);
+        }
+        if a == "-E" || a == "-e" { preprocess_only = true; continue; }
+        // The options with a value take it in the same word or the next.
+        let flag = a[..2];
+        if flag == "-f" || flag == "-o" || flag == "-i" || flag == "-I" {
+            var v: const u8[:] = a[2..];
+            if v.len == 0 {
+                if k >= args.len { fatal(str("option `", flag, "' requires an argument")); }
+                v = args[k];
+                k++;
+            }
+            if flag == "-f" {
+                if v != "bin" { fatal(str("output format `", v, "' is not supported (only bin)")); }
+            } else if flag == "-o" {
+                output.clear();
+                output.append(v);
+            } else {
+                dirs.append(v);
+                if v.len > 0 && v[v.len - 1] != '/' && v[v.len - 1] != '\\' { dirs.push('/'); }
+                dirs.push(0);
+            }
+            continue;
+        }
+        fatal(str("unrecognised option `", a, "'"));
+    }
+    if input.len == 0 {
+        usage();
+        exit(1);
+    }
+
+    var src: u8[>..] = [];
+    if !read_file(input, src) { fatal(str("unable to open input file `", input, "'")); }
+
+    // %include: the current directory, then each -i directory.
+    fn resolve(name: const u8[:], text: u8[>..]&) -> u8[>..] {
+        if read_file(name, text) { return ""; }
+        var start = 0;
+        for c, i in dirs {
+            if c != 0 { continue; }
+            if read_file(str(dirs[start..i], name), text) { return ""; }
+            start = i + 1;
+        }
+        return "not found in the current directory or an -i directory";
+    }
+
+    if preprocess_only {
+        var r = asm::PreprocessResult { .. };
+        let err = asm::preprocess_with(r, src, resolve);
+        if err.len > 0 {
+            write_stderr(str(input, ": error: ", err, "\n"));
+            exit(1);
+        }
+        var text: u8[>..] = [];
+        text.append(r.text);
+        text.push('\n');
+        if output.len == 0 { write_stdout(text); }
+        else if !write_file(output, text) { fatal(str("unable to open output file `", output, "'")); }
+        return;
+    }
+
+    var l = asm::Listing { .. };
+    let err = asm::assemble_listing_for(l, src, 0, resolve);
+    if err.len > 0 {
+        write_stderr(str(input, ": error: ", err, "\n"));
+        exit(1);
+    }
+    if output.len == 0 { output.append(default_output(input)); }
+    if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }
+}
