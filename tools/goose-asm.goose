@@ -76,6 +76,7 @@ fn main() {
     var predefs: u8[>..] = [];    // the -d and -u directives, a line each
     var ofmt:    u8[>..] = [];    // -f's
     var mangle: const u8[:][4] = ["", "", "", ""]; // --gprefix and the rest, in asm's MG_ order
+    var reproducible = false;                       // --reproducible: a COFF object with no time stamp or file name
     ofmt.append("bin");
     var preprocess_only = false;
     var no_more_options = false;
@@ -90,6 +91,7 @@ fn main() {
             continue;
         }
         if a == "--" { no_more_options = true; continue; }
+        if a == "--reproducible" { reproducible = true; continue; }
         if a.len > 2 && a[..2] == "--" {
             // --gprefix STR and the rest (or --gprefix=STR): nasm's symbol
             // prefixes and suffixes.
@@ -135,7 +137,9 @@ fn main() {
                 k++;
             }
             if flag == "-f" {
-                if v != "bin" && v != "elf64" { fatal(str("unrecognised output format `", v, "' (bin, elf64)")); }
+                if v != "bin" && v != "elf64" && v != "win64" && v != "win32" {
+                    fatal(str("unrecognised output format `", v, "' (bin, elf64, win64, win32)"));
+                }
                 ofmt.clear();
                 ofmt.append(v);
             } else if flag == "-o" {
@@ -182,7 +186,8 @@ fn main() {
         return "not found in the current directory or an -i directory";
     }
 
-    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0, mangle: mangle };
+    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0, mangle: mangle,
+                              timestamp: time_ns() / 1000000000, reproducible: reproducible };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);
@@ -209,7 +214,7 @@ fn main() {
         let file: const u8[:] = if w.file > 0 { asm::listing_file(l, w.file) } else { input };
         write_stderr(str(file, ":", w.lineno, ": warning: ", l.warn_text[w.at..w.end], "\n"));
     }
-    if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else { ".o" })); }
+    if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else if ofmt == "elf64" { ".o" } else { ".obj" })); }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }
     if listing.len > 0 {
         var text: u8[>..] = [];

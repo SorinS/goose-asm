@@ -102,6 +102,67 @@ fn elf_special(attrs: const u8[:], global: bool, ctx: const EvalCtx&, stype: i64
     return "";
 }
 
+// object_emits lists a program's symbols in the order nasm's output
+// formats get them (labels and constants where they are defined, externs
+// where they are declared if used, commons where they are declared); a
+// name of nasm's own (..x, but for ..@ labels) is an error ("unrecognised"
+// or "unrecognized", as the format spells it).
+fn object_emits(emits: Emit[>..]&, p: const Prog&, syms: const SymTab&, spelling: const u8[:]) -> u8[>..] {
+    for &e, k in syms.entries {
+        if e.name.len >= 2 && e.name[0] == '.' && e.name[1] == '.' && !(e.name.len >= 3 && e.name[2] == '@') {
+            if (e.kind == SYM_LABEL || e.kind == SYM_EQU) && e.defined == p.pass && e.line >= 0 {
+                return str("asm: ", spelling, " special symbol `", e.name, "'");
+            }
+            continue;
+        }
+        if e.kind == SYM_LABEL || e.kind == SYM_EQU {
+            if e.defined != p.pass || e.line < 0 { continue; }
+            emits.push(Emit { stmt: e.line, k: 0, entry: k });
+        } else if e.kind == SYM_EXTERN {
+            if e.used == 0 && e.global != GL_REQUIRED { continue; }
+            emits.push(Emit { stmt: e.line, k: 0, entry: k });
+        } else if e.kind == SYM_COMMON {
+            emits.push(Emit { stmt: e.line, k: 0, entry: k });
+        }
+    }
+    sort(emits) { a, b => a.stmt < b.stmt || (a.stmt == b.stmt && (syms.entries[a.entry].order < syms.entries[b.entry].order ||
+        (syms.entries[a.entry].order == syms.entries[b.entry].order && a.entry < b.entry))) };
+    return "";
+}
+
+// object_ext_entry is the symbol entry of each extern's and common's
+// segment (by its number from EXTERN_SEG), -1 for none.
+fn object_ext_entry(p: const Prog&, syms: const SymTab&) -> i64[>..] {
+    var ext_entry: i64[>..] = [];
+    ext_entry.push_n(-1, p.externs);
+    for &e, k in syms.entries {
+        if (e.kind == SYM_EXTERN || e.kind == SYM_COMMON) && e.seg >= EXTERN_SEG && e.seg - EXTERN_SEG < p.externs {
+            ext_entry[e.seg - EXTERN_SEG] = k;
+        }
+    }
+    return ext_entry;
+}
+
+// object_data puts the bytes of the sections in order (of the program's)
+// back to back in data, dstart holding where each section begins (nobits
+// ones take no bytes), a run of statements at a time.
+fn object_data(data: u8[>..]&, dstart: i64[>..]&, p: const Prog&, o: const Out&, order: const i64[:]) {
+    dstart.push_n(0, p.secs.len);
+    var listed: bool[>..] = [];
+    listed.push_n(false, p.secs.len);
+    for k in order {
+        dstart[k] = data.len;
+        listed[k] = true;
+        if !p.secs[k].nobits { data.push_n(0, p.secs[k].len); }
+    }
+    for &st in p.stmts {
+        if st.size <= 0 || st.seg < 0 || st.seg >= p.secs.len || p.secs[st.seg].nobits || !listed[st.seg] { continue; }
+        if st.kind != ST_INSN && st.kind != ST_DIR { continue; }
+        let at = dstart[st.seg] + st.off;
+        copy_from(data[at..at + st.size], o.out[st.out_at..st.out_at + st.size]);
+    }
+}
+
 // elf_object writes a program's ELF64 object to o.image, and the sections'
 // bytes back to back to o.contents (for a listing): an error or "".
 fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>..] {
@@ -124,28 +185,9 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
 
     // The symbols, in the order nasm defines them.
     var emits: Emit[>..] = [];
-    for &e, k in syms.entries {
-        if e.name.len >= 2 && e.name[0] == '.' && e.name[1] == '.' && !(e.name.len >= 3 && e.name[2] == '@') { continue; }
-        if e.kind == SYM_LABEL || e.kind == SYM_EQU {
-            if e.defined != p.pass || e.line < 0 { continue; }
-            emits.push(Emit { stmt: e.line, k: 0, entry: k });
-        } else if e.kind == SYM_EXTERN {
-            if e.used == 0 && e.global != GL_REQUIRED { continue; }
-            emits.push(Emit { stmt: e.line, k: 0, entry: k });
-        } else if e.kind == SYM_COMMON {
-            emits.push(Emit { stmt: e.line, k: 0, entry: k });
-        }
-    }
-    sort(emits) { a, b => a.stmt < b.stmt || (a.stmt == b.stmt && (syms.entries[a.entry].order < syms.entries[b.entry].order ||
-        (syms.entries[a.entry].order == syms.entries[b.entry].order && a.entry < b.entry))) };
-    // The symbol entry of each extern's and common's segment.
-    var ext_entry: i64[>..] = [];
-    ext_entry.push_n(-1, p.externs);
-    for &e, k in syms.entries {
-        if (e.kind == SYM_EXTERN || e.kind == SYM_COMMON) && e.seg >= EXTERN_SEG && e.seg - EXTERN_SEG < p.externs {
-            ext_entry[e.seg - EXTERN_SEG] = k;
-        }
-    }
+    let serr = object_emits(emits, p, syms, "unrecognised");
+    if serr.len > 0 { return copy(serr); }
+    let ext_entry = object_ext_entry(p, syms);
 
     // .strtab: the file's name, then each symbol's in that order; and the
     // symbols, local and global.
@@ -224,17 +266,7 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
     // The sections' data and relocations.
     var data: u8[>..] = [];      // the progbits sections, back to back
     var dstart: i64[>..] = [];   // per program section, where it is in data
-    dstart.push_n(0, p.secs.len);
-    for k in order {
-        dstart[k] = data.len;
-        if !p.secs[k].nobits { data.push_n(0, p.secs[k].len); }
-    }
-    for &st in p.stmts {
-        if st.size <= 0 || st.seg < 0 || st.seg >= p.secs.len || p.secs[st.seg].nobits || shndx[st.seg] == 0 { continue; }
-        if st.kind != ST_INSN && st.kind != ST_DIR { continue; }
-        let at = dstart[st.seg] + st.off;
-        for b in st.size { data[at + b] = o.out[st.out_at + b]; }
-    }
+    object_data(data, dstart, p, o, order);
     // Where the listing finds each section's bytes.
     for k in order { p.secs[k].start = dstart[k]; }
     p.origin = 0;

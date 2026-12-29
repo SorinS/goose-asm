@@ -108,6 +108,11 @@ fn run_nasm_obj(text: const u8[:], fmt: const u8[:]) -> u8[>..], u8[>..], bool {
     c.path.append(nasm);
     c.dir.append(tmp);
     process::arg(c, "nasm");
+    // A COFF object holds the time and the input's name unless nasm is told
+    // --reproducible, which nasm 3 knows; for an older one both are taken
+    // out of its object (goose-asm's is made reproducible).
+    let coff = fmt == "win64" || fmt == "win32";
+    if coff && nasm_major >= 3 { process::arg(c, "--reproducible"); }
     process::args(c, ["-f", fmt, "-o", "out.o", "-l", "out.lst", "t.asm"]);
     c.stdout = process::NULL;
     c.stderr = process::NULL;
@@ -117,6 +122,12 @@ fn run_nasm_obj(text: const u8[:], fmt: const u8[:]) -> u8[>..], u8[>..], bool {
     if code != 0 { return out, lst, false; }
     if !read_file(str(tmp, "/out.o"), out) { return out, lst, false; }
     read_file(str(tmp, "/out.lst"), lst);
+    if coff && nasm_major < 3 && out.len >= 20 {
+        for i in 4..8 { out[i] = 0; }
+        var sympos: i64 = 0;
+        for i in 4 { sympos |= (out[8 + i] as i64) << (8 * i); }
+        for i in sympos + 18..sympos + 36 { if i < out.len { out[i] = 0; } }
+    }
     return out, lst, true;
 }
 
@@ -1281,7 +1292,8 @@ fn test_corpus(fixture: const u8[:]) {
     var objs_refused = 0;
     var lists = 0;
     var lists_same = 0;
-    var progs: u8[>..] = []; // the programs goose-asm assembles, each ended by a NUL, for test_elf_corpus
+    var progs: u8[>..] = []; // the programs goose-asm assembles, each ended by a NUL, for test_obj_corpus
+    var progs32: u8[>..] = []; // the 32-bit ones, for win32
     var lines = split(data, '\n');
     var i = 0;
     while i < lines.len {
@@ -1355,6 +1367,10 @@ fn test_corpus(fixture: const u8[:]) {
             progs.append(text);
             progs.push(0);
         }
+        if kind == "L32" || has_prefix_s(text, "BITS 32\n") {
+            progs32.append(text);
+            progs32.push(0);
+        }
         if !ok {
             rejected++;
             continue;
@@ -1380,38 +1396,44 @@ fn test_corpus(fixture: const u8[:]) {
     format(report, "corpus objects: ", objs_same, " of ", objs, " identical, listings ", lists_same, " of ", lists, "\n");
     format(report, "corpus: ", n, " assembled by goose-asm, ", rejected, " rejected by nasm, ", same, " match, ", differ,
            " differ; ", missed, " taken by nasm and refused by goose-asm\n");
-    test_elf_corpus(progs);
-    test_elf_examples();
+    test_obj_corpus(progs, "elf64");
+    test_obj_corpus(progs, "win64");
+    test_obj_corpus(progs32, "win32");
+    test_obj_examples();
 }
 
-// test_elf_examples assembles examples/elf (which make example-elf links
-// and runs on Linux) against nasm -f elf64: the objects byte for byte.
-fn test_elf_examples() {
-    var names: u8[>..] = [];
-    list_dir("examples/elf", names);
+// test_obj_examples assembles examples/elf (which make example-elf links
+// and runs on Linux) as ELF64 objects and examples/win (make example-win)
+// as win64 and win32 ones, by their names, against nasm: byte for byte.
+fn test_obj_examples() {
     var n = 0;
     var same = 0;
     fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
-    for nm in split(names, '\n') {
-        if nm.len < 5 || nm[nm.len - 4..] != ".asm" { continue; }
-        var src: u8[>..] = [];
-        if !read_file(str("examples/elf/", nm), src) { continue; }
-        n++;
-        var l = asm::Listing { .. };
-        let opts = asm::Options { file_name: "t.asm", format: "elf64", .. };
-        let err = asm::assemble_file(l, src, opts, no_files);
-        let nb, nl, nok = run_nasm_obj(src, "elf64");
-        if err.len == 0 && nok && l.bytes == nb { same++; }
-        else { format(report, "ELF EXAMPLE ", nm, " differs: ", err, "\n"); }
+    for dir in ["examples/elf", "examples/win"] {
+        var names: u8[>..] = [];
+        list_dir(dir, names);
+        for nm in split(names, '\n') {
+            if nm.len < 5 || nm[nm.len - 4..] != ".asm" { continue; }
+            let fmt: const u8[:] = if dir == "examples/elf" { "elf64" } else if find(nm, "32") >= 0 { "win32" } else { "win64" };
+            var src: u8[>..] = [];
+            if !read_file(str(dir, "/", nm), src) { continue; }
+            n++;
+            var l = asm::Listing { .. };
+            let opts = asm::Options { file_name: "t.asm", format: fmt, reproducible: true, .. };
+            let err = asm::assemble_file(l, src, opts, no_files);
+            let nb, nl, nok = run_nasm_obj(src, fmt);
+            if err.len == 0 && nok && l.bytes == nb { same++; }
+            else { format(report, "EXAMPLE ", dir, "/", nm, " differs: ", err, "\n"); }
+        }
     }
-    print("ok   examples/elf: ", same, " of ", n, " objects identical to nasm -f elf64's");
-    if nasm_major >= 3 && same < n { fail(str("examples/elf: ", n - same, " differ from nasm's")); }
+    print("ok   examples/elf and examples/win: ", same, " of ", n, " objects identical to nasm's");
+    if nasm_major >= 3 && same < n { fail(str("examples: ", n - same, " differ from nasm's")); }
 }
 
-// test_elf_corpus assembles each program of the corpus that goose-asm
-// assembles (in 64-bit mode, origin 0) as an ELF64 object, against nasm -f
-// elf64: the object byte for byte, and the listing.
-fn test_elf_corpus(progs: const u8[:]) {
+// test_obj_corpus assembles each program of the corpus that goose-asm
+// assembles (origin 0) as an object of a format, against nasm -f FORMAT:
+// the object byte for byte, and the listing.
+fn test_obj_corpus(progs: const u8[:], fmt: const u8[:]) {
     var n = 0;
     var same = 0;
     var lists_same = 0;
@@ -1430,28 +1452,30 @@ fn test_elf_corpus(progs: const u8[:]) {
         if seen.get(text) { continue; }
         seen.insert(text, true);
         var l = asm::Listing { .. };
-        let opts = asm::Options { file_name: "t.asm", format: "elf64", listing: true };
+        let opts = asm::Options { file_name: "t.asm", format: fmt, listing: true, reproducible: true, .. };
         let err = asm::assemble_file(l, text, opts, resolve);
-        let nb, nl, nok = run_nasm_obj(text, "elf64");
+        let nb, nl, nok = run_nasm_obj(text, fmt);
         if err.len > 0 {
-            if nok { goose_refuses++; format(report, "ELF MISS ", asm::quoted(text), "\n     goose-asm: ", err, "\n"); }
+            if nok { goose_refuses++; format(report, "OBJ ", fmt, " MISS ", asm::quoted(text), "\n     goose-asm: ", err, "\n"); }
             continue;
         }
         if !nok { nasm_refuses++; continue; }
         n++;
         if l.bytes == nb { same++; }
-        else { format(report, "ELF DIFF ", asm::quoted(text), "\n     got  ", hexs(l.bytes), "\n     nasm ", hexs(nb), "\n"); }
+        else { format(report, "OBJ ", fmt, " DIFF ", asm::quoted(text), "\n     got  ", hexs(l.bytes), "\n     nasm ", hexs(nb), "\n"); }
         var lt: u8[>..] = [];
         asm::listing_text(lt, l);
         if lt == nl { lists_same++; }
-        else { format(report, "ELF LISTING ", asm::quoted(text), "\n     got\n", lt, "\n     nasm\n", nl, "\n"); }
+        else { format(report, "OBJ ", fmt, " LISTING ", asm::quoted(text), "\n     got\n", lt, "\n     nasm\n", nl, "\n"); }
     }
-    print("ok   corpus as ELF64 objects: ", same, " of ", n, " identical to nasm -f elf64's, ", lists_same, " listings; nasm refuses ",
+    print("ok   corpus as ", fmt, " objects: ", same, " of ", n, " identical to nasm's, ", lists_same, " listings; nasm refuses ",
           nasm_refuses, ", goose-asm ", goose_refuses, " (in the report)");
-    format(report, "corpus as ELF64 objects: ", same, " of ", n, " identical, listings ", lists_same, "; nasm refuses ", nasm_refuses,
+    format(report, "corpus as ", fmt, " objects: ", same, " of ", n, " identical, listings ", lists_same, "; nasm refuses ", nasm_refuses,
            ", goose-asm ", goose_refuses, "\n");
-    if nasm_major >= 3 && (same < n || lists_same < n) {
-        fail(str("corpus as ELF64 objects: ", n - same, " objects and ", n - lists_same, " listings differ from nasm's"));
+    // (goose-asm refuses a branch to a number with an 8-bit field in COFF,
+    // where nasm writes the instruction without the field.)
+    if nasm_major >= 3 && (same < n || lists_same < n || (fmt == "elf64" && goose_refuses > 0)) {
+        fail(str("corpus as ", fmt, " objects: ", n - same, " objects and ", n - lists_same, " listings differ from nasm's"));
     }
 }
 

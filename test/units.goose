@@ -286,6 +286,23 @@ fn test_elf_mangle() {
     check(ea.len == 0 && eb.len == 0 && a.bytes == b.bytes, str("elf mangle: the command's prefixes first ", ea, eb));
 }
 
+// test_coff_stamp: a COFF object carries Options.timestamp and the input's
+// name in its .file record, and neither when it is reproducible.
+fn test_coff_stamp() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
+    var a = asm::Listing { .. };
+    var b = asm::Listing { .. };
+    let oa = asm::Options { file_name: "a.asm", format: "win64", timestamp: 0x12345678, .. };
+    let ob = asm::Options { file_name: "a.asm", format: "win64", timestamp: 0x12345678, reproducible: true, .. };
+    let ea = asm::assemble_file(a, "nop\n", oa, no_files);
+    let eb = asm::assemble_file(b, "nop\n", ob, no_files);
+    check(ea.len == 0 && eb.len == 0 && a.bytes.len > 40 && a.bytes[..2] == "\x64\x86", str("coff stamp: a win64 object ", ea, eb));
+    check(a.bytes[4..8] == "\x78\x56\x34\x12" && b.bytes[4..8] == "\x00\x00\x00\x00", "coff stamp: the time stamp, or none");
+    let lo: i64 = a.bytes[8];
+    let sympos = lo | ((a.bytes[9] as i64) << 8);
+    check(a.bytes[sympos + 18..sympos + 23] == "a.asm" && b.bytes[sympos + 18] == 0, "coff stamp: the input's name, or none");
+}
+
 fn test_listing() {
     let src = "BITS 64\n%macro m 1\n  mov eax, %1\n  nop\n%endmacro\nstart:\n  m 5\n%rep 2\n  db 1\n%endrep\n  dd start\n  times 3 db 0\n  db \"a very long string of bytes here\"\n  align 16\n  alignb 32\n  jmp start\nlast: dq last\n";
     var want: u8[>..] = [];
@@ -339,6 +356,7 @@ fn main() {
     test_preinclude();
     test_elf_gotpcrel();
     test_elf_mangle();
+    test_coff_stamp();
     if failed > 0 {
         print(failed, " FAILED");
         exit(1);

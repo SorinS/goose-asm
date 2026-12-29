@@ -2385,8 +2385,9 @@ fn predefine(p: Pre&) {
     define_smac(p, "__?FLOAT?__", "", -1, false, "__?FLOAT_DAZ?__,__?FLOAT_ROUND?__", false);
     define_smac(p, "__?OUTPUT_FORMAT?__", "", -1, false, p.format, false);
     define_smac(p, "__OUTPUT_FORMAT__", "", -1, false, p.format, false);
-    define_smac(p, "__?BITS?__", "", -1, false, "64", false);
-    define_smac(p, "__BITS__", "", -1, false, "64", false);
+    let bits: const u8[:] = if p.format == "win32" { "32" } else { "64" };
+    define_smac(p, "__?BITS?__", "", -1, false, bits, false);
+    define_smac(p, "__BITS__", "", -1, false, bits, false);
     var fname: u8[>..] = [];
     nasm_quote(fname, p.file_name);
     define_smac(p, "__?FILE?__", "", -1, false, fname, false);
@@ -2412,6 +2413,7 @@ fn preprocess_with<R>(r: PreprocessResult&, src: const u8[:]) -> u8[>..] {
 fn preprocess_opts<R>(r: PreprocessResult&, src: const u8[:], predefs: const u8[:], file_name: const u8[:],
                       format: const u8[:]) -> u8[>..] {
     var p = Pre { has_resolve: true, file_name: file_name, format: if format.len > 0 { format } else { "bin" }, .. };
+    if p.format == "win32" { p.bits = 32; }
     return preprocess_run(p, r, src, predefs, R);
 }
 

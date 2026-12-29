@@ -33,6 +33,7 @@ import program;
 import listing;
 import sections;
 import elf;
+import coff;
 
 // insns_dat is the vendored insns.dat, whole, embedded when the program is
 // compiled.

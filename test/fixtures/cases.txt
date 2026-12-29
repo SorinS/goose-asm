@@ -1730,6 +1730,118 @@ f: m
 m
 @end
 
+# COFF objects for Windows (win64, win32): sections in the order they were
+# made (an unnamed .text last, its labels undefined as nasm's are),
+# attributes and alignments, the symbol and string tables, relocations with
+# their addends in place, ..imagebase and .pdata/.xdata's default to it,
+# exports, safeseh, @feat.00, win32's zero-extended 64-bit addresses.
+@obj win64
+default rel
+global main:function
+global data_sym
+extern printf
+extern unused_ext
+section .data
+msg: db "hi %d", 10, 0
+data_sym: dd 5
+.loc: dq main
+section .text
+main:
+    sub rsp, 40
+    lea rcx, [msg]
+    mov edx, 42
+    call printf
+    mov rax, [data_sym]
+    add rsp, 40
+    ret
+helper equ 5
+section .rdata
+tbl: dq main, msg
+    dd tbl wrt ..imagebase
+section .bss
+buf: resb 64
+section .averyverylongname
+db 1
+common cbuf 16
+@end
+
+@obj win64
+default rel
+global f1:function
+global f2
+export f1
+export f2
+export f1
+extern ext
+section .text code align=32
+f1: call ext
+    lea rax, [rel 0x1000]
+    jmp 0x2000
+f2: ret
+section .pdata rdata align=4
+    dd f1, f2, xd
+section .xdata
+xd: db 1, 0, 0, 0
+section .mydata data align=64
+    dq f1, ext
+    dd f2 wrt ..imagebase
+section .info info
+    db "hello"
+section .bss2 bss
+    resb 100
+section .text
+    sectalign 64
+    nop
+    align 16
+    ret
+section .rdata
+    dq 1.5
+@end
+
+@obj win64
+start:
+  xor eax, eax
+  jmp start
+  jmp 0x2000
+section .data
+  dq start
+@end
+
+@obj win32
+global _main
+extern _printf
+section .data
+msg: db "hi", 0
+p: dd msg
+section .text
+_main:
+    push msg
+    call _printf
+    add esp, 4
+    mov eax, [p]
+    jmp short .x
+.x: ret
+@end
+
+@obj win32
+global _f1
+global _handler
+extern _ext
+safeseh _handler
+section .text
+_f1: call _ext
+    mov eax, [x]
+    ret
+_handler: ret
+section .data
+x: dd _f1, _ext
+safeseh _f1
+@end
+
+@obj win32
+dq 9999999999999999999999, $
+@end
+
 # A macro call's label is the expansion's first line, listed, with a colon
 # after it when the call had none, as nasm makes it.
 @obj elf64

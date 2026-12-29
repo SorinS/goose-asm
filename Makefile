@@ -129,6 +129,15 @@ example-elf: build ## Assemble, link (CC, LINKFLAGS) and run examples/elf: Linux
 	$(call echo,"examples/elf with $(CC) $(LINKFLAGS)")
 	@sh $(ROOT)/examples/elf/run.sh $(BIN)/goose-asm $(CC) $(LINKFLAGS)
 
+# The Windows examples (examples/win): assembled with goose-asm -f win64 and
+# -f win32 and linked into PE executables with lld-link (LLD_LINK) against
+# kernel32 import libraries llvm-dlltool makes (DLLTOOL). Running them needs
+# Windows.
+.PHONY: example-win
+example-win: build ## Assemble and link examples/win into PE executables (lld-link)
+	$(call echo,"examples/win with lld-link")
+	@sh $(ROOT)/examples/win/build.sh $(BIN)/goose-asm $(ROOT)/build/examples-win
+
 # ------------------------------------------------------------------------------
 # The regression baseline
 # ------------------------------------------------------------------------------

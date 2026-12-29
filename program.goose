@@ -154,6 +154,10 @@ struct Options {
     // The symbols' prefixes and suffixes (--gprefix and the rest, MG_
     // order), set before the source's directives, which cannot change them.
     mangle:    const u8[:][4] = ["", "", "", ""],
+    // A COFF object's time stamp (seconds since 1970; nasm writes the time
+    // it runs), and nasm's --reproducible: 0 for it and no file name.
+    timestamp: i64         = 0,
+    reproducible: bool     = false,
 }
 
 // assemble_file assembles a source file as the command does: %include and
@@ -170,11 +174,15 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     }
     var o = Out { .. };
     var syms = SymTab { .. };
-    let err = assemble_prog(p, o, syms, pre.text, 0, BITS64, R);
+    let err = assemble_prog(p, o, syms, pre.text, 0, if fmt == FMT_WIN32 { BITS32 } else { BITS64 }, R);
     if err.len > 0 { return err; }
     if fmt == FMT_ELF64 {
         let eerr = elf_object(p, o, syms, opts.file_name);
         if eerr.len > 0 { return eerr; }
+    } else if fmt == FMT_WIN64 || fmt == FMT_WIN32 {
+        let cerr = coff_object(p, o, syms, if opts.reproducible { "" } else { opts.file_name },
+                               if opts.reproducible { 0 } else { opts.timestamp });
+        if cerr.len > 0 { return cerr; }
     }
     fill_listing(l, p, o, syms, pre, opts.listing);
     return "";
@@ -184,6 +192,8 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
 fn format_of(name: const u8[:]) -> i64 {
     if name.len == 0 || name == "bin" { return FMT_BIN; }
     if name == "elf64" { return FMT_ELF64; }
+    if name == "win64" { return FMT_WIN64; }
+    if name == "win32" { return FMT_WIN32; }
     return -1;
 }
 
@@ -263,10 +273,12 @@ let D_USE16 = 26;
 let D_USE32 = 27;
 let D_USE64 = 28;
 let D_MANGLE = 29;     // gprefix and the rest (mangle_kind)
+let D_EXPORT = 30;     // win32, win64
+let D_SAFESEH = 31;    // win32
 
 struct DirName { word: const u8[:], d: i64 }
 
-let directive_names: const DirName[38] = [
+let directive_names: const DirName[40] = [
     DirName { "section", D_SECTION }, DirName { "segment", D_SECTION }, DirName { "absolute", D_ABSOLUTE },
     DirName { "bits", D_BITS }, DirName { "default", D_DEFAULT }, DirName { "global", D_GLOBAL },
     DirName { "extern", D_EXTERN }, DirName { "common", D_COMMON }, DirName { "required", D_REQUIRED },
@@ -279,6 +291,7 @@ let directive_names: const DirName[38] = [
     DirName { "prefix", D_MANGLE }, DirName { "gprefix", D_MANGLE }, DirName { "suffix", D_MANGLE },
     DirName { "gsuffix", D_MANGLE }, DirName { "postfix", D_MANGLE }, DirName { "gpostfix", D_MANGLE },
     DirName { "lprefix", D_MANGLE }, DirName { "lsuffix", D_MANGLE }, DirName { "lpostfix", D_MANGLE },
+    DirName { "export", D_EXPORT }, DirName { "safeseh", D_SAFESEH },
 ];
 
 // The names an object's symbols get around them (nasm's mangle_strings):
@@ -366,6 +379,10 @@ root struct Prog {
     mangle_set: i64        = 0,     // which of them are set (bit MG_), once each, as nasm's
     osabi:     i64         = 0,     // an object's OS ABI and its version (the osabi directive)
     abiver:    i64         = 0,
+    exports:   u8[>..]     = [],    // COFF: the export directives' names, each ended by a NUL
+    drectve:   i64         = -1,    // their .drectve section
+    safeseh:   u8[>..]     = [],    // win32: the safeseh directives' names this pass, each ended by a NUL
+    sxdata:    i64         = -1,    // their .sxdata section
     in_abs:    bool        = false, // in [absolute] space (a struc)
     abs_seg:   i64         = NO_SEG,
     abs_off:   i64         = 0,
@@ -693,6 +710,7 @@ fn run_pass<R>(p: Prog&, o: Out&, syms: SymTab&, pass: i64, critical: bool) -> b
     p.origin_set = false;
     p.reldef = false;
     p.warned_abs = false;
+    p.safeseh.clear();
     p.warns.clear();
     p.warn_text.clear();
     p.sectalign_off = false;
@@ -726,7 +744,8 @@ fn advance(p: Prog&, n: i64) {
 // eval_ctx is the context a statement's expressions are evaluated in.
 fn eval_ctx(p: const Prog&, syms: SymTab&) -> EvalCtx {
     return EvalCtx { syms: syms, here_seg: cur_seg(p), here_off: cur_off(p), scope: scope_name(p, syms),
-                     critical: p.critical, pass: p.pass, wrt_names: p.format == FMT_ELF64, shift: p.shift };
+                     critical: p.critical, pass: p.pass, wrt_names: p.format == FMT_ELF64,
+                     wrt_coff: if p.format == FMT_WIN64 { 64 } else if p.format == FMT_WIN32 { 32 } else { 0 }, shift: p.shift };
 }
 
 // scope_name is the local labels' scope: the last label without a dot.
@@ -893,6 +912,19 @@ fn run_stmt<R>(p: Prog&, o: Out&, syms: SymTab&, k: i64) -> u8[>..] {
 // is a later repetition's).
 struct Warn { stmt: i64 = 0, at: i64 = 0, end: i64 = 0, pos: i64 = 0 }
 
+// warn_at_line records a warning an output format gives after the passes,
+// for the statement of a line of the preprocessed text, at a place in its
+// bytes.
+fn warn_at_line(p: Prog&, line: i64, text: const u8[:], pos: i64) {
+    var lo = 0;
+    var hi = p.stmts.len;
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if p.stmts[mid].line < line { lo = mid + 1; } else { hi = mid; }
+    }
+    if lo < p.stmts.len { warn(p, lo, text, pos); }
+}
+
 // warn records a warning for statement k, at a place in its bytes.
 fn warn(p: Prog&, k: i64, text: const u8[:], pos: i64) {
     let a = p.warn_text.len;
@@ -1036,6 +1068,41 @@ fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         while e < w.len && is_wordc(w[e]) { e++; }
         let k = mangle_kind(w[..e]);
         if k >= 0 { set_mangle(p, k, trim_space(arg)); }
+        return "";
+    }
+    if d == D_EXPORT || d == D_SAFESEH {
+        let coff = p.format == FMT_WIN64 || p.format == FMT_WIN32;
+        if !coff || (d == D_SAFESEH && p.format != FMT_WIN32) {
+            return str("asm ", quoted(st.text), ": unrecognized directive [", if d == D_EXPORT { "export" } else { "safeseh" }, "]");
+        }
+        let a = trim_space(arg);
+        if a.len == 0 { return ""; }
+        if d == D_SAFESEH {
+            // .sxdata (made by the first one), and this pass's names.
+            if p.sxdata < 0 { p.sxdata = coff_info_section(p, ".sxdata", SCN_LNK_INFO); }
+            p.safeseh.append(a);
+            p.safeseh.push(0);
+            return "";
+        }
+        // nasm's AddExport, in the first pass: .drectve, made by the first
+        // one, and the name, unless a name before the last added is it.
+        if p.pass != 1 { return ""; }
+        var e = 0;
+        while e < a.len && a[e] != ' ' && a[e] != '\t' { e++; }
+        let name = a[..e];
+        if trim_space(a[e..]).len > 0 { return str("asm ", quoted(st.text), ": unrecognized export qualifier `", trim_space(a[e..]), "'"); }
+        if p.drectve < 0 { p.drectve = coff_info_section(p, ".drectve", COFF_INFO_FLAGS); }
+        var start = 0;
+        var last = -1;
+        for c, i in p.exports { if c == 0 { last = start; start = i + 1; } }
+        start = 0;
+        for c, i in p.exports {
+            if c != 0 { continue; }
+            if start != last && p.exports[start..i] == name { return ""; }
+            start = i + 1;
+        }
+        p.exports.append(name);
+        p.exports.push(0);
         return "";
     }
     if d == D_OSABI {
@@ -1812,7 +1879,10 @@ fn fill_listing_text(l: Listing&, p: const Prog&, o: const Out&, pre: const Prep
     }
     for &f in o.fx {
         let at = image_at(p, f.fseg, f.soff);
-        if !f.rel && (f.seg != NO_SEG || f.wrt != NO_SEG) { l.fixes.push(ListFix { at: at, size: f.size, value: f.off, rel: false }); }
+        // (win32's addresses are 32-bit: a wider one is listed as one and
+        // the zeroes after it.)
+        let size = if p.format == FMT_WIN32 && f.size > 4 { 4 } else { f.size };
+        if !f.rel && (f.seg != NO_SEG || f.wrt != NO_SEG) { l.fixes.push(ListFix { at: at, size: size, value: f.off, rel: false }); }
         else if f.rel && (f.seg == NO_SEG || f.seg != f.fseg || f.wrt != NO_SEG) {
             l.fixes.push(ListFix { at: at, size: f.size, value: f.off, rel: true });
         }

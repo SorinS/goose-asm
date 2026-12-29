@@ -30,6 +30,43 @@ let SHF_MERGE = 0x10;
 let SHF_STRINGS = 0x20;
 let SHF_TLS = 0x400;
 
+// COFF's section flags, and nasm's defaults (outcoff.c's, for win32 and
+// win64): the alignment in bits 20-23 (log2 + 1).
+let SCN_CNT_CODE = 0x20;
+let SCN_CNT_INITIALIZED_DATA = 0x40;
+let SCN_CNT_UNINITIALIZED_DATA = 0x80;
+let SCN_LNK_INFO = 0x200;
+let SCN_LNK_REMOVE = 0x800;
+let SCN_ALIGN_MASK = 0x00F00000;
+let SCN_MEM_EXECUTE = 0x20000000;
+let SCN_MEM_READ = 0x40000000;
+let SCN_MEM_WRITE = 0x80000000;
+let COFF_TEXT_FLAGS = 0x60500020;   // code, 16-byte aligned, execute, read
+let COFF_DATA_FLAGS = 0xC0300040;   // initialized data, 4, read, write
+let COFF_BSS_FLAGS = 0xC0300080;    // uninitialized data, 4, read, write
+let COFF_RDATA_FLAGS = 0x40400040;  // initialized data, 8, read
+let COFF_PDATA_FLAGS = 0x40300040;  // initialized data, 4, read
+let COFF_XDATA_FLAGS = 0x40400040;  // initialized data, 8, read
+let COFF_INFO_FLAGS = 0x00100A00;   // 1, info, remove
+let COFF_MAX_ALIGN = 8192;
+
+// coff_default_flags is nasm's flags for a COFF section of a name.
+fn coff_default_flags(p: const Prog&, name: const u8[:]) -> i64 {
+    if name == ".data" { return COFF_DATA_FLAGS; }
+    if name == ".rdata" { return COFF_RDATA_FLAGS; }
+    if name == ".bss" { return COFF_BSS_FLAGS; }
+    if p.format == FMT_WIN64 && name == ".pdata" { return COFF_PDATA_FLAGS; }
+    if p.format == FMT_WIN64 && name == ".xdata" { return COFF_XDATA_FLAGS; }
+    return COFF_TEXT_FLAGS;
+}
+
+// coff_align_flags is COFF's alignment bits for n bytes (a power of two).
+fn coff_align_flags(n: i64) -> i64 {
+    var l = 0;
+    while (1 << l) < n { l++; }
+    return (l + 1) << 20;
+}
+
 // The flat binary's section flags (outbin.c's).
 let BF_TYPE = 1;       // progbits or nobits given
 let BF_START = 2;
@@ -62,6 +99,13 @@ struct Section {
     // the address its labels have (vstart).
     start:    i64         = 0,
     vstart:   i64         = 0,
+    // COFF's flags (with the default alignment), the alignment a directive
+    // gave (bytes, 0 for the default), sectalign's, and the pass that last
+    // named it.
+    cflags:   i64         = 0,
+    calign:   i64         = 0,
+    csalign:  i64         = 0,
+    cseen:    i64         = 0,
 }
 
 // An ElfKnown is a section ELF knows by name: its type, flags, alignment.
@@ -197,6 +241,9 @@ fn new_section(p: Prog&, name: const u8[:]) -> i64 {
         s.flags = f;
         s.align = a;
         s.nobits = t == SHT_NOBITS;
+    } else if p.format == FMT_WIN64 || p.format == FMT_WIN32 {
+        s.cflags = coff_default_flags(p, name);
+        s.nobits = s.cflags == COFF_BSS_FLAGS;
     } else if p.format == FMT_BIN {
         // .text and .data are progbits, .bss nobits after the last progbits
         // section; any other progbits unless it says nobits.
@@ -220,11 +267,32 @@ fn find_section(p: const Prog&, name: const u8[:]) -> i64 {
     return -1;
 }
 
+// coff_info_section is the section a COFF directive makes for itself
+// (.drectve, .sxdata), made now with flags if new: its index.
+fn coff_info_section(p: Prog&, name: const u8[:], flags: i64) -> i64 {
+    var k = find_section(p, name);
+    if k < 0 {
+        k = new_section(p, name);
+        p.secs[k].cflags = flags;
+        p.secs[k].nobits = false;
+    }
+    if p.secs[k].declared < 0 {
+        p.secs[k].declared = p.ndeclared;
+        p.ndeclared++;
+    }
+    return k;
+}
+
 // section_align raises the current section's alignment to n (a power of
 // two), as nasm's sectalign does.
 fn section_align(p: Prog&, n: i64) {
     if p.in_abs || !is_power2(n) { return; }
     let s .= p.secs[p.cur_sec];
+    if p.format == FMT_WIN64 || p.format == FMT_WIN32 {
+        let a = if n > COFF_MAX_ALIGN { COFF_MAX_ALIGN } else { n };
+        if a > s.csalign { s.csalign = a; }
+        return;
+    }
     if n > s.align { s.align = n; }
     s.bflags |= BF_ALIGN;
 }
@@ -254,6 +322,47 @@ fn section_directive(p: Prog&, syms: SymTab&, arg: const u8[:]) -> u8[>..] {
     p.cur_len = p.secs[k].len;
     p.cur_used = p.secs[k].used;
     p.in_abs = false;
+    if p.format == FMT_WIN64 || p.format == FMT_WIN32 {
+        // nasm's coff_section_names: code (or text), data, rdata, bss, info,
+        // align=N; flags only when the section is new, then the larger
+        // alignment.
+        var flags = 0;
+        var align = 0;
+        for w in fields(attrs) {
+            let lw = str_lower(w);
+            if lw == "code" || lw == "text" { flags = COFF_TEXT_FLAGS; }
+            else if lw == "data" { flags = COFF_DATA_FLAGS; }
+            else if lw == "rdata" { flags = COFF_RDATA_FLAGS; }
+            else if lw == "bss" { flags = COFF_BSS_FLAGS; }
+            else if lw == "info" { flags = COFF_INFO_FLAGS; }
+            else if has_prefix(lw, "align=") {
+                let v = w[6..];
+                var digits = v.len > 0;
+                for c in v { if c < '0' || c > '9' { digits = false; } }
+                if !digits { return "argument to `align' is not numeric"; }
+                var n: i64 = 0;
+                for c in v { if n < (1 << 40) { n = n * 10 + (c - '0'); } }
+                if n != 0 && !is_power2(n) { return "argument to `align' is not a power of two"; }
+                if n > COFF_MAX_ALIGN { return str("maximum alignment in COFF is ", COFF_MAX_ALIGN, " bytes"); }
+                align = n;
+            } else if has_prefix(lw, "comdat=") {
+                return "COMDAT sections are not supported";
+            }
+        }
+        let s .= p.secs[k];
+        if fresh {
+            s.cflags = if flags != 0 { flags } else { coff_default_flags(p, name) };
+            s.nobits = s.cflags == COFF_BSS_FLAGS;
+            s.calign = align;
+        } else {
+            if flags != 0 && (flags ^ s.cflags) & ~SCN_ALIGN_MASK != 0 && s.cseen == p.pass {
+                note_parse_warn(str("section attributes changed on redeclaration of section `", name, "' [-w+other]"));
+            }
+            if align > s.calign { s.calign = align; }
+        }
+        s.cseen = p.pass;
+        return "";
+    }
     if p.format == FMT_ELF64 {
         if name == ".shstrtab" || name == ".strtab" || name == ".symtab" || name == ".symtab_shndx" {
             return str("attempt to redefine reserved section name ", quoted(name));
