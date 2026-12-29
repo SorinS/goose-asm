@@ -225,21 +225,32 @@ fn assemble(src: const u8[:]) -> u8[>..], u8[>..] { return assemble_mode(src, BI
 // does not define is an error.
 fn assemble_mode(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
     var out: u8[>..] = [];
-    if fast_line(out, src, mode, false, 1, null, null) { return out, ""; }
-    return assemble_mode_pipeline(src, mode);
+    if !fast_line(out, src, mode, false, 1, null, null) {
+        let err = mode_pipeline(out, src, mode);
+        if err.len > 0 { return [], copy(err); }
+    }
+    return out, "";
 }
 
 // assemble_mode_pipeline is assemble_mode through the whole pipeline, a
 // program of the line, for every line: what fast_line must give.
 fn assemble_mode_pipeline(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    let err = mode_pipeline(out, src, mode);
+    if err.len > 0 { return [], copy(err); }
+    return out, "";
+}
+
+// mode_pipeline assembles a program of the line, its bytes appended to
+// out: an error or "".
+fn mode_pipeline(out: u8[>..]&, src: const u8[:], mode: Mode) -> u8[>..] {
     var p = Prog { .. };
     var o = Out { .. };
     var syms = SymTab { .. };
     let err = assemble_prog(p, o, syms, src, 0, mode, no_file);
-    if err.len > 0 { return [], copy(err); }
-    var out: u8[>..] = [];
+    if err.len > 0 { return copy(err); }
     image_bytes(out, o);
-    return out, "";
+    return "";
 }
 
 // fast_line assembles a line that is one instruction as the pipeline
@@ -2147,8 +2158,11 @@ fn assemble_line_mode(line: const u8[:], labels: SymMap?, mode: Mode) -> u8[>..]
 // their (nominal) offsets in the line's section, constants as numbers.
 fn line_against(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mode) -> u8[>..], u8[>..] {
     var out: u8[>..] = [];
-    if fast_line(out, line, mode, true, 2, labels, constants) { return out, ""; }
-    return line_against_pipeline(line, labels, constants, mode, false);
+    if !fast_line(out, line, mode, true, 2, labels, constants) {
+        let err = line_pipeline(out, line, labels, constants, mode, false);
+        if err.len > 0 { return [], copy(err); }
+    }
+    return out, "";
 }
 
 // line_against_pipeline is line_against through the pipeline (a statement
@@ -2156,8 +2170,17 @@ fn line_against(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mo
 // every, all the names are defined; else, for an instruction, only those
 // it uses (line_names), which gives the same.
 fn line_against_pipeline(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mode, every: bool) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    let err = line_pipeline(out, line, labels, constants, mode, every);
+    if err.len > 0 { return [], copy(err); }
+    return out, "";
+}
+
+// line_pipeline is line_against_pipeline's work, the bytes appended to
+// out: an error or "".
+fn line_pipeline(out: u8[>..]&, line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mode, every: bool) -> u8[>..] {
     let st0 = parse_stmt(line, 0);
-    if st0.kind == ST_NONE { return [], ""; }
+    if st0.kind == ST_NONE { return ""; }
     var p = Prog { .. };
     var o = Out { .. };
     var syms = SymTab { .. };
@@ -2179,12 +2202,13 @@ fn line_against_pipeline(line: const u8[:], labels: SymMap?, constants: SymMap?,
     p.bits = mode;
     let err = run_stmt(p, o, syms, 0, no_file);
     if have_warns { take_warns(p, 0); }
-    if err.len > 0 { return [], copy(err); }
+    if err.len > 0 { return copy(err); }
     p.secs[p.cur_sec].len = p.cur_len;
     p.secs[p.cur_sec].used = p.secs[p.cur_sec].used || p.cur_used;
     let rerr = build_image(p, o);
-    if rerr.len > 0 { return [], copy(rerr); }
-    return copy(o.image), "";
+    if rerr.len > 0 { return copy(rerr); }
+    out.append(o.image);
+    return "";
 }
 
 // all_names defines every label (at its offset in the line's section) and
