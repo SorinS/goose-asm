@@ -1842,6 +1842,30 @@ safeseh _f1
 dq 9999999999999999999999, $
 @end
 
+@obj win64
+default rel
+extern __imp_ExitProcess
+extern __imp_MessageBoxA
+global WinMainCRTStartup
+common shared 64
+section .data
+cap: db "goose", 0
+section .text
+WinMainCRTStartup:
+    sub rsp, 40
+    xor ecx, ecx
+    lea rdx, [cap]
+    lea r8, [cap]
+    xor r9d, r9d
+    call [__imp_MessageBoxA]
+    mov rax, [shared wrt ..imagebase]
+    xor ecx, ecx
+    call [__imp_ExitProcess]
+    times 3 dq WinMainCRTStartup, shared
+section .data
+    dd cap - $, 0
+@end
+
 # A macro call's label is the expansion's first line, listed, with a colon
 # after it when the call had none, as nasm makes it.
 @obj elf64

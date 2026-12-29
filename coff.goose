@@ -207,6 +207,9 @@ fn coff_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], timesta
             return "asm: COFF format does not support segment base references";
         }
         if f.wrt == WRT_SYMTAB { return "asm: wrt ..symtab is not supported"; }
+        // win32 takes no WRT (nasm's coff_out says so first); win64 takes
+        // ..imagebase for an address, and ignores it on a relative field.
+        if !win64 && f.wrt != NO_SEG { return "asm: WRT not supported by COFF output formats"; }
         // win64: in .pdata and .xdata a value is wrt ..imagebase unless it
         // says otherwise, as nasm's coff_out has it.
         var wrt = f.wrt;
@@ -214,7 +217,6 @@ fn coff_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], timesta
         var rtype = 0;
         var value: i64 = 0;
         if f.rel {
-            if f.wrt != NO_SEG { return "asm: COFF format does not support WRT types"; }
             if f.size == 2 { return "asm: COFF format does not support 16-bit relocations"; }
             if f.size != 4 { return str("asm: COFF format does not support ", f.size * 8, "-bit relative relocations"); }
             if f.seg == NO_SEG && !win64 { return "asm: Win32 COFF does not correctly support relative references to absolute addresses"; }
