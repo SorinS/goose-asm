@@ -168,7 +168,7 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     var pre = PreprocessResult { .. };
     let perr = preprocess_opts(pre, src, opts.predefs, opts.file_name, opts.format, R);
     if perr.len > 0 { return str("asm: ", perr); }
-    var p = Prog { format: fmt, .. };
+    var p = Prog { format: fmt, wrt_names: if fmt == FMT_ELF64 { 1 } else if fmt == FMT_WIN64 { 64 } else if fmt == FMT_WIN32 { 32 } else { 0 }, .. };
     for m, k in opts.mangle {
         if m.len > 0 { set_mangle(p, k, m); }
     }
@@ -362,6 +362,7 @@ root struct Prog {
     moved:     bool        = false, // whether this pass moved a statement
     scope_k:   i64         = -1,    // the local labels' scope: the last label without a dot (a symbol), -1 for none
     format:    i64         = FMT_BIN, // the output format, whose sections the program's are
+    wrt_names: i64         = 0,     // its WRT targets (EvalCtx.wrt_names)
     secs:      Section[>..] = [],   // the sections, .text first
     cur_sec:   i64         = 0,     // the current section
     cur_len:   i64         = 0,     // its length, while it is current (secs[cur_sec].len is written back when it stops being)
@@ -744,8 +745,7 @@ fn advance(p: Prog&, n: i64) {
 // eval_ctx is the context a statement's expressions are evaluated in.
 fn eval_ctx(p: const Prog&, syms: SymTab&) -> EvalCtx {
     return EvalCtx { syms: syms, here_seg: cur_seg(p), here_off: cur_off(p), scope: scope_name(p, syms),
-                     critical: p.critical, pass: p.pass, wrt_names: p.format == FMT_ELF64,
-                     wrt_coff: if p.format == FMT_WIN64 { 64 } else if p.format == FMT_WIN32 { 32 } else { 0 }, shift: p.shift };
+                     critical: p.critical, pass: p.pass, wrt_names: p.wrt_names, shift: p.shift };
 }
 
 // scope_name is the local labels' scope: the last label without a dot.

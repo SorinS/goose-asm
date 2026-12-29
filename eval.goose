@@ -1055,8 +1055,7 @@ struct EvalCtx {
     scope:     const u8[:] = "",
     critical:  bool        = true,
     pass:      i64         = 1,
-    wrt_names: bool        = false, // whether ..plt, ..got and the rest are WRT targets (ELF)
-    wrt_coff:  i64         = 0,     // COFF's: 64 (..imagebase and ..symtab), 32 (..symtab), 0 none
+    wrt_names: i64         = 0,     // the format's WRT targets: 1 ELF's (..plt, ..got, …), 64 win64's (..imagebase, ..symtab), 32 win32's (..symtab), 0 none
     // shift is how far this pass has moved the current statement from where
     // the last pass had it; a label of this section not yet defined in this
     // pass is taken to have moved as far (see lookup_symbol).
@@ -1087,11 +1086,11 @@ fn wrt_special(name: const u8[:]) -> i64 {
 // its offset, a constant its value, an undefined name unknown (forward set)
 // or, where undefined names are errors, the error.
 fn lookup_symbol(ctx: const EvalCtx&, name: const u8[:], forward: bool&) -> ExprVal, u8[>..] {
-    if ctx.wrt_names || ctx.wrt_coff != 0 {
+    if ctx.wrt_names != 0 {
         var w = NO_SEG;
-        if ctx.wrt_names { w = wrt_special(name); }
+        if ctx.wrt_names == 1 { w = wrt_special(name); }
         else if name == "..symtab" { w = WRT_SYMTAB; }
-        else if ctx.wrt_coff == 64 && name == "..imagebase" { w = WRT_IMAGEBASE; }
+        else if ctx.wrt_names == 64 && name == "..imagebase" { w = WRT_IMAGEBASE; }
         if w != NO_SEG {
             var v = ExprVal { .. };
             v.segs.push(SegTerm { w, 1 });

@@ -1324,7 +1324,6 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
         if called { return true; }
     }
     track_bits(p, out);
-    track_sect(p, out);
     put(p, r, out, org);
     return true;
 }
@@ -1536,7 +1535,8 @@ fn macro_token(line: const u8[:]) -> const u8[:] {
 // track_sect follows nasm's section, segment and absolute macros, which
 // define __?SECT?__ as the directive they make ("[section .data]"), the
 // line that returns to the section (a bracketed directive leaves it).
-fn track_sect(p: Pre&, line: const u8[:]) {
+// (recursive: goose keeps it out of the line's loop.)
+recursive fn track_sect(p: Pre&, line: const u8[:]) {
     var i = 0;
     while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
     if i >= line.len { return; }
@@ -1561,6 +1561,9 @@ fn track_bits(p: Pre&, line: const u8[:]) {
     if s.len > 0 && s[0] == '[' { s = trim_space(s[1..]); }
     if s.len < 5 { return; }
     let c = lower_byte(s[0]);
+    // (A line that may be a section, segment or absolute macro's: those
+    // define __?SECT?__, out of the line's loop.)
+    if (c == 's' || c == 'a') && s.len >= 9 { track_sect(p, line); return; }
     if c != 'b' && c != 'u' { return; }
     var bits = 0;
     if has_prefix_fold(s, "bits") && (s[4] == ' ' || s[4] == '\t') {
