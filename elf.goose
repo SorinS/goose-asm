@@ -164,8 +164,13 @@ fn object_data(data: u8[>..]&, dstart: i64[>..]&, p: const Prog&, o: const Out&,
 }
 
 // elf_object writes a program's ELF64 object to o.image, and the sections'
-// bytes back to back to o.contents (for a listing): an error or "".
-fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>..] {
+// bytes back to back to o.contents (for a listing): an error or "". With
+// debug, nasm's -g -F dwarf: the DWARF sections (dwarf.goose) after the
+// program's, their sections' symbols after the program's, and data labels
+// typed as nasm's debug formats type them; pre says where each line is,
+// comp_dir is the input's directory.
+fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: const PreprocessResult&, debug: bool,
+              comp_dir: const u8[:]) -> u8[>..] {
     // The sections in output order: as a directive first named them, the
     // default .text after them unless one did (and only if used).
     var order: i64[>..] = [];
@@ -199,7 +204,20 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
     var globals: ElfSym[>..] = [];
     var global_of: i64[>..] = [];  // per symbol entry, its number among the globals, -1 for none
     global_of.push_n(-1, syms.entries.len);
-    for &em in emits {
+    // With debug, the size nasm's debug formats give each symbol: the last
+    // defined before a data or reserve line takes its size (and is typed
+    // an object, unless it has a type or is absolute).
+    var dsize: i64[>..] = [];
+    dsize.push_n(0, emits.len);
+    if debug {
+        var ei = 0;
+        var last = -1;
+        for &st, k in p.stmts {
+            while ei < emits.len && emits[ei].stmt <= k { last = ei; ei++; }
+            if st.dsize > 0 && last >= 0 && dsize[last] == 0 && st.kind == ST_INSN { dsize[last] = st.dsize; }
+        }
+    }
+    for &em, emi in emits {
         let e = syms.entries[em.entry];
         let pos = strtab.len;
         let is_global = e.kind == SYM_EXTERN || e.kind == SYM_COMMON || e.global == GL_GLOBAL || e.global == GL_EXTERN ||
@@ -251,6 +269,10 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
            p.secs[e.seg].flags & SHF_TLS != 0 {
             stype = STT_TLS;
         }
+        if dsize[emi] > 0 && stype == STT_NOTYPE && sym.shndx != SHN_ABS {
+            stype = STT_OBJECT;
+            sym.size = dsize[emi];
+        }
         sym.info = (bind << 4) | stype;
         sym.other = vis;
         if bind == STB_LOCAL {
@@ -261,7 +283,10 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
         }
     }
     let nsect = order.len;
-    let first_global = 2 + nsect + locals.len;
+    // With debug, the symbols of .debug_info, .debug_abbrev and .debug_line
+    // follow the sections'.
+    let ndebug = if debug { 3 } else { 0 };
+    let first_global = 2 + nsect + ndebug + locals.len;
 
     // The sections' data and relocations.
     var data: u8[>..] = [];      // the progbits sections, back to back
@@ -385,6 +410,21 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
         shstrtab.append(p.secs[k].name);
         shstrtab.push(0);
     }
+    // With debug, the DWARF sections and their names.
+    var dw = DwarfOut { .. };
+    let dnames: const u8[:][10] = [".debug_aranges", ".rela.debug_aranges", ".debug_pubnames", ".debug_info",
+                                    ".rela.debug_info", ".debug_abbrev", ".debug_line", ".rela.debug_line",
+                                    ".debug_frame", ".debug_loc"];
+    var dname_at: i64[10] = [0; 10];
+    if debug {
+        dwarf_sections(dw, p, pre, shndx, nsect, file_name, comp_dir);
+        for n, i in dnames {
+            dname_at[i] = shstrtab.len;
+            shstrtab.append(n);
+            shstrtab.push(0);
+        }
+    }
+    let ndsect = if debug { 10 } else { 0 };
     let shstrtab_name = shstrtab.len;
     shstrtab.append(".shstrtab");
     shstrtab.push(0);
@@ -422,14 +462,21 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
     sym_out(ElfSym { .. });
     sym_out(ElfSym { strpos: 1, info: (STB_LOCAL << 4) | STT_FILE, shndx: SHN_ABS, .. });
     for i in nsect { sym_out(ElfSym { info: (STB_LOCAL << 4) | STT_SECTION, shndx: i + 1, .. }); }
+    if debug {
+        // .debug_info's, .debug_abbrev's and .debug_line's: section
+        // symbols, but untyped where the program has no section (nasm types
+        // them with what its loop over the sections left).
+        let dt = if nsect > 0 { STT_SECTION } else { STT_NOTYPE };
+        for j in [3, 5, 6] { sym_out(ElfSym { info: (STB_LOCAL << 4) | dt, shndx: 1 + nsect + j, .. }); }
+    }
     for &s in locals { sym_out(s); }
     for &s in globals { sym_out(s); }
 
     // The headers: the program's sections, the tables, the .rela sections.
     var nrel = 0;
     for k in order { if has_rel[k] { nrel++; } }
-    let nsections = 1 + nsect + 3 + nrel;
-    let shstrndx = 1 + nsect;
+    let nsections = 1 + nsect + ndsect + 3 + nrel;
+    let shstrndx = 1 + nsect + ndsect;
     var foffs = align_up(64 + 64 * nsections, 16);
     var hdrs: u8[>..] = [];
     var blobs: u8[>..] = [];  // the data after the headers
@@ -455,6 +502,27 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
         let s = p.secs[k];
         header(name_at[i], s.stype, s.flags, !s.nobits, s.len, 0, 0, s.align, s.entsize);
         if !s.nobits { blob(data[dstart[k]..dstart[k] + s.len]); }
+    }
+    if debug {
+        let d0 = 1 + nsect;
+        let symtab_ndx = shstrndx + 1;
+        header(dname_at[0], 1, 0, true, dw.aranges.len, 0, 0, 1, 0);
+        blob(dw.aranges);
+        header(dname_at[1], 4, 0, true, dw.aranges_rel.len, symtab_ndx, d0, 8, 24);
+        blob(dw.aranges_rel);
+        header(dname_at[2], 1, 0, true, 0, 0, 0, 1, 0);
+        header(dname_at[3], 1, 0, true, dw.info.len, 0, 0, 1, 0);
+        blob(dw.info);
+        header(dname_at[4], 4, 0, true, dw.info_rel.len, symtab_ndx, d0 + 3, 8, 24);
+        blob(dw.info_rel);
+        header(dname_at[5], 1, 0, true, dw.abbrev.len, 0, 0, 1, 0);
+        blob(dw.abbrev);
+        header(dname_at[6], 1, 0, true, dw.line.len, 0, 0, 1, 0);
+        blob(dw.line);
+        header(dname_at[7], 4, 0, true, dw.line_rel.len, symtab_ndx, d0 + 6, 8, 24);
+        blob(dw.line_rel);
+        header(dname_at[8], 1, 0, true, 0, 0, 0, 8, 0);
+        header(dname_at[9], 1, 0, true, 0, 0, 0, 1, 0);
     }
     header(shstrtab_name, 3, 0, true, shstrtab.len, 0, 0, 1, 0);
     blob(shstrtab);

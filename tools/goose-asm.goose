@@ -24,6 +24,7 @@
 import std;
 import os;
 import asm from "..";
+import sys from "SorinS/goose-sys@v1.0.0";   // realpath, for -g's directory
 
 fn usage() {
     write_stderr("""
@@ -44,6 +45,8 @@ fn usage() {
           --gprefix STR, --gpostfix STR, --lprefix STR, --lpostfix STR (also --prefix, --postfix,
                       --suffix, --gsuffix, --lsuffix): put STR before or after the names of an
                       object's global and extern symbols (g) or its other ones (l)
+          -g          debug information (DWARF for elf64, as nasm -g -F dwarf); -F dwarf the same,
+                      -gdwarf too
           -v          print the version
           -h          print this
 
@@ -76,6 +79,31 @@ fn default_output(input: const u8[:], ext: const u8[:]) -> u8[>..] {
     return out;
 }
 
+// debug_format is the debug format nasm's -g and -F ask for an output
+// format: nasm's default (dwarf for elf64, cv8 for COFF, null for a flat
+// binary) where -F named none; fatal for one goose-asm does not write.
+fn debug_format(asked: const u8[:], ofmt: const u8[:]) -> const u8[:] {
+    let f: const u8[:] = if asked.len > 0 { asked } else if ofmt == "elf64" { "dwarf" } else if ofmt == "bin" { "null" }
+                         else { "cv8" };
+    let known = (ofmt == "elf64" && (f == "dwarf" || f == "stabs")) || ((ofmt == "win64" || ofmt == "win32") && f == "cv8") ||
+                f == "null";
+    if !known { fatal(str("unrecognized debug format `", f, "' for output format `", ofmt, "'")); }
+    if f != "dwarf" && f != "null" { fatal(str("debug format `", f, "' is not supported (goose-asm writes dwarf for elf64)")); }
+    return f;
+}
+
+// debug_dir is the directory nasm's DWARF names the input's: the directory
+// of its real path, with a '/' at the end.
+fn debug_dir(input: const u8[:]) -> u8[>..] {
+    var rp = sys::realpath(input);
+    if rp.len == 0 { rp.append(input); }
+    var slash = -1;
+    for c, i in rp { if c == '/' { slash = i; } }
+    var out: u8[>..] = [];
+    if slash < 0 { out.append("."); } else { out.append(rp[..slash + 1]); }
+    return out;
+}
+
 fn main() {
     var input:   u8[>..] = [];
     var output:  u8[>..] = [];
@@ -85,6 +113,8 @@ fn main() {
     var ofmt:    u8[>..] = [];    // -f's
     var mangle: const u8[:][4] = ["", "", "", ""]; // --gprefix and the rest, in asm's MG_ order
     var reproducible = false;                       // --reproducible: a COFF object with no time stamp or file name
+    var debug = false;                              // -g, -F: debug information
+    var debug_asked: u8[>..] = [];                  // the format -F or -gFORMAT named
     ofmt.append("bin");
     var preprocess_only = false;
     var no_more_options = false;
@@ -137,6 +167,27 @@ fn main() {
             exit(0);
         }
         if a == "-E" || a == "-e" { preprocess_only = true; continue; }
+        if a.len >= 2 && a[..2] == "-g" {
+            // -g, or -gFORMAT (-g -F FORMAT).
+            debug = true;
+            if a.len > 2 {
+                debug_asked.clear();
+                debug_asked.append(asm::trim_space(a[2..]));
+            }
+            continue;
+        }
+        if a.len >= 2 && a[..2] == "-F" {
+            var v: const u8[:] = a[2..];
+            if v.len == 0 {
+                if k >= args.len { fatal("option `-F' requires an argument"); }
+                v = args[k];
+                k++;
+            }
+            debug = true;
+            debug_asked.clear();
+            debug_asked.append(v);
+            continue;
+        }
         let flag = a[..2];
         if flag == "-O" {
             let level = a[2..];
@@ -199,14 +250,32 @@ fn main() {
         var start = 0;
         for c, i in dirs {
             if c != 0 { continue; }
-            if read_file(str(dirs[start..i], name), text) { return ""; }
+            // Found in an include directory: its path, after a NUL, which
+            // debug information names the file by.
+            let path = str(dirs[start..i], name);
+            if read_file(path, text) {
+                var r: u8[>..] = [];
+                r.push(0);
+                r.append(path);
+                return r;
+            }
             start = i + 1;
         }
         return "not found in the current directory or an -i directory";
     }
 
+    var dfmt: u8[>..] = [];
+    var ddir: u8[>..] = [];
+    if debug {
+        let f = debug_format(debug_asked, ofmt);
+        if f != "null" {
+            dfmt.append(f);
+            ddir.append(debug_dir(input));
+        }
+    }
     let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0, mangle: mangle,
-                              timestamp: time_ns() / 1000000000, reproducible: reproducible };
+                              timestamp: time_ns() / 1000000000, reproducible: reproducible, debug: dfmt,
+                              debug_dir: ddir };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);

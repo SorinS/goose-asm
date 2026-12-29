@@ -159,6 +159,12 @@ struct Options {
     // it runs), and nasm's --reproducible: 0 for it and no file name.
     timestamp: i64         = 0,
     reproducible: bool     = false,
+    // Debug information (nasm's -g and -F): "" for none, "dwarf" for an
+    // ELF64 object's DWARF; and the directory the input is in, as nasm
+    // names it in the compilation unit (its real path, with a '/' at the
+    // end).
+    debug:     const u8[:] = "",
+    debug_dir: const u8[:] = "",
 }
 
 // assemble_file assembles a source file as the command does: %include and
@@ -177,8 +183,11 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     var syms = SymTab { .. };
     let err = assemble_prog(p, o, syms, pre.text, 0, if fmt == FMT_WIN32 { BITS32 } else { BITS64 }, R);
     if err.len > 0 { return err; }
+    if opts.debug.len > 0 && !(opts.debug == "dwarf" && fmt == FMT_ELF64) {
+        return str("asm: debug format ", quoted(opts.debug), " is not supported for output format ", quoted(opts.format));
+    }
     if fmt == FMT_ELF64 {
-        let eerr = elf_object(p, o, syms, opts.file_name);
+        let eerr = elf_object(p, o, syms, opts.file_name, pre, opts.debug == "dwarf", opts.debug_dir);
         if eerr.len > 0 { return eerr; }
     } else if fmt == FMT_WIN64 || fmt == FMT_WIN32 {
         let cerr = coff_object(p, o, syms, if opts.reproducible { "" } else { opts.file_name },
@@ -468,6 +477,9 @@ struct Stmt {
     unit:  i64         = 0,
     res:   i64         = 0,
     bin:   i64         = 0,
+    // For debug information: the size nasm's debug formats give the label
+    // before a data or reserve line (debug_typevalue), 0 for none.
+    dsize: i64         = 0,
 }
 
 // A Prog holds a program being assembled: its text and statements, and the
@@ -1448,6 +1460,7 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
     st.unit = 0;
     st.res = 0;
     st.bin = 0;
+    st.dsize = 0;
     var sc = scanner(st.body);
     var ins = insn0;
     var times = 1;
@@ -1523,9 +1536,15 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
     scan(sc);
     let mnem: const u8[:] = ins.mnem;
     let dw = data_width(mnem);
-    if dw != 0 { return run_data(p, o, syms, st, sc, dw, times, ctx); }
+    if dw != 0 {
+        if times > 0 && sc.tok.kind != TK_EOS { st.dsize = debug_data_size(dw); }
+        return run_data(p, o, syms, st, sc, dw, times, ctx);
+    }
     let rw = reserve_width(mnem);
-    if rw != 0 { return run_reserve(p, o, syms, st, sc, mnem, rw, times, ctx); }
+    if rw != 0 {
+        if times > 0 { st.dsize = rw; }
+        return run_reserve(p, o, syms, st, sc, mnem, rw, times, ctx);
+    }
     if mnem == "INCBIN" { return run_incbin(p, o, st, sc, times, ctx, R); }
     if mnem == "EQU" { return stmt_error(st, "EQU not preceded by label"); }
     if first_form(mnem) < 0 { return stmt_error(st, str("unknown instruction ", quoted(word))); }
@@ -1665,7 +1684,8 @@ fn run_incbin<R>(p: Prog&, o: Out&, st: Stmt&, sc: Scanner&, times: i64, ctx: co
     }
     var data: u8[>..] = [];
     let rerr = R(name, data);
-    if rerr.len > 0 { return stmt_error(st, str("`incbin': unable to open file ", quoted(name), ": ", rerr)); }
+    // (A NUL and a path after it: found at that path.)
+    if rerr.len > 0 && rerr[0] != 0 { return stmt_error(st, str("`incbin': unable to open file ", quoted(name), ": ", rerr)); }
     var a = base;
     if a > data.len { a = data.len; }
     var b = data.len;
