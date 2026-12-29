@@ -34,6 +34,7 @@ import listing;
 import sections;
 import elf;
 import dwarf;
+import disasm;
 import coff;
 
 // insns_dat is the vendored insns.dat, whole, embedded when the program is
