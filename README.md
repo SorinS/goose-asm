@@ -1,15 +1,16 @@
 # goose-asm
 
 An x86 and x86-64 assembler for [Goose](https://github.com/aardappel/goose),
-written in Goose. It reads NASM's Intel syntax and writes a flat binary,
-byte for byte as `nasm -f bin` does within the limits below. NASM's own
-instruction table, `insns.dat`, drives it: the table is compiled into the
-program, and a hand-written encoder interprets each form's code string.
+written in Goose. It reads NASM's language, its preprocessor included, and
+writes a flat binary byte for byte as `nasm -f bin` does, with a listing in
+nasm's format. NASM's own instruction table, `insns.dat`, drives it: its
+macros are expanded as nasm's `preinsns.pl` expands them, forms are picked
+as nasm's matcher picks them and encoded as nasm's encoder encodes them.
 
 | | | |
 |---|---|---|
 | `asm` | the library | single instructions, whole programs and their listings, the preprocessor, the per-line entry points an editor uses |
-| `goose-asm` | the command | `goose-asm [-f bin] [-o out] [-i dir] file.asm` |
+| `goose-asm` | the command | `goose-asm [-f bin] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [-i dir] file.asm` |
 
 ## Using it
 
@@ -18,14 +19,19 @@ program, and a hand-written encoder interprets each form's code string.
 ```bash
 make build                                  # bin/goose-asm
 bin/goose-asm -o hello examples/hello.asm   # the same bytes as nasm -f bin -o hello examples/hello.asm
+bin/goose-asm -dNO_VGA -l kernel.lst kernel.asm   # nasm's -d and its listing
 bin/goose-asm -E -i inc prog.asm            # the preprocessed text
 ```
 
 `-f bin` is the only format, and the default, as it is nasm's. Without
 `-o` the output is the input's name without its extension (`goose-asm.out`
-where that would be the input itself). `%include` looks in the current
-directory, then in each `-i` (or `-I`) directory. On an error nothing is
-written and the exit code is 1.
+where that would be the input itself). `-d NAME[=VALUE]` (or `-D`) defines
+a macro before the first line, `-u NAME` (or `-U`) undefines one, `-p
+FILE` (or `-P`) includes a file first. `%include` and `incbin` look in the
+current directory, then in each `-i` (or `-I`) directory. `-l FILE`
+writes a listing in nasm's format. `-Ox`, nasm's default, is the only
+optimization level; `-w` and `-W` are taken and change nothing. On an
+error nothing is written and the exit code is 1.
 
 ### The library
 
@@ -39,7 +45,7 @@ fn main() {
     let b, err = asm::assemble("mov rax, [rbx+rcx*4+8]");
     print(b.len, " bytes ", err);
 
-    // A program: labels and branches, data, EQU, %define, %include.
+    // A program: labels and branches, data, EQU, macros, %include.
     let src = "start:\n  mov ecx, 3\nl1:\n  dec ecx\n  jnz l1\n  ret\n";
     let image, perr = asm::assemble_program(src);
 
@@ -55,32 +61,35 @@ and the message names the line: `asm "mov eax, foo": undefined symbol "foo"`.
 
 | Function | What |
 |---|---|
-| `assemble(src)`, `assemble_mode(src, mode)` | one instruction, in `BITS64` (the default) or `BITS32` |
+| `assemble(src)`, `assemble_mode(src, mode)` | one instruction, in `BITS64` (the default), `BITS32` or `BITS16` |
 | `assemble_program(src)` | a whole program to a flat image |
 | `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span per instruction line, the entry point (`global`, `_start` or `main`), the externs; at a load address |
-| `assemble_listing_for(l, src, origin, resolve)` | with `%include` resolved by `resolve`, a function value: `{ name, text => … }` appends the file and returns "" or an error |
-| `preprocess(src)`, `preprocess_into(r, src)`, `preprocess_with(r, src, resolve)` | the preprocessor alone: the text, and where each line came from |
+| `assemble_listing_for(l, src, origin, resolve)` | with `%include` and `incbin` resolved by `resolve`, a function value: `{ name, text => … }` appends the file and returns "" or an error |
+| `assemble_file(l, src, opts, resolve)` | as the command assembles: `Options` holds the predefinitions (`%define` and `%undef` lines, as `-d` and `-u` make them), the input's name and the output format |
+| `listing_text(out, l)` | the listing of an `assemble_file`, in nasm's format |
+| `preprocess(src)`, `preprocess_into(r, src)`, `preprocess_with(r, src, resolve)`, `preprocess_opts(r, src, predefs, name, format, resolve)` | the preprocessor alone: the text, and where each line came from |
 | `collect_symbols(s, src)`, `collect_labels(s, src)` | the names a buffer defines (labels, EQU constants, externs) |
 | `assemble_line_with(line, s, mode)`, `assemble_line(line, labels)` | one line of a buffer against those names, as an editor checks a line |
 | `detect_bits(src)` | the mode a program asks for |
-| `table()` | the expanded instruction table, 8,567 forms |
+| `table()` | the expanded instruction table, 9,696 forms (the assembler reads a mnemonic's forms when it first meets it) |
 
 `Listing`, `Symbols` and `PreprocessResult` are root structs: the caller
 declares one (`var l = asm::Listing { .. };`) and passes it in.
 
 ## What it assembles
 
-- **Modes**: `BITS 64` (the default) and `BITS 32`, chosen by the first
-  `BITS` line.
-- **Instructions**: the table's forms whose code-string tokens the encoder
-  implements, which is every form but APX's and a few integer ones (shifts
-  with the count in `cx` or `ecx`, LEA of a number, the immediate form of
-  the hint NOPs, MONITOR without operands):
-  - the integer instructions: legacy and REX prefixes, ModRM, SIB and
-    displacements, immediates (two for `ENTER`), RIP-relative operands,
-    `rel8`/`rel32` branches sized as nasm sizes them (short when the
-    target fits, settled over passes), the `SETcc` and `CMOVcc` families,
-    `rep`, `repe`, `repne` and `lock` on the same line;
+- **Modes**: `BITS 64` (the default), `BITS 32` and `BITS 16`, and `USE16`,
+  `USE32`, `USE64`, anywhere in a program.
+- **Instructions**: every form of the table but APX's, chosen as nasm 3.02
+  chooses them:
+  - the integer instructions: legacy, REX and `{rex}` prefixes in nasm's
+    order, ModRM, SIB and displacements as nasm's `process_ea` picks them
+    (`[rcx*2]` is `[rcx+rcx]`, `nosplit`, `rel` and `abs`, the base a
+    register's place decides), immediates and their sizes (`push 0x80` is
+    `68 80 00 00 00`), 16- and 32-bit addressing, moffs, far jumps and
+    calls, `rel8`/`rel16`/`rel32` branches sized as nasm sizes them (short
+    when the target fits, settled over passes), every condition code,
+    `rep`, `repe`, `repne` and `lock`;
   - the x87 instructions with register operands (`st0`-`st7`, and nasm's
     `to`: `fadd to st1`), and the segment, control, debug and test
     registers (`mov ax, ds`, `push fs`, `mov cr3, rax`, `mov rax, dr7`);
@@ -105,26 +114,50 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   their own after the one they apply to (`vaddps zmm0, zmm1, zmm2,
   {rz-sae}`, `vcmpps k1, zmm2, zmm3, {sae}, 7`). Compressed displacements
   (disp8*N) are chosen as nasm chooses them.
-- **Encoding prefixes**: `{vex}`, `{vex2}`, `{vex3}` and `{evex}`, before
-  the mnemonic or its first operand. nasm needs `{vex}` for the VEX forms
-  of AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT and AVX-VNNI-INT8/INT16, which it
-  otherwise leaves to their EVEX forms; so does goose-asm.
-- **Data and space**: `db`, `dw`, `dd`, `dq` with numbers (and strings in
-  `db`), `resb` to `resz`, `align` (NOPs) and `alignb` (zeroes).
-- **Symbols**: labels with or without a colon (`msg db 'hi'`), `equ` in
-  both spellings, `$` and `$$`, `global` (the entry point), `extern` (a
-  synthetic stub address per name, from 0x10000, for a loader or an
-  emulator to trap).
-- **Expressions**: `+ - * / % << >> & | ^ ~`, parentheses, character
-  constants, numbers in every nasm radix spelling (`0x1f`, `1fh`, `0b101`,
-  `101b`, `0o17`, `17q`, …), relocatable and absolute values kept apart.
-- **Preprocessor**: object-like `%define`, `%ifdef`, `%ifndef`, `%elifdef`,
-  `%elifndef`, `%else`, `%endif`, and `%include`.
-- **Accepted and ignored**: `section`, `segment`, `cpu`, `use64`,
-  `default abs`.
-- **Refused with an error**: `org`, `times`, `incbin`, `%macro`,
-  function-like `%define`, `default rel`, other `BITS` widths, `align` with
-  a fill, comments of other assemblers (`//`, `#`).
+- **Encoding prefixes**: `{vex}`, `{vex2}`, `{vex3}`, `{evex}` and `{rex}`,
+  before the mnemonic or its first operand. nasm needs `{vex}` for the VEX
+  forms of AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT and AVX-VNNI-INT8/INT16,
+  which it otherwise leaves to their EVEX forms; so does goose-asm.
+- **Data and space**: `db` to `dz` with numbers, expressions, labels
+  (`dq handler`, `dd label - $`), strings (padded to whole elements),
+  floating-point constants in nasm's formats (8-bit, half, single, double,
+  x87 extended, quad; decimal, hexadecimal, `__?Infinity?__` and the NaNs),
+  `?`, `dup`, a size keyword on an item, nasm's string functions
+  (`__?utf16?__('…')` and the rest); `resb` to `resz`; `times`; `incbin`
+  (file, offset, length); `align` and `alignb`, with a fill (`align 16,
+  db 0xcc`); `struc`/`endstruc` and `istruc`/`at`/`iend`.
+- **Symbols**: labels with or without a colon (`msg db 'hi'`), local labels
+  (`.loop`, scoped to the last label without a dot, with `..@` and nasm's
+  other `..` names), `equ` in both spellings, `$` and `$$`, `org`,
+  `absolute`, `default rel` and `default abs`, `global` (the entry point),
+  `extern` (a synthetic stub address per name, from 0x10000, for a loader
+  or an emulator to trap).
+- **Expressions**: nasm's evaluator: `+ - * / // % %% << >> >>> & | ^ ~
+  !`, comparisons and `&& || ^^`, `?:`, parentheses, `seg` and `wrt`,
+  character constants, numbers in every nasm radix spelling (`0x1f`,
+  `1fh`, `$1f`, `0b101`, `101b`, `0o17`, `17q`, `1_000`, …); `/`, `%` and
+  `>>` unsigned and shift counts masked, as in nasm; relocatable and
+  absolute values kept apart.
+- **Preprocessor**: nasm's: `%define`, `%xdefine`, `%idefine` and
+  `%ixdefine` with and without parameters, `%undef`, `%assign`,
+  `%defstr`, `%deftok`, `%strlen`, `%substr`, `%strcat`, `%+` and `%[…]`;
+  `%macro`, `%imacro`, `%rmacro` with counts, ranges, greedy parameters,
+  defaults and overloads, `%0 %00 %1 %{n} %+n %-n %? %??`, `%%labels`,
+  `%rotate`, `%exitmacro`, `%unmacro`; `%rep` with `%exitrep`; `%if` with
+  expressions and `%ifdef`, `%ifmacro`, `%ifctx`, `%ifidn`, `%ifidni`,
+  `%ifid`, `%ifnum`, `%ifstr`, `%iftoken`, `%ifempty`, `%ifenv`, their n
+  and `%elif` forms; `%push`, `%pop`, `%repl` and `%$names`; `%include`;
+  `%error`, `%fatal`, `%warning`; lines joined by a backslash; nasm's
+  predefined macros (`__?NASM_MAJOR?__` and the rest, `__?FILE?__`,
+  `__?LINE?__`, `__?BITS?__`, `__?OUTPUT_FORMAT?__`, and the names
+  without `?`).
+- **Accepted and ignored**: `section` and `segment` (one address space in
+  source order; see below), `cpu`, `float`, `warning`, `%line`,
+  `%pragma`.
+- **Refused with an error**: APX's instructions; comments of other
+  assemblers (`//`, `#`), with a hint; `%use`, `%local`, `%arg`,
+  `%stacksize`, `%clear`, `%defalias`; a reservation of more than 1 MiB
+  in the flat image (a sandbox limit) and one of a negative size.
 
 ## NASM compatibility
 
@@ -148,35 +181,54 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   a SIB and an 8-bit displacement, a 32-bit displacement (for EVEX the two
   sides of the disp8*N boundary, 127*N and 128*N), a RIP-relative operand,
   and for EVEX a mask with zeroing, a broadcast, rounding and SAE where the
-  form takes them: 39,322 lines. nasm assembles them a few thousand to a
+  form takes them: 39,876 lines. nasm assembles them a few thousand to a
   run, each line between two labels whose differences end the file. The
   SIMD families are reported per family and must all match nasm 3.
-- **The corpus**: every line and program of the regression baseline that
-  goose-asm assembles (the hand-written cases of `test/fixtures/cases.txt`,
-  2,000 pseudo-random lines, each single line also as a program) goes past
-  nasm too, and each difference is written to a report.
+- **The 16-bit sweep**: a line for each integer form with a 16-bit sample
+  (16-bit registers and addressing), in `BITS 16`.
+- **The language and the preprocessor**: programs of `times`, data
+  expressions, `align` with a fill, `struc`, floats, `org`, local labels,
+  string functions; macros, `%rep`, the conditionals, contexts; 16-bit
+  programs (a boot sector, far jumps, a switch to 32-bit code); programs
+  nasm refuses, which must be refused; and every item 0.2.0's README listed
+  as a difference from nasm.
+- **Branch sizes**: 300 pseudo-random programs of labels, jumps and calls
+  between them, padding, `align` and data that names the labels, against
+  nasm: the passes must settle every jump where nasm's do.
+- **The corpus**: every line and program of the regression baseline (the
+  hand-written cases of `test/fixtures/cases.txt`, 2,000 pseudo-random
+  lines, each single line also as a program) goes past nasm too: each
+  difference, and each line goose-asm refuses that nasm takes, is written
+  to a report.
 - **The regression baseline** (`make test`) holds goose-asm to its recorded
-  results for all 44,644 cases, the sweep's lines among them: bytes, error
+  results for all 45,217 cases, the sweep's lines among them: bytes, error
   messages, listings, preprocessor output.
 
 ### Results
 
 | `make difftest` | nasm 3.02 (macOS) | nasm 2.14.02 (Ubuntu 20.04) |
 |---|---|---|
-| differential tests | all pass | all pass; for the SIMD, x87 and system-register groups the report records what 2.14 refuses or encodes otherwise |
-| coverage sweep: integer forms | 1,250 of 1,358 match; 95 not encoded; 13 differ; 107 more nasm refuses | 961 of 1,002 match; 23 not encoded; 18 differ; 463 more nasm refuses |
+| differential tests | all pass | all pass; for the SIMD, x87, system-register, language, preprocessor and 16-bit groups the report records what 2.14 refuses or does otherwise |
+| coverage sweep: integer forms | 1,570 of 1,888 identical; none different; 318 not encoded, all APX's; 131 more nasm refuses | 1,139 of 1,171 identical; 14 differ; 18 only 2.14 takes; 848 more it refuses |
 | coverage sweep: SIMD, x87, system registers | 6,802 forms, 38,175 lines nasm takes: all identical; nasm refuses 16 forms | 5,015 forms identical, 51 differ, 3 only 2.14 takes, 1,733 it refuses |
-| corpus | 1,244 assembled: 1,167 match, 36 differ, 41 nasm refuses | 1,117 match, 55 differ, 72 nasm refuses |
+| 16-bit sweep | 1,262 lines, all identical | 1,050 identical, 6 differ, 206 only 3.02 takes |
+| branch sizes, 300 random programs | all identical | all identical |
+| corpus | 1,480 assembled: 1,471 identical, 1 differs (sections), 8 nasm refuses; nasm takes 2 that goose-asm refuses (the reservation limits) | 1,406 identical, 25 differ, 48 nasm refuses; 2.14 takes 172 that goose-asm refuses |
 
-Of the 95 integer forms not encoded, 67 are APX's (REX2 and EVEX's map
-4). The other 28 are shifts with the count in `cx` or `ecx` (16), which
-nasm 3 writes with the count in `cl` (`shl ecx, cx` is `shl ecx, cl`),
-LEA of a number (3), the immediate form of the hint NOPs (3), MONITOR
-written without operands (1), and near jumps and calls to a number on a
-line assembled alone (5; in a program they work). Per family, a form is
-identical when every line of it that nasm takes is the same bytes, and
-refused when nasm takes none of its lines; in these families goose-asm
-encodes every form nasm 3.02 takes:
+**Programs**: the [BareMetal](https://github.com/ReturnInfinity/BareMetal)
+exokernel (32 files, 6,669 lines of NASM), assembled as its build.sh does,
+is byte for byte nasm 3.02's kernel.sys with build.sh's flags, with none,
+with each of its nine `NO_*` flags and with all nine, and so is
+BareMetal-Monitor; their `-l` listings are nasm's too, line for line. Its
+bootloader [Pure64](https://github.com/ReturnInfinity/Pure64), 16-, 32- and
+64-bit code, gives nasm's bytes and listings for all eight of its builds.
+
+The integer forms not encoded are APX's (REX2, and EVEX's map 4 with the
+new data destinations, `{nf}`, `{zu}`, `ccmp` and `ctest`), which nasm 3.02
+encodes and goose-asm refuses. Per family, a form is identical when every
+line of it that nasm takes is the same bytes, and refused when nasm takes
+none of its lines; in these families goose-asm encodes every form nasm
+3.02 takes:
 
 | family | forms | encoded | identical | differ | nasm 3.02 refuses | identical (2.14.02) | differ (2.14.02) | nasm 2.14.02 refuses |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -259,60 +311,31 @@ to the following.
 
 ### Where goose-asm differs from nasm
 
-**Wrong code**, which assembles and does something else:
+Against nasm 3.02, these and no others:
 
-- **Local labels are not scoped.** nasm attaches `.loop` to the label
-  before it, so two functions can each have a `.loop`. goose-asm keeps one
-  `.loop`, the last, and both branches go to it.
-- **Indirect jumps, calls and pushes through memory without a size**
-  (`jmp [rax]`, `call [rax]`, `push [rax]`) take the 16-bit form (a `66`
-  prefix). With `qword` they are right.
-- **`push` with an immediate of 0x80 to 0xff** takes the sign-extended
-  8-bit form, so it pushes -128 to -1. **0x100 to 0xffff** takes the 16-bit
-  form (`66 68`), which moves rsp by 2.
-- **`enter` with one operand** (`enter 26`) puts it in the wrong field;
-  `enter 26, 0` is right.
-- **32-bit address registers in 64-bit mode**: `clzero eax`,
-  `invlpga eax, ecx`, `monitor eax, ecx, edx`, `monitorx` and `umonitor ecx`
-  lack the `67` prefix, so they use the 64-bit registers.
-- **`[rel 0x1000]`**, `rel` on a number, is RIP-relative, a different
-  address from nasm's absolute one.
-- **A single line assembled alone** (`assemble`, not a program) takes an
-  undefined name as 0: `mov rax, foo` is `mov eax, 0`. In a program it is an
-  error.
-- **`jmpe` with an immediate** takes a 16-bit offset (`66 0f b8 iw`), where
-  nasm writes a 32-bit one.
+- **Sections**: `section` is accepted and ignored, so the output follows
+  the source: `.data` written first comes first, where `nasm -f bin` puts
+  `.text` first.
+- **APX** is refused, as above.
+- **Reservations**: in the flat image, one of more than 1 MiB is refused
+  (a limit for the sandbox the library serves), and so is one of a
+  negative size, which nasm takes and which moves nothing.
+- **Warnings**: goose-asm has none, so a listing has no warning lines where
+  nasm's has them (`resb` in a code section is one).
 
-**Expressions**: nasm's `/`, `%` and `>>` are unsigned, its signed ones
-are `//` and `%%` (and `>>>` from nasm 3), and it masks a shift count to
-6 bits. goose-asm's `/`, `%` and `>>` are signed, it has none of the
-other three, and a shift by 64 or more shifts everything out: `-7/2` is
--3, `-8 >> 1` is -4 and `1 << 64` is 0, where nasm gives
-0x7ffffffffffffffc, 0x7ffffffffffffffc and 1.
-
-**Sections**: `section` is accepted and ignored, so the output follows the
-source: `.data` written first comes first, where `nasm -f bin` puts `.text`
-first.
-
-**Size choices**, where both encodings run the same:
-
-- `[rcx*2]` as a SIB with a 32-bit displacement (nasm: `[rcx+rcx]`);
-- `mov eax, [0x1000]` in 32-bit mode through ModRM (nasm: the moffs form);
-- `xchg eax, ebx` as `87 c3` (nasm: `93`);
-- a short jump to a numeric target that fits (nasm keeps it near);
-- a repeated `rep`, or one on an instruction whose own prefix is the same,
-  is written twice (nasm writes one), and `wait` follows `repne` (nasm puts
-  it first).
-
-**Against nasm 2.14.02**, goose-asm follows nasm 3.02's table, and the
-report records where 2.14 does otherwise:
+**Against nasm 2.14.02**, goose-asm follows nasm 3.02's table and
+preprocessor, and the report records where 2.14 does otherwise:
 
 - instructions it does not know: AVX512-FP16, AVX512-BF16, VP2INTERSECT,
   4VNNIW, AVX512-BMM, AVX10.2, AMX and AMX-AVX512, SHA512, SM3, SM4,
   CMPccXADD, URDMSR and UWRMSR, the immediate forms of `rdmsr` and
   `wrmsrns`, the `{vex}` forms of AVX-VNNI, AVX-IFMA, AVX-NE-CONVERT and
   AVX-VNNI-INT8/INT16, and `endbr64`, `serialize`, `clui`, `uiret` and
-  others, which it reads as labels;
+  others, which it reads as labels; nor `{rex}`, `>>>`, shifts with the
+  count in `cx` or `ecx`, LEA of a number or a label without brackets,
+  the hint NOPs' immediate form, MONITOR without operands, ENTER with one
+  operand, and indirect jumps, calls and pushes through memory without a
+  size;
 - nasm 3's other names and shorter forms: the comparisons into a mask
   register (`vcmpeqps k1, zmm2, zmm3`, `vpcmpltud k1, zmm2, zmm3`), the
   mask instructions without the K or the size (`ktest`, `kmov`,
@@ -331,17 +354,23 @@ report records where 2.14 does otherwise:
 - encodings that are its own bugs, fixed since: VPSHLDV and VPSHRDV get a
   stray immediate byte, `vpcompressb` and `vpcompressw` scale an 8-bit
   displacement by 4 and 8 instead of 1 and 2, `vpexpandb` and `vpexpandw`
-  swap their registers, `ptwrite` lacks its F3 prefix and `retw 0x100`
-  its 66;
+  swap their registers, `ptwrite` lacks its F3 prefix, `retw 0x100` its
+  66, and `monitorx` with 32-bit registers its 67; and `jmpe` with an
+  immediate is taken as relative, where nasm 3 writes the address;
 - longer encodings where nasm 3 writes shorter ones that run the same:
   REX.W in `crc32 rdx, bl`, `pextrw rcx, xmm2, 7`, `pinsrw xmm1, rdx, 7`
   and `str rdx`, 66 or REX.W in `smsw`, and MOVSX or MOVSXD for
   `movsx ax, al`, `movsx eax, ax` and `movsx rax, eax`, where nasm 3
   writes `cbw`, `cwde` and `cdqe`;
-- `66 67` where nasm 3 writes `67 66` (`crc32 eax, word [eax]`), `{vex2}`
-  ignored where a two-byte prefix cannot do (`{vex2} vaddps xmm0, xmm1,
-  xmm8`), and the Cyrix `rsdc` and `svdc` taken in 64-bit mode, which
-  nasm 3 marks 32-bit only.
+- prefixes in another order: `66 67` where nasm 3 writes `67 66`
+  (`crc32 eax, word [eax]`), `f0 67` for `67 f0`, `f3 66` for `66 f3`;
+  `{vex2}` ignored where a two-byte prefix cannot do (`{vex2} vaddps xmm0,
+  xmm1, xmm8`); the Cyrix, 486 and Pentium-era instructions nasm 3 marks
+  32-bit only (`rsdc`, `svdc`, `ibts`, `xbts`, `cmpxchg486`, `umov`,
+  `salc`, `smint`, `rdshr` and the rest) taken in 64-bit mode;
+- its preprocessor: a function-like macro's arguments taken from past the
+  text it is named in (`%define g f` makes `g(3)` `f(3)`), and `%exitrep`
+  inside an `%if` that ends the pass only at its end.
 
 ## What is missing
 
@@ -352,86 +381,75 @@ report records where 2.14 does otherwise:
   `extern` is a stub address, not an undefined symbol with relocations.
 - **APX**: no REX2, no `r16`-`r31`, no EVEX-promoted integer forms (the new
   data destinations, `{nf}`, `{zu}`, `ccmp` and `ctest`), no `push2`,
-  `pop2` or `jmpabs`. A form that is APX's fails as unsupported; the VEX
-  and EVEX forms that APX shares (`andn`, `kmovw` with `{evex}`) are
-  encoded in their VEX form only.
-- **Other operands and prefixes**: MPX's `bnd0`-`bnd3`; the `{rex}`,
-  `{rex2}`, `{nf}`, `{zu}`, `{pt}` and `{pn}` prefixes.
-- **A few integer forms nasm 3 takes**: shifts with the count in `cx` or
-  `ecx` (`shl ecx, cx`, which nasm writes as `shl ecx, cl` by way of the
-  forms it has for `{nf}`), LEA of a number (`lea rax, 0x100`), the
-  immediate form of the hint NOPs, MONITOR without operands.
-- **Table macros**: of `insns.dat`'s generator lines, 23 are not expanded:
-  `$eshift` and `$xshift evex=1` (APX's shifts), `$hint` (the hint NOPs) and
-  `$br`, whose branch forms are generated otherwise.
-- **The rest of NASM's language**: multi-line macros (`%macro`), `%if`,
-  `%assign`, `%rep`, function-like `%define`, `times`, `incbin`, `org`,
-  `struc`, `default rel`, 16-bit code, floating-point constants, and data
-  that is a label or an expression (`dq handler`, `db 2*3`), so no jump
-  tables.
+  `pop2` or `jmpabs`, refused as APX's; the VEX and EVEX forms that APX
+  shares (`andn`, `kmovw` with `{evex}`) are encoded in their VEX form
+  only.
+- **Other operands and prefixes**: MPX's `bnd0`-`bnd3`; the `{rex2}`,
+  `{nf}`, `{zu}`, `{pt}` and `{pn}` prefixes.
+- **Warnings**: none are written.
+- **Preprocessor**: `%use` and nasm's packages, `%local`, `%arg`,
+  `%stacksize`, `%clear`, `%defalias`, the preprocessor functions of
+  nasm 2.16 and later (`%eval()`, `%str()` and the rest), the date and
+  time macros (`__?DATE?__`, …), the environment (`%!NAME`).
 - **A disassembler.**
 - **Case** is mapped as ASCII only.
 - **Windows**: not tested. goose-asm is Goose throughout, and `insns.dat`
-  goes in through `embed_file`, which MSVC accepts at any size, but no
-  build or test has run there.
-- `assemble_listing_at`'s load address relocates immediates (`mov rsi, msg`)
-  but not absolute memory operands (`[msg]`).
+  and `insns.exp` go in through `embed_file`, which MSVC accepts at any
+  size, but no build or test has run there.
 
 ## Speed against nasm
 
 `make bench` (`scripts/bench/bench.goose`) times goose-asm and
-`nasm -f bin` as commands, start to finish (the process's start,
-goose-asm's parse of `insns.dat` into its table, assembly, writing the
-file), on programs of everyday instructions with short and near branches,
-calls, data and `align`, which both assemble to the same bytes; the
-benchmark checks that before it times. It also times `assemble_program`
-in-process, with the table built. Medians of 5.
+`nasm -f bin` as commands, start to finish (the process's start, reading
+the forms of the mnemonics the program uses from `insns.exp`, assembly,
+writing the file), on programs of everyday instructions with short and
+near branches, calls, data and `align`, which both assemble to the same
+bytes; the benchmark checks that before it times. It also times
+`assemble_program` in-process. Medians of 5; 0.2.0's in brackets.
 
 | | 20 lines | 19,050 lines | 76,140 lines |
 |---|---:|---:|---:|
-| **macOS arm64 (Apple M1)**: nasm 3.02 | 12.5 ms | 2,011 ms | 31,035 ms |
-| goose-asm, built with clang | 14.6 ms | 63 ms | 210 ms |
-| `assemble_program` | under 0.1 ms | 47 ms | 186 ms |
-| **Linux x86-64 (Intel i7-8700)**: nasm 2.14.02 | 2.4 ms | 995 ms | 14,123 ms |
-| goose-asm, built with clang 17 | 5.7 ms | 79 ms | 295 ms |
-| goose-asm, built with GCC 14.1 | 5.8 ms | 77 ms | 295 ms |
-| `assemble_program`, clang 17 and GCC 14.1 | under 0.1 ms | 71 ms both | 284 ms both |
+| **macOS arm64 (Apple M1)**: nasm 3.02 | 13.6 ms | 2,196 ms | 32,512 ms |
+| goose-asm, built with clang | 13.8 ms (14.7) | 46 ms (63) | 138 ms (214) |
+| `assemble_program` | under 0.1 ms | 28 ms (46) | 107 ms (188) |
+| **Linux x86-64 (Intel i7-8700)**: nasm 2.14.02 | 2.4 ms | 995 ms | 14,191 ms |
+| goose-asm, built with clang 17 | 3.1 ms (5.7) | 43 ms (79) | 162 ms (295) |
+| goose-asm, built with GCC 14.1 | 3.0 ms (5.8) | 47 ms (77) | 178 ms (295) |
+| `assemble_program`, clang 17 / GCC 14.1 | under 0.1 ms | 35 / 39 ms (71) | 148 / 160 ms (284) |
 
-Start-up alone (`-v`) takes goose-asm 13.9 ms and nasm 11.6 ms on the Mac,
-and goose-asm 5.1 ms (clang 17) or 5.2 ms (GCC 14.1) and nasm 1.4 ms on
-Linux: the difference is goose-asm's parse of `insns.dat` into its table,
-which every run does. The table now has 8,567 forms, where it had 6,384
-before the SIMD work, in less memory, and start-up and a 20-line program
-take the time they took then, within the noise (on the M1, 13.9 ms and
-14.5 ms before, 13.9 ms and 14.6 ms now; in instructions, within 1%).
-Larger programs are four to six times faster than before (the M1: 260 and
-990 ms then; the i7-8700 with clang 17: 452 and 1,766 ms), because an
-instruction now finds its forms through an index by mnemonic rather than
-by scanning the whole table. The first lookup builds the index, which
-costs a one-line program about a million instructions more than before
-(2.7%, some 0.1 ms on the M1); 20 lines have paid it back.
+Start-up alone (`-v`) takes goose-asm 12.2 ms and nasm 12.3 ms on the Mac
+(13.8 ms for 0.2.0), and goose-asm 1.5 ms (clang 17) or 1.4 ms (GCC 14.1)
+and nasm 1.4 ms on Linux (5.1 and 5.2 ms for 0.2.0): goose-asm no longer
+parses the whole table when it starts, only the forms of each mnemonic it
+meets. Larger programs are faster because the passes settle in a few
+rounds: a label ahead of a statement is taken to have moved as far as the
+statement has (except past an `align`), where nasm takes the last pass's
+place as it is and needs dozens of passes for the same bytes. One line
+assembled on its own (`assemble`) takes about 1.0 µs on the M1, twice
+0.2.0's 0.5 µs: it now goes through the whole program pipeline (the
+preprocessor's and nasm's scanner, a pass) as a program does.
 
 nasm's time on the large programs is its default multipass optimization
 (`-Ox`), which settles every branch's size: on 19,050 lines nasm 3.02 takes
-2.0 s on the Mac, against 0.13 s at `-O1`, whose output is 3% larger.
-goose-asm writes the `-Ox` bytes.
+2.2 s on the Mac, against 0.13 s at `-O1`, whose output is 3% larger.
+goose-asm writes the `-Ox` bytes. goose-asm's 7.9 MB of C take 8.2 s to
+compile with clang 17 -O2 and 9.0 s with GCC 14.1 -O2 on the i7-8700 (5.0
+and 5.5 s for 0.2.0).
 
 ## Building and testing
 
 goose v2026.6 or later (`embed_file`), and for `make difftest` and
 `make bench` nasm and git (they fetch
 [goose-sys](https://github.com/SorinS/goose-sys) for running processes;
-the package itself needs nothing). Compiling goose-asm's C takes about 3 s
-with clang -O2 on the M1 and 5 s with clang 17 or 5.5 s with GCC 14.1 -O2
-on the i7-8700 (2.3, 3.7 and 3.9 s before the SIMD work).
+the package itself needs nothing).
 
 ```bash
 make build          # bin/goose-asm
 make test           # the tests under the JIT at -O0, -O2 and --debug, and the example
 make test-native    # the tests built with the C compiler (GOOSE_CC)
-make difftest       # against nasm (NASM=path; REPORT=file for the list of differences)
+make difftest       # against nasm (NASM=path; REPORT=file for the list of differences), about a minute
 make bench          # the speed against nasm
-make baseline       # rewrite the regression baseline after an intended change (read the diff)
+make baseline       # rewrite the regression baseline and insns.exp after an intended change (read the diff)
 ```
 
 The compiler is `GOOSE`, else `goose` on the PATH, else
@@ -439,12 +457,13 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
 
 - `test/table.goose`: the embedded `insns.dat` against the file, the whole
   table parsed (5,502 forms), lines split into fields, the macros expanded
-  (8,567 forms) and the expanded table against the recorded one.
+  as nasm's `preinsns.pl` expands them (9,696 forms, none skipped), and
+  the expanded table against `insns.exp`, which the assembler reads.
 - `test/units.goose`: the vector, mask, tile, x87 and system registers and
   the decorations as operands, a few SIMD encodings, `detect_bits`,
   64-bit-only forms refused in 32-bit mode, single lines against a buffer's
-  labels, quoting and number parsing.
-- `test/regression.goose`: the 44,644 cases of the baseline.
+  labels, quoting and number parsing, a listing against nasm's.
+- `test/regression.goose`: the 45,217 cases of the baseline.
 - `test/sweep.goose`: the coverage sweep's lines, which the difftest and
   the regression baseline both use.
 - `test/difftest.goose`: against nasm, as above.
@@ -460,15 +479,21 @@ goose v2026.6 gives the same results, with the same difftest reports.
 
 ```
 asm.goose, asm.build          the package's entry (namespace asm) and its sidecar
-text.goose, macros.goose,     its other modules
-generators.goose, operands.goose,
-encode.goose, vector.goose, expr.goose,
-preproc.goose, program.goose
-insns.dat                     NASM's instruction table, embedded by asm.goose
+text.goose                    text helpers
+macros.goose, generators.goose  nasm's table macros (preinsns.pl), condition codes, relaxed forms
+insns.dat                     NASM's instruction table, embedded by asm.goose for the table's test
+insns.exp                     the table with its macros expanded, embedded and read a mnemonic at a time
+operands.goose                instructions and operands as nasm's parser reads them
+matching.goose                nasm's matcher: operand types, the forms an instruction takes
+encode.goose, vector.goose    nasm's encoder: prefixes, ModRM, SIB, displacements, VEX, XOP, EVEX
+eval.goose, float.goose       nasm's scanner and expression evaluator, floating-point constants
+preproc.goose                 nasm's preprocessor
+program.goose                 programs: statements, passes, labels, directives, data, the flat image
+listing.goose                 the listing in nasm's format
 tools/goose-asm.goose         the command
 examples/                     hello.asm, assembled, listed and checked by hello.goose
 test/                         the tests (programs of their own, excluded from the package)
-test/fixtures/                the regression baseline (expected.txt, table.txt) and its inputs (cases.txt, random.txt)
+test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
 test/nasm/                    the difftest's reports, per nasm version
 scripts/bench/                the benchmark against nasm
 ```

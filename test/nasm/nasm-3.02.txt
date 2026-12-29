@@ -1,18 +1,324 @@
 # goose-asm difftest: NASM version 3.02 compiled on Jun 29 2026
-DIFF sweep  JMPE 0x100  got 66 0f b8 00 01  nasm 0f b8 00 01 00 00
-DIFF sweep  JMPE 0x1234  got 66 0f b8 34 12  nasm 0f b8 34 12 00 00
-DIFF sweep  CLZERO eax  got 0f 01 fc  nasm 67 0f 01 fc
-DIFF sweep  INVLPGA eax, ecx  got 0f 01 df  nasm 67 0f 01 df
-DIFF sweep  MONITORD  got 0f 01 c8  nasm 67 0f 01 c8
-DIFF sweep  MONITOR eax, ecx, edx  got 0f 01 c8  nasm 67 0f 01 c8
-DIFF sweep  MONITORX eax, ecx, edx  got 0f 01 fa  nasm 67 0f 01 fa
-DIFF sweep  UMONITOR ecx  got f3 0f ae f1  nasm 67 f3 0f ae f1
-DIFF sweep  PUSH 0x100  got 66 68 00 01  nasm 68 00 01 00 00
-DIFF sweep  PUSH 0x1234  got 66 68 34 12  nasm 68 34 12 00 00
-DIFF sweep  ENTER 0x100  got c8 00 00 01  nasm c8 00 01 00
-DIFF sweep  ENTERW 0x100  got 66 c8 00 00 01  nasm 66 c8 00 01 00
-DIFF sweep  ENTERQ 0x100  got c8 00 00 01  nasm c8 00 01 00
-coverage sweep: 1358 GPR forms, 1250 match nasm (92.0%), 95 miss, 13 diff  [107 nasm-rejected, excluded]
+16-bit sweep: 1262 identical, 0 differ, 0 refused, 0 extra, 298 both refuse
+MISS sweep  ADD bl, bl, bl  nasm 62 f4 64 18 02 db  goose-asm: asm "ADD bl, bl, bl": APX encodings are not supported
+MISS sweep  ADD cx, cx, cx  nasm 62 f4 75 18 03 c9  goose-asm: asm "ADD cx, cx, cx": APX encodings are not supported
+MISS sweep  ADD ecx, ecx, ecx  nasm 62 f4 74 18 03 c9  goose-asm: asm "ADD ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ADD rdx, rdx, rdx  nasm 62 f4 ec 18 03 d2  goose-asm: asm "ADD rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  ADD cx, cx, 7  nasm 62 f4 75 18 83 c1 07  goose-asm: asm "ADD cx, cx, 7": APX encodings are not supported
+MISS sweep  ADD ecx, ecx, 7  nasm 62 f4 74 18 83 c1 07  goose-asm: asm "ADD ecx, ecx, 7": APX encodings are not supported
+MISS sweep  ADD rdx, rdx, 7  nasm 62 f4 ec 18 83 c2 07  goose-asm: asm "ADD rdx, rdx, 7": APX encodings are not supported
+MISS sweep  ADD bl, bl, 7  nasm 62 f4 64 18 80 c3 07  goose-asm: asm "ADD bl, bl, 7": APX encodings are not supported
+MISS sweep  ADD cx, cx, 0x100  nasm 62 f4 75 18 81 c1 00 01  goose-asm: asm "ADD cx, cx, 0x100": APX encodings are not supported
+MISS sweep  ADD ecx, ecx, 0x1234  nasm 62 f4 74 18 81 c1 34 12 00 00  goose-asm: asm "ADD ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  ADD rdx, rdx, 0x100  nasm 62 f4 ec 18 81 c2 00 01 00 00  goose-asm: asm "ADD rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  OR bl, bl, bl  nasm 62 f4 64 18 0a db  goose-asm: asm "OR bl, bl, bl": APX encodings are not supported
+MISS sweep  OR cx, cx, cx  nasm 62 f4 75 18 0b c9  goose-asm: asm "OR cx, cx, cx": APX encodings are not supported
+MISS sweep  OR ecx, ecx, ecx  nasm 62 f4 74 18 0b c9  goose-asm: asm "OR ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  OR rdx, rdx, rdx  nasm 62 f4 ec 18 0b d2  goose-asm: asm "OR rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  OR cx, cx, 7  nasm 62 f4 75 18 83 c9 07  goose-asm: asm "OR cx, cx, 7": APX encodings are not supported
+MISS sweep  OR ecx, ecx, 7  nasm 62 f4 74 18 83 c9 07  goose-asm: asm "OR ecx, ecx, 7": APX encodings are not supported
+MISS sweep  OR rdx, rdx, 7  nasm 62 f4 ec 18 83 ca 07  goose-asm: asm "OR rdx, rdx, 7": APX encodings are not supported
+MISS sweep  OR bl, bl, 7  nasm 62 f4 64 18 80 cb 07  goose-asm: asm "OR bl, bl, 7": APX encodings are not supported
+MISS sweep  OR cx, cx, 0x100  nasm 62 f4 75 18 81 c9 00 01  goose-asm: asm "OR cx, cx, 0x100": APX encodings are not supported
+MISS sweep  OR ecx, ecx, 0x1234  nasm 62 f4 74 18 81 c9 34 12 00 00  goose-asm: asm "OR ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  OR rdx, rdx, 0x100  nasm 62 f4 ec 18 81 ca 00 01 00 00  goose-asm: asm "OR rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  ADC bl, bl, bl  nasm 62 f4 64 18 12 db  goose-asm: asm "ADC bl, bl, bl": APX encodings are not supported
+MISS sweep  ADC cx, cx, cx  nasm 62 f4 75 18 13 c9  goose-asm: asm "ADC cx, cx, cx": APX encodings are not supported
+MISS sweep  ADC ecx, ecx, ecx  nasm 62 f4 74 18 13 c9  goose-asm: asm "ADC ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ADC rdx, rdx, rdx  nasm 62 f4 ec 18 13 d2  goose-asm: asm "ADC rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  ADC cx, cx, 7  nasm 62 f4 75 18 83 d1 07  goose-asm: asm "ADC cx, cx, 7": APX encodings are not supported
+MISS sweep  ADC ecx, ecx, 7  nasm 62 f4 74 18 83 d1 07  goose-asm: asm "ADC ecx, ecx, 7": APX encodings are not supported
+MISS sweep  ADC rdx, rdx, 7  nasm 62 f4 ec 18 83 d2 07  goose-asm: asm "ADC rdx, rdx, 7": APX encodings are not supported
+MISS sweep  ADC bl, bl, 7  nasm 62 f4 64 18 80 d3 07  goose-asm: asm "ADC bl, bl, 7": APX encodings are not supported
+MISS sweep  ADC cx, cx, 0x100  nasm 62 f4 75 18 81 d1 00 01  goose-asm: asm "ADC cx, cx, 0x100": APX encodings are not supported
+MISS sweep  ADC ecx, ecx, 0x1234  nasm 62 f4 74 18 81 d1 34 12 00 00  goose-asm: asm "ADC ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  ADC rdx, rdx, 0x100  nasm 62 f4 ec 18 81 d2 00 01 00 00  goose-asm: asm "ADC rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  SBB bl, bl, bl  nasm 62 f4 64 18 1a db  goose-asm: asm "SBB bl, bl, bl": APX encodings are not supported
+MISS sweep  SBB cx, cx, cx  nasm 62 f4 75 18 1b c9  goose-asm: asm "SBB cx, cx, cx": APX encodings are not supported
+MISS sweep  SBB ecx, ecx, ecx  nasm 62 f4 74 18 1b c9  goose-asm: asm "SBB ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  SBB rdx, rdx, rdx  nasm 62 f4 ec 18 1b d2  goose-asm: asm "SBB rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  SBB cx, cx, 7  nasm 62 f4 75 18 83 d9 07  goose-asm: asm "SBB cx, cx, 7": APX encodings are not supported
+MISS sweep  SBB ecx, ecx, 7  nasm 62 f4 74 18 83 d9 07  goose-asm: asm "SBB ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SBB rdx, rdx, 7  nasm 62 f4 ec 18 83 da 07  goose-asm: asm "SBB rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SBB bl, bl, 7  nasm 62 f4 64 18 80 db 07  goose-asm: asm "SBB bl, bl, 7": APX encodings are not supported
+MISS sweep  SBB cx, cx, 0x100  nasm 62 f4 75 18 81 d9 00 01  goose-asm: asm "SBB cx, cx, 0x100": APX encodings are not supported
+MISS sweep  SBB ecx, ecx, 0x1234  nasm 62 f4 74 18 81 d9 34 12 00 00  goose-asm: asm "SBB ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  SBB rdx, rdx, 0x100  nasm 62 f4 ec 18 81 da 00 01 00 00  goose-asm: asm "SBB rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  AND bl, bl, bl  nasm 62 f4 64 18 22 db  goose-asm: asm "AND bl, bl, bl": APX encodings are not supported
+MISS sweep  AND cx, cx, cx  nasm 62 f4 75 18 23 c9  goose-asm: asm "AND cx, cx, cx": APX encodings are not supported
+MISS sweep  AND ecx, ecx, ecx  nasm 62 f4 74 18 23 c9  goose-asm: asm "AND ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  AND rdx, rdx, rdx  nasm 62 f4 ec 18 23 d2  goose-asm: asm "AND rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  AND cx, cx, 7  nasm 62 f4 75 18 83 e1 07  goose-asm: asm "AND cx, cx, 7": APX encodings are not supported
+MISS sweep  AND ecx, ecx, 7  nasm 62 f4 74 18 83 e1 07  goose-asm: asm "AND ecx, ecx, 7": APX encodings are not supported
+MISS sweep  AND rdx, rdx, 7  nasm 62 f4 ec 18 83 e2 07  goose-asm: asm "AND rdx, rdx, 7": APX encodings are not supported
+MISS sweep  AND bl, bl, 7  nasm 62 f4 64 18 80 e3 07  goose-asm: asm "AND bl, bl, 7": APX encodings are not supported
+MISS sweep  AND cx, cx, 0x100  nasm 62 f4 75 18 81 e1 00 01  goose-asm: asm "AND cx, cx, 0x100": APX encodings are not supported
+MISS sweep  AND ecx, ecx, 0x1234  nasm 62 f4 74 18 81 e1 34 12 00 00  goose-asm: asm "AND ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  AND rdx, rdx, 0x100  nasm 62 f4 ec 18 81 e2 00 01 00 00  goose-asm: asm "AND rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  SUB bl, bl, bl  nasm 62 f4 64 18 2a db  goose-asm: asm "SUB bl, bl, bl": APX encodings are not supported
+MISS sweep  SUB cx, cx, cx  nasm 62 f4 75 18 2b c9  goose-asm: asm "SUB cx, cx, cx": APX encodings are not supported
+MISS sweep  SUB ecx, ecx, ecx  nasm 62 f4 74 18 2b c9  goose-asm: asm "SUB ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  SUB rdx, rdx, rdx  nasm 62 f4 ec 18 2b d2  goose-asm: asm "SUB rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  SUB cx, cx, 7  nasm 62 f4 75 18 83 e9 07  goose-asm: asm "SUB cx, cx, 7": APX encodings are not supported
+MISS sweep  SUB ecx, ecx, 7  nasm 62 f4 74 18 83 e9 07  goose-asm: asm "SUB ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SUB rdx, rdx, 7  nasm 62 f4 ec 18 83 ea 07  goose-asm: asm "SUB rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SUB bl, bl, 7  nasm 62 f4 64 18 80 eb 07  goose-asm: asm "SUB bl, bl, 7": APX encodings are not supported
+MISS sweep  SUB cx, cx, 0x100  nasm 62 f4 75 18 81 e9 00 01  goose-asm: asm "SUB cx, cx, 0x100": APX encodings are not supported
+MISS sweep  SUB ecx, ecx, 0x1234  nasm 62 f4 74 18 81 e9 34 12 00 00  goose-asm: asm "SUB ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  SUB rdx, rdx, 0x100  nasm 62 f4 ec 18 81 ea 00 01 00 00  goose-asm: asm "SUB rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  XOR bl, bl, bl  nasm 62 f4 64 18 32 db  goose-asm: asm "XOR bl, bl, bl": APX encodings are not supported
+MISS sweep  XOR cx, cx, cx  nasm 62 f4 75 18 33 c9  goose-asm: asm "XOR cx, cx, cx": APX encodings are not supported
+MISS sweep  XOR ecx, ecx, ecx  nasm 62 f4 74 18 33 c9  goose-asm: asm "XOR ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  XOR rdx, rdx, rdx  nasm 62 f4 ec 18 33 d2  goose-asm: asm "XOR rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  XOR cx, cx, 7  nasm 62 f4 75 18 83 f1 07  goose-asm: asm "XOR cx, cx, 7": APX encodings are not supported
+MISS sweep  XOR ecx, ecx, 7  nasm 62 f4 74 18 83 f1 07  goose-asm: asm "XOR ecx, ecx, 7": APX encodings are not supported
+MISS sweep  XOR rdx, rdx, 7  nasm 62 f4 ec 18 83 f2 07  goose-asm: asm "XOR rdx, rdx, 7": APX encodings are not supported
+MISS sweep  XOR bl, bl, 7  nasm 62 f4 64 18 80 f3 07  goose-asm: asm "XOR bl, bl, 7": APX encodings are not supported
+MISS sweep  XOR cx, cx, 0x100  nasm 62 f4 75 18 81 f1 00 01  goose-asm: asm "XOR cx, cx, 0x100": APX encodings are not supported
+MISS sweep  XOR ecx, ecx, 0x1234  nasm 62 f4 74 18 81 f1 34 12 00 00  goose-asm: asm "XOR ecx, ecx, 0x1234": APX encodings are not supported
+MISS sweep  XOR rdx, rdx, 0x100  nasm 62 f4 ec 18 81 f2 00 01 00 00  goose-asm: asm "XOR rdx, rdx, 0x100": APX encodings are not supported
+MISS sweep  ROR ecx, ecx, 7  nasm 62 f4 74 18 c1 c9 07  goose-asm: asm "ROR ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SHL ecx, ecx, cx  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SHL ecx, ecx, cx": APX encodings are not supported
+MISS sweep  SAL ecx, ecx, cx  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SAL ecx, ecx, cx": APX encodings are not supported
+MISS sweep  SAR ecx, ecx, cx  nasm 62 f4 74 18 d3 f9  goose-asm: asm "SAR ecx, ecx, cx": APX encodings are not supported
+MISS sweep  SHR ecx, ecx, cx  nasm 62 f4 74 18 d3 e9  goose-asm: asm "SHR ecx, ecx, cx": APX encodings are not supported
+MISS sweep  SHL ecx, ecx, ecx  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SHL ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  SAL ecx, ecx, ecx  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SAL ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  SAR ecx, ecx, ecx  nasm 62 f4 74 18 d3 f9  goose-asm: asm "SAR ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  SHR ecx, ecx, ecx  nasm 62 f4 74 18 d3 e9  goose-asm: asm "SHR ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ROR rdx, rdx, 7  nasm 62 f4 ec 18 c1 ca 07  goose-asm: asm "ROR rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SHL rdx, rdx, cx  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SHL rdx, rdx, cx": APX encodings are not supported
+MISS sweep  SAL rdx, rdx, cx  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SAL rdx, rdx, cx": APX encodings are not supported
+MISS sweep  SAR rdx, rdx, cx  nasm 62 f4 ec 18 d3 fa  goose-asm: asm "SAR rdx, rdx, cx": APX encodings are not supported
+MISS sweep  SHR rdx, rdx, cx  nasm 62 f4 ec 18 d3 ea  goose-asm: asm "SHR rdx, rdx, cx": APX encodings are not supported
+MISS sweep  SHL rdx, rdx, ecx  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SHL rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  SAL rdx, rdx, ecx  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SAL rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  SAR rdx, rdx, ecx  nasm 62 f4 ec 18 d3 fa  goose-asm: asm "SAR rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  SHR rdx, rdx, ecx  nasm 62 f4 ec 18 d3 ea  goose-asm: asm "SHR rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  ROL bl, bl, 1  nasm 62 f4 64 18 d0 c3  goose-asm: asm "ROL bl, bl, 1": APX encodings are not supported
+MISS sweep  ROL cx, cx, 1  nasm 62 f4 75 18 d1 c1  goose-asm: asm "ROL cx, cx, 1": APX encodings are not supported
+MISS sweep  ROL ecx, ecx, 1  nasm 62 f4 74 18 d1 c1  goose-asm: asm "ROL ecx, ecx, 1": APX encodings are not supported
+MISS sweep  ROL rdx, rdx, 1  nasm 62 f4 ec 18 d1 c2  goose-asm: asm "ROL rdx, rdx, 1": APX encodings are not supported
+MISS sweep  ROL bl, bl, cl  nasm 62 f4 64 18 d2 c3  goose-asm: asm "ROL bl, bl, cl": APX encodings are not supported
+MISS sweep  ROL cx, cx, cl  nasm 62 f4 75 18 d3 c1  goose-asm: asm "ROL cx, cx, cl": APX encodings are not supported
+MISS sweep  ROL ecx, ecx, cl  nasm 62 f4 74 18 d3 c1  goose-asm: asm "ROL ecx, ecx, cl": APX encodings are not supported
+MISS sweep  ROL rdx, rdx, cl  nasm 62 f4 ec 18 d3 c2  goose-asm: asm "ROL rdx, rdx, cl": APX encodings are not supported
+MISS sweep  ROL bl, bl, cx  nasm 62 f4 64 18 d2 c3  goose-asm: asm "ROL bl, bl, cx": APX encodings are not supported
+MISS sweep  ROL cx, cx, cx  nasm 62 f4 75 18 d3 c1  goose-asm: asm "ROL cx, cx, cx": APX encodings are not supported
+MISS sweep  ROL ecx, ecx, cx  nasm 62 f4 74 18 d3 c1  goose-asm: asm "ROL ecx, ecx, cx": APX encodings are not supported
+MISS sweep  ROL rdx, rdx, cx  nasm 62 f4 ec 18 d3 c2  goose-asm: asm "ROL rdx, rdx, cx": APX encodings are not supported
+MISS sweep  ROL bl, bl, ecx  nasm 62 f4 64 18 d2 c3  goose-asm: asm "ROL bl, bl, ecx": APX encodings are not supported
+MISS sweep  ROL cx, cx, ecx  nasm 62 f4 75 18 d3 c1  goose-asm: asm "ROL cx, cx, ecx": APX encodings are not supported
+MISS sweep  ROL ecx, ecx, ecx  nasm 62 f4 74 18 d3 c1  goose-asm: asm "ROL ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ROL rdx, rdx, ecx  nasm 62 f4 ec 18 d3 c2  goose-asm: asm "ROL rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  ROL bl, bl, rcx  nasm 62 f4 64 18 d2 c3  goose-asm: asm "ROL bl, bl, rcx": APX encodings are not supported
+MISS sweep  ROL cx, cx, rcx  nasm 62 f4 75 18 d3 c1  goose-asm: asm "ROL cx, cx, rcx": APX encodings are not supported
+MISS sweep  ROL ecx, ecx, rcx  nasm 62 f4 74 18 d3 c1  goose-asm: asm "ROL ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  ROL rdx, rdx, rcx  nasm 62 f4 ec 18 d3 c2  goose-asm: asm "ROL rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  ROL bl, bl, 7  nasm 62 f4 64 18 c0 c3 07  goose-asm: asm "ROL bl, bl, 7": APX encodings are not supported
+MISS sweep  ROL cx, cx, 7  nasm 62 f4 75 18 c1 c1 07  goose-asm: asm "ROL cx, cx, 7": APX encodings are not supported
+MISS sweep  ROL ecx, ecx, 7  nasm 62 f4 74 18 c1 c1 07  goose-asm: asm "ROL ecx, ecx, 7": APX encodings are not supported
+MISS sweep  ROL rdx, rdx, 7  nasm 62 f4 ec 18 c1 c2 07  goose-asm: asm "ROL rdx, rdx, 7": APX encodings are not supported
+MISS sweep  ROR bl, bl, 1  nasm 62 f4 64 18 d0 cb  goose-asm: asm "ROR bl, bl, 1": APX encodings are not supported
+MISS sweep  ROR cx, cx, 1  nasm 62 f4 75 18 d1 c9  goose-asm: asm "ROR cx, cx, 1": APX encodings are not supported
+MISS sweep  ROR ecx, ecx, 1  nasm 62 f4 74 18 d1 c9  goose-asm: asm "ROR ecx, ecx, 1": APX encodings are not supported
+MISS sweep  ROR rdx, rdx, 1  nasm 62 f4 ec 18 d1 ca  goose-asm: asm "ROR rdx, rdx, 1": APX encodings are not supported
+MISS sweep  ROR bl, bl, cl  nasm 62 f4 64 18 d2 cb  goose-asm: asm "ROR bl, bl, cl": APX encodings are not supported
+MISS sweep  ROR cx, cx, cl  nasm 62 f4 75 18 d3 c9  goose-asm: asm "ROR cx, cx, cl": APX encodings are not supported
+MISS sweep  ROR ecx, ecx, cl  nasm 62 f4 74 18 d3 c9  goose-asm: asm "ROR ecx, ecx, cl": APX encodings are not supported
+MISS sweep  ROR rdx, rdx, cl  nasm 62 f4 ec 18 d3 ca  goose-asm: asm "ROR rdx, rdx, cl": APX encodings are not supported
+MISS sweep  ROR bl, bl, cx  nasm 62 f4 64 18 d2 cb  goose-asm: asm "ROR bl, bl, cx": APX encodings are not supported
+MISS sweep  ROR cx, cx, cx  nasm 62 f4 75 18 d3 c9  goose-asm: asm "ROR cx, cx, cx": APX encodings are not supported
+MISS sweep  ROR ecx, ecx, cx  nasm 62 f4 74 18 d3 c9  goose-asm: asm "ROR ecx, ecx, cx": APX encodings are not supported
+MISS sweep  ROR rdx, rdx, cx  nasm 62 f4 ec 18 d3 ca  goose-asm: asm "ROR rdx, rdx, cx": APX encodings are not supported
+MISS sweep  ROR bl, bl, ecx  nasm 62 f4 64 18 d2 cb  goose-asm: asm "ROR bl, bl, ecx": APX encodings are not supported
+MISS sweep  ROR cx, cx, ecx  nasm 62 f4 75 18 d3 c9  goose-asm: asm "ROR cx, cx, ecx": APX encodings are not supported
+MISS sweep  ROR ecx, ecx, ecx  nasm 62 f4 74 18 d3 c9  goose-asm: asm "ROR ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ROR rdx, rdx, ecx  nasm 62 f4 ec 18 d3 ca  goose-asm: asm "ROR rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  ROR bl, bl, rcx  nasm 62 f4 64 18 d2 cb  goose-asm: asm "ROR bl, bl, rcx": APX encodings are not supported
+MISS sweep  ROR cx, cx, rcx  nasm 62 f4 75 18 d3 c9  goose-asm: asm "ROR cx, cx, rcx": APX encodings are not supported
+MISS sweep  ROR ecx, ecx, rcx  nasm 62 f4 74 18 d3 c9  goose-asm: asm "ROR ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  ROR rdx, rdx, rcx  nasm 62 f4 ec 18 d3 ca  goose-asm: asm "ROR rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  ROR bl, bl, 7  nasm 62 f4 64 18 c0 cb 07  goose-asm: asm "ROR bl, bl, 7": APX encodings are not supported
+MISS sweep  ROR cx, cx, 7  nasm 62 f4 75 18 c1 c9 07  goose-asm: asm "ROR cx, cx, 7": APX encodings are not supported
+MISS sweep  RCL bl, bl, 1  nasm 62 f4 64 18 d0 d3  goose-asm: asm "RCL bl, bl, 1": APX encodings are not supported
+MISS sweep  RCL cx, cx, 1  nasm 62 f4 75 18 d1 d1  goose-asm: asm "RCL cx, cx, 1": APX encodings are not supported
+MISS sweep  RCL ecx, ecx, 1  nasm 62 f4 74 18 d1 d1  goose-asm: asm "RCL ecx, ecx, 1": APX encodings are not supported
+MISS sweep  RCL rdx, rdx, 1  nasm 62 f4 ec 18 d1 d2  goose-asm: asm "RCL rdx, rdx, 1": APX encodings are not supported
+MISS sweep  RCL bl, bl, cl  nasm 62 f4 64 18 d2 d3  goose-asm: asm "RCL bl, bl, cl": APX encodings are not supported
+MISS sweep  RCL cx, cx, cl  nasm 62 f4 75 18 d3 d1  goose-asm: asm "RCL cx, cx, cl": APX encodings are not supported
+MISS sweep  RCL ecx, ecx, cl  nasm 62 f4 74 18 d3 d1  goose-asm: asm "RCL ecx, ecx, cl": APX encodings are not supported
+MISS sweep  RCL rdx, rdx, cl  nasm 62 f4 ec 18 d3 d2  goose-asm: asm "RCL rdx, rdx, cl": APX encodings are not supported
+MISS sweep  RCL bl, bl, cx  nasm 62 f4 64 18 d2 d3  goose-asm: asm "RCL bl, bl, cx": APX encodings are not supported
+MISS sweep  RCL cx, cx, cx  nasm 62 f4 75 18 d3 d1  goose-asm: asm "RCL cx, cx, cx": APX encodings are not supported
+MISS sweep  RCL ecx, ecx, cx  nasm 62 f4 74 18 d3 d1  goose-asm: asm "RCL ecx, ecx, cx": APX encodings are not supported
+MISS sweep  RCL rdx, rdx, cx  nasm 62 f4 ec 18 d3 d2  goose-asm: asm "RCL rdx, rdx, cx": APX encodings are not supported
+MISS sweep  RCL bl, bl, ecx  nasm 62 f4 64 18 d2 d3  goose-asm: asm "RCL bl, bl, ecx": APX encodings are not supported
+MISS sweep  RCL cx, cx, ecx  nasm 62 f4 75 18 d3 d1  goose-asm: asm "RCL cx, cx, ecx": APX encodings are not supported
+MISS sweep  RCL ecx, ecx, ecx  nasm 62 f4 74 18 d3 d1  goose-asm: asm "RCL ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  RCL rdx, rdx, ecx  nasm 62 f4 ec 18 d3 d2  goose-asm: asm "RCL rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  RCL bl, bl, rcx  nasm 62 f4 64 18 d2 d3  goose-asm: asm "RCL bl, bl, rcx": APX encodings are not supported
+MISS sweep  RCL cx, cx, rcx  nasm 62 f4 75 18 d3 d1  goose-asm: asm "RCL cx, cx, rcx": APX encodings are not supported
+MISS sweep  RCL ecx, ecx, rcx  nasm 62 f4 74 18 d3 d1  goose-asm: asm "RCL ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  RCL rdx, rdx, rcx  nasm 62 f4 ec 18 d3 d2  goose-asm: asm "RCL rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  RCL bl, bl, 7  nasm 62 f4 64 18 c0 d3 07  goose-asm: asm "RCL bl, bl, 7": APX encodings are not supported
+MISS sweep  RCL cx, cx, 7  nasm 62 f4 75 18 c1 d1 07  goose-asm: asm "RCL cx, cx, 7": APX encodings are not supported
+MISS sweep  RCL ecx, ecx, 7  nasm 62 f4 74 18 c1 d1 07  goose-asm: asm "RCL ecx, ecx, 7": APX encodings are not supported
+MISS sweep  RCL rdx, rdx, 7  nasm 62 f4 ec 18 c1 d2 07  goose-asm: asm "RCL rdx, rdx, 7": APX encodings are not supported
+MISS sweep  RCR bl, bl, 1  nasm 62 f4 64 18 d0 db  goose-asm: asm "RCR bl, bl, 1": APX encodings are not supported
+MISS sweep  RCR cx, cx, 1  nasm 62 f4 75 18 d1 d9  goose-asm: asm "RCR cx, cx, 1": APX encodings are not supported
+MISS sweep  RCR ecx, ecx, 1  nasm 62 f4 74 18 d1 d9  goose-asm: asm "RCR ecx, ecx, 1": APX encodings are not supported
+MISS sweep  RCR rdx, rdx, 1  nasm 62 f4 ec 18 d1 da  goose-asm: asm "RCR rdx, rdx, 1": APX encodings are not supported
+MISS sweep  RCR bl, bl, cl  nasm 62 f4 64 18 d2 db  goose-asm: asm "RCR bl, bl, cl": APX encodings are not supported
+MISS sweep  RCR cx, cx, cl  nasm 62 f4 75 18 d3 d9  goose-asm: asm "RCR cx, cx, cl": APX encodings are not supported
+MISS sweep  RCR ecx, ecx, cl  nasm 62 f4 74 18 d3 d9  goose-asm: asm "RCR ecx, ecx, cl": APX encodings are not supported
+MISS sweep  RCR rdx, rdx, cl  nasm 62 f4 ec 18 d3 da  goose-asm: asm "RCR rdx, rdx, cl": APX encodings are not supported
+MISS sweep  RCR bl, bl, cx  nasm 62 f4 64 18 d2 db  goose-asm: asm "RCR bl, bl, cx": APX encodings are not supported
+MISS sweep  RCR cx, cx, cx  nasm 62 f4 75 18 d3 d9  goose-asm: asm "RCR cx, cx, cx": APX encodings are not supported
+MISS sweep  RCR ecx, ecx, cx  nasm 62 f4 74 18 d3 d9  goose-asm: asm "RCR ecx, ecx, cx": APX encodings are not supported
+MISS sweep  RCR rdx, rdx, cx  nasm 62 f4 ec 18 d3 da  goose-asm: asm "RCR rdx, rdx, cx": APX encodings are not supported
+MISS sweep  RCR bl, bl, ecx  nasm 62 f4 64 18 d2 db  goose-asm: asm "RCR bl, bl, ecx": APX encodings are not supported
+MISS sweep  RCR cx, cx, ecx  nasm 62 f4 75 18 d3 d9  goose-asm: asm "RCR cx, cx, ecx": APX encodings are not supported
+MISS sweep  RCR ecx, ecx, ecx  nasm 62 f4 74 18 d3 d9  goose-asm: asm "RCR ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  RCR rdx, rdx, ecx  nasm 62 f4 ec 18 d3 da  goose-asm: asm "RCR rdx, rdx, ecx": APX encodings are not supported
+MISS sweep  RCR bl, bl, rcx  nasm 62 f4 64 18 d2 db  goose-asm: asm "RCR bl, bl, rcx": APX encodings are not supported
+MISS sweep  RCR cx, cx, rcx  nasm 62 f4 75 18 d3 d9  goose-asm: asm "RCR cx, cx, rcx": APX encodings are not supported
+MISS sweep  RCR ecx, ecx, rcx  nasm 62 f4 74 18 d3 d9  goose-asm: asm "RCR ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  RCR rdx, rdx, rcx  nasm 62 f4 ec 18 d3 da  goose-asm: asm "RCR rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  RCR bl, bl, 7  nasm 62 f4 64 18 c0 db 07  goose-asm: asm "RCR bl, bl, 7": APX encodings are not supported
+MISS sweep  RCR cx, cx, 7  nasm 62 f4 75 18 c1 d9 07  goose-asm: asm "RCR cx, cx, 7": APX encodings are not supported
+MISS sweep  RCR ecx, ecx, 7  nasm 62 f4 74 18 c1 d9 07  goose-asm: asm "RCR ecx, ecx, 7": APX encodings are not supported
+MISS sweep  RCR rdx, rdx, 7  nasm 62 f4 ec 18 c1 da 07  goose-asm: asm "RCR rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SHL bl, bl, 1  nasm 62 f4 64 18 d0 e3  goose-asm: asm "SHL bl, bl, 1": APX encodings are not supported
+MISS sweep  SHL cx, cx, 1  nasm 62 f4 75 18 d1 e1  goose-asm: asm "SHL cx, cx, 1": APX encodings are not supported
+MISS sweep  SHL ecx, ecx, 1  nasm 62 f4 74 18 d1 e1  goose-asm: asm "SHL ecx, ecx, 1": APX encodings are not supported
+MISS sweep  SHL rdx, rdx, 1  nasm 62 f4 ec 18 d1 e2  goose-asm: asm "SHL rdx, rdx, 1": APX encodings are not supported
+MISS sweep  SHL bl, bl, cl  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SHL bl, bl, cl": APX encodings are not supported
+MISS sweep  SHL cx, cx, cl  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SHL cx, cx, cl": APX encodings are not supported
+MISS sweep  SHL ecx, ecx, cl  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SHL ecx, ecx, cl": APX encodings are not supported
+MISS sweep  SHL rdx, rdx, cl  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SHL rdx, rdx, cl": APX encodings are not supported
+MISS sweep  SHL bl, bl, cx  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SHL bl, bl, cx": APX encodings are not supported
+MISS sweep  SHL cx, cx, cx  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SHL cx, cx, cx": APX encodings are not supported
+MISS sweep  SHL bl, bl, ecx  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SHL bl, bl, ecx": APX encodings are not supported
+MISS sweep  SHL cx, cx, ecx  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SHL cx, cx, ecx": APX encodings are not supported
+MISS sweep  SHL bl, bl, rcx  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SHL bl, bl, rcx": APX encodings are not supported
+MISS sweep  SHL cx, cx, rcx  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SHL cx, cx, rcx": APX encodings are not supported
+MISS sweep  SHL ecx, ecx, rcx  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SHL ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  SHL rdx, rdx, rcx  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SHL rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  SHL bl, bl, 7  nasm 62 f4 64 18 c0 e3 07  goose-asm: asm "SHL bl, bl, 7": APX encodings are not supported
+MISS sweep  SHL cx, cx, 7  nasm 62 f4 75 18 c1 e1 07  goose-asm: asm "SHL cx, cx, 7": APX encodings are not supported
+MISS sweep  SHL ecx, ecx, 7  nasm 62 f4 74 18 c1 e1 07  goose-asm: asm "SHL ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SHL rdx, rdx, 7  nasm 62 f4 ec 18 c1 e2 07  goose-asm: asm "SHL rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SAL bl, bl, 1  nasm 62 f4 64 18 d0 e3  goose-asm: asm "SAL bl, bl, 1": APX encodings are not supported
+MISS sweep  SAL cx, cx, 1  nasm 62 f4 75 18 d1 e1  goose-asm: asm "SAL cx, cx, 1": APX encodings are not supported
+MISS sweep  SAL ecx, ecx, 1  nasm 62 f4 74 18 d1 e1  goose-asm: asm "SAL ecx, ecx, 1": APX encodings are not supported
+MISS sweep  SAL rdx, rdx, 1  nasm 62 f4 ec 18 d1 e2  goose-asm: asm "SAL rdx, rdx, 1": APX encodings are not supported
+MISS sweep  SAL bl, bl, cl  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SAL bl, bl, cl": APX encodings are not supported
+MISS sweep  SAL cx, cx, cl  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SAL cx, cx, cl": APX encodings are not supported
+MISS sweep  SAL ecx, ecx, cl  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SAL ecx, ecx, cl": APX encodings are not supported
+MISS sweep  SAL rdx, rdx, cl  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SAL rdx, rdx, cl": APX encodings are not supported
+MISS sweep  SAL bl, bl, cx  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SAL bl, bl, cx": APX encodings are not supported
+MISS sweep  SAL cx, cx, cx  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SAL cx, cx, cx": APX encodings are not supported
+MISS sweep  SAL bl, bl, ecx  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SAL bl, bl, ecx": APX encodings are not supported
+MISS sweep  SAL cx, cx, ecx  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SAL cx, cx, ecx": APX encodings are not supported
+MISS sweep  SAL bl, bl, rcx  nasm 62 f4 64 18 d2 e3  goose-asm: asm "SAL bl, bl, rcx": APX encodings are not supported
+MISS sweep  SAL cx, cx, rcx  nasm 62 f4 75 18 d3 e1  goose-asm: asm "SAL cx, cx, rcx": APX encodings are not supported
+MISS sweep  SAL ecx, ecx, rcx  nasm 62 f4 74 18 d3 e1  goose-asm: asm "SAL ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  SAL rdx, rdx, rcx  nasm 62 f4 ec 18 d3 e2  goose-asm: asm "SAL rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  SAL bl, bl, 7  nasm 62 f4 64 18 c0 e3 07  goose-asm: asm "SAL bl, bl, 7": APX encodings are not supported
+MISS sweep  SAL cx, cx, 7  nasm 62 f4 75 18 c1 e1 07  goose-asm: asm "SAL cx, cx, 7": APX encodings are not supported
+MISS sweep  SAL ecx, ecx, 7  nasm 62 f4 74 18 c1 e1 07  goose-asm: asm "SAL ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SAL rdx, rdx, 7  nasm 62 f4 ec 18 c1 e2 07  goose-asm: asm "SAL rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SHR bl, bl, 1  nasm 62 f4 64 18 d0 eb  goose-asm: asm "SHR bl, bl, 1": APX encodings are not supported
+MISS sweep  SHR cx, cx, 1  nasm 62 f4 75 18 d1 e9  goose-asm: asm "SHR cx, cx, 1": APX encodings are not supported
+MISS sweep  SHR ecx, ecx, 1  nasm 62 f4 74 18 d1 e9  goose-asm: asm "SHR ecx, ecx, 1": APX encodings are not supported
+MISS sweep  SHR rdx, rdx, 1  nasm 62 f4 ec 18 d1 ea  goose-asm: asm "SHR rdx, rdx, 1": APX encodings are not supported
+MISS sweep  SHR bl, bl, cl  nasm 62 f4 64 18 d2 eb  goose-asm: asm "SHR bl, bl, cl": APX encodings are not supported
+MISS sweep  SHR cx, cx, cl  nasm 62 f4 75 18 d3 e9  goose-asm: asm "SHR cx, cx, cl": APX encodings are not supported
+MISS sweep  SHR ecx, ecx, cl  nasm 62 f4 74 18 d3 e9  goose-asm: asm "SHR ecx, ecx, cl": APX encodings are not supported
+MISS sweep  SHR rdx, rdx, cl  nasm 62 f4 ec 18 d3 ea  goose-asm: asm "SHR rdx, rdx, cl": APX encodings are not supported
+MISS sweep  SHR bl, bl, cx  nasm 62 f4 64 18 d2 eb  goose-asm: asm "SHR bl, bl, cx": APX encodings are not supported
+MISS sweep  SHR cx, cx, cx  nasm 62 f4 75 18 d3 e9  goose-asm: asm "SHR cx, cx, cx": APX encodings are not supported
+MISS sweep  SHR bl, bl, ecx  nasm 62 f4 64 18 d2 eb  goose-asm: asm "SHR bl, bl, ecx": APX encodings are not supported
+MISS sweep  SHR cx, cx, ecx  nasm 62 f4 75 18 d3 e9  goose-asm: asm "SHR cx, cx, ecx": APX encodings are not supported
+MISS sweep  SHR bl, bl, rcx  nasm 62 f4 64 18 d2 eb  goose-asm: asm "SHR bl, bl, rcx": APX encodings are not supported
+MISS sweep  SHR cx, cx, rcx  nasm 62 f4 75 18 d3 e9  goose-asm: asm "SHR cx, cx, rcx": APX encodings are not supported
+MISS sweep  SHR ecx, ecx, rcx  nasm 62 f4 74 18 d3 e9  goose-asm: asm "SHR ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  SHR rdx, rdx, rcx  nasm 62 f4 ec 18 d3 ea  goose-asm: asm "SHR rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  SHR bl, bl, 7  nasm 62 f4 64 18 c0 eb 07  goose-asm: asm "SHR bl, bl, 7": APX encodings are not supported
+MISS sweep  SHR cx, cx, 7  nasm 62 f4 75 18 c1 e9 07  goose-asm: asm "SHR cx, cx, 7": APX encodings are not supported
+MISS sweep  SHR ecx, ecx, 7  nasm 62 f4 74 18 c1 e9 07  goose-asm: asm "SHR ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SHR rdx, rdx, 7  nasm 62 f4 ec 18 c1 ea 07  goose-asm: asm "SHR rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SAR bl, bl, 1  nasm 62 f4 64 18 d0 fb  goose-asm: asm "SAR bl, bl, 1": APX encodings are not supported
+MISS sweep  SAR cx, cx, 1  nasm 62 f4 75 18 d1 f9  goose-asm: asm "SAR cx, cx, 1": APX encodings are not supported
+MISS sweep  SAR ecx, ecx, 1  nasm 62 f4 74 18 d1 f9  goose-asm: asm "SAR ecx, ecx, 1": APX encodings are not supported
+MISS sweep  SAR rdx, rdx, 1  nasm 62 f4 ec 18 d1 fa  goose-asm: asm "SAR rdx, rdx, 1": APX encodings are not supported
+MISS sweep  SAR bl, bl, cl  nasm 62 f4 64 18 d2 fb  goose-asm: asm "SAR bl, bl, cl": APX encodings are not supported
+MISS sweep  SAR cx, cx, cl  nasm 62 f4 75 18 d3 f9  goose-asm: asm "SAR cx, cx, cl": APX encodings are not supported
+MISS sweep  SAR ecx, ecx, cl  nasm 62 f4 74 18 d3 f9  goose-asm: asm "SAR ecx, ecx, cl": APX encodings are not supported
+MISS sweep  SAR rdx, rdx, cl  nasm 62 f4 ec 18 d3 fa  goose-asm: asm "SAR rdx, rdx, cl": APX encodings are not supported
+MISS sweep  SAR bl, bl, cx  nasm 62 f4 64 18 d2 fb  goose-asm: asm "SAR bl, bl, cx": APX encodings are not supported
+MISS sweep  SAR cx, cx, cx  nasm 62 f4 75 18 d3 f9  goose-asm: asm "SAR cx, cx, cx": APX encodings are not supported
+MISS sweep  SAR bl, bl, ecx  nasm 62 f4 64 18 d2 fb  goose-asm: asm "SAR bl, bl, ecx": APX encodings are not supported
+MISS sweep  SAR cx, cx, ecx  nasm 62 f4 75 18 d3 f9  goose-asm: asm "SAR cx, cx, ecx": APX encodings are not supported
+MISS sweep  SAR bl, bl, rcx  nasm 62 f4 64 18 d2 fb  goose-asm: asm "SAR bl, bl, rcx": APX encodings are not supported
+MISS sweep  SAR cx, cx, rcx  nasm 62 f4 75 18 d3 f9  goose-asm: asm "SAR cx, cx, rcx": APX encodings are not supported
+MISS sweep  SAR ecx, ecx, rcx  nasm 62 f4 74 18 d3 f9  goose-asm: asm "SAR ecx, ecx, rcx": APX encodings are not supported
+MISS sweep  SAR rdx, rdx, rcx  nasm 62 f4 ec 18 d3 fa  goose-asm: asm "SAR rdx, rdx, rcx": APX encodings are not supported
+MISS sweep  SAR bl, bl, 7  nasm 62 f4 64 18 c0 fb 07  goose-asm: asm "SAR bl, bl, 7": APX encodings are not supported
+MISS sweep  SAR cx, cx, 7  nasm 62 f4 75 18 c1 f9 07  goose-asm: asm "SAR cx, cx, 7": APX encodings are not supported
+MISS sweep  SAR ecx, ecx, 7  nasm 62 f4 74 18 c1 f9 07  goose-asm: asm "SAR ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SAR rdx, rdx, 7  nasm 62 f4 ec 18 c1 fa 07  goose-asm: asm "SAR rdx, rdx, 7": APX encodings are not supported
+MISS sweep  INC bl, bl  nasm 62 f4 64 18 fe c3  goose-asm: asm "INC bl, bl": APX encodings are not supported
+MISS sweep  INC cx, cx  nasm 62 f4 75 18 ff c1  goose-asm: asm "INC cx, cx": APX encodings are not supported
+MISS sweep  INC ecx, ecx  nasm 62 f4 74 18 ff c1  goose-asm: asm "INC ecx, ecx": APX encodings are not supported
+MISS sweep  INC rdx, rdx  nasm 62 f4 ec 18 ff c2  goose-asm: asm "INC rdx, rdx": APX encodings are not supported
+MISS sweep  DEC bl, bl  nasm 62 f4 64 18 fe cb  goose-asm: asm "DEC bl, bl": APX encodings are not supported
+MISS sweep  DEC cx, cx  nasm 62 f4 75 18 ff c9  goose-asm: asm "DEC cx, cx": APX encodings are not supported
+MISS sweep  DEC ecx, ecx  nasm 62 f4 74 18 ff c9  goose-asm: asm "DEC ecx, ecx": APX encodings are not supported
+MISS sweep  DEC rdx, rdx  nasm 62 f4 ec 18 ff ca  goose-asm: asm "DEC rdx, rdx": APX encodings are not supported
+MISS sweep  IMUL cx, cx, cx  nasm 62 f4 75 18 af c9  goose-asm: asm "IMUL cx, cx, cx": APX encodings are not supported
+MISS sweep  IMUL ecx, ecx, ecx  nasm 62 f4 74 18 af c9  goose-asm: asm "IMUL ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  IMUL rdx, rdx, rdx  nasm 62 f4 ec 18 af d2  goose-asm: asm "IMUL rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  MUL ecx, ecx, ecx  nasm 62 f4 74 18 af c9  goose-asm: asm "MUL ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  MUL rdx, rdx, rdx  nasm 62 f4 ec 18 af d2  goose-asm: asm "MUL rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  MUL cx, cx, cx  nasm 62 f4 75 18 af c9  goose-asm: asm "MUL cx, cx, cx": APX encodings are not supported
+MISS sweep  NEG bl, bl  nasm 62 f4 64 18 f6 db  goose-asm: asm "NEG bl, bl": APX encodings are not supported
+MISS sweep  NEG cx, cx  nasm 62 f4 75 18 f7 d9  goose-asm: asm "NEG cx, cx": APX encodings are not supported
+MISS sweep  NEG ecx, ecx  nasm 62 f4 74 18 f7 d9  goose-asm: asm "NEG ecx, ecx": APX encodings are not supported
+MISS sweep  NEG rdx, rdx  nasm 62 f4 ec 18 f7 da  goose-asm: asm "NEG rdx, rdx": APX encodings are not supported
+MISS sweep  NOT bl, bl  nasm 62 f4 64 18 f6 d3  goose-asm: asm "NOT bl, bl": APX encodings are not supported
+MISS sweep  NOT cx, cx  nasm 62 f4 75 18 f7 d1  goose-asm: asm "NOT cx, cx": APX encodings are not supported
+MISS sweep  NOT ecx, ecx  nasm 62 f4 74 18 f7 d1  goose-asm: asm "NOT ecx, ecx": APX encodings are not supported
+MISS sweep  NOT rdx, rdx  nasm 62 f4 ec 18 f7 d2  goose-asm: asm "NOT rdx, rdx": APX encodings are not supported
+MISS sweep  ADCX ecx, ecx, ecx  nasm 62 f4 75 18 66 c9  goose-asm: asm "ADCX ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ADCX rdx, rdx, rdx  nasm 62 f4 ed 18 66 d2  goose-asm: asm "ADCX rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  ADOX ecx, ecx, ecx  nasm 62 f4 76 18 66 c9  goose-asm: asm "ADOX ecx, ecx, ecx": APX encodings are not supported
+MISS sweep  ADOX rdx, rdx, rdx  nasm 62 f4 ee 18 66 d2  goose-asm: asm "ADOX rdx, rdx, rdx": APX encodings are not supported
+MISS sweep  SHLD cx, cx, cx, 7  nasm 62 f4 75 18 24 c9 07  goose-asm: asm "SHLD cx, cx, cx, 7": APX encodings are not supported
+MISS sweep  SHLD ecx, ecx, ecx, 7  nasm 62 f4 74 18 24 c9 07  goose-asm: asm "SHLD ecx, ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SHLD rdx, rdx, rdx, 7  nasm 62 f4 ec 18 24 d2 07  goose-asm: asm "SHLD rdx, rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SHLD cx, cx, cx, cl  nasm 62 f4 75 18 a5 c9  goose-asm: asm "SHLD cx, cx, cx, cl": APX encodings are not supported
+MISS sweep  SHLD ecx, ecx, ecx, cl  nasm 62 f4 74 18 a5 c9  goose-asm: asm "SHLD ecx, ecx, ecx, cl": APX encodings are not supported
+MISS sweep  SHLD rdx, rdx, rdx, cl  nasm 62 f4 ec 18 a5 d2  goose-asm: asm "SHLD rdx, rdx, rdx, cl": APX encodings are not supported
+MISS sweep  SHRD cx, cx, cx, 7  nasm 62 f4 75 18 2c c9 07  goose-asm: asm "SHRD cx, cx, cx, 7": APX encodings are not supported
+MISS sweep  SHRD ecx, ecx, ecx, 7  nasm 62 f4 74 18 2c c9 07  goose-asm: asm "SHRD ecx, ecx, ecx, 7": APX encodings are not supported
+MISS sweep  SHRD rdx, rdx, rdx, 7  nasm 62 f4 ec 18 2c d2 07  goose-asm: asm "SHRD rdx, rdx, rdx, 7": APX encodings are not supported
+MISS sweep  SHRD cx, cx, cx, cl  nasm 62 f4 75 18 ad c9  goose-asm: asm "SHRD cx, cx, cx, cl": APX encodings are not supported
+MISS sweep  SHRD ecx, ecx, ecx, cl  nasm 62 f4 74 18 ad c9  goose-asm: asm "SHRD ecx, ecx, ecx, cl": APX encodings are not supported
+MISS sweep  SHRD rdx, rdx, rdx, cl  nasm 62 f4 ec 18 ad d2  goose-asm: asm "SHRD rdx, rdx, rdx, cl": APX encodings are not supported
+MISS sweep  JMPABS 0x123456789a  nasm d5 00 a1 9a 78 56 34 12 00 00 00  goose-asm: asm "JMPABS 0x123456789a": APX encodings are not supported
+MISS sweep  PUSHP rdx  nasm d5 08 52  goose-asm: asm "PUSHP rdx": APX encodings are not supported
+MISS sweep  POPP rdx  nasm d5 08 5a  goose-asm: asm "POPP rdx": APX encodings are not supported
+MISS sweep  PUSH rdx, rdx  nasm 62 f4 6c 18 ff f2  goose-asm: asm "PUSH rdx, rdx": APX encodings are not supported
+MISS sweep  PUSHP rdx, rdx  nasm 62 f4 ec 18 ff f2  goose-asm: asm "PUSHP rdx, rdx": APX encodings are not supported
+MISS sweep  PUSH2 rdx, rdx  nasm 62 f4 6c 18 ff f2  goose-asm: asm "PUSH2 rdx, rdx": APX encodings are not supported
+MISS sweep  PUSH2P rdx, rdx  nasm 62 f4 ec 18 ff f2  goose-asm: asm "PUSH2P rdx, rdx": APX encodings are not supported
+MISS sweep  POP rdx, rdx  nasm 62 f4 6c 18 8f c2  goose-asm: asm "POP rdx, rdx": APX encodings are not supported
+MISS sweep  POPP rdx, rdx  nasm 62 f4 ec 18 8f c2  goose-asm: asm "POPP rdx, rdx": APX encodings are not supported
+MISS sweep  POP2 rdx, rdx  nasm 62 f4 6c 18 8f c2  goose-asm: asm "POP2 rdx, rdx": APX encodings are not supported
+MISS sweep  POP2P rdx, rdx  nasm 62 f4 ec 18 8f c2  goose-asm: asm "POP2P rdx, rdx": APX encodings are not supported
+coverage sweep: 1888 GPR forms, 1570 match nasm (83.2%), 318 miss, 0 diff  [131 nasm-rejected, excluded]
 BOTH Segment, control, debug L MOV ecx, cr2  (both refuse)
 BOTH Segment, control, debug L MOV r9d, cr8  (both refuse)
 BOTH Segment, control, debug L MOV cr0, edx  (both refuse)
@@ -128,112 +434,13 @@ AVX10.2 | 260 | 260 | 260 | 0 | 0 | 0 | 0
 AMX-AVX512 | 12 | 12 | 12 | 0 | 0 | 0 | 0
 all | 6802 | 6786 | 6786 | 0 | 0 | 16 | 0
 SIMD lines: 38175 identical, 0 differ, 0 not encoded, 0 taken by goose-asm and refused by nasm, 43 refused by both
-DIFF L64 "push 0x80"
-     got  6a 80
-     nasm 68 80 00 00 00
-DIFF P "push 0x80"
-     got  6a 80
-     nasm 68 80 00 00 00
-DIFF P "mov eax, -7/2"
-     got  b8 fd ff ff ff
-     nasm b8 fc ff ff ff
-DIFF P "mov rax, 1 << 64"
-     got  b8 00 00 00 00
-     nasm b8 01 00 00 00
-DIFF P "mov rax, 1 << -1"
-     got  b8 00 00 00 00
-     nasm 48 b8 00 00 00 00 00 00 00 80
-DIFF P "mov rax, -1 >> 70"
-     got  48 c7 c0 ff ff ff ff
-     nasm 48 b8 ff ff ff ff ff ff ff 03
-DIFF P "mov rax, -8 >> 1"
-     got  48 c7 c0 fc ff ff ff
-     nasm 48 b8 fc ff ff ff ff ff ff 7f
-DIFF P "mov rax, (-9223372036854775807 - 1) / -1"
-     got  48 b8 00 00 00 00 00 00 00 80
-     nasm b8 00 00 00 00
-DIFF P "mov rax, (-9223372036854775807 - 1) % -1"
-     got  b8 00 00 00 00
-     nasm 48 b8 00 00 00 00 00 00 00 80
-DIFF L64 "mov rax, [rcx*2]"
-     got  48 8b 04 4d 00 00 00 00
-     nasm 48 8b 04 09
-DIFF P "mov rax, [rcx*2]"
-     got  48 8b 04 4d 00 00 00 00
-     nasm 48 8b 04 09
-DIFF L64 "mov rax, [rel 0x1000]"
-     got  48 8b 05 00 10 00 00
-     nasm 48 8b 04 25 00 10 00 00
-DIFF P "mov rax, [rel 0x1000]"
-     got  48 8b 05 00 10 00 00
-     nasm 48 8b 04 25 00 10 00 00
-DIFF L64 "mov rax, [REL 0x10]"
-     got  48 8b 05 10 00 00 00
-     nasm 48 8b 04 25 10 00 00 00
-DIFF P "mov rax, [REL 0x10]"
-     got  48 8b 05 10 00 00 00
-     nasm 48 8b 04 25 10 00 00 00
-DIFF P "jmp 0x10"
-     got  eb 0e
-     nasm e9 0b 00 00 00
-DIFF L64 "jmp [rax]"
-     got  66 ff 20
-     nasm ff 20
-DIFF P "jmp [rax]"
-     got  66 ff 20
-     nasm ff 20
-DIFF L64 "rep rep stosb"
-     got  f3 f3 aa
-     nasm f3 aa
-DIFF P "rep rep stosb"
-     got  f3 f3 aa
-     nasm f3 aa
-DIFF L32 "mov eax, [0x1000]"
-     got  8b 05 00 10 00 00
-     nasm a1 00 10 00 00
-DIFF P "BITS 32\nmov eax, [0x1000]"
-     got  8b 05 00 10 00 00
-     nasm a1 00 10 00 00
-DIFF L32 "lea eax, [eax*2]"
-     got  8d 04 45 00 00 00 00
-     nasm 8d 04 00
-DIFF P "BITS 32\nlea eax, [eax*2]"
-     got  8d 04 45 00 00 00 00
-     nasm 8d 04 00
-DIFF L32 "xchg eax, ebx"
-     got  87 c3
-     nasm 93
-DIFF P "BITS 32\nxchg eax, ebx"
-     got  87 c3
-     nasm 93
-DIFF P "  jmp 0x100\n  jmp -1\n  call 0"
-     got  e9 fb 00 00 00 eb f8 e8 f4 ff ff ff
-     nasm e9 fb 00 00 00 e9 f5 ff ff ff e8 f1 ff ff ff
+MISS P "  resb -1"
+     nasm 
+     goose-asm: asm "resb -1": cannot reserve a negative count (-1)
+MISS P "  resb 0x100001"
+     nasm 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (1048577 bytes)
+     goose-asm: asm "resb 0x100001": reserving 1048577 bytes exceeds the 1048576-byte sandbox limit
 DIFF P "section .data\nmsg: db \"hi\"\nsection .text\nglobal _start\n_start:\n  mov eax, 60\n  syscall"
      got  68 69 b8 3c 00 00 00 0f 05
      nasm b8 3c 00 00 00 0f 05 00 68 69
-DIFF P "BITS 32\n  mov eax, [msg]\n  push msg\nmsg: db 1"
-     got  8b 05 08 00 00 00 6a 08 01
-     nasm a1 0a 00 00 00 68 0a 00 00 00 01
-DIFF L64 "repne FINIT"
-     got  f2 9b db e3
-     nasm 9b f2 db e3
-DIFF P "repne FINIT"
-     got  f2 9b db e3
-     nasm 9b f2 db e3
-DIFF P "ENTER  2*3+4*5"
-     got  c8 00 1a 00
-     nasm c8 1a 00 00
-DIFF L32 "REPZ SAVEPREVSSP"
-     got  f3 f3 0f 01 ea
-     nasm f3 0f 01 ea
-DIFF P "BITS 32\nREPZ SAVEPREVSSP"
-     got  f3 f3 0f 01 ea
-     nasm f3 0f 01 ea
-DIFF L32 "repne XCRYPTCTR"
-     got  f2 f3 0f a7 d8
-     nasm f2 0f a7 d8
-DIFF P "BITS 32\nrepne XCRYPTCTR"
-     got  f2 f3 0f a7 d8
-     nasm f2 0f a7 d8
-corpus: 1244 assembled by goose-asm, 41 rejected by nasm, 1167 match, 36 differ
+corpus: 1480 assembled by goose-asm, 8 rejected by nasm, 1471 match, 1 differ; 2 taken by nasm and refused by goose-asm
