@@ -12,7 +12,8 @@ and encoded as nasm's encoder encodes them.
 | | | |
 |---|---|---|
 | `asm` | the library | single instructions, whole programs and their listings, the preprocessor, the per-line entry points an editor uses |
-| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] file.asm` |
+| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] [-g] [--cfi] file.asm` |
+| `goose-ndisasm` | the disassembler's command | `goose-ndisasm [-b 16\|32\|64] [-o origin] [-e skip] [--labels\|--source] file`: ndisasm's listing, or a program that assembles back to the same bytes ([The disassembler](#the-disassembler)) |
 | `asm.arm64` | the AArch64 half | an AArch64 assembler and disassembler in GNU as's syntax, to a flat image or an ELF64 object as GNU as writes it ([AArch64](#aarch64)) |
 | `goose-asm-arm64` | its command | `goose-asm-arm64 [-f bin\|elf] [-o out] [--origin ADDR] file.s`, `goose-asm-arm64 -d file.bin` |
 
@@ -47,14 +48,20 @@ holds the time it was made and the input's name, as nasm's does;
 (or `-D`) defines a macro before the first line, `-u NAME` (or `-U`)
 undefines one, `-p FILE` (or `-P`) includes a file first. `%include` and
 `incbin` look in the current directory, then in each `-i` (or `-I`)
-directory. `-l FILE` writes a listing in nasm's format. `--gprefix STR`,
+directory. `-l FILE` writes a listing in nasm's format. `-g` (or `-F
+dwarf`, `-gdwarf`) adds nasm's DWARF to an ELF64 object ([Debug
+information](#debug-information)); `--cfi` adds unwind information for the
+functions goose-asm can follow ([Unwind information](#unwind-information)).
+`--gprefix STR`,
 `--gpostfix STR`, `--lprefix STR` and `--lpostfix STR` (and nasm's other
 spellings, `--prefix`, `--postfix`, `--suffix`, `--gsuffix`, `--lsuffix`)
 put STR before or after the names of an object's global and extern
 symbols (`g`) or its other ones (`l`). `-Ox`, nasm's default, is the only
 optimization level. nasm's default warnings go to standard error as
 `FILE:LINE: warning: TEXT [-w+NAME]` and into the listing where nasm puts
-them; `-w` and `-W` are taken and change nothing. On an error nothing is
+them; `-w` and `-W` are taken and change nothing. Warnings and errors are
+at the place nasm names: the file and line `%line` gives, a macro's caller,
+with nasm's `... from macro` lines. On an error nothing is
 written and the exit code is 1.
 
 ### The library
@@ -89,13 +96,14 @@ and the message names the line: `asm "mov eax, foo": undefined symbol "foo"`.
 | `assemble_program(src)` | a whole program to a flat image |
 | `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span per instruction line, the entry point (`global`, `_start` or `main`), the externs; at a load address |
 | `assemble_listing_for(l, src, origin, resolve)` | with `%include` and `incbin` resolved by `resolve`, a function value: `{ name, text => … }` appends the file and returns "" or an error |
-| `assemble_file(l, src, opts, resolve)` | as the command assembles: `Options` holds the predefinitions (`%define`, `%undef` and `%include` lines, as `-d`, `-u` and `-p` make them), the input's name, the output format (`"bin"` or `"elf64"`), the symbol prefixes and suffixes (`mangle`), and whether to keep what a listing needs (`listing`); `l.bytes` is the flat binary or the object file, `l.warns` the warnings |
+| `assemble_file(l, src, opts, resolve)` | as the command assembles: `Options` holds the predefinitions (`%define`, `%undef` and `%include` lines, as `-d`, `-u` and `-p` make them), the input's name, the output format (`"bin"` or `"elf64"`), the symbol prefixes and suffixes (`mangle`), whether to keep what a listing needs (`listing`), debug information (`debug: "dwarf"` and the input's directory, `debug_dir`) and unwind information (`cfi`); `l.bytes` is the flat binary or the object file, `l.warns` the warnings, `l.cfi_why` the functions given no unwind information and why |
 | `listing_text(out, l)` | the listing of an `assemble_file` made with `listing: true`, in nasm's format |
 | `preprocess(src)`, `preprocess_into(r, src)`, `preprocess_with(r, src, resolve)`, `preprocess_opts(r, src, predefs, name, format, resolve)` | the preprocessor alone: the text, and where each line came from |
 | `collect_symbols(s, src)`, `collect_labels(s, src)` | the names a buffer defines (labels, EQU constants, externs) |
 | `assemble_line_with(line, s, mode)`, `assemble_line(line, labels)` | one line of a buffer against those names, as an editor checks a line |
 | `detect_bits(src)` | the mode a program asks for |
 | `table()` | the expanded instruction table, 9,696 forms (the assembler reads a mnemonic's forms when it first meets it) |
+| `disassemble(code, mode, addr)`, `disassemble_source(code, mode, addr, labels)`, `disassembly_text(out, code, mode, origin, how)` | the disassembler ([The disassembler](#the-disassembler)) |
 
 `Listing`, `Symbols` and `PreprocessResult` are root structs: the caller
 declares one (`var l = asm::Listing { .. };`) and passes it in.
@@ -487,12 +495,187 @@ preprocessor, and the report records where 2.14 does otherwise:
   text it is named in (`%define g f` makes `g(3)` `f(3)`), and `%exitrep`
   inside an `%if` that ends the pass only at its end.
 
+## Debug information
+
+`-g` (or `-F dwarf`, `-gdwarf`; `-F null` for none) gives an ELF64 object
+nasm's DWARF, byte for byte as `nasm -f elf64 -g -F dwarf` writes it: a
+compilation unit naming the input and its directory, `.debug_line` with a
+row for each line that puts bytes in an executable section,
+`.debug_aranges` for each such section, `.debug_info` and `.debug_abbrev`,
+the empty `.debug_pubnames`, `.debug_frame` and `.debug_loc` nasm writes,
+their relocations and the three section symbols nasm adds; a label before
+data or a reservation is typed as an object, with the size nasm's debug
+formats give it (nasm's quirks included: `do` 32 bytes, `dy` 64, `dz`
+none, `reso` 16).
+
+The lines are nasm's: a macro's lines are where its body was written,
+unless the macro is `.nolist`, whose lines are its call's. `%line N[+M]
+[FILE]` and cpp's line markers (`# N "FILE"`) number the lines as nasm's
+do: the `%line` line itself is N, the next line N+M, M is 1 when it is
+not given and 0 holds a run of lines at N, and FILE names the file from
+there on; the listing, the warnings and the errors use the same numbers.
+goose-goose writes `%line N+0 FILE.goose` before each run of a Goose
+line's instructions, so its objects' line tables point into the Goose
+source.
+
+| `make difftest`, nasm 3.02 | |
+|---|---|
+| the corpus as ELF64 objects with `-g -F dwarf`, and 14 programs for the lines (macros, `.nolist` ones, `%rep`, `%line` with and without a step or a file, line markers, goose-goose's `%line N+0` with file switches) | 782 objects, all identical |
+| `%line`'s forms: the 35 of Graken's corpus with nasm's verdicts, and 27 more (what ends the directive's name, strings and blanks in the file's name, a line marker's C escapes, control characters, numbers past 32 bits) | nasm refuses 32, and goose-asm refuses them with the same kind of error; the 30 it takes give the same objects, listings and warnings |
+| lines that end at a carriage return, CR LF, a NUL or a ^Z, a backslash before each; `%line` in a skipped branch, a macro's body and `%rep` | 27 programs, all as nasm's |
+
+Over 1,716 assembly files goose-goose wrote for its tests, with `%line
+N+0 FILE.goose` before each run of instructions (and with none, with
+`+1` steps, with file switches), the objects, listings and warnings are
+nasm's; `llvm-dwarfdump --verify` finds no errors in examples/elf's
+objects.
+
+## Unwind information
+
+`--cfi` gives an ELF64 object unwind information, which nasm cannot write
+(it has no `.cfi_*` directives): `.eh_frame` for each function whose stack
+use goose-asm can follow from its instructions, and with `-g` the same in
+`.debug_frame`. Unwinders (libgcc's and LLVM's, behind C++ exceptions and
+`backtrace()`), debuggers and profilers then walk through those functions.
+A function is a global label in an executable section, up to the next
+global label there or the section's end, and its instructions
+(goose-asm's bytes, decoded) must keep to this shape, which
+goose-goose's functions have:
+
+- a prologue: pushes of callee-saved registers (rbx, rbp, r12-r15), then
+  at most one `sub rsp, N`;
+- a body that does not write rsp, but for calls;
+- before each `ret` an epilogue that undoes the prologue: `add rsp, N`,
+  then the pops in the reverse order, with instructions between them that
+  leave rsp and the flow alone; or the same before a `jmp` out of the
+  function, a tail call (to an extern, another section, a place outside
+  the function or its own start);
+- a panic path: `sub rsp, N` in the body, then code that does not write
+  rsp, to a call that does not return, followed by a label or the
+  function's end (the label is in the body's state again).
+
+Any other function gets no unwind information (`--cfi-report` says which,
+and why: a push or pop elsewhere, another write to rsp, `leave`, a label
+inside an epilogue, data among the instructions), and a program with none
+gives the object it gives without `--cfi`. Without `--cfi` nothing
+changes. The CFA is rsp plus an offset throughout, the return address at
+CFA-8, each saved register where its push put it. The encoding is LLVM's:
+`clang -c` of the same code with the matching `.cfi_*` directives gives
+the same `.eh_frame` bytes, and with `-gdwarf-3` the same `.debug_frame`
+(the CIE every x86-64 object has, "zR" with pc-relative 4-byte addresses;
+an FDE per function, `R_X86_64_PC32` to its section's symbol, and
+`R_X86_64_64` and `R_X86_64_32` in `.debug_frame`; `remember_state` and
+`restore_state` around an epilogue with code after it).
+
+- `test/units.goose`: a function with a frame, a call, an epilogue and a
+  panic path after it, and a leaf, give clang's bytes with and without
+  `-g`, relocated alike; shapes it cannot follow get none and leave the
+  object as it is.
+- `make unwind-cfi` (x86-64 Linux, `test/cfi/`): goose-goose's shapes (a
+  frame with a call, panic paths with and without a frame, two of them, a
+  tail call, a move inside an epilogue) linked with C and C++. glibc's
+  `backtrace()` from the callees finds the asm function and `main`; C++
+  exceptions thrown through the asm frames are caught, and the values the
+  catcher keeps in callee-saved registers survive them; gdb stops at every
+  instruction the program reaches (59 of the 66), and its backtrace
+  reaches `main` at each. Without `--cfi` the exceptions abort,
+  `backtrace()` stops at the asm frames and gdb's own analysis fails at
+  some instructions. Passed with clang 17 and GCC 14.1 (Ubuntu 20.04, gdb
+  9.2).
+- Over the 2,749 distinct files goose-goose wrote for its tests, every
+  function gets an FDE, `llvm-dwarfdump --verify` passes, and an
+  independent check agrees: a data flow over llvm-objdump's instructions
+  (rsp's offset from the CFA along every path, the saved registers'
+  slots) against llvm-dwarfdump's unwind rows at each reachable
+  instruction.
+
+**For goose-goose.** With `ASM=goose-asm`, adding `--cfi` to the
+assembler's flags (`-f elf64 --cfi`, and `-g` for line tables) lets its
+functions unwind like the C around them; with nasm they have no unwind
+information. `%line N+0 FILE.goose` before each run of instructions makes
+`-g`'s line table, the listing and the messages point into the Goose
+source, and changes no byte of the code. Graken's NASM reader, which reads
+the `.asm` files for the proofs, would have to accept (and skip) `%line`
+lines, or be given the files without them. The shapes above are the
+contract: a panic call last before a label or the function's end (it is
+taken not to return), callee-saved pushes before a single `sub rsp`, the
+frame torn down in full before a tail call; a function outside them gets
+no unwind information rather than wrong information.
+
+## The disassembler
+
+`disassemble(code, mode, addr)` decodes an instruction in 16-, 32- or
+64-bit mode to NASM's syntax: its length, its text, and for a branch or a
+RIP-relative operand its target. NASM's table drives it: each form of
+`insns.dat`, its macros expanded, becomes a decoding program, as ndisasm's
+forms are; forms are found by their opcode bytes and tried in the table's
+order, and where two decode the same bytes the one that assembles back to
+them wins (goose-asm's assembler says). It decodes the legacy, VEX, XOP
+and EVEX encodings (masking, zeroing, broadcasts, rounding and SAE,
+disp8*N, VSIB, registers 16-31), the x87, MMX, 3DNow!, AMX and system
+instructions: every form of the table but APX's and three Cyrix ones
+(`BB0_RESET`, `RDM`, `SMINT`), 7,210 decoding forms.
+
+| Function | What |
+|---|---|
+| `disassemble(code, mode, addr)` | one instruction at `addr`: a `Dis` with its `len`, its `text`, whether it decoded (`ok`; else one byte as data) and a branch's or a memory operand's `target` |
+| `disassemble_source(code, mode, addr, labels)` | the same as a program's line: a target with a label as the label, any other from `$` (`jmp $+0x20`), and what nasm needs to give these bytes (sizes, `strict`, `near`, `nosplit`, `{vex3}`, `{evex}`); where no text assembles back to the bytes, `db` with the instruction as a comment (`exact` false) |
+| `disassemble_all(out, code, mode, origin)` | every instruction of a buffer |
+| `disassembly_text(out, code, mode, origin, how)` | a buffer as ndisasm writes it (`DIS_LISTING`), with labels at the branches' targets (`DIS_LABELS`), or as a program (`DIS_SOURCE`: `BITS`, `ORG`, labels, instructions) |
+
+`goose-ndisasm` is its command, as ndisasm: `-b 16|32|64` (16 by default,
+as ndisasm's; `-u` is `-b 32`), `-o ORIGIN`, `-e SKIP`, a file or `-` for
+standard input; `--labels` and `--source` for the other two ways. The
+listing is ndisasm's layout (the address, up to 8 bytes a line, the rest
+on lines of their own); `--source`'s program assembles back to the same
+bytes with goose-asm or nasm.
+
+| | 64-bit | 32-bit | 16-bit |
+|---|---:|---:|---:|
+| the sweep's lines, assembled, disassembled for a program and assembled again: the same bytes | 39,373 of 39,384 | 9,686 of 9,694 | 1,256 of 1,262 |
+| the same text as ndisasm 3.02's | 32,056 | 9,541 | 1,236 |
+
+The lines that do not come back (25) are nasm's encodings of other
+instructions: `ud2` and `ud2a` with operands, the hint NOPs, `pop cs`,
+`umov` and the like, which nasm assembles to another instruction's bytes.
+The 64-bit sweep's 34,352 lines as one program (241,667 bytes, its
+branches turned into labels) come back the same, with one instruction as
+data (`0b d6`, `or edx,esi`, which nasm writes as `09 f2`). Each
+difference from ndisasm is classed in `test/nasm/ndisasm-3.02.txt`; the
+largest are ndisasm's: 4,113 EVEX compressed displacements it scales
+otherwise (its text assembles to other bytes), 2,500 EVEX instructions
+with EVEX.b set that it does not decode, comparisons it names with
+another predicate; then other spellings of the same bytes. Of 30
+compressed displacements over the tuple types, goose-asm's text has the
+source's displacement, as llvm-mc's does; ndisasm's has another in 14 and
+it decodes none of the 3 broadcasts. Against llvm-mc and GNU objdump
+2.47, on a sample of 3,058 instructions, 2,952 and 2,968 have the same
+mnemonic, 90 and 90 another name for the same instruction (nasm's names of
+comparison predicates and conditions, VIA's `xcrypt` and the like), and
+llvm-mc decodes 16 not at all. dyld's x86-64 code (macOS's, 606,251
+bytes) and the 13 BareMetal binaries of the comparison above, through
+`--source`, assemble back to the same bytes.
+
+`make bench-disasm` (`scripts/bench/disasm.goose`) times goose-ndisasm
+and ndisasm on bench.goose's program of 76,140 lines (287,771 bytes),
+whose listings are line for line the same: on an Apple M1, ndisasm 3.02
+takes 69 ms (4.2 MB/s), goose-ndisasm 61 ms (4.7 MB/s, 28 ms of it its
+start-up, which builds the decoding table), `disassembly_text` 29 ms in
+process (9.9 MB/s).
+
 ## What is missing
 
 - **Output formats**: a flat binary, ELF64 and COFF (win64, win32)
   objects; no Mach-O (`macho64`, `macho32`), ELF32 or x32, DJGPP COFF
-  (`coff`), OMF (`obj`), `as86`, `aout`, `dbg`, `ith` or `srec`; no debug
-  information (`-g`, DWARF, STABS, CodeView), no map file. `macho64`, which
+  (`coff`), OMF (`obj`), `as86`, `aout`, `dbg`, `ith` or `srec`; no map
+  file.
+- **Debug information**: DWARF for ELF64 only. No STABS (`-F stabs`), no
+  CodeView (`-F cv8`, for win64 and win32), which would take nasm's
+  `codeview.c`, about 800 lines: `.debug$S` with each source file's MD5
+  (so the files' bytes) and real path, the string table, a line table per
+  section and the symbol records (`S_OBJNAME` with the object's full path,
+  `S_COMPILE2`, a record per label and data label), and `.debug$T` with
+  the data labels' types. `macho64`, which
   Intel Macs and Rosetta run, would take a writer like the COFF one
   (nasm's `outmacho`): `__TEXT`/`__DATA` sections named from nasm's table,
   one `LC_SEGMENT_64` with them, `LC_SYMTAB` and `LC_DYSYMTAB` with the
@@ -517,7 +700,6 @@ preprocessor, and the report records where 2.14 does otherwise:
   `%stacksize`, `%clear`, `%defalias`, the preprocessor functions of
   nasm 2.16 and later (`%eval()`, `%str()` and the rest), the date and
   time macros (`__?DATE?__`, …), the environment (`%!NAME`).
-- **A disassembler.**
 - **Case** is mapped as ASCII only.
 - **Windows**: not tested. goose-asm is Goose throughout, and `insns.dat`
   and `insns.exp` go in through `embed_file`, which MSVC accepts at any
@@ -607,6 +789,9 @@ make example-elf    # examples/elf linked (CC, LINKFLAGS) and run: Linux x86-64
 make example-win    # examples/win linked into PE executables (LLD_LINK, DLLTOOL)
 make bench          # the speed against nasm
 make bench-lines    # the single-line calls' speed, per line (in-process)
+make difftest-disasm  # the disassembler against ndisasm (NDISASM=path); LLVM_MC, OBJDUMP=path for their names
+make bench-disasm   # goose-ndisasm's speed against ndisasm
+make unwind-cfi     # unwinding through --cfi's .eh_frame (x86-64 Linux; CC, CXX, GDB)
 make baseline       # rewrite the regression baseline and insns.exp after an intended change (read the diff)
 ```
 
@@ -633,10 +818,14 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
 - `test/sweep.goose`: the coverage sweep's lines, which the difftest and
   the regression baseline both use.
 - `test/difftest.goose`: against nasm, as above.
+- `test/disasm.goose`: the disassembler's cases, the sweep's round trip in
+  the three modes, the 64-bit sweep as one program; `test/ndisasm.goose`
+  and `test/identity.goose`: against ndisasm, llvm-mc and objdump
+  (`make difftest-disasm`); `test/cfi/`: `make unwind-cfi`'s programs.
 
 | goose v2026.7 | `make test` | `make test-native` | `make difftest` |
 |---|---|---|---|
-| macOS arm64 | 12/12 and the example | 4/4 with clang | nasm 3.02: all pass |
+| macOS arm64 | 18/18 and the example | 4/4 with clang | nasm 3.02: all pass |
 | Linux x86-64 | 12/12 and the example | 4/4 with clang 17, with GCC 14.1 | nasm 2.14.02: all pass |
 
 goose v2026.6 gives the same results, with the same difftest reports.
@@ -659,7 +848,11 @@ sections.goose                sections, their attributes, and the flat binary's 
 elf.goose                     ELF64 objects (nasm's outelf): sections, symbols, relocations
 coff.goose                    COFF objects for win64 and win32 (nasm's outcoff)
 listing.goose                 the listing in nasm's format
+dwarf.goose                   nasm's DWARF for -g -F dwarf (outelf's dwarf_ functions)
+cfi.goose                     --cfi: the functions it can follow, .eh_frame and .debug_frame
+disasm.goose                  the disassembler: insns.dat's forms as decoding programs, listings, programs
 tools/goose-asm.goose         the command
+tools/goose-ndisasm.goose     the disassembler's command
 arm64.goose, arm64/           the AArch64 half (namespace arm64): its entry, then core.goose (lines, registers),
                               expr.goose, reloc.goose, encode.goose, dataproc.goose, alias.goose, loadstore.goose,
                               system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose, elf.goose
@@ -676,7 +869,9 @@ test/fixtures/arm64-expected.txt  the AArch64 half's baseline
 test/arm64*.goose             the AArch64 tests: units and baseline, the sweep, the object cases, the difftest,
                               the DeepMind check
 test/nasm/                    the difftest's reports, per nasm version
-scripts/bench/                the benchmarks: against nasm (bench.goose), the single-line calls (lines.goose)
+test/cfi/                     make unwind-cfi: goose-goose's function shapes, C and C++ callers, the runner
+scripts/bench/                the benchmarks: against nasm (bench.goose), the single-line calls (lines.goose),
+                              the disassembler against ndisasm (disasm.goose)
 ```
 
 ## AArch64
