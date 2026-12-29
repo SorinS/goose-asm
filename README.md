@@ -528,34 +528,60 @@ bytes; the benchmark checks that before it times. It also times
 
 | | 20 lines | 19,050 lines | 76,140 lines |
 |---|---:|---:|---:|
-| **macOS arm64 (Apple M1)**: nasm 3.02 | 12.0 ms | 1,964 ms | 29,673 ms |
-| goose-asm, built with clang | 12.5 ms (13.4) | 40 ms (61) | 128 ms (203) |
-| `assemble_program` | under 0.1 ms | 26 ms (46) | 107 ms (188) |
-| **Linux x86-64 (Intel i7-8700)**: nasm 2.14.02 | 2.5 ms | 996 ms | 14,113 ms |
-| goose-asm, built with clang 17 | 3.2 ms (5.7) | 43 ms (79) | 161 ms (295) |
-| goose-asm, built with GCC 14.1 | 3.2 ms (5.8) | 47 ms (77) | 177 ms (295) |
-| `assemble_program`, clang 17 / GCC 14.1 | under 0.1 ms | 38 / 40 ms (71) | 146 / 163 ms (284) |
+| **macOS arm64 (Apple M1)**: nasm 3.02 | 12.2 ms | 1,967 ms | 29,692 ms |
+| goose-asm, built with clang | 12.5 ms (13.4) | 36 ms (61) | 107 ms (203) |
+| `assemble_program` | under 0.1 ms | 22 ms (46) | 88 ms (188) |
+| **Linux x86-64 (Intel i7-8700)**: nasm 2.14.02 | 2.5 ms | 1,029 ms | 14,846 ms |
+| goose-asm, built with clang 17 | 3.2 ms (5.7) | 42 ms (79) | 149 ms (295) |
+| goose-asm, built with GCC 14.1 | 3.3 ms (5.8) | 41 ms (77) | 157 ms (295) |
+| `assemble_program`, clang 17 / GCC 14.1 | under 0.1 ms | 33 / 35 ms (71) | 136 / 143 ms (284) |
 
-Start-up alone (`-v`) takes goose-asm 10.9 ms and nasm 10.8 ms on the Mac
-(13.1 ms for 0.2.0), and goose-asm 1.5 ms and nasm 1.4 ms on Linux (5.1
-and 5.2 ms for 0.2.0): goose-asm does not parse the whole table when it
-starts, only the forms of each mnemonic it meets. The sections, objects
-and warnings cost the command nothing measurable (its times are those of
-the version before them, within the noise); `assemble_program` is within
-a few percent of them. Larger programs are faster because the passes
-settle in a few rounds: a label ahead of a statement is taken to have
-moved as far as the statement has (except past an `align`), where nasm
-takes the last pass's place as it is and needs dozens of passes for the
-same bytes. One line
-assembled on its own (`assemble`) takes about 1.0 µs on the M1, twice
-0.2.0's 0.5 µs: it now goes through the whole program pipeline (the
-preprocessor's and nasm's scanner, a pass) as a program does.
+Start-up alone (`-v`) takes goose-asm and nasm about 11 ms each on the
+Mac (13.1 ms for 0.2.0), and goose-asm 1.5 to 1.6 ms and nasm 1.4 to
+1.5 ms on Linux (5.1 and 5.2 ms for 0.2.0): goose-asm does not parse the
+whole table when it starts, only the forms of each mnemonic it meets,
+and what the matcher and the encoder read of a form (its code's tokens,
+its SIMD operand specs and size flags) the first time they need it.
+Larger programs are faster because the passes settle in a few rounds: a
+label ahead of a statement is taken to have moved as far as the
+statement has (except past an `align`), where nasm takes the last pass's
+place as it is and needs dozens of passes for the same bytes.
+
+**Single lines.** `make bench-lines` (`scripts/bench/lines.goose`) times
+the single-line calls in-process: `assemble_mode` (`assemble`) on 40
+everyday 64-bit instructions, `assemble_line` and `assemble_line_with` on
+the same lines, and the two line calls on lines that use the labels and
+constants of a 1,200-name buffer. Per line, medians of 9, 0.2.0's in
+brackets, and the instructions per line (the M1's counter, valgrind on
+Linux):
+
+| | `assemble_mode` | `assemble_line` | `assemble_line_with` | `assemble_line_with`, its names | `assemble_line`, its labels |
+|---|---:|---:|---:|---:|---:|
+| M1 | 423 ns (517) | 425 (798) | 502 (723) | 726 (935) | 673 (1,009) |
+| i7-8700, clang 17 | 651 ns (818) | 652 (1,376) | 785 (1,274) | 1,133 (1,521) | 991 (1,568) |
+| i7-8700, GCC 14.1 | 687 ns (872) | 722 (1,417) | 802 (1,282) | 1,116 (1,497) | 1,012 (1,567) |
+| instructions, M1 | 6,618 (8,221) | 6,653 (12,777) | 8,026 (11,498) | 10,527 (14,919) | 9,728 (16,434) |
+| instructions, clang 17 | 6,854 (8,883) | 6,860 (13,722) | 8,265 (12,414) | 10,995 (16,078) | 10,157 (17,493) |
+| instructions, GCC 14.1 | 6,825 (9,949) | 6,830 (14,408) | 8,153 (13,108) | 10,777 (17,584) | 9,771 (18,808) |
+
+On the coverage sweep's 34,845 lines, mostly SIMD forms, `assemble_mode`
+takes 677 ns a line on the M1 (1,170), 957 with clang 17 (1,937) and
+1,106 with GCC 14.1 (1,855). A line that is one instruction goes straight
+to the matcher and the encoder, with the names it uses for the line
+calls; any other line (a label, a directive, data, TIMES, an undefined
+name, a field the flat image would place otherwise, an error) goes
+through the whole pipeline as a program of that line, which gives the
+same bytes and errors: `test/fastpath.goose` compares the two on every
+single line of the regression baseline in the three modes and on
+variants of them. The line calls define only the names a line uses,
+where every label and constant of the buffer was defined for each line
+before (46 µs a line against 1,200 names).
 
 nasm's time on the large programs is its default multipass optimization
 (`-Ox`), which settles every branch's size: on 19,050 lines nasm 3.02 takes
 2.2 s on the Mac, against 0.13 s at `-O1`, whose output is 3% larger.
-goose-asm writes the `-Ox` bytes. goose-asm's 8.8 MB of C take 11.8 s to
-compile with clang 17 -O2 and 12.5 s with GCC 14.1 -O2 on the i7-8700 (5.0
+goose-asm writes the `-Ox` bytes. goose-asm's 8.9 MB of C take 11.6 s to
+compile with clang 17 -O2 and 13.0 s with GCC 14.1 -O2 on the i7-8700 (5.0
 and 5.5 s for 0.2.0).
 
 ## Building and testing
@@ -573,6 +599,7 @@ make difftest       # against nasm (NASM=path; REPORT=file for the list of diffe
 make example-elf    # examples/elf linked (CC, LINKFLAGS) and run: Linux x86-64
 make example-win    # examples/win linked into PE executables (LLD_LINK, DLLTOOL)
 make bench          # the speed against nasm
+make bench-lines    # the single-line calls' speed, per line (in-process)
 make baseline       # rewrite the regression baseline and insns.exp after an intended change (read the diff)
 ```
 
@@ -589,14 +616,20 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
   labels, quoting and number parsing, a listing against nasm's, a
   pre-included file (`-p`), the symbol prefixes, `..gotpcrel`.
 - `test/regression.goose`: the 45,255 cases of the baseline.
+- `test/fastpath.goose`: the single-line calls against the whole pipeline
+  they skip for a line that is one instruction: every single line of the
+  baseline (its lines and those of its programs) in the three modes, and
+  every 64th line's variants (a constant, a label, `$` or `$$` for a
+  number; a label, a comment, a prefix or TIMES around it); with
+  `-- --all`, every variant of every line, 1,732,880 checks.
 - `test/sweep.goose`: the coverage sweep's lines, which the difftest and
   the regression baseline both use.
 - `test/difftest.goose`: against nasm, as above.
 
 | goose v2026.7 | `make test` | `make test-native` | `make difftest` |
 |---|---|---|---|
-| macOS arm64 | 9/9 and the example | 3/3 with clang | nasm 3.02: all pass |
-| Linux x86-64 | 9/9 and the example | 3/3 with clang 17, with GCC 14.1 | nasm 2.14.02: all pass |
+| macOS arm64 | 12/12 and the example | 4/4 with clang | nasm 3.02: all pass |
+| Linux x86-64 | 12/12 and the example | 4/4 with clang 17, with GCC 14.1 | nasm 2.14.02: all pass |
 
 goose v2026.6 gives the same results, with the same difftest reports.
 
@@ -625,7 +658,7 @@ examples/win/                 programs to link against kernel32 (make example-wi
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
 test/nasm/                    the difftest's reports, per nasm version
-scripts/bench/                the benchmark against nasm
+scripts/bench/                the benchmarks: against nasm (bench.goose), the single-line calls (lines.goose)
 ```
 
 ## License
