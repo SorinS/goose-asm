@@ -221,14 +221,7 @@ fn encode_insn(out: u8[>..]&, fx: Fixup[>..]&, ins: Insn&, ctx: const EncCtx&) -
     // nasm would take an APX form here (REX2, or EVEX for the new data
     // destination, {nf}, {zu} or a register r16-r31): not encoded.
     if is_apx_form(table[k]) { return "APX encodings are not supported"; }
-    if has_flag(table[k], "OBSOLETE") || has_flag(table[k], "NEVER") {
-        // nasm's warning for an obsolete form (NEVER implies OBSOLETE), at
-        // its default CPU.
-        let never = has_flag(table[k], "NEVER");
-        let what: const u8[:] = if never { "never implemented" } else { "obsolete" };
-        if has_flag(table[k], "NOP") { note_warn(str("instruction ", what, " and is a noop on the target CPU [-w+obsolete-nop]"), 0); }
-        else { note_warn(str("instruction ", what, if never { " and invalid on" } else { " and removed from" }, " the target CPU [-w+obsolete-removed]"), 0); }
-    }
+    if form_bits[k] & FB_OBSOLETE != 0 { warn_obsolete(k); }
     return encode_form(out, fx, table[k], ins, mctx);
 }
 
@@ -265,14 +258,18 @@ let seg_prefix_bytes: const u8[8] = [0x26, 0x2E, 0x36, 0x3E, 0x64, 0x65, 0, 0];
 // slot_byte resolves one prefix slot as nasm's emit_prefixes does: the
 // instruction's prefix px against the form's requirement need (0 for
 // none). The form's requirement wins over no prefix or a size prefix;
-// another prefix stays (nasm warns). The result is a byte, or PFE_NULL.
+// another prefix stays (nasm warns: slot_conflict). The result is a byte,
+// or PFE_NULL.
+// slot_conflict reports whether a slot's result c (slot_byte's) is not the
+// form's requirement need: a prefix that stayed against it.
+fn slot_conflict(need: i64, c: i64) -> bool { need != 0 && need != c && !(need <= 0 && c <= 0) }
+
 fn slot_byte(px: i64, need: i64, bits: i64, is_size_slot: bool) -> i64 {
     var c = prefix_value(px, bits);
     if need != 0 && need != c && !(need <= 0 && c <= 0) {
         let overridable = px == 0 || px == PX_O16 || px == PX_O32 || px == PX_O64 || px == PX_A16 || px == PX_A32 ||
                           px == PX_A64;
         if overridable { c = need; }
-        else { note_warn(str("invalid prefix ", prefix_name(px), " for instruction, result may be unexpected [-w+prefix-invalid]"), 0); }
     }
     return c;
 }
@@ -290,9 +287,9 @@ struct FieldRec { part: i64 = 0, pos: i64 = 0, size: i64 = 0, op: i64 = 0, rel: 
 // address, w a v).
 fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx: const MatchCtx&) -> u8[>..] {
     let bits = mctx.bits;
-    // The warnings noted from here: an immediate's with -(its place in imm
-    // + 1) until the instruction's layout is known.
-    let w0 = pending_pos.len;
+    // An immediate's warning is noted with -(its place in imm + 1) until the
+    // instruction's layout is known (imm_warned says there may be one).
+    var imm_warned = false;
     let ops = ins.ops[..ins.nops];
     // Each role's operand, by index: a role letter takes the next operand,
     // and a '+' steps back so that the next letter takes the same one.
@@ -371,10 +368,10 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
         if o.kind == OP_REG && o.cls == RC_GPR && o.high_byte { rex_h = true; }
     }
 
-    fn imm_field(n: i64, size: i64, signed: bool) { imm_field_k(n, size, signed, if signed { 1 } else { 0 }); }
-    fn imm_field_k(n: i64, size: i64, signed: bool, kind: i64) {
+    fn imm_field(n: i64, size: i64, signed: bool, kind: i64) {
         // An immediate token: its operand's value (a mem_offs's address),
-        // or a fixup.
+        // or a fixup. kind is nasm's check of the value against the field
+        // (overflow_warn's).
         let o = if has(n) { ops[n] } else { operand { .. } };
         if (o.kind == OP_IMM || o.kind == OP_MEM) && (o.seg != NO_SEG || o.wrt != NO_SEG || o.selfrel) &&
            frecs.len < frecs.cap {
@@ -383,9 +380,12 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
             return;
         }
         let v = if o.kind == OP_MEM { o.mem_disp } else { o.imm };
-        // nasm's warning for a number too large for its field (of either
-        // sign when the field is as wide as the mode's addresses).
-        if o.kind == OP_IMM && !o.unknown { overflow_warn(v, size, if size >= bits / 8 { 0 } else { kind }, -(imm.len + 1)); }
+        // (A byte's worth, -128 to 127, fits every field; of either sign
+        // when the field is as wide as the mode's addresses.)
+        if (v < -128 || v > 127) && o.kind == OP_IMM && !o.unknown {
+            overflow_warn(v, size, if size >= bits / 8 { 0 } else { kind }, -(imm.len + 1));
+            imm_warned = true;
+        }
         append_le(imm, v, size);
     }
     fn rel_field(n: i64, size: i64) {
@@ -565,25 +565,19 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
             // A byte sign-extended to the operand size: nasm checks the
             // value against that size, and writes the byte as it is.
             let n = next_imm_op();
-            let o = if has(n) { ops[n] } else { operand { .. } };
-            if o.kind == OP_IMM && o.seg == NO_SEG && o.wrt == NO_SEG && !o.selfrel {
-                if !o.unknown {
-                    let uv = o.imm as! u64;
-                    let um: u64 = if op_size >= 64 { 0 } else { (2 as u64) << ((op_size - 1) as! u64) };
-                    let minus128: u64 = 0xFFFFFFFFFFFFFF80;
-                    if uv > 127 && uv < minus128 && (uv < um - 128 || uv > um - 1) {
-                        note_warn(str(if o.xsize == 8 { "signed byte" } else if op_size == 16 { "word" }
-                                      else if op_size == 32 { "dword" } else { "signed dword" },
-                                      " exceeds bounds [-w+number-overflow]"), -(imm.len + 1));
-                    }
+            if has(n) && ops[n].kind == OP_IMM && ops[n].seg == NO_SEG && ops[n].wrt == NO_SEG && !ops[n].selfrel {
+                let v = ops[n].imm;
+                if (v < -128 || v > 127) && !ops[n].unknown {
+                    warn_sbyte(v, op_size, ops[n].xsize == 8, imm.len);
+                    imm_warned = true;
                 }
-                imm.push(o.imm as! u8);
+                imm.push(v as! u8);
             } else {
-                imm_field_k(n, 1, false, 0);
+                imm_field(n, 1, false, 0);
             }
             prefix_ok = false;
         } else if tok == "ib" || tok == "ib,u" {
-            imm_field_k(next_imm_op(), 1, false, if tok == "ib,u" { 2 } else { 0 });
+            imm_field(next_imm_op(), 1, false, if tok == "ib,u" { 2 } else { 0 });
             prefix_ok = false;
         } else if has_prefix(tok, "ib^") || has_prefix(tok, "ib,u^") || has_prefix(tok, "ib,s^") {
             // An immediate XORed with a constant (ROLX is RORX with the count
@@ -600,25 +594,25 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
             opcode.push((if has(n) { ops[n].imm } else { 0 }) as! u8);
             prefix_ok = false;
         } else if tok == "iw" {
-            imm_field(next_imm_op(), 2, false);
+            imm_field(next_imm_op(), 2, false, 0);
             prefix_ok = false;
         } else if tok == "id" || tok == "id,u" {
-            imm_field_k(next_imm_op(), 4, false, if tok == "id,u" { 2 } else { 0 });
+            imm_field(next_imm_op(), 4, false, if tok == "id,u" { 2 } else { 0 });
             prefix_ok = false;
         } else if tok == "id,s" {
-            imm_field(next_imm_op(), 4, true);
+            imm_field(next_imm_op(), 4, true, 1);
             prefix_ok = false;
         } else if tok == "iq" || tok == "iq,s" || tok == "iq,u" {
-            imm_field(next_imm_op(), 8, false);
+            imm_field(next_imm_op(), 8, false, 0);
             prefix_ok = false;
         } else if tok == "iwd" {
             let n = next_imm_op();
             let sz = if has(n) && ops[n].xsize == 16 { 2 } else if has(n) && ops[n].xsize == 32 { 4 }
                      else if op_size == 16 { 2 } else { 4 };
-            imm_field(n, sz, false);
+            imm_field(n, sz, false, 0);
             prefix_ok = false;
         } else if tok == "iwdq" {
-            imm_field(next_imm_op(), addr_size >> 3, false);
+            imm_field(next_imm_op(), addr_size >> 3, false, 0);
             prefix_ok = false;
         } else if tok == "seg" {
             return "far references need a segmented output format";
@@ -736,31 +730,26 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
         return "VSIB needs a memory operand";
     }
 
-    // LOCK on a form that cannot take it (nasm's calcsize warns).
-    if ins.pfx_lock {
-        let lockable = (has_flag(f, "LOCK") && ops.len > 0 && ops[0].kind == OP_MEM) ||
-                       (has_flag(f, "LOCK1") && ops.len > 1 && ops[1].kind == OP_MEM);
-        if !lockable { note_warn("instruction is not lockable [-w+prefix-lock-error]", 0); }
-        else if f.mnemonic == "XCHG" { note_warn("superfluous LOCK prefix on XCHG instruction [-w+prefix-lock-xchg]", 0); }
-    }
+    // nasm's warnings for LOCK and a segment override.
+    if ins.pfx_lock || (ins.pfx_seg >= 0 && bits == 64) { prefix_warnings(f, ins, bits); }
 
     // The legacy prefixes, in nasm's slots.
     var pre: u8[..8] = [];
     let is_vex = vx.kind != 0;
     if pfx_wait { pre.push(0x9B); }
-    if ins.pfx_seg >= 0 {
-        if bits == 64 && ins.pfx_seg < 4 && !((ins.pfx_seg & 1) == 1 && has_flag(f, "JCC_HINT")) { warn_seg_ignored(ins.pfx_seg); }
-        pre.push(seg_prefix_bytes[ins.pfx_seg & 7]);
-    }
+    if ins.pfx_seg >= 0 { pre.push(seg_prefix_bytes[ins.pfx_seg & 7]); }
     let ab = slot_byte(pfx_asize, need_asize, bits, true);
+    if slot_conflict(need_asize, ab) { warn_invalid_prefix(pfx_asize); }
     if ab == -2 { return "invalid use of address size prefix"; }
     if ab >= 0 { pre.push(ab as! u8); }
     if ins.pfx_lock { pre.push(0xF0); }
     var ob = slot_byte(pfx_osize, need_osize, bits, true);
+    if slot_conflict(need_osize, ob) { warn_invalid_prefix(pfx_osize); }
     if ob == -2 { return "64-bit operand size is only supported in 64-bit mode"; }
     if is_vex && ob == 0x66 { ob = PFE_NULL; }
     if ob >= 0 { pre.push(ob as! u8); }
     var rb = slot_byte(ins.pfx_rep, need_rep, bits, false);
+    if slot_conflict(need_rep, rb) { warn_invalid_prefix(ins.pfx_rep); }
     if jmp8 && ins.pfx_rep == PX_BND { rb = PFE_NULL; } // jmp short cannot take bnd: dropped
     if is_vex && (rb == 0xF2 || rb == 0xF3) { rb = PFE_NULL; }
     if rb >= 0 { pre.push(rb as! u8); }
@@ -832,9 +821,7 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
         fx.push(Fixup { at: at, size: fr.size, seg: o.seg, wrt: o.wrt, off: off, selfrel: o.selfrel, signed: fr.signed, end: total, .. });
     }
     // The immediates' warnings, at their places in the instruction.
-    for i in w0..pending_pos.len {
-        if pending_pos[i] < 0 { pending_pos[i] = head + modrm.len + (-pending_pos[i] - 1); }
-    }
+    if imm_warned { place_imm_warns(head + modrm.len); }
     out.append(pre);
     out.append(body);
     out.append(opcode);
@@ -843,11 +830,66 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
     return "";
 }
 
+// place_imm_warns puts the immediates' warnings (their places noted as
+// -(place in the immediates + 1)) at their places in the instruction, the
+// immediates starting at imm_at.
+recursive fn place_imm_warns(imm_at: i64) {
+    for i in pending_pos.len {
+        if pending_pos[i] < 0 { pending_pos[i] = enc_base + imm_at + (-pending_pos[i] - 1); }
+    }
+}
+
+// warn_obsolete is nasm's warning for an obsolete form k (NEVER implies
+// OBSOLETE), at its default CPU.
+recursive fn warn_obsolete(k: i64) {
+    let never = has_flag(table[k], "NEVER");
+    let what: const u8[:] = if never { "never implemented" } else { "obsolete" };
+    if has_flag(table[k], "NOP") { note_enc_warn(str("instruction ", what, " and is a noop on the target CPU [-w+obsolete-nop]"), 0); }
+    else { note_enc_warn(str("instruction ", what, if never { " and invalid on" } else { " and removed from" }, " the target CPU [-w+obsolete-removed]"), 0); }
+}
+
+// prefix_warnings gives nasm's warnings for LOCK on a form that cannot take
+// it (calcsize's) and for an es, cs, ss or ds override in 64-bit mode
+// (emit_prefixes', but for a branch hint).
+recursive fn prefix_warnings(f: const Form&, ins: const Insn&, bits: i64) {
+    let ops = ins.ops[..ins.nops];
+    if ins.pfx_lock {
+        let lockable = (has_flag(f, "LOCK") && ops.len > 0 && ops[0].kind == OP_MEM) ||
+                       (has_flag(f, "LOCK1") && ops.len > 1 && ops[1].kind == OP_MEM);
+        if !lockable { note_enc_warn("instruction is not lockable [-w+prefix-lock-error]", 0); }
+        else if f.mnemonic == "XCHG" { note_enc_warn("superfluous LOCK prefix on XCHG instruction [-w+prefix-lock-xchg]", 0); }
+    }
+    if ins.pfx_seg >= 0 && bits == 64 && ins.pfx_seg < 4 && !((ins.pfx_seg & 1) == 1 && has_flag(f, "JCC_HINT")) {
+        warn_seg_ignored(ins.pfx_seg);
+    }
+}
+
+recursive fn warn_ea_absolute() { note_enc_warn("absolute address can not be RIP-relative [-w+ea-absolute]", 0); }
+
+// warn_sbyte is nasm's check of a byte sign-extended to the operand size
+// (op_size), the byte at place at of the immediates: its warning, as for
+// the size it stands for unless the operand was sized a byte.
+recursive fn warn_sbyte(v: i64, op_size: i64, byte_sized: bool, at: i64) {
+    let uv = v as! u64;
+    let um: u64 = if op_size >= 64 { 0 } else { (2 as u64) << ((op_size - 1) as! u64) };
+    let minus128: u64 = 0xFFFFFFFFFFFFFF80;
+    if uv > 127 && uv < minus128 && (uv < um - 128 || uv > um - 1) {
+        note_warn(str(if byte_sized { "signed byte" } else if op_size == 16 { "word" } else if op_size == 32 { "dword" }
+                      else { "signed dword" }, " exceeds bounds [-w+number-overflow]"), -(at + 1));
+    }
+}
+
+// warn_invalid_prefix is nasm's warning for a prefix a form's slot cannot
+// take.
+recursive fn warn_invalid_prefix(px: i64) {
+    note_enc_warn(str("invalid prefix ", prefix_name(px), " for instruction, result may be unexpected [-w+prefix-invalid]"), 0);
+}
+
 // warn_seg_ignored is nasm's warning for an es, cs, ss or ds override in
 // 64-bit mode.
-fn warn_seg_ignored(seg: i64) {
+recursive fn warn_seg_ignored(seg: i64) {
     let names: const u8[:][4] = ["es", "cs", "ss", "ds"];
-    note_warn(str(names[seg & 3], " segment override will be ignored in 64-bit mode [-w+prefix-seg]"), 0);
+    note_enc_warn(str(names[seg & 3], " segment override will be ignored in 64-bit mode [-w+prefix-seg]"), 0);
 }
 
 // The code-string tokens that emit nothing of their own.
@@ -917,7 +959,7 @@ fn encode_ea(m: const operand&, rfield: u8, bits: i64, asize: i64, vsib: i64, fo
             }
             if rip && !m.unknown && m.seg == NO_SEG && m.wrt == NO_SEG && !m.selfrel {
                 rip = false;
-                note_warn("absolute address can not be RIP-relative [-w+ea-absolute]", 0);
+                warn_ea_absolute();
             }
             if rip && eaflags & EAF_SIB != 0 { return ea, "instruction requires SIB encoding, cannot be RIP-relative"; }
         }

@@ -230,6 +230,8 @@ root struct Pre {
     has_resolve: bool                         = false,
     silent:     bool                          = false, // the predefinitions: nothing is emitted, but a pre-included file's lines
     cur_pre:    bool                          = false, // the line is a pre-included file's (or of an expansion it began)
+    line_flags: i64                           = 0,     // a file's line: LC_PCT if it has a '%', LC_QUOTE if a quote (next_line reads them)
+    std_at:     i64                           = 0,     // the text emitted so far whose standard macro calls unique counts (sync_unique)
     bits:       i64                           = 64,
     expanded:   i64                           = 0,     // bytes the lines made
     scratch:    u8[>..]                       = [],    // the current line's expansion work
@@ -278,8 +280,15 @@ fn pp_warn(p: const Pre&, r: PreprocessResult&, org: const SourceLine&, text: co
     r.warns.push(PreWarn { event: p.event, line: r.lines.len, file: org.file, lineno: org.line + 1, at: a, end: r.warn_text.len });
 }
 
-// open_quote is the quote that opens a string a line does not close (nasm's
-// tokenizer warns), 0 for none.
+// check_open_quote warns of a string a line does not close, as nasm's
+// tokenizer does.
+fn check_open_quote(p: const Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) {
+    let q = open_quote(raw);
+    if q != 0 { pp_warn(p, r, org, str("unterminated string (missing `", [q][..], "') [-w+pp-open-string]"), false); }
+}
+
+// open_quote is the quote that opens a string a line does not close, 0 for
+// none.
 fn open_quote(s: const u8[:]) -> u8 {
     var i = 0;
     while i < s.len {
@@ -1058,6 +1067,14 @@ fn emitting(p: const Pre&) -> bool {
     return true;
 }
 
+// line_class sorts the bytes next_line looks for as it reads a file's line:
+// its end, '%' and the quotes.
+let LC_NL = 1;
+let LC_PCT = 2;
+let LC_QUOTE = 4;
+var line_class: u8[256];
+var line_class_ready: bool = false;
+
 // next_line reads the next line into line, and where it came from into
 // org: false when every source is done.
 fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
@@ -1083,10 +1100,26 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
             org = SourceLine { file: s.file, line: s.line, included_at: s.included_at, depth: s.depth, level: 0 };
             p.cur_file = true;
             p.cur_lineno = s.line + 1;
+            if !line_class_ready {
+                line_class['\n'] = LC_NL;
+                line_class['%'] = LC_PCT;
+                line_class['\''] = LC_QUOTE;
+                line_class['"'] = LC_QUOTE;
+                line_class['`'] = LC_QUOTE;
+                line_class_ready = true;
+            }
+            var flags: i64 = 0;
             // A line, and the lines a backslash at its end joins to it.
             loop {
                 var end = s.pos;
-                while end < s.text.len && s.text[end] != '\n' { end++; }
+                while end < s.text.len {
+                    let c = line_class[s.text[end]];
+                    if c != 0 {
+                        if c == LC_NL { break; }
+                        flags |= c;
+                    }
+                    end++;
+                }
                 var l = s.text[s.pos..end];
                 if l.len > 0 && l[l.len - 1] == '\r' { l = l[..l.len - 1]; }
                 s.pos = end + 1;
@@ -1098,6 +1131,7 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
                 line.append(l);
                 break;
             }
+            p.line_flags = flags;
             return true;
         }
         let s = p.src[k];
@@ -1204,12 +1238,14 @@ fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const Source
 fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) -> bool {
     p.cur_line = org.line;
     list_event(p, r, raw, org);
-    if p.cur_file {
-        let q = open_quote(raw);
-        if q != 0 { pp_warn(p, r, org, str("unterminated string (missing `", [q][..], "') [-w+pp-open-string]"), false); }
-    }
+    // (A line read from a file with a string it does not close: nasm's
+    // tokenizer warns, in each of the paths below, first.)
     // A body being collected takes the lines up to its end, as they are.
-    if p.def_kind != DEF_NONE { return collect_line(p, r, raw, org); }
+    let fq = p.cur_file && p.line_flags & LC_QUOTE != 0;
+    if p.def_kind != DEF_NONE {
+        if fq { check_open_quote(p, r, raw, org); }
+        return collect_line(p, r, raw, org);
+    }
     // A line of a macro's expansion (or of a %rep inside it) names the
     // macro's parameters: in a skipped branch only a conditional's do.
     var mline: u8[>..] = [];
@@ -1227,6 +1263,7 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
     let line: const u8[:] = mline;
     let d, num, kw, rest = directive_word(line);
     if d == PD_IF || d == PD_ELIF || d == PD_ELSE || d == PD_ENDIF {
+        if fq { check_open_quote(p, r, raw, org); }
         let ok = conditional(p, r, d, num, kw, rest, org);
         put(p, r, "", org);
         return ok;
@@ -1235,16 +1272,22 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
         put(p, r, "", org);
         return true;
     }
-    if d != PD_NONE { return directive(p, r, d, num, kw, rest, org, R); }
+    if d != PD_NONE {
+        if fq { check_open_quote(p, r, raw, org); }
+        return directive(p, r, d, num, kw, rest, org, R);
+    }
     // An ordinary line: its single-line macros, then a macro's call or a
     // line for the assembler. Outside a macro, a macro's parameter or local
     // label is an error.
-    if p.cur_mac < 0 && index_byte(line, '%') >= 0 {
+    // (A file's line: next_line saw whether it has a '%'.)
+    let pct = if p.cur_file { p.line_flags & LC_PCT != 0 } else { index_byte(line, '%') >= 0 };
+    if fq { check_open_quote(p, r, raw, org); }
+    if p.cur_mac < 0 && pct {
         let bad = macro_token(line);
         if bad.len > 0 { return pp_fail(p, r, org, str("`", bad, "': not in a macro call")); }
     }
     var out: u8[>..] = [];
-    if p.sm.len > 0 || index_byte(line, '%') >= 0 {
+    if p.sm.len > 0 || pct {
         if !expand_smacs(p, line, out) {
             let msg = copy(p.err);
             return pp_fail(p, r, org, msg);
@@ -1259,7 +1302,6 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
         if !ok { return false; }
         if called { return true; }
     }
-    count_standard_macro(p, out);
     track_bits(p, out);
     put(p, r, out, org);
     return true;
@@ -1283,6 +1325,20 @@ let std_macros: const StdMac[28] = [
     StdMac { "incbin", 1, -1, 0 },
 ];
 
+// sync_unique counts the standard macro calls in the lines emitted since it
+// last ran, before unique is taken: counting them only when a macro's call
+// or a %push needs the number keeps the work off every other line.
+fn sync_unique(p: Pre&, r: const PreprocessResult&) {
+    var i = p.std_at;
+    while i < r.text.len {
+        var e = i;
+        while e < r.text.len && r.text[e] != '\n' { e++; }
+        if e > i { count_standard_macro(p, r.text[i..e]); }
+        i = e + 1;
+    }
+    p.std_at = r.text.len;
+}
+
 // count_standard_macro counts a line that calls one of nasm's standard
 // macros as nasm counts it: each call, and each context it pushes, takes a
 // number from the one %%local labels and contexts take theirs from, so
@@ -1290,6 +1346,35 @@ let std_macros: const StdMac[28] = [
 fn count_standard_macro(p: Pre&, line: const u8[:]) {
     var i = 0;
     while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
+    if i < line.len && is_id_start(line[i]) && line[i] != '$' {
+        // A word first (the usual line): a standard macro's name only when
+        // its first two letters are one's, and the same for a word after
+        // it (a label's), which pp_token reads only then.
+        std_init();
+        var e = i + 1;
+        while e < line.len && is_id_char(line[e]) { e++; }
+        if e - i >= 2 && std_pair(line[i], line[i + 1]) {
+            let m0 = std_macro_of(line[i..e]);
+            if m0 >= 0 {
+                count_call(p, m0, line[e..]);
+                return;
+            }
+        }
+        var j = e;
+        while j < line.len && (line[j] == ' ' || line[j] == '\t') { j++; }
+        if j < line.len && line[j] == ':' {
+            j++;
+            while j < line.len && (line[j] == ' ' || line[j] == '\t') { j++; }
+        } else if j == e {
+            return;
+        }
+        if j + 1 >= line.len || !std_pair(line[j], line[j + 1]) { return; }
+        let k2, e2 = pp_token(line, j);
+        if k2 != PT_ID { return; }
+        let m2 = std_macro_of(line[j..e2]);
+        if m2 >= 0 { count_call(p, m2, line[e2..]); }
+        return;
+    }
     let k1, e1 = pp_token(line, i);
     if k1 != PT_ID { return; }
     var name = line[i..e1];
@@ -1305,6 +1390,11 @@ fn count_standard_macro(p: Pre&, line: const u8[:]) {
         } else if j == e1 {
             return;
         }
+        // (Only a letter some standard macro's name starts with can start
+        // one.)
+        if j >= line.len { return; }
+        let c2 = lower_byte(line[j]);
+        if c2 < 'a' || c2 > 'z' || std_lens[c2 - 'a'] == 0 { return; }
         let k2, e2 = pp_token(line, j);
         if k2 != PT_ID { return; }
         name = line[j..e2];
@@ -1312,6 +1402,12 @@ fn count_standard_macro(p: Pre&, line: const u8[:]) {
         m = std_macro_of(name);
         if m < 0 { return; }
     }
+    count_call(p, m, rest);
+}
+
+// count_call counts a call of standard macro m with the parameters rest,
+// when their count is one it takes.
+fn count_call(p: Pre&, m: i64, rest: const u8[:]) {
     var params: const u8[:][>..] = [];
     mmac_params(strip_pp_comment(rest), params, -1);
     let n = params.len;
@@ -1320,8 +1416,39 @@ fn count_standard_macro(p: Pre&, line: const u8[:]) {
     p.unique += 1 + sm.pushes;
 }
 
+// std_lens holds, for each first letter, the lengths of the standard
+// macros' names that start with it (bit n for length n), and std_pairs
+// their first two letters (bit 26a+b), so that most words are turned away
+// at once.
+var std_lens: u16[26];
+var std_pairs: u64[11];
+var std_ready: bool = false;
+
+fn std_init() {
+    if std_ready { return; }
+    for &s in std_macros {
+        let a = (lower_byte(s.name[0]) - 'a') as i64;
+        let b = (lower_byte(s.name[1]) - 'a') as i64;
+        std_lens[a] |= (1 << s.name.len) as! u16;
+        let k = a * 26 + b;
+        std_pairs[k >> 6] |= (1 as u64) << ((k & 63) as! u64);
+    }
+    std_ready = true;
+}
+
+fn std_pair(c0: u8, c1: u8) -> bool {
+    let a = lower_byte(c0);
+    let b = lower_byte(c1);
+    if a < 'a' || a > 'z' || b < 'a' || b > 'z' { return false; }
+    let k = (a - 'a') as i64 * 26 + (b - 'a');
+    return (std_pairs[k >> 6] >> ((k & 63) as! u64)) & 1 != 0;
+}
+
 fn std_macro_of(name: const u8[:]) -> i64 {
     if name.len < 2 || name.len > 9 { return -1; }
+    std_init();
+    let c = lower_byte(name[0]);
+    if c < 'a' || c > 'z' || (std_lens[c - 'a'] >> name.len) & 1 == 0 { return -1; }
     for &s, k in std_macros {
         if s.name.len == name.len && equal_fold(s.name, name) { return k; }
     }
@@ -1472,6 +1599,7 @@ fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceL
     let level = expansion_level(p) + 1;
     let kl = keep(p, label);
     let kn = keep(p, name);
+    sync_unique(p, r);
     p.src.push(Src {
         kind: SRC_MACRO, first: mac.body_at, count: mac.nbody, params_at: at, nparams: n, unique: p.unique,
         label: kl, mname: kn, mac: d, org: org, level: level, cond_base: p.cond.len, nolist: mac.nolist, ..
@@ -1917,6 +2045,7 @@ fn directive<R>(p: Pre&, r: PreprocessResult&, d: i64, num: i64, kw: const u8[:]
             p.ctx[p.ctx.len - 1].name = name;
             return true;
         }
+        sync_unique(p, r);
         p.ctx.push(Ctx { name: name, number: p.unique });
         p.unique++;
         return true;

@@ -375,7 +375,8 @@ fn scan(sc: Scanner&) {
         if !is_float {
             let v, ok = read_number(s[i..j]);
             if !ok { sc.tok.kind = TK_ERRNUM; } else { sc.tok.num = v; }
-            if ok && scan_warns && number_overflows(s[i..j]) {
+            // (Sixteen characters or fewer never exceed 64 bits.)
+            if ok && scan_warns && j - i > 16 && number_overflows(s[i..j]) {
                 note_parse_warn(str("numeric constant ", s[i..j], " does not fit in 64 bits [-w+number-overflow]"));
             }
         }
@@ -684,22 +685,32 @@ fn utf_transform(out: u8[>..]&, s: const u8[:], kind: i64) -> bool {
 var pending_warns: u8[>..<];
 var pending_pos: i64[>..<];
 var pending_parse_warns: u8[>..<];
+var have_warns: bool = false; // whether either holds a warning
 var scan_warns: bool = false;
 
-fn note_warn(text: const u8[:], pos: i64) {
+recursive fn note_warn(text: const u8[:], pos: i64) {
+    have_warns = true;
     pending_warns.append(text);
     pending_warns.push('\n');
     pending_pos.push(pos);
 }
 
-fn note_parse_warn(text: const u8[:]) {
+// note_enc_warn notes an encoder's warning, its place counted from the
+// instruction's start (enc_base, in the pass's bytes, which the program
+// sets before it encodes).
+var enc_base: i64 = 0;
+
+recursive fn note_enc_warn(text: const u8[:], pos: i64) { note_warn(text, enc_base + pos); }
+
+recursive fn note_parse_warn(text: const u8[:]) {
+    have_warns = true;
     pending_parse_warns.append(text);
     pending_parse_warns.push('\n');
 }
 
 // overflow_warn notes nasm's number-overflow warning for a constant field of
 // size bytes: kind 0 for a value of either sign, 1 signed, 2 unsigned.
-fn overflow_warn(v: i64, size: i64, kind: i64, pos: i64) {
+recursive fn overflow_warn(v: i64, size: i64, kind: i64, pos: i64) {
     if size >= 8 || size <= 0 { return; }
     let bits = size * 8;
     let mask = (1 as i64 << bits) - 1;

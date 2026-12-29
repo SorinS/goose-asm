@@ -582,7 +582,7 @@ fn parse_imm(s0: const u8[:]) -> i64, bool {
     }
     if s.len == 0 || !((s[0] >= '0' && s[0] <= '9') || s[0] == '$') { return 0, false; }
     let v, ok = read_number(s);
-    if !ok || number_overflows(s) { return 0, false; } // the scanner warns of it
+    if !ok || (s.len > 16 && number_overflows(s)) { return 0, false; } // the scanner warns of it
     var e = 0;
     while e < s.len && (is_num_char(s[e]) || (e == 0 && s[e] == '$')) { e++; }
     if e != s.len { return 0, false; }

@@ -265,7 +265,7 @@ fn test_preinclude() {
         return "no such file";
     }
     var l = asm::Listing { .. };
-    let opts = asm::Options { predefs: "%include \"inc.asm\"\n%include \"inc2.asm\"\n", file_name: "x.asm", .. };
+    let opts = asm::Options { predefs: "%include \"inc.asm\"\n%include \"inc2.asm\"\n", file_name: "x.asm", listing: true, .. };
     let err = asm::assemble_file(l, "db X\n", opts, files);
     check(err.len == 0 && l.bytes == "\x01\x90\x07", str("pre-include: assembled ", err));
     var got: u8[>..] = [];
@@ -305,7 +305,7 @@ fn test_listing() {
     for l in lines { want.append(l); }
     fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
     var l = asm::Listing { .. };
-    let opts = asm::Options { .. };
+    let opts = asm::Options { listing: true, .. };
     let err = asm::assemble_file(l, src, opts, no_files);
     var got: u8[>..] = [];
     asm::listing_text(got, l);

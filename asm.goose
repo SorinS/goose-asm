@@ -83,6 +83,7 @@ let FB_NOLONG = 8;
 let FB_LONG = 16;
 let FB_VEX = 32;
 let FB_EVEX = 64;
+let FB_OBSOLETE = 128; // OBSOLETE or NEVER (which implies it): nasm warns
 
 fn build_table(data: const u8[:]) -> Form[>..] {
     var forms: Form[>..] = [];
@@ -298,6 +299,7 @@ fn fill_form_bits(k0: i64) {
         if has_flag(f, "NOLONG") { b |= FB_NOLONG; }
         if has_flag(f, "LONG") { b |= FB_LONG; }
         if is_vex_code(f.code) { b |= if is_evex_form(f) { FB_EVEX } else { FB_VEX }; }
+        if has_flag(f, "OBSOLETE") || has_flag(f, "NEVER") { b |= FB_OBSOLETE; }
         form_bits[k] = b as! u8;
         if b & FB_SIMD == 0 { fill_form_info(k); }
         k = next_form(k);

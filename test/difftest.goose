@@ -1405,7 +1405,7 @@ fn test_elf_corpus(progs: const u8[:]) {
         if seen.get(text) { continue; }
         seen.insert(text, true);
         var l = asm::Listing { .. };
-        let opts = asm::Options { file_name: "t.asm", format: "elf64" };
+        let opts = asm::Options { file_name: "t.asm", format: "elf64", listing: true };
         let err = asm::assemble_file(l, text, opts, resolve);
         let nb, nl, nok = run_nasm_obj(text, "elf64");
         if err.len > 0 {

@@ -209,7 +209,7 @@ fn main() {
             let fmt = rest[..fsp];
             let src = unesc(rest[fsp + 1..]);
             var l = asm::Listing { .. };
-            let opts = asm::Options { file_name: "t.asm", format: fmt };
+            let opts = asm::Options { file_name: "t.asm", format: fmt, listing: true };
             let err = asm::assemble_file(l, src, opts, resolve);
             if kind == "O" {
                 write_result(got, l.bytes, err);

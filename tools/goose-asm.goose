@@ -158,7 +158,7 @@ fn main() {
         return "not found in the current directory or an -i directory";
     }
 
-    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt };
+    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0 };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);

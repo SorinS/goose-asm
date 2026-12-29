@@ -247,7 +247,12 @@ fn section_directive(p: Prog&, syms: SymTab&, arg: const u8[:]) -> u8[>..] {
         p.secs[k].declared = p.ndeclared;
         p.ndeclared++;
     }
+    // (The section being left keeps its length; this one's is current.)
+    p.secs[p.cur_sec].len = p.cur_len;
+    p.secs[p.cur_sec].used = p.secs[p.cur_sec].used || p.cur_used;
     p.cur_sec = k;
+    p.cur_len = p.secs[k].len;
+    p.cur_used = p.secs[k].used;
     p.in_abs = false;
     if p.format == FMT_ELF64 {
         if name == ".shstrtab" || name == ".strtab" || name == ".symtab" || name == ".symtab_shndx" {
@@ -455,6 +460,54 @@ fn section_base(p: const Prog&, seg: i64) -> i64 {
 // build_image lays a flat binary out (bin_layout) and writes it to
 // o.image: each progbits section's bytes at its start less the origin,
 // zeroes between them, and every fixup filled in.
+// image_stmt reports whether a statement's bytes go in the flat image.
+fn image_stmt(p: const Prog&, st: const Stmt&) -> bool {
+    return st.size > 0 && st.seg >= 0 && st.seg < p.secs.len && !p.secs[st.seg].nobits &&
+           (st.kind == ST_INSN || st.kind == ST_DIR);
+}
+
+// image_by_runs writes the flat image section by section in the order of
+// their places, each section's statements' bytes appended a run at a time
+// (statements one after another in the pass's bytes as well as in their
+// section: a program of one section is a single run). False, with the
+// image unfinished, when the sections overlap or a section's bytes do not
+// follow each other.
+fn image_by_runs(p: const Prog&, o: Out&) -> bool {
+    var order: i64[>..] = [];
+    for &s, k in p.secs {
+        if !s.nobits && s.len > 0 { order.push(k); }
+    }
+    sort(order) { a, b => p.secs[a].start < p.secs[b].start };
+    if order.len == 1 && p.secs[order[0]].start == p.origin && o.out.len == p.secs[order[0]].len {
+        // One section, all the pass's bytes: the image as it is.
+        o.image.append(o.out);
+        return true;
+    }
+    for k in order {
+        let base = p.secs[k].start - p.origin;
+        if base < o.image.len { return false; }
+        o.image.push_n(0, base - o.image.len);
+        var off = 0;
+        var run_a = -1;
+        var run_b = -1;
+        for &st in p.stmts {
+            if st.seg != k || !image_stmt(p, st) { continue; }
+            if st.off != off { return false; }
+            off += st.size;
+            if st.out_at == run_b {
+                run_b += st.size;
+                continue;
+            }
+            if run_a >= 0 { o.image.append(o.out[run_a..run_b]); }
+            run_a = st.out_at;
+            run_b = st.out_at + st.size;
+        }
+        if run_a >= 0 { o.image.append(o.out[run_a..run_b]); }
+        if off != p.secs[k].len { return false; }
+    }
+    return true;
+}
+
 fn build_image(p: Prog&, o: Out&) -> u8[>..] {
     let lerr = bin_layout(p);
     if lerr.len > 0 { return str("asm: ", lerr); }
@@ -464,13 +517,18 @@ fn build_image(p: Prog&, o: Out&) -> u8[>..] {
     }
     if end - p.origin > MAX_OUTPUT { return str("asm: the output exceeds the ", MAX_OUTPUT, "-byte limit"); }
     o.image.clear();
-    o.image.push_n(0, end - p.origin);
-    for &st in p.stmts {
-        if st.size <= 0 || st.seg < 0 || st.seg >= p.secs.len || p.secs[st.seg].nobits { continue; }
-        if st.kind != ST_INSN && st.kind != ST_DIR { continue; }
-        let at = p.secs[st.seg].start - p.origin + st.off;
-        for b in st.size { o.image[at + b] = o.out[st.out_at + b]; }
+    if !image_by_runs(p, o) {
+        // Sections that overlap, or bytes not one after another: byte by
+        // byte where each statement puts them.
+        o.image.clear();
+        o.image.push_n(0, end - p.origin);
+        for &st in p.stmts {
+            if !image_stmt(p, st) { continue; }
+            let at = p.secs[st.seg].start - p.origin + st.off;
+            for b in st.size { o.image[at + b] = o.out[st.out_at + b]; }
+        }
     }
+    if o.image.len < end - p.origin { o.image.push_n(0, end - p.origin - o.image.len); }
     for &f in o.fx {
         if f.wrt != NO_SEG { return "asm: WRT not supported by binary output format"; }
         if f.fseg < 0 || f.fseg >= p.secs.len { continue; }
