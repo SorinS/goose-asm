@@ -18,6 +18,9 @@
 //     goose run test/arm64_difftest.goose [-- [--llvm-mc PATH] [--gas PATH]
 //         [--objdump PATH] [--report FILE] [--seed N]]
 //
+// GNU as runs with -march=armv9.4-a+fp16+memtag+crypto+sha3+sm4, or
+// $GAS_MARCH.
+//
 // llvm-mc is --llvm-mc, else $LLVM_MC, else Homebrew's, else llvm-mc on
 // the PATH; GNU as is --gas, else $GAS, else as on an AArch64 Linux, else
 // aarch64-linux-gnu-as or aarch64-elf-as on the PATH; objdump the same
@@ -39,8 +42,9 @@ var tmp:     u8[>..];
 var report:  u8[>..];
 var failed = 0;
 
-// The GNU as architecture: everything the sweep's forms need.
-let GAS_MARCH = "-march=armv9.4-a+fp16+memtag+crypto+sha3+sm4";
+// The GNU as architecture: everything the sweep's forms need (GAS_MARCH
+// in the environment to change it).
+var gas_march: u8[>..];
 
 fn fail(what: const u8[:]) {
     print("FAIL ", what);
@@ -132,7 +136,7 @@ fn run_gas(sw: a64sweep::Sweep&, r: Ref&) {
     if !write_file(str(tmp, "/gas.s"), src) { abort("cannot write gas.s"); }
     var out: u8[>..] = [];
     delete_file(str(tmp, "/gas.lst"));
-    run(gas, [GAS_MARCH, "-al=gas.lst", "-o", "gas.o", "gas.s"], out, true);
+    run(gas, ["-al=gas.lst", gas_march, "-o", "gas.o", "gas.s"], out, true);
     var lst: u8[>..] = [];
     for i in sw.lines.len { r.words.push(0); r.took.push(false); }
     if !read_file(str(tmp, "/gas.lst"), lst) { abort("GNU as wrote no listing"); }
@@ -513,6 +517,8 @@ fn main() {
         else if exists_program("aarch64-linux-gnu-as") { gas.append("aarch64-linux-gnu-as"); prefix.append("aarch64-linux-gnu-"); }
         else { gas.append("aarch64-elf-as"); prefix.append("aarch64-elf-"); }
     }
+    env("GAS_MARCH", gas_march);
+    if gas_march.len == 0 { gas_march.append("-march=armv9.4-a+fp16+memtag+crypto+sha3+sm4"); }
     if objdump.len == 0 { env("OBJDUMP", objdump); }
     if objdump.len == 0 { format(objdump, prefix, "objdump"); }
     var t: u8[>..] = [];
@@ -684,7 +690,7 @@ fn main() {
         if !write_file(str(tmp, "/o.s"), src) { abort("cannot write o.s"); }
         var out: u8[>..] = [];
         delete_file(str(tmp, "/g.o"));
-        run(gas, [GAS_MARCH, "-o", "g.o", "o.s"], out);
+        run(gas, ["-o", "g.o", gas_march, "o.s"], out);
         var g: u8[>..] = [];
         if !read_file(str(tmp, "/g.o"), g) { fail(str("object ", name, ": GNU as refuses it")); continue; }
         if g == l.bytes { gnu_same += 1; }
