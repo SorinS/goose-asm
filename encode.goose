@@ -196,13 +196,15 @@ fn match_form_simd(k: i64, f: const Form&, ops: const operand[:], mode: Mode, fo
     if force == ENC_REX {
         // {rex} takes a legacy form (SSE, MMX, x87 …), not a VEX or EVEX one.
         if bits & (FB_EVEX | FB_VEX) != 0 || has_flag(f, "NOREX") { return false; }
-        return match_simd(simd_infos[form_simd_at[k]], ops, ENC_NONE);
+        let si = simd_info(k);
+        return match_simd(simd_infos[si], ops, ENC_NONE);
     }
     if force != ENC_NONE {
         // {vex}, {vex2}, {vex3} take a VEX or XOP form, {evex} an EVEX one.
         if bits & (if force == ENC_EVEX { FB_EVEX } else { FB_VEX }) == 0 { return false; }
     }
-    return match_simd(simd_infos[form_simd_at[k]], ops, force);
+    let si = simd_info(k);
+    return match_simd(simd_infos[si], ops, force);
 }
 
 // encode_insn encodes an instruction at ctx's location: its bytes appended
@@ -393,7 +395,8 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, fk: i64, f: const Form&, ins: Ins
         for b in size { imm.push(0); }
     }
 
-    // (The code's tokens, fields(f.code), as read with the form.)
+    // (The code's tokens, fields(f.code), read once.)
+    form_tokens(fk);
     let code: const u8[:] = f.code;
     for ti in form_tok_lo[fk]..form_tok_hi[fk] {
         let ta = form_toks[2 * ti] as i64;

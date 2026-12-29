@@ -63,8 +63,11 @@ fn is_apx_form(f: const Form&) -> bool {
 // is_simd_form reports whether a form is one match_simd matches. APX's
 // forms are not (APX is not encoded): they keep the integer matcher, and
 // fail as unsupported where they match.
-fn is_simd_form(f: const Form&) -> bool {
-    if is_apx_form(f) { return false; }
+fn is_simd_form(f: const Form&) -> bool { !is_apx_form(f) && simd_shaped(f) }
+
+// simd_shaped reports whether a form that is not APX's is a SIMD one: VEX,
+// XOP or EVEX encoded, or with a vector, MMX, tile or mask operand.
+fn simd_shaped(f: const Form&) -> bool {
     if is_vex_code(f.code) { return true; }
     for o in f.operands {
         if str_contains(o, "xmm") || str_contains(o, "ymm") || str_contains(o, "zmm") || str_contains(o, "mmx") ||
@@ -264,6 +267,15 @@ struct SimdInfo {
 
 var simd_infos: SimdInfo[>..];
 var form_simd_at: i64[>..];
+
+// simd_info is SIMD form k's SimdInfo, read the first time it is asked for.
+fn simd_info(k: i64) -> i64 {
+    if form_simd_at[k] < 0 {
+        form_simd_at[k] = simd_infos.len;
+        simd_infos.push(simd_info_of(table[k]));
+    }
+    return form_simd_at[k];
+}
 
 // simd_info_of reads a SIMD form's SimdInfo (for its own count of
 // operands, the only count match_simd is asked about).

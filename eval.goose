@@ -39,59 +39,58 @@ fn reg_bits(id: i64) -> i64 { ((id >> 8) & 255) * 8 }
 fn reg_high(id: i64) -> bool { id & 32 != 0 }
 fn reg_rex(id: i64) -> bool { id & 64 != 0 }
 
-// The registers by name, built by the first lookup: the general ones
-// from their names below, the others (xmm0-31, ymm0-31, zmm0-31, cr0-15,
-// dr0-15, tr0-7, st0-7, mm0-7, tmm0-7, k0-7) from names written into
-// reg_name_store, whose views the table's keys are.
-var reg_by_name = dictionary<const u8[:], i64> {};
+// The registers by name, built by the first lookup (reg_keys and reg_vals,
+// below): the general ones from their names below, the others (xmm0-31,
+// ymm0-31, zmm0-31, cr0-15, dr0-15, tr0-7, st0-7, mm0-7, tmm0-7, k0-7)
+// from names written into reg_name_store.
 var reg_name_store: u8[>..];
 let reg_name_prefixes: const u8[:][10] = ["xmm", "ymm", "zmm", "cr", "dr", "tr", "st", "mm", "tmm", "k"];
 
 fn build_reg_table() {
-    var m .= reg_by_name;
-    m.reserve(320);
+    reg_keys.push_n(0, REG_SLOTS);
+    reg_vals.push_n(0, REG_SLOTS);
     let r64: const u8[:][8] = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"];
     let r32: const u8[:][8] = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"];
     let r16: const u8[:][8] = ["ax", "cx", "dx", "bx", "sp", "bp", "si", "di"];
     let r8l: const u8[:][4] = ["al", "cl", "dl", "bl"];
     let r8h: const u8[:][4] = ["ah", "ch", "dh", "bh"];
     let r8x: const u8[:][4] = ["spl", "bpl", "sil", "dil"];
-    for n, i in r64 { m.insert(n, reg_id(RC_GPR, 8, false, false, i)); }
-    for n, i in r32 { m.insert(n, reg_id(RC_GPR, 4, false, false, i)); }
-    for n, i in r16 { m.insert(n, reg_id(RC_GPR, 2, false, false, i)); }
-    for n, i in r8l { m.insert(n, reg_id(RC_GPR, 1, false, false, i)); }
-    for n, i in r8h { m.insert(n, reg_id(RC_GPR, 1, false, true, i + 4)); }
-    for n, i in r8x { m.insert(n, reg_id(RC_GPR, 1, true, false, i + 4)); }
+    for n, i in r64 { reg_insert(n, reg_id(RC_GPR, 8, false, false, i)); }
+    for n, i in r32 { reg_insert(n, reg_id(RC_GPR, 4, false, false, i)); }
+    for n, i in r16 { reg_insert(n, reg_id(RC_GPR, 2, false, false, i)); }
+    for n, i in r8l { reg_insert(n, reg_id(RC_GPR, 1, false, false, i)); }
+    for n, i in r8h { reg_insert(n, reg_id(RC_GPR, 1, false, true, i + 4)); }
+    for n, i in r8x { reg_insert(n, reg_id(RC_GPR, 1, true, false, i + 4)); }
     let rq: const u8[:][8] = ["r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15"];
     let rd: const u8[:][8] = ["r8d", "r9d", "r10d", "r11d", "r12d", "r13d", "r14d", "r15d"];
     let rw: const u8[:][8] = ["r8w", "r9w", "r10w", "r11w", "r12w", "r13w", "r14w", "r15w"];
     let rb: const u8[:][8] = ["r8b", "r9b", "r10b", "r11b", "r12b", "r13b", "r14b", "r15b"];
     for k in 8 {
-        m.insert(rq[k], reg_id(RC_GPR, 8, true, false, k + 8));
-        m.insert(rd[k], reg_id(RC_GPR, 4, true, false, k + 8));
-        m.insert(rw[k], reg_id(RC_GPR, 2, true, false, k + 8));
-        m.insert(rb[k], reg_id(RC_GPR, 1, true, false, k + 8));
+        reg_insert(rq[k], reg_id(RC_GPR, 8, true, false, k + 8));
+        reg_insert(rd[k], reg_id(RC_GPR, 4, true, false, k + 8));
+        reg_insert(rw[k], reg_id(RC_GPR, 2, true, false, k + 8));
+        reg_insert(rb[k], reg_id(RC_GPR, 1, true, false, k + 8));
     }
-    for sn, i in seg_names { m.insert(sn, reg_id(RC_SREG, 0, false, false, i)); }
-    m.insert("segr6", reg_id(RC_SREG, 0, false, false, 6));
-    m.insert("segr7", reg_id(RC_SREG, 0, false, false, 7));
+    for sn, i in seg_names { reg_insert(sn, reg_id(RC_SREG, 0, false, false, i)); }
+    reg_insert("segr6", reg_id(RC_SREG, 0, false, false, 6));
+    reg_insert("segr7", reg_id(RC_SREG, 0, false, false, 7));
     let fams: const i64[10] = [RC_XMM, RC_YMM, RC_ZMM, RC_CREG, RC_DREG, RC_TREG, RC_FPU, RC_MMX, RC_TMM, RC_KREG];
     let counts: const i64[10] = [32, 32, 32, 16, 16, 8, 8, 8, 8, 8];
     for fam in 10 {
         for i in counts[fam] {
             let start = reg_name_store.len;
             format(reg_name_store, reg_name_prefixes[fam], i);
-            m.insert(reg_name_store[start..], reg_id(fams[fam], 0, false, false, i));
+            reg_insert(reg_name_store[start..], reg_id(fams[fam], 0, false, false, i));
         }
     }
 }
 
 // lookup_reg is the id of the register a name (of any case) names, or 0.
-// (The scanner asks it of every word: reg_by_name's entries are kept in
-// reg_keys and reg_vals too, an open-addressed table keyed by reg_key.)
+// (The scanner asks it of every word: the registers are an open-addressed
+// table, reg_keys and reg_vals, keyed by reg_key.)
 fn lookup_reg(name: const u8[:]) -> i64 {
     if name.len < 2 || name.len > 5 { return 0; }
-    if reg_keys.len == 0 { build_reg_keys(); }
+    if reg_keys.len == 0 { build_reg_table(); }
     let key = reg_key(name);
     var s = reg_hash(key);
     loop {
@@ -116,19 +115,14 @@ fn reg_key(name: const u8[:]) -> u64 {
 
 fn reg_hash(key: u64) -> i64 { ((key ^ (key >> 13) ^ (key >> 27) ^ (key >> 41) ^ (key >> 56)) & 1023) as i64 }
 
-fn build_reg_keys() {
-    if reg_by_name.count == 0 { build_reg_table(); }
-    reg_keys.push_n(0, REG_SLOTS);
-    reg_vals.push_n(0, REG_SLOTS);
-    reg_by_name.each() { n, id =>
-        if n.len >= 2 && n.len <= 5 {
-            let key = reg_key(n);
-            var s = reg_hash(key);
-            while reg_keys[s] != 0 { s = (s + 1) & (REG_SLOTS - 1); }
-            reg_keys[s] = key;
-            reg_vals[s] = id;
-        }
-    };
+// reg_insert puts a register's name (2 to 5 bytes) and id into reg_keys
+// and reg_vals.
+fn reg_insert(n: const u8[:], id: i64) {
+    let key = reg_key(n);
+    var s = reg_hash(key);
+    while reg_keys[s] != 0 && reg_keys[s] != key { s = (s + 1) & (REG_SLOTS - 1); }
+    reg_keys[s] = key;
+    reg_vals[s] = id;
 }
 
 // ---------------------------------------------------------------------------
