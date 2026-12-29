@@ -2,8 +2,8 @@
 // or a relocatable object, with nasm's flags.
 //
 //     goose-asm [-f bin|elf64|win64|win32] [-o outfile] [-l listfile]
-//               [-d NAME[=VALUE]]... [-u NAME]... [-i dir]... [-E] [-Ox]
-//               [-w...] [--reproducible] [--] file.asm
+//               [-d NAME[=VALUE]]... [-u NAME]... [--before LINE]... [-i dir]...
+//               [-E] [-Ox] [-w...] [--reproducible] [--] file.asm
 //
 // -f bin, a flat binary, is the default, as it is nasm's; -f elf64 writes
 // an ELF64 object, -f win64 and -f win32 COFF objects for Windows, as
@@ -11,8 +11,9 @@
 // --reproducible). Without -o the output is the input's name without its
 // extension, with ".o" for ELF and ".obj" for COFF (goose-asm.out when that
 // would be the input itself). -d (or -D) defines a macro as "%define
-// NAME VALUE" would before the first line, -u (or -U) undefines one.
-// %include and incbin look in the current directory, then in each -i (or
+// NAME VALUE" would before the first line, -u (or -U) undefines one, and
+// --before puts a line of its own there; these and -p take effect in the
+// order given, as nasm's do. %include and incbin look in the current directory, then in each -i (or
 // -I) directory, as nasm does. -l writes a listing in nasm's format. -E
 // writes the preprocessed text instead (to -o, else standard output). -O
 // takes nasm's default, -Ox, only. goose-asm gives nasm's default
@@ -27,7 +28,7 @@ import asm from "..";
 fn usage() {
     write_stderr("""
         usage: goose-asm [-f bin|elf64|win64|win32] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
-                         [-u NAME]... [-i dir]... [-E] [--reproducible] [--] file.asm
+                         [-u NAME]... [--before LINE]... [-i dir]... [-E] [--reproducible] [--] file.asm
           -f format   the output format: bin, a flat binary (the default); elf64, an ELF64 object;
                       win64 or win32, a COFF object for Windows
           -o outfile  where the output goes (default: file.asm's name without its extension,
@@ -35,6 +36,7 @@ fn usage() {
           -l listfile write a listing in nasm's format
           -d NAME[=VALUE]  define a macro before the first line (also -D)
           -u NAME     undefine a macro before the first line (also -U)
+          --before LINE  put LINE before the first line (also --before=LINE)
           -i dir      a directory %include and incbin look in after the current one (also -I, -idir)
           -E          preprocess only: write the preprocessed text (to -o, else standard output)
           -Ox         nasm's default optimization, the only one goose-asm has
@@ -106,6 +108,17 @@ fn main() {
             var has_v = false;
             let eq = asm::index_byte(name, '=');
             if eq >= 0 { v = name[eq + 1..]; name = name[..eq]; has_v = true; }
+            if name == "before" {
+                // --before LINE: a line before the first, in order with
+                // the -d, -u and -p ones, as nasm's pp_pre_command.
+                if !has_v {
+                    if k >= args.len { fatal("option `--before' requires an argument"); }
+                    v = args[k];
+                    k++;
+                }
+                format(predefs, v, "\n");
+                continue;
+            }
             let m = asm::mangle_kind(name);
             if m >= 0 {
                 if !has_v {

@@ -12,7 +12,7 @@ and encoded as nasm's encoder encodes them.
 | | | |
 |---|---|---|
 | `asm` | the library | single instructions, whole programs and their listings, the preprocessor, the per-line entry points an editor uses |
-| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [-i dir] file.asm` |
+| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] file.asm` |
 
 ## Using it
 
@@ -614,7 +614,8 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
   the decorations as operands, a few SIMD encodings, `detect_bits`,
   64-bit-only forms refused in 32-bit mode, single lines against a buffer's
   labels, quoting and number parsing, a listing against nasm's, a
-  pre-included file (`-p`), the symbol prefixes, `..gotpcrel`.
+  pre-included file (`-p`), lines put before the source (`--before`), the
+  symbol prefixes, `..gotpcrel`.
 - `test/regression.goose`: the 45,255 cases of the baseline.
 - `test/fastpath.goose`: the single-line calls against the whole pipeline
   they skip for a line that is one instruction: every single line of the
