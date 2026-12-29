@@ -19,7 +19,8 @@
 //     SP src                    a coverage-sweep program (assemble_program)
 //     P origin src              a program, assemble_listing_at
 //     I origin src              a program, assemble_listing_for with the F files
-//     O format src              a program as an object file (assemble_file, input t.asm)
+//     O format src              a program as an object file (assemble_file, input t.asm;
+//                               format+dwarf: with DWARF, the input in /goose-asm/)
 //     L format src              its listing in nasm's format (listing_text)
 //     F name text               a file for %include (no results)
 //     R src, R0 src             preprocess_with with the F files, preprocess
@@ -206,10 +207,14 @@ fn main() {
             write_result(got, b, err);
         } else if kind == "O" || kind == "LST" {
             let fsp = find(rest, " ");
-            let fmt = rest[..fsp];
+            // FORMAT+dwarf: with DWARF (-g -F dwarf), the input in /goose-asm/.
+            let plus = find(rest[..fsp], "+");
+            let fmt = if plus >= 0 { rest[..plus] } else { rest[..fsp] };
+            let dbg: const u8[:] = if plus >= 0 { rest[plus + 1..fsp] } else { "" };
             let src = unesc(rest[fsp + 1..]);
             var l = asm::Listing { .. };
-            let opts = asm::Options { file_name: "t.asm", format: fmt, listing: true, reproducible: true, .. };
+            let opts = asm::Options { file_name: "t.asm", format: fmt, listing: true, reproducible: true, debug: dbg,
+                                      debug_dir: "/goose-asm/", .. };
             let err = asm::assemble_file(l, src, opts, resolve);
             if kind == "O" {
                 write_result(got, l.bytes, err);

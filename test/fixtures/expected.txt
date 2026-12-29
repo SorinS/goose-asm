@@ -5545,6 +5545,54 @@ Z 64 extern printf\x00jmp printf
 Z 32 start:\x00jmp start
 = ebfe
 .
+O elf64+dwarf section .text\nf:\n    push rbx\n    mov eax, 1\n    pop rbx\n    ret\nsection .data\nx: dd 5
+h 1984 c70d6955155ac343
+.
+LST elf64+dwarf section .text\nf:\n    push rbx\n    mov eax, 1\n    pop rbx\n    ret\nsection .data\nx: dd 5
+t      1                                  section .text\n     2                                  f:\n     3 00000000 53                          push rbx\n     4 00000001 B801000000                  mov eax, 1\n     5 00000006 5B                          pop rbx\n     6 00000007 C3                          ret\n     7                                  section .data\n     8 00000000 05000000                x: dd 5\n
+.
+O elf64+dwarf section .text\n%macro m 0\n    inc eax\n    inc ebx\n%endmacro\n    m\n    nop\n    m\n%rep 3\n    dec eax\n%endrep\n    ret
+h 1824 ade70f3b6cd81cce
+.
+LST elf64+dwarf section .text\n%macro m 0\n    inc eax\n    inc ebx\n%endmacro\n    m\n    nop\n    m\n%rep 3\n    dec eax\n%endrep\n    ret
+t      1                                  section .text\n     2                                  %macro m 0\n     3                                      inc eax\n     4                                      inc ebx\n     5                                  %endmacro\n     6                                      m\n     3 00000000 FFC0                <1>  inc eax\n     4 00000002 FFC3                <1>  inc ebx\n     7 00000004 90                          nop\n     8                                      m\n     3 00000005 FFC0                <1>  inc eax\n     4 00000007 FFC3                <1>  inc ebx\n     9                                  %rep 3\n    10                                      dec eax\n    11                                  %endrep\n    10 00000009 FFC8                <1>  dec eax\n    10 0000000B FFC8                <1>  dec eax\n    10 0000000D FFC8                <1>  dec eax\n    12 0000000F C3                          ret\n
+.
+O elf64+dwarf %macro q 0.nolist\n  inc eax\n  inc ebx\n%endmacro\nsection .text\n  q\n  q\n  ret
+h 1824 41e79cdfeac45bb8
+.
+LST elf64+dwarf %macro q 0.nolist\n  inc eax\n  inc ebx\n%endmacro\nsection .text\n  q\n  q\n  ret
+t      1                                  %macro q 0.nolist\n     2                                    inc eax\n     3                                    inc ebx\n     4                                  %endmacro\n     5                                  section .text\n     6 00000000 FFC0FFC3                  q\n     7 00000004 FFC0FFC3                  q\n     8 00000008 C3                        ret\n
+.
+O elf64+dwarf section .text\n  nop\n%line 100+2 foo.c\n  nop\n  nop\n%line 50 "bar.c"\n  nop\n%line 7-1\n  nop\n  nop
+h 1856 3be8046cb069e812
+.
+LST elf64+dwarf section .text\n  nop\n%line 100+2 foo.c\n  nop\n  nop\n%line 50 "bar.c"\n  nop\n%line 7-1\n  nop\n  nop
+t      1                                  section .text\n     2 00000000 90                        nop\n     3                                  %line 100+2 foo.c\n   102 00000001 90                        nop\n   104 00000002 90                        nop\n   106                                  %line 50 "bar.c"\n    51 00000003 90                        nop\n    52                                  %line 7-1\n     6 00000004 90                        nop\n     5 00000005 90                        nop\n
+.
+O elf64+dwarf section .text\n  db 1, 2, 3\n  nop\nsection .text2 exec\n  ret\nsection .text\n  ret\nsection .text2\n  int3
+h 2016 eb76e7fef54cc965
+.
+LST elf64+dwarf section .text\n  db 1, 2, 3\n  nop\nsection .text2 exec\n  ret\nsection .text\n  ret\nsection .text2\n  int3
+t      1                                  section .text\n     2 00000000 010203                    db 1, 2, 3\n     3 00000003 90                        nop\n     4                                  section .text2 exec\n     5 00000000 C3                        ret\n     6                                  section .text\n     7 00000004 C3                        ret\n     8                                  section .text2\n     9 00000001 CC                        int3\n
+.
+O elf64+dwarf section .data\na: db 1\nb: dw 2\nc: dd 3\nd: dq 4\ne: dt 1.5\nf: do 'a'\ng: dy 'b'\nh: dz 'c'\ni: db\nj: dd 1.5\nk: do 1.5
+h 1824 1671f8680df115de
+.
+LST elf64+dwarf section .data\na: db 1\nb: dw 2\nc: dd 3\nd: dq 4\ne: dt 1.5\nf: do 'a'\ng: dy 'b'\nh: dz 'c'\ni: db\nj: dd 1.5\nk: do 1.5
+t      1                                  section .data\n     2 00000000 01                      a: db 1\n     3 00000001 0200                    b: dw 2\n     4 00000003 03000000                c: dd 3\n     5 00000007 0400000000000000        d: dq 4\n     6 0000000F 00000000000000C0FF-     e: dt 1.5\n     6 00000018 3F                 \n     7 00000019 610000000000000000-     f: do 'a'\n     7 00000022 00000000000000     \n     8 00000029 620000000000000000-     g: dy 'b'\n     8 00000032 000000000000000000-\n     8 0000003B 000000000000000000-\n     8 00000044 0000000000         \n     9 00000049 630000000000000000-     h: dz 'c'\n     9 00000052 000000000000000000-\n     9 0000005B 000000000000000000-\n     9 00000064 000000000000000000-\n     9 0000006D 000000000000000000-\n     9 00000076 000000000000000000-\n     9 0000007F 000000000000000000-\n     9 00000088 00                 \n    10                                  i: db\n    10          ******************       warning: no operand for data declaration [-w+db-empty]\n    11 00000089 0000C03F                j: dd 1.5\n    12 0000008D 000000000000000000-     k: do 1.5\n    12 00000096 0000000080FF3F     \n
+.
+O elf64+dwarf section .bss\na: resb 1\nb: resw 2\nc: resd 1\nd: resq 1\ne: rest 1\nf: reso 1\ng: resy 1\nh: resz 1
+h 1584 35a13cd5f1229359
+.
+LST elf64+dwarf section .bss\na: resb 1\nb: resw 2\nc: resd 1\nd: resq 1\ne: rest 1\nf: reso 1\ng: resy 1\nh: resz 1
+t      1                                  section .bss\n     2 00000000 ??                      a: resb 1\n     3 00000001 ????????                b: resw 2\n     4 00000005 ????????                c: resd 1\n     5 00000009 ????????????????        d: resq 1\n     6 00000011 <res Ah>                e: rest 1\n     7 0000001B <res 10h>               f: reso 1\n     8 0000002B <res 20h>               g: resy 1\n     9 0000004B <res 40h>               h: resz 1\n
+.
+O elf64+dwarf BITS 64
+h 1280 269bca543ca60b2c
+.
+LST elf64+dwarf BITS 64
+t      1                                  BITS 64\n
+.
 S NOP
 = 90
 .

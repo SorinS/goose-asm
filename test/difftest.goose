@@ -1316,6 +1316,9 @@ fn test_corpus(fixture: const u8[:]) {
             // An object file, or its listing, against nasm -f FORMAT's.
             let fsp = find(rest, " ");
             let fmt = rest[..fsp];
+            // (One with DWARF, FORMAT+dwarf, is in /goose-asm/: test_dwarf
+            // has its programs.)
+            if find(fmt, "+") >= 0 { continue; }
             let src = unesc(rest[fsp + 1..]);
             let nb, nl, nok = run_nasm_obj(src, fmt);
             if !nok {
@@ -1400,6 +1403,90 @@ fn test_corpus(fixture: const u8[:]) {
     test_obj_corpus(progs, "win64");
     test_obj_corpus(progs32, "win32");
     test_obj_examples();
+    test_dwarf(progs);
+}
+
+// run_nasm_dwarf assembles text as t.asm with nasm -f elf64 -g -F dwarf:
+// the object, and false when nasm rejected it.
+fn run_nasm_dwarf(text: const u8[:], name: const u8[:]) -> u8[>..], bool {
+    var out: u8[>..] = [];
+    delete_file(str(tmp, "/out.o"));
+    if !write_file(str(tmp, "/", name), text) { abort("cannot write the input"); }
+    var c = process::Cmd { .. };
+    c.path.append(nasm);
+    c.dir.append(tmp);
+    process::arg(c, "nasm");
+    process::args(c, ["-f", "elf64", "-g", "-F", "dwarf", "-o", "out.o", name]);
+    c.stdout = process::NULL;
+    c.stderr = process::NULL;
+    var e: i64 = 0;
+    let code = process::run(c, e);
+    if e != 0 { abort(str("cannot run ", nasm, ": ", sys::error_text(e))); }
+    if code != 0 { return out, false; }
+    if !read_file(str(tmp, "/out.o"), out) { return out, false; }
+    return out, true;
+}
+
+// dwarf_cases are programs for debug information beyond the corpus's:
+// macros (and .nolist ones), %rep, %line with and without a step and a
+// name, line markers, data in an executable section, sections taken up
+// again, lines far apart, a label's data typed as nasm's debug formats
+// type it.
+let dwarf_cases: const u8[:][12] = [
+    "section .text\nf:\n    push rbx\n    mov eax, 1\n    pop rbx\n    ret\nsection .data\nx: dd 5\n",
+    "section .text\n%macro m 0\n    inc eax\n    inc ebx\n%endmacro\n    m\n    nop\n    m\n%rep 3\n    dec eax\n%endrep\n    ret\n",
+    "%macro q 0.nolist\n  inc eax\n  inc ebx\n%endmacro\nsection .text\n  q\n  q\n  ret\n",
+    "section .text\n  nop\n%line 100+2 foo.c\n  nop\n  nop\n%line 50 \"bar.c\"\n  nop\n%line 7-1\n  nop\n  nop\n",
+    "section .text\n  nop\n# 30 \"gen.c\" 1\n  nop\n  nop\n",
+    "section .text\n  db 1, 2, 3\n  nop\nsection .text2 exec\n  ret\nsection .text\n  ret\nsection .text2\n  int3\n",
+    "section .text\n  nop\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n  times 300 nop\n  nop\n  ret\n",
+    "section .data\na: db 1\nb: dw 2\nc: dd 3\nd: dq 4\ne: dt 1.5\nf: do 'a'\ng: dy 'b'\nh: dz 'c'\ni: db\nj: times 0 db 1\nk: dd 1.5\nl: do 1.5\n",
+    "section .bss\na: resb 1\nb: resw 2\nc: resd 1\nd: resq 1\ne: rest 1\nf: reso 1\ng: resy 1\nh: resz 1\n",
+    "global g:function\nglobal h:data 4\nextern e\nsection .text\ng: ret\nsection .data\nh: dd 1\nk: equ 5\n  dd 2\nm: dq e\n",
+    "section .text\nstart:\n%rep 2\n  nop\n%line 9 x.asm\n  nop\n%endrep\n  jmp start\n",
+    "section .data\n  dd 1\nsection .text\n  ret\n",
+];
+
+// test_dwarf assembles each program of the corpus that goose-asm takes as
+// an ELF64 object with DWARF (nasm -g -F dwarf), and dwarf_cases, against
+// nasm: byte for byte (the compilation unit names the directory, as nasm's
+// does).
+fn test_dwarf(progs: const u8[:]) {
+    var n = 0;
+    var same = 0;
+    var nasm_refuses = 0;
+    var seen = dictionary<const u8[:], bool> {};
+    var dir = sys::realpath(tmp);
+    dir.push('/');
+    fn resolve(name: const u8[:], text: u8[>..]&) -> u8[>..] {
+        if read_file(str(tmp, "/", name), text) { return ""; }
+        return "not found";
+    }
+    fn one(text: const u8[:]) {
+        var l = asm::Listing { .. };
+        let opts = asm::Options { file_name: "t.asm", format: "elf64", debug: "dwarf", debug_dir: dir, .. };
+        let err = asm::assemble_file(l, text, opts, resolve);
+        if err.len > 0 { return; }
+        let nb, nok = run_nasm_dwarf(text, "t.asm");
+        if !nok { nasm_refuses++; return; }
+        n++;
+        if l.bytes == nb { same++; }
+        else { format(report, "DWARF DIFF ", asm::quoted(text), "\n     got  ", hexs(l.bytes), "\n     nasm ", hexs(nb), "\n"); }
+    }
+    var start = 0;
+    for c, i in progs {
+        if c != 0 { continue; }
+        let text = progs[start..i];
+        start = i + 1;
+        if seen.get(text) { continue; }
+        seen.insert(text, true);
+        one(text);
+    }
+    for t in dwarf_cases { one(unesc(t)); }
+    print("ok   corpus as elf64 objects with DWARF (-g -F dwarf): ", same, " of ", n, " identical to nasm's; nasm refuses ",
+          nasm_refuses);
+    format(report, "corpus with DWARF: ", same, " of ", n, " identical; nasm refuses ", nasm_refuses, "\n");
+    if nasm_major >= 3 && same < n { fail(str("corpus with DWARF: ", n - same, " objects differ from nasm's")); }
 }
 
 // test_obj_examples assembles examples/elf (which make example-elf links

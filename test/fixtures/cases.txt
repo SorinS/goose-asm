@@ -2170,3 +2170,102 @@ extern printf
 @labels 32 jmp start
 start:
 @end
+
+# ---------------------------------------------------------------------------
+# Debug information: an ELF64 object with DWARF (nasm -g -F dwarf), the
+# input in /goose-asm/ (test/difftest.goose's test_dwarf holds the same
+# programs to nasm's objects)
+# ---------------------------------------------------------------------------
+
+@obj elf64+dwarf
+section .text
+f:
+    push rbx
+    mov eax, 1
+    pop rbx
+    ret
+section .data
+x: dd 5
+@end
+
+@obj elf64+dwarf
+section .text
+%macro m 0
+    inc eax
+    inc ebx
+%endmacro
+    m
+    nop
+    m
+%rep 3
+    dec eax
+%endrep
+    ret
+@end
+
+@obj elf64+dwarf
+%macro q 0.nolist
+  inc eax
+  inc ebx
+%endmacro
+section .text
+  q
+  q
+  ret
+@end
+
+@obj elf64+dwarf
+section .text
+  nop
+%line 100+2 foo.c
+  nop
+  nop
+%line 50 "bar.c"
+  nop
+%line 7-1
+  nop
+  nop
+@end
+
+@obj elf64+dwarf
+section .text
+  db 1, 2, 3
+  nop
+section .text2 exec
+  ret
+section .text
+  ret
+section .text2
+  int3
+@end
+
+@obj elf64+dwarf
+section .data
+a: db 1
+b: dw 2
+c: dd 3
+d: dq 4
+e: dt 1.5
+f: do 'a'
+g: dy 'b'
+h: dz 'c'
+i: db
+j: dd 1.5
+k: do 1.5
+@end
+
+@obj elf64+dwarf
+section .bss
+a: resb 1
+b: resw 2
+c: resd 1
+d: resq 1
+e: rest 1
+f: reso 1
+g: resy 1
+h: resz 1
+@end
+
+@obj elf64+dwarf
+BITS 64
+@end
