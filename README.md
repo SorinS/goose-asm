@@ -13,6 +13,8 @@ and encoded as nasm's encoder encodes them.
 |---|---|---|
 | `asm` | the library | single instructions, whole programs and their listings, the preprocessor, the per-line entry points an editor uses |
 | `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] file.asm` |
+| `asm.arm64` | the AArch64 half | an AArch64 assembler and disassembler in GNU as's syntax, to a flat image or an ELF64 object as GNU as writes it ([AArch64](#aarch64)) |
+| `goose-asm-arm64` | its command | `goose-asm-arm64 [-f bin\|elf] [-o out] [--origin ADDR] file.s`, `goose-asm-arm64 -d file.bin` |
 
 ## Using it
 
@@ -653,14 +655,303 @@ elf.goose                     ELF64 objects (nasm's outelf): sections, symbols, 
 coff.goose                    COFF objects for win64 and win32 (nasm's outcoff)
 listing.goose                 the listing in nasm's format
 tools/goose-asm.goose         the command
+arm64.goose, arm64/           the AArch64 half (namespace arm64): its entry, then core.goose (lines, registers),
+                              expr.goose, reloc.goose, encode.goose, dataproc.goose, alias.goose, loadstore.goose,
+                              system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose, elf.goose
+tools/goose-asm-arm64.goose   its command
+tools/arm64-decode/           DeepMind's AArch64 decoder, driven for the check (Decode.lean, build.sh)
 examples/                     hello.asm, assembled, listed and checked by hello.goose
 examples/elf/                 programs to link with the C library (make example-elf)
 examples/win/                 programs to link against kernel32 (make example-win)
+examples/arm64/               AArch64 programs to link with the C library (make example-arm64)
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
+test/fixtures/arm64-expected.txt  the AArch64 half's baseline
+test/arm64*.goose             the AArch64 tests: units and baseline, the sweep, the object cases, the difftest,
+                              the DeepMind check
 test/nasm/                    the difftest's reports, per nasm version
 scripts/bench/                the benchmarks: against nasm (bench.goose), the single-line calls (lines.goose)
 ```
+
+## AArch64
+
+`asm.arm64` is an assembler and disassembler for AArch64 (A64), in the
+syntax GNU as and llvm-mc read for ELF targets, written in Goose, and
+`goose-asm-arm64` is its command. It assembles one instruction, a program
+to a flat image, or a program to an ELF64 object for AArch64 laid out byte
+for byte as GNU as writes it; it disassembles a word to the instruction's
+canonical text, which assembles to the same word.
+
+### One package, two namespaces
+
+goose's packages are one to a repository: a git source's package is the
+repository's root (subdirectories as package roots are not built, as
+goose's docs/design/packages.md lists), and two packages cannot come from
+one repository at one ref. So the AArch64 half is part of `asm`: the module
+`arm64.goose`, in a namespace of its own, `arm64`, with its files in
+`arm64/`. `asm.goose` does not import it, and it imports none of the x86
+modules.
+
+```goose
+import asm from "../goose-asm.git";   // or SorinS/goose-asm@ a release with the AArch64 half
+import asm.arm64;
+
+fn main() {
+    let b, err = arm64::assemble("add x0, x1, x2, lsl #4");   // 20 10 02 8b
+    let text, derr = arm64::disassemble(0x8b021020);          // "add x0, x1, x2, lsl #4"
+    var l = arm64::Listing { .. };
+    let oerr = arm64::assemble_object(l, "\t.text\n\t.globl f\nf:\tret\n");   // l.bytes: an ELF64 object
+}
+```
+
+A program that imports only `asm` compiles to the same C as before the
+AArch64 half (5.5 MB, the x86 tables): the half costs nothing unless it is
+imported. A program of the AArch64 half carries the x86 tables, as the
+package's entry comes with it: 1.5 MB built.
+
+### The command
+
+```bash
+make build-arm64                                   # bin/goose-asm-arm64
+bin/goose-asm-arm64 -f elf -o hello.o hello.s      # the same bytes as GNU as's hello.o
+bin/goose-asm-arm64 --origin 0x80000 -o kernel.bin kernel.s   # a flat binary at a load address
+bin/goose-asm-arm64 -d kernel.bin > kernel.s       # text that assembles to the same bytes
+```
+
+A command of its own: GNU's syntax shares none of nasm's flags, directives
+or preprocessor, so `goose-asm` keeps nasm's options. `-f bin` (the
+default) writes the sections that have contents, in the order they were
+made, each at its alignment; `-f elf` an object. Without `-o` the output is
+the input's name without its extension (with `.o` for an object). `-d`
+writes one instruction a line with its address and word in a comment; a
+word the assembler does not know, or would write otherwise (a field the
+hardware ignores set), is `.inst`. An error names the file and the line,
+nothing is written, and the exit code is 1.
+
+### The library
+
+| Function | What |
+|---|---|
+| `assemble(src)`, `assemble_word(src)` | one instruction: its 4 bytes (or word); a branch's target is a number, the offset; a line with labels, a directive or `;` is assembled as a program |
+| `assemble_program(src)` | a program to a flat image at address 0 |
+| `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span (line, address, length) per statement that made bytes, the error's line; at a load address |
+| `assemble_object(l, src)` | a program to an ELF64 object (`l.bytes`) |
+| `collect_labels(labels, src)`, `assemble_line(line, labels)` | the labels of a buffer (a `Labels`), and one line of it against them, as an editor checks a line |
+| `disassemble(w)`, `disassemble_bytes(b)` | the canonical text of a word, or of 4 bytes |
+| `mnemonics()`, `is_mnemonic(s)` | every mnemonic it takes (`b.<cond>` among them), sorted |
+
+`Listing` and `Labels` are root structs: the caller declares one
+(`var l = arm64::Listing { .. };`) and passes it in. A function that can
+fail returns its error last, empty for none, naming the line:
+`arm64 "add x0, x1": expected 3-4 operands`.
+
+### What it assembles
+
+- **Data processing**: `add`, `adds`, `sub`, `subs` (immediate with
+  `lsl #12`, shifted register, extended register `uxtb` to `sxtx`, the
+  stack pointer forms; a negative immediate or one of bits 12-23 is
+  taken as both assemblers take it); `and`, `orr`, `eor`, `ands` with a
+  bitmask immediate, and the eight logical instructions on a shifted
+  register; `movz`, `movn`, `movk`; `madd`, `msub`, `smaddl`, `smsubl`,
+  `umaddl`, `umsubl`, `smulh`, `umulh`; `udiv`, `sdiv`, `lslv`, `lsrv`,
+  `asrv`, `rorv`; `rbit`, `rev16`, `rev32`, `rev`, `clz`, `cls`; `sbfm`,
+  `bfm`, `ubfm`, `extr`; `csel`, `csinc`, `csinv`, `csneg`; `adr`, `adrp`;
+  `adc`, `adcs`, `sbc`, `sbcs`; `ccmp`, `ccmn`.
+- **Loads and stores**: `ldr`, `str` and their byte, halfword and signed
+  forms, and `ldur`, `stur` and theirs, of general registers and of B, H,
+  S, D and Q registers, in every addressing mode (unsigned offset, chosen
+  over the unscaled one as both assemblers choose; pre- and post-index;
+  register offset with `lsl`, `uxtw`, `sxtw`, `sxtx`); literal loads (`ldr`
+  of W, X, S, D, Q, and `ldrsw`); `ldp`, `stp` of general, S, D and Q
+  registers and `ldpsw`; `ld1`, `st1` of 1 to 4 registers.
+- **Branches**: `b`, `bl`, `b.<cond>`, `cbz`, `cbnz`, `tbz`, `tbnz`, `br`,
+  `blr`, `ret`, `eret`.
+- **System**: `nop`, `yield`, `wfe`, `wfi`, `sev`, `sevl`, `hint`; `dmb`,
+  `dsb`, `isb`; `mrs` and `msr` of the system registers by name (26 of
+  them) or as `s<op0>_<op1>_c<n>_c<m>_<op2>`; `msr` of the PSTATE fields;
+  `tlbi` (10 operations) and `sys`; `svc`, `hvc`, `smc`, `brk`, `hlt`.
+- **Floating point**: the 2-source, 1-source and 3-source instructions
+  (`fmadd`, `fmsub`, `fnmadd`, `fnmsub`), the `frint`s, `fcvt`, `scvtf`,
+  `ucvtf`, `fcvtzs`, `fcvtzu`, `fmov` between registers and to and from
+  general ones, `fcmp`, `fcmpe` (with `#0.0`), `fccmp`, `fccmpe`, `fcsel`,
+  in H, S and D.
+- **SIMD**: three registers of one arrangement (`add`, `sub`, `mul`, the
+  compares, `addp`, `smax` and the rest, the logical ones; and in floating
+  point `fadd` to `fminp`); `mul`, `mla`, `mls`, `fmul`, `fmla`, `fmls` by
+  element; `shl`, `sshr`, `ushr`, `ssra`, `usra`; `addv`, `smaxv`,
+  `umaxv`, `sminv`, `uminv`; `abs`, `neg`, `cnt`, `not`; the vector
+  `scvtf`, `ucvtf`, `fcvtzs`, `fcvtzu`; `uzp1` to `zip2`, `ext`; `movi`
+  and `mvni`; `dup`, `umov`, `smov`, `ins`.
+- **Aliases**: `mov` (registers, the stack pointer, a wide, inverted or
+  bitmask immediate, vectors and elements), `cmp`, `cmn`, `tst`, `neg`,
+  `negs`, `mvn`, `ngc`, `ngcs`, `mul`, `mneg`, `smull`, `umull`, `smnegl`,
+  `umnegl`, `lsl`, `lsr`, `asr`, `ror`, `ubfx`, `sbfx`, `bfxil`, `ubfiz`,
+  `sbfiz`, `bfi`, `uxtb`, `uxth`, `sxtb`, `sxth`, `sxtw`, `cset`, `csetm`,
+  `cinc`, `cinv`, `cneg`.
+- **Syntax**: case does not matter but in symbols; `#` before an
+  immediate is optional; `//` and `/* */` comments, and a line starting
+  with `#`; `;` between statements; labels, numeric local labels (`1:`,
+  `1b`, `1f`), `.` for the statement's address; expressions with GNU's
+  precedence (`|| && == != < <= > >= + - | & ^ ! * / % << >>`, unary
+  `- ~ !`), numbers in decimal, `0x`, `0b` and octal, `'c'`; the
+  relocation operators `:lo12:`, `:got:`, `:got_lo12:`, `:pg_hi21:` and
+  `:abs_g0:` to `:abs_g3:` (and `_nc`).
+- **Directives**: `.text`, `.data`, `.bss`, `.section` (with GNU's flags
+  and types), `.pushsection`, `.popsection`, `.previous`; `.globl`,
+  `.global`, `.local`, `.weak`, `.hidden`, `.protected`, `.internal`,
+  `.type`, `.size`, `.extern`; `.equ`, `.set`, `=`; `.byte`, `.hword`,
+  `.short`, `.word`, `.long`, `.int`, `.quad`, `.xword`, `.dword` and the
+  `.Nbyte`s, `.inst`; `.ascii`, `.asciz`, `.string`; `.zero`, `.skip`,
+  `.space`, `.fill`; `.align` (a power of two), `.p2align`, `.balign`,
+  with a fill and a maximum (code is padded with `nop`s, after zeros for a
+  part of a word, as GNU as pads it); `.arch`, `.arch_extension`, `.cpu`
+  (taken, changing nothing); `.end`.
+- **Objects**: as GNU as (BFD) writes them: the sections in the order they
+  were made (`.text`, `.data`, `.bss` first), each `.rela` after its own;
+  the symbols in the order GNU as makes them (a section symbol per section,
+  the mapping symbols `$x` and `$d` where GNU as puts them, labels,
+  constants, then the global, weak and undefined ones), `.L` names left
+  out; BFD's string tables; relocations with addends: CALL26, JUMP26,
+  CONDBR19, TSTBR14, ADR_PREL_LO21, ADR_PREL_PG_HI21, ADD_ABS_LO12_NC,
+  LDST8/16/32/64/128_ABS_LO12_NC, LD_PREL_LO19, ADR_GOT_PAGE,
+  LD64_GOT_LO12_NC, MOVW_UABS_G0 to G3, ABS16/32/64, PREL16/32/64; a
+  local symbol's against its section, a GOT entry's against its symbol.
+- **Refused**: the unpredictable forms, as llvm-mc refuses them (GNU as
+  warns): a written-back base that is also a transfer register, a pair
+  load of one register twice; the stack pointer where a field means the
+  zero register and the other way round; registers of mixed widths.
+
+**Canonical text**: the disassembler writes the instruction itself, never
+an alias (`cmp x0, #4` is `subs xzr, x0, #4`, `lsl x0, x1, #4` is `ubfm x0,
+x1, #60, #59`, `mov v0.16b, v1.16b` is `orr v0.16b, v1.16b, v1.16b`), as
+DeepMind's model and `objdump -M no-aliases` read it; immediates in decimal
+but for the logical, move-wide and vector ones in hexadecimal, as llvm-mc
+writes them; a PC-relative target as its offset (`b #-8`), which assembles
+to the same word anywhere.
+
+### How it is tested
+
+- `make test-arm64` (in `make test`) needs nothing but goose: the entry
+  points, the bitmask immediate both ways over every field, programs, a
+  listing, labels for one line, a load address, errors; and the regression
+  baseline: the coverage sweep's 1,890 lines (bytes or error, and
+  disassembly) and 20 objects, under `-O0`, `-O2` and `--debug`.
+- `make difftest-arm64` against llvm-mc, GNU as and GNU objdump (`LLVM_MC`,
+  `GAS`, `GAS_MARCH`, `OBJDUMP`): the coverage sweep (each instruction form
+  by class, with low and high registers, the stack pointer and the zero
+  register where a form takes them, the ends of each range; 217 common
+  forms the half does not implement, listed so that the report says what
+  is missing; 56 lines every assembler must refuse), assembled by all
+  three and compared form by form; every word read back against `objdump
+  -M no-aliases`; both round trips; words near the sweep's with their
+  operand fields at random; the object cases against GNU as's byte for
+  byte and llvm-mc's section by section.
+- `make deepmind-arm64 GRAKEN=checkout` decodes every word of the sweep
+  with the trusted decoder of DeepMind's AArch64 model, in
+  [Graken](https://github.com/SorinS/goose-graken) (lake builds in that
+  checkout's `.lake`).
+- `make example-arm64` links examples/arm64 with the C library and runs it
+  (Linux on AArch64).
+
+### Results
+
+Against llvm-mc 23.1.6 and GNU as 2.47 (aarch64-elf, on macOS), and GNU
+objdump 2.47:
+
+| class | forms | identical | differ | not implemented |
+|---|---:|---:|---:|---:|
+| data processing | 151 | 135 | 0 | 16 |
+| loads and stores | 157 | 101 | 0 | 56 |
+| branches | 18 | 11 | 0 | 7 |
+| system | 42 | 20 | 0 | 22 |
+| SIMD | 181 | 83 | 0 | 98 |
+| floating point | 53 | 35 | 0 | 18 |
+| **all** | **602** | **385** | **0** | **217** |
+
+Each implemented form is identical to both assemblers on every line they
+take: 1,615 of the 1,834 lines llvm-mc takes, and 1,614 of the 1,831 GNU as
+takes, the rest being lines of the forms not implemented. Where they
+differ in what they take:
+
+- `adrp x0, #4096`: a numeric page offset, as llvm-mc takes it; GNU as wants
+  an expression (`adrp x0, sym`).
+- `fcmp d6, #0`: as GNU as takes it; llvm-mc wants `#0.0`.
+- Of the 56 lines every assembler must refuse, goose-asm and GNU as refuse
+  all; llvm-mc takes two: `msr pan, #2` (PAN is a bit) and `ext v0.16b,
+  v1.16b, v2.16b, #16`, which it writes as `#0`.
+- The unpredictable forms above, which goose-asm and llvm-mc refuse, GNU
+  as takes with a warning; llvm-mc takes one of them, `ldpsw` with a
+  written-back base that is also a destination.
+
+**Disassembly**: all 1,617 words goose-asm writes for the sweep read as
+`objdump -M no-aliases` reads them. **Round trips**: `assemble(disassemble(w))`
+is `w` for all 1,617 words, and `disassemble(assemble(t))` is `t` for all
+1,407 canonical lines (the others, aliases and other spellings, give the
+instruction they stand for). **Words near the sweep's**: of 12,936 with
+operand fields at random, 4,058 decode; 4,051 as objdump reads them and 7
+more where objdump names a system register goose-asm writes by its
+encoding; 3,966 assemble back to the word and 92 to the canonical word (a
+logical immediate's `immr` bits above its element, `dup`'s index bits,
+which the hardware ignores).
+
+**Objects**: all 20 cases are byte for byte GNU as's. 19 have llvm-mc's
+sections, relocations and symbols; in the 20th, data then code in `.text`,
+llvm-mc does not align the instruction after a `.byte` (GNU as pads to the
+word with zeros under a `$d`), and goose-asm follows GNU as. llvm-mc lays an
+object out otherwise (one string table, a section symbol only where a
+relocation needs one, `$d` in `.rodata`), so that comparison is by content.
+examples/arm64's three objects are GNU as's too.
+
+**DeepMind's decoder** reads 1,573 of the 1,617 words as goose-asm's text
+says, and none otherwise:
+
+| class | forms | read alike | the model refuses |
+|---|---:|---:|---:|
+| data processing | 135 | 135 | 0 |
+| loads and stores | 101 | 96 | 5 |
+| branches | 11 | 10 | 1 |
+| system | 20 | 14 | 6 |
+| SIMD | 83 | 83 | 0 |
+| floating point | 35 | 35 | 0 |
+
+The model refuses a byte load or store with a register offset and S set
+(`ldrb w0, [x1, x2, lsl #0]`, `sxtw #0`, `sxtx #0`), as it takes one
+encoding per instruction: code for the model writes such an offset without
+the amount. The rest are outside the model: `eret`, `hvc`, `smc`, `hlt`,
+`tlbi` and `sys`, and `msr` of a PSTATE field other than DIT.
+
+**Linking** on Linux on AArch64 (examples/arm64 with GCC and clang, as
+position-independent executables and not): not run yet.
+
+### What is missing
+
+- **Instructions** (the sweep's list): `crc32`; the LSE atomics and
+  compare-and-swap; the exclusives (`ldxr`, `stxr` and kin); load-acquire
+  and store-release (`ldar`, `stlr`, `ldapr`, `ldapur`, `stlur`); `ldnp`,
+  `stnp`, `ldtr`, `sttr`; `prfm`; `ld2` to `ld4` and `st2` to `st4`,
+  `ld1r` to `ld4r`, single lanes; pointer authentication and BTI and their
+  branches; memory tagging; `clrex`, `dc`, `ic`, `at`, `sysl`, the
+  speculation barriers; `fmov` of an immediate, the rounding conversions
+  (`fcvtns` and the rest), fixed-point conversions, `fmov` to and from
+  `v.d[1]`, `fjcvtzs`, `frint32x` and kin; in SIMD, `mla` and `mls` on three
+  registers, the saturating, halving and rounding instructions, `sshl` and
+  `ushl`, `sabd` and kin, `bsl`, `bit`, `bif`, `pmul`, `sqdmulh`, `fmla` and
+  `fmls` on three registers, `fabd`, `fmulx`, the reciprocal estimates,
+  vector `fneg`, `fabs`, `fsqrt` and the `frint`s, `rev16`/`32`/`64`,
+  `rbit`, `clz`, `cls`, compares with zero, `xtn`, `uxtl` and the widening
+  shifts, the narrowing shifts, `sli`, `sri`, `tbl`, `tbx`, the
+  three-different group (`saddl`, `umull`, `pmull` and the rest),
+  `uaddlv`, `fmaxv`, the scalar SIMD forms (`add d0, d1, d2`, `addp d0,
+  v1.2d`), `movi` with `msl`, `fmov`, `orr` and `bic` of a vector
+  immediate, the dot products, the cryptographic instructions (AES,
+  SHA-1, SHA-256, SHA-512, SHA-3, SM3, SM4); SVE.
+- **Directives**: `.macro`, `.rept`, `.irp`, `.if`, `.include`, `.incbin`,
+  `.comm`, `.lcomm`, `.file`, `.ident`, `.cfi_*` and `.loc` (no CFI or
+  DWARF), `.uleb128`, `.sleb128`, `.float`, `.double`, groups, mergeable
+  sections.
+- **Relocations**: TLS, the PC-relative MOVW ones, the other GOT forms.
+- **Objects**: Mach-O for Apple silicon (out of scope for now), ELF32
+  (ILP32).
 
 ## License
 
