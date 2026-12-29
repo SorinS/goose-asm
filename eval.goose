@@ -375,6 +375,9 @@ fn scan(sc: Scanner&) {
         if !is_float {
             let v, ok = read_number(s[i..j]);
             if !ok { sc.tok.kind = TK_ERRNUM; } else { sc.tok.num = v; }
+            if ok && scan_warns && number_overflows(s[i..j]) {
+                note_parse_warn(str("numeric constant ", s[i..j], " does not fit in 64 bits [-w+number-overflow]"));
+            }
         }
         return;
     }
@@ -570,6 +573,43 @@ fn read_number(s0: const u8[:]) -> i64, bool {
     return if neg { wrap_neg(iv) } else { iv }, true;
 }
 
+// number_overflows reports whether a number (as read_number takes it) is
+// too large for 64 bits, by nasm's readnum's test.
+fn number_overflows(s: const u8[:]) -> bool {
+    var q = 0;
+    while q < s.len && (is_num_char(s[q]) || (q == 0 && s[q] == '$')) { q++; }
+    var r = 0;
+    var end = q;
+    var pradix = 0;
+    var sradix = 0;
+    var plen = 0;
+    if end > 2 && s[0] == '0' {
+        pradix = radix_letter(s[1]);
+        if pradix != 0 { plen = 2; }
+    } else if end > 1 && s[0] == '$' {
+        pradix = 16;
+        plen = 1;
+    }
+    if end > 1 { sradix = radix_letter(s[end - 1]); }
+    var radix = 10;
+    if pradix > sradix { radix = pradix; r = plen; }
+    else if sradix > pradix { radix = sradix; end -= 1; }
+    let top: u64 = 0x8000000000000000;
+    let checklimit: u64 = top / ((radix >> 1) as u64);
+    let last = if radix == 10 { 6 } else { 0 };
+    var v: u64 = 0;
+    while r < end {
+        let c = s[r];
+        r++;
+        if c == '_' { continue; }
+        let d = digit_value(c);
+        if d >= radix { return false; }
+        if v > checklimit || (v == checklimit && d >= last) { return true; }
+        v = v * radix as u64 + d as u64;
+    }
+    return false;
+}
+
 // char_constant is the number a string stands for in an expression: its
 // bytes, the first lowest, at most eight of them (nasm warns past that).
 // strfunc_kind is the string function a name is (nasm's __?utf16?__ and
@@ -632,9 +672,53 @@ fn utf_transform(out: u8[>..]&, s: const u8[:], kind: i64) -> bool {
     return true;
 }
 
+// pending_warns collects the warnings the statement being assembled gives
+// as its bytes are made (a line each, once for each TIMES repetition, as
+// nasm's out does), with each one's place in pending_pos (where the bytes
+// it concerns go: in the pass's bytes once the program has them; the
+// listing writes a warning before the line those bytes start);
+// pending_parse_warns those its parsing gives (once). The program takes
+// both after each statement, the parser's first. scan_warns is set while
+// the scanner reads a statement being assembled, so that it warns of a
+// number too large for 64 bits as nasm's readnum does.
+var pending_warns: u8[>..<];
+var pending_pos: i64[>..<];
+var pending_parse_warns: u8[>..<];
+var scan_warns: bool = false;
+
+fn note_warn(text: const u8[:], pos: i64) {
+    pending_warns.append(text);
+    pending_warns.push('\n');
+    pending_pos.push(pos);
+}
+
+fn note_parse_warn(text: const u8[:]) {
+    pending_parse_warns.append(text);
+    pending_parse_warns.push('\n');
+}
+
+// overflow_warn notes nasm's number-overflow warning for a constant field of
+// size bytes: kind 0 for a value of either sign, 1 signed, 2 unsigned.
+fn overflow_warn(v: i64, size: i64, kind: i64, pos: i64) {
+    if size >= 8 || size <= 0 { return; }
+    let bits = size * 8;
+    let mask = (1 as i64 << bits) - 1;
+    let sext = ((v & mask) << (64 - bits)) >> (64 - bits);
+    let zext = v & mask;
+    var bad = false;
+    if kind == 1 { bad = sext != v; }
+    else if kind == 2 { bad = zext != v; }
+    else { bad = zext != v && ((0 - v) & mask) != (0 - v); }
+    if !bad { return; }
+    let names: const u8[:][9] = ["", "byte", "word", "", "dword", "", "", "", "qword"];
+    note_warn(str(if kind == 1 { "signed " } else if kind == 2 { "unsigned " } else { "" }, names[size],
+                  " exceeds bounds [-w+number-overflow]"), pos);
+}
+
 fn char_constant(lit: const u8[:]) -> i64 {
     var b: u8[>..] = [];
     unquote(b, lit);
+    if b.len > 8 { note_parse_warn("character constant too long [-w+other]"); }
     var v: u64 = 0;
     var k = min(b.len, 8) - 1;
     while k >= 0 {
@@ -870,8 +954,8 @@ struct SymEntry {
 let GL_NONE = 0;
 let GL_GLOBAL = 1;
 let GL_EXTERN = 2;
-let GL_REQUIRED = 4;
 let GL_COMMON = 3;
+let GL_REQUIRED = 4;
 
 // A SymTab holds the symbols: their names (back to back), an index from
 // name to entry, and the entries.

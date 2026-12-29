@@ -1674,6 +1674,28 @@ tv: resd 1
 section .note.GNU-stack noalloc noexec nowrite progbits
 @end
 
+# nasm's warnings, in the listing where nasm writes them (a warning before
+# the line its bytes start, a later repetition's after "<rep Nh>").
+@obj elf64
+db 0x7fff, "hi", 'ABCDEFGH'
+times 2 db 300
+add al, 256
+push 0x100000000
+rep rep stosb
+lock add eax, [rax]
+foo
+db
+mov eax, [es:rbx]
+mov eax, [5]
+%if 1
+%else junk
+%else
+%endif
+dw 99999999999999999999
+section .data
+resb 4
+@end
+
 # ---------------------------------------------------------------------------
 # Macros, %rep and the conditionals (nasm's preprocessor)
 # ---------------------------------------------------------------------------

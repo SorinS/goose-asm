@@ -78,7 +78,15 @@ root struct PreprocessResult {
     file_ends:  i64[>..]        = [], // where each ends in file_names: file k is k-1 here
     events:     ListEvent[>..]  = [], // the lines a listing shows, in order
     event_text: u8[>..]         = [],
+    warns:      PreWarn[>..]    = [], // the preprocessor's warnings, in order
+    warn_text:  u8[>..]         = [],
 }
+
+// A PreWarn is a warning of the preprocessor's: the listing line it
+// follows, the line of the text it comes before (where the assembler's
+// warnings of that line follow it), its file and line (from 1), and its
+// text (in warn_text).
+struct PreWarn { event: i64 = 0, line: i64 = 0, file: i64 = 0, lineno: i64 = 0, at: i64 = 0, end: i64 = 0 }
 
 // source_file is the name of file number k of a result: "" for the buffer
 // itself.
@@ -254,6 +262,34 @@ fn where_text(r: const PreprocessResult&, file: i64, i: i64) -> u8[>..] {
 }
 
 // pp_fail records an error at a line and reports false.
+// pp_warn records a warning, unless nasm's pp_suppress_error would drop it:
+// in a skipped branch, or (precond, for %else and the rest, which belong to
+// the branch before) in one skipped to its %endif.
+fn pp_warn(p: const Pre&, r: PreprocessResult&, org: const SourceLine&, text: const u8[:], precond: bool) {
+    if p.silent { return; }
+    if p.cond.len > 0 {
+        if precond { if p.cond[p.cond.len - 1].state == COND_NEVER { return; } }
+        else if !emitting(p) { return; }
+    }
+    let a = r.warn_text.len;
+    r.warn_text.append(text);
+    r.warns.push(PreWarn { event: p.event, line: r.lines.len, file: org.file, lineno: org.line + 1, at: a, end: r.warn_text.len });
+}
+
+// open_quote is the quote that opens a string a line does not close (nasm's
+// tokenizer warns), 0 for none.
+fn open_quote(s: const u8[:]) -> u8 {
+    var i = 0;
+    while i < s.len {
+        let k, e = pp_token(s, i);
+        if k == PT_COMMENT { return 0; }
+        if k == PT_STR && quote_end(s, i) >= s.len { return s[i]; }
+        if e <= i { return 0; }
+        i = e;
+    }
+    return 0;
+}
+
 fn pp_fail(p: Pre&, r: const PreprocessResult&, org: const SourceLine&, msg: const u8[:]) -> bool {
     var m: u8[>..] = [];
     format(m, where_text(r, org.file, org.line), ": ", msg);
@@ -1153,6 +1189,10 @@ fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const Source
 fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) -> bool {
     p.cur_line = org.line;
     list_event(p, r, raw, org);
+    if p.cur_file {
+        let q = open_quote(raw);
+        if q != 0 { pp_warn(p, r, org, str("unterminated string (missing `", [q][..], "') [-w+pp-open-string]"), false); }
+    }
     // A body being collected takes the lines up to its end, as they are.
     if p.def_kind != DEF_NONE { return collect_line(p, r, raw, org); }
     // A line of a macro's expansion (or of a %rep inside it) names the
@@ -1591,7 +1631,10 @@ fn cond_test(p: Pre&, test: i64, arg: const u8[:]) -> bool, bool {
 }
 
 // conditional deals with the %if family, %elif, %else and %endif.
-fn conditional(p: Pre&, r: const PreprocessResult&, d: i64, test: i64, kw: const u8[:], arg: const u8[:], org: const SourceLine&) -> bool {
+fn conditional(p: Pre&, r: PreprocessResult&, d: i64, test: i64, kw: const u8[:], arg: const u8[:], org: const SourceLine&) -> bool {
+    if (d == PD_ELSE || d == PD_ENDIF) && strip_pp_comment(arg).len > 0 {
+        pp_warn(p, r, org, str("trailing garbage after `", str_lower(kw), "' ignored [-w+pp-trailing]"), true);
+    }
     if d == PD_IF {
         let lk = keep(p, str_lower(kw));
         if !emitting(p) {
@@ -1612,6 +1655,7 @@ fn conditional(p: Pre&, r: const PreprocessResult&, d: i64, test: i64, kw: const
     if d == PD_ELIF {
         if state == COND_ELSE_TRUE || state == COND_ELSE_FALSE {
             // nasm warns, and skips to the %endif.
+            pp_warn(p, r, org, str("`", str_lower(kw), "' after `%else', ignoring content [-w+pp-else-elif]"), true);
             p.cond[top].state = COND_NEVER;
             return true;
         }
@@ -1628,6 +1672,7 @@ fn conditional(p: Pre&, r: const PreprocessResult&, d: i64, test: i64, kw: const
     }
     if d == PD_ELSE {
         if state == COND_ELSE_TRUE || state == COND_ELSE_FALSE {
+            pp_warn(p, r, org, str("`", str_lower(kw), "' after `%else', ignoring content [-w+pp-else-else]"), true);
             p.cond[top].state = COND_NEVER;
             return true;
         }

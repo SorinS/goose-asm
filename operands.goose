@@ -245,6 +245,25 @@ fn add_prefix(ins: Insn&, px: i64) -> u8[>..] {
     return "invalid prefix";
 }
 
+// prefix_redundant reports whether an instruction has the prefix px
+// already (nasm warns, and keeps one).
+fn prefix_redundant(ins: const Insn&, px: i64) -> bool {
+    if px == PX_WAIT { return ins.pfx_wait; }
+    if px == PX_LOCK { return ins.pfx_lock; }
+    if px >= PX_A16 && px <= PX_ASP { return ins.pfx_asize == px; }
+    if px >= PX_O16 && px <= PX_OSP { return ins.pfx_osize == px; }
+    if px >= PX_REP && px <= PX_NOBND { return ins.pfx_rep == px; }
+    return false;
+}
+
+// prefix_name is a prefix's name, as nasm's prefix_name has it.
+fn prefix_name(px: i64) -> const u8[:] {
+    for &k in keywords {
+        if k.kind == TK_PREFIX && k.num == px { return k.word; }
+    }
+    return "?";
+}
+
 // enc_brace is the ENC_ value a braced encoding prefix names ({vex},
 // {vex2}, {vex3}, {evex}, {rex}), 0 for another brace, and whether the
 // brace names any prefix nasm knows (APX's {rex2}, {nf} … are known, and
@@ -563,7 +582,7 @@ fn parse_imm(s0: const u8[:]) -> i64, bool {
     }
     if s.len == 0 || !((s[0] >= '0' && s[0] <= '9') || s[0] == '$') { return 0, false; }
     let v, ok = read_number(s);
-    if !ok { return 0, false; }
+    if !ok || number_overflows(s) { return 0, false; } // the scanner warns of it
     var e = 0;
     while e < s.len && (is_num_char(s[e]) || (e == 0 && s[e] == '$')) { e++; }
     if e != s.len { return 0, false; }

@@ -12,9 +12,10 @@
 // %include and incbin look in the current directory, then in each -i (or
 // -I) directory, as nasm does. -l writes a listing in nasm's format. -E
 // writes the preprocessed text instead (to -o, else standard output). -O
-// takes nasm's default, -Ox, only; -w and -W are accepted and change
-// nothing (goose-asm has no warnings). On an error nothing is written and
-// the exit code is 1.
+// takes nasm's default, -Ox, only. goose-asm gives nasm's default
+// warnings, on standard error as FILE:LINE: warning: TEXT and in the
+// listing; -w and -W are accepted and change nothing. On an error nothing
+// is written and the exit code is 1.
 
 import std;
 import os;
@@ -178,6 +179,11 @@ fn main() {
     if err.len > 0 {
         write_stderr(str(input, ": error: ", err, "\n"));
         exit(1);
+    }
+    // The warnings, as nasm writes them: FILE:LINE: warning: TEXT.
+    for &w in l.warns {
+        let file: const u8[:] = if w.file > 0 { asm::listing_file(l, w.file) } else { input };
+        write_stderr(str(file, ":", w.lineno, ": warning: ", l.warn_text[w.at..w.end], "\n"));
     }
     if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else { ".o" })); }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }

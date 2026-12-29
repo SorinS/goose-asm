@@ -73,6 +73,9 @@ root struct Listing {
     // sections back to back).
     contents:   u8[>..]        = [],
     events:     ListEvent[>..] = [],
+    // The warnings, each with its line of the preprocessed text.
+    warns:      ListWarn[>..]  = [],
+    warn_text:  u8[>..]        = [],
     event_text: u8[>..]        = [],
 }
 
@@ -87,6 +90,11 @@ fn image_at(p: const Prog&, seg: i64, off: i64) -> i64 {
     if seg < 0 || seg >= p.secs.len { return -1; }
     return p.secs[seg].start - p.origin + off;
 }
+
+// A ListWarn is a warning: its line of the preprocessed text, the listing
+// line it follows, its place in that line's bytes (Warn's), its file (0 the
+// input) and line (from 1), and its text (in Listing.warn_text).
+struct ListWarn { line: i64 = 0, event: i64 = 0, pos: i64 = 0, file: i64 = 0, lineno: i64 = 0, at: i64 = 0, end: i64 = 0 }
 
 // A ListFix is a field holding an address: its offset in the image, its
 // size, the address's offset in its section (with the addend), and whether
@@ -280,6 +288,7 @@ struct Stmt {
     out_at: i64        = 0,       // its bytes in the pass's buffer
     fx_at:  i64        = 0,       // its fixups in the pass's list
     fx_n:   i64        = 0,
+    orphan: bool       = false,   // a label alone, without a colon (nasm warns)
     cache_at:  i64     = -1,      // the bytes of a statement that names nothing, encoded once
     cache_len: i64     = 0,
     // For a listing: how many times the statement repeats (TIMES, align's
@@ -319,6 +328,10 @@ root struct Prog {
     ndeclared: i64         = 0,     // how many sections a directive has named
     origin_set: bool       = false, // an org directive set the origin
     cur_stmt:  i64         = 0,     // the statement being assembled
+    reldef:    bool        = false, // a default directive has said rel or abs (nasm's reldef)
+    warned_abs: bool       = false, // this pass has warned of an implicit DEFAULT ABS
+    warns:     Warn[>..]   = [],    // the pass's warnings
+    warn_text: u8[>..]     = [],
     sectalign_off: bool    = false, // "sectalign off": align no longer raises the section's alignment
     in_abs:    bool        = false, // in [absolute] space (a struc)
     abs_seg:   i64         = NO_SEG,
@@ -447,6 +460,7 @@ fn parse_stmt(raw: const u8[:], ln: i64) -> Stmt {
         } else if !is_mnemonic(name) && d == 0 {
             st.label = name;
             body = trim_space(s[after..]);
+            st.orphan = body.len == 0;
         }
     }
     if body.len == 0 {
@@ -641,6 +655,10 @@ fn run_pass<R>(p: Prog&, o: Out&, syms: SymTab&, pass: i64, critical: bool) -> b
     p.cur_sec = 0;
     p.origin = p.base;
     p.origin_set = false;
+    p.reldef = false;
+    p.warned_abs = false;
+    p.warns.clear();
+    p.warn_text.clear();
     p.sectalign_off = false;
     p.in_abs = false;
     o.out.clear();
@@ -717,6 +735,39 @@ fn define_label(p: Prog&, syms: SymTab&, name0: const u8[:], seg: i64, off: i64,
 
 // run_stmt assembles statement k in the current pass.
 fn run_stmt<R>(p: Prog&, o: Out&, syms: SymTab&, k: i64) -> u8[>..] {
+    let start = o.out.len;
+    let kind = p.stmts[k].kind;
+    scan_warns = kind == ST_INSN || kind == ST_EQU;
+    let err = run_stmt1(p, o, syms, k, R);
+    scan_warns = false;
+    // The warnings the statement gave: its parsing's (before its bytes),
+    // then its output's, each at its place.
+    if pending_parse_warns.len > 0 {
+        var a = 0;
+        for c, i in pending_parse_warns {
+            if c != '\n' { continue; }
+            warn(p, pending_parse_warns[a..i], 0);
+            a = i + 1;
+        }
+        pending_parse_warns.clear();
+    }
+    if pending_warns.len > 0 {
+        var a = 0;
+        var n = 0;
+        for c, i in pending_warns {
+            if c != '\n' { continue; }
+            let pos = if n < pending_pos.len { pending_pos[n] - start } else { 0 };
+            warn(p, pending_warns[a..i], max(pos, 0));
+            a = i + 1;
+            n++;
+        }
+        pending_warns.clear();
+    }
+    pending_pos.clear();
+    return err;
+}
+
+fn run_stmt1<R>(p: Prog&, o: Out&, syms: SymTab&, k: i64) -> u8[>..] {
     p.cur_stmt = k;
     let st .= p.stmts[k];
     // How far this pass has moved the statement, against the last pass. A
@@ -731,6 +782,9 @@ fn run_stmt<R>(p: Prog&, o: Out&, syms: SymTab&, k: i64) -> u8[>..] {
     st.fx_at = o.fx.len;
     st.fx_n = 0;
     st.size = 0;
+    if st.orphan {
+        note_parse_warn(str("label `", st.label, "' alone on a line without a colon might be in error [-w+label-orphan]"));
+    }
     if st.label.len > 0 && st.kind != ST_EQU {
         let err = define_label(p, syms, st.label, cur_seg(p), cur_off(p), true, false);
         if err.len > 0 { return stmt_error(st, err); }
@@ -760,12 +814,37 @@ fn run_stmt<R>(p: Prog&, o: Out&, syms: SymTab&, k: i64) -> u8[>..] {
     st.size = o.out.len - st.out_at;
     st.fx_n = o.fx.len - st.fx_at;
     if st.size > 0 || st.res > 0 { end_in_section(p, o, st); }
-    if !st.sym && st.fx_n == 0 && !p.in_abs && !nobits {
+    // (A statement with a warning is assembled every pass, so that the last
+    // pass has its warnings.)
+    if !st.sym && st.fx_n == 0 && !p.in_abs && !nobits && pending_warns.len == 0 && pending_parse_warns.len == 0 {
         st.cache_at = p.cache.len;
         st.cache_len = st.size;
         p.cache.append(o.out[st.out_at..]);
     }
     return "";
+}
+
+// A Warn is a warning: the statement, its text (in Prog.warn_text), and
+// its place in the statement's bytes (the listing writes it before the
+// line those bytes start; a place past the first TIMES repetition's bytes
+// is a later repetition's).
+struct Warn { stmt: i64 = 0, at: i64 = 0, end: i64 = 0, pos: i64 = 0 }
+
+// warn records a warning for the statement being assembled, at a place in
+// its bytes.
+fn warn(p: Prog&, text: const u8[:], pos: i64) {
+    let a = p.warn_text.len;
+    p.warn_text.append(text);
+    p.warns.push(Warn { stmt: p.cur_stmt, at: a, end: p.warn_text.len, pos: pos });
+}
+
+// warn_zeroing warns of space reserved in a section with contents, in the
+// output format's words.
+fn warn_zeroing(p: Prog&, pos: i64) {
+    let name = p.secs[p.cur_sec].name;
+    if p.format == FMT_BIN { note_warn(str("uninitialized space declared in ", name, " section: zeroing [-w+zeroing]"), pos); }
+    else if p.format == FMT_ELF64 { note_warn(str("uninitialized space declared in non-BSS section `", name, "': zeroing [-w+zeroing]"), pos); }
+    else { note_warn(str("uninitialised space declared in non-BSS section `", name, "': zeroing [-w+zeroing]"), pos); }
 }
 
 // end_in_section finishes a statement that made or reserved bytes: the
@@ -862,8 +941,8 @@ fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         var sc = scanner(arg);
         while sc.tok.kind != TK_EOS {
             let t = sc.tok;
-            if t.kind == TK_SPECIAL && t.num == SP_REL { p.rel_mask |= EAF_NOTFSGS; }
-            else if t.kind == TK_SPECIAL && t.num == SP_ABS { p.rel_mask &= ~EAF_NOTFSGS; }
+            if t.kind == TK_SPECIAL && t.num == SP_REL { p.rel_mask |= EAF_NOTFSGS; p.reldef = true; }
+            else if t.kind == TK_SPECIAL && t.num == SP_ABS { p.rel_mask &= ~EAF_NOTFSGS; p.reldef = true; }
             else if t.kind == TK_PREFIX && (t.num == PX_BND || t.num == PX_NOBND) { }
             else if tok_is(sc, ',') { }
             else { return str("asm ", quoted(str("default ", arg)), ": unknown 'default' parameter ", quoted(t.text)); }
@@ -1095,13 +1174,15 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
             continue;
         }
         if t.kind == TK_PREFIX {
+            if prefix_redundant(ins, t.num) { note_parse_warn("instruction has redundant prefixes [-w+other]"); }
             let e = add_prefix(ins, t.num);
             if e.len > 0 { return stmt_error(st, e); }
             scan(sc);
             continue;
         }
         if t.kind == TK_REG && reg_cls(t.num) == RC_SREG {
-            if ins.pfx_seg >= 0 { return stmt_error(st, "instruction has conflicting segment overrides"); }
+            if ins.pfx_seg == reg_num(t.num) { note_parse_warn("instruction has redundant prefixes [-w+other]"); }
+            else if ins.pfx_seg >= 0 { return stmt_error(st, "instruction has conflicting prefixes"); }
             ins.pfx_seg = reg_num(t.num);
             scan(sc);
             continue;
@@ -1123,6 +1204,10 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         // Prefixes alone: their bytes (nasm's notional RESB 0).
         let at0 = o.out.len;
         for r in times {
+            // nasm assembles them as RESB 0 with the prefixes, and warns as
+            // for any instruction.
+            if ins.pfx_lock { note_warn("instruction is not lockable [-w+prefix-lock-error]", o.out.len); }
+            if p.bits == 64 && ins.pfx_seg >= 0 && ins.pfx_seg < 4 { warn_seg_ignored(ins.pfx_seg); pending_pos[pending_pos.len - 1] = o.out.len; }
             emit_prefix_bytes(p, o, ins);
             if r == 0 { st.unit = o.out.len - at0; }
         }
@@ -1145,6 +1230,17 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
     if first_form(mnem) < 0 { return stmt_error(st, str("unknown instruction ", quoted(word))); }
     let perr = parse_operands(ins, sc, ctx);
     if perr.len > 0 { return stmt_error(st, perr); }
+    if p.bits == 64 && !p.reldef && !p.warned_abs {
+        // nasm: an absolute address in 64-bit code, no default given.
+        for i in ins.nops {
+            let op = &ins.ops[i];
+            if op.kind == OP_MEM && op.base_id == 0 && op.index_id == 0 && op.eaflags & (EAF_REL | EAF_ABS | EAF_FS | EAF_GS) == 0 {
+                note_parse_warn("implicit DEFAULT ABS is deprecated [-w+implicit-abs-deprecated]");
+                p.warned_abs = true;
+                break;
+            }
+        }
+    }
     for i in ins.nops {
         if ins.ops[i].forward || ins.ops[i].unknown { p.unknowns = true; }
     }
@@ -1162,12 +1258,14 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         {
             var bytes: u8[>..] = [];
             var fixes: Fixup[>..] = [];
+            let w0 = pending_pos.len;
             let err = encode_insn(bytes, fixes, ins2, ectx);
             if err.len > 0 {
                 // Wait for the final pass to say what is wrong.
                 if !p.critical && p.unknowns { return ""; }
                 return stmt_error(st, err);
             }
+            for i in w0..pending_pos.len { pending_pos[i] = pending_pos[i] + at; }
             o.out.append(bytes);
             for &f in fixes { o.fx.push(f); }
         }
@@ -1249,9 +1347,10 @@ fn run_reserve(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, sc: Scanner&, mnem: 
         n = v.num * width * times;
     }
     if !nobits { for i in n { o.out.push(0); } }
-    // nasm folds TIMES into the reservation.
+    // nasm folds TIMES into the reservation (not into none: "<rep Nh>").
     st.res = n;
-    st.times = 1;
+    if n > 0 && !p.in_abs && !p.secs[p.cur_sec].nobits { warn_zeroing(p, o.out.len); }
+    if n > 0 { st.times = 1; }
     advance(p, n);
     return "";
 }
@@ -1299,7 +1398,22 @@ fn run_data(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, sc: Scanner&, width: i6
     // ($ is the same in every repetition), as nasm does.
     let start = o.out.len;
     let fx0 = o.fx.len;
+    let w0 = pending_warns.len;
+    let n0 = pending_pos.len;
+    if sc.tok.kind == TK_EOS { note_parse_warn("no operand for data declaration [-w+db-empty]"); }
     if !data_items(p, o, st, sc, width, ctx, 1, false) { return copy(o.err); }
+    if times > 1 && pending_warns.len > w0 {
+        // nasm writes each repetition, and warns for each.
+        var ws: u8[>..] = [];
+        ws.append(pending_warns[w0..]);
+        var ps: i64[>..] = [];
+        ps.append(pending_pos[n0..]);
+        let one = o.out.len - start;
+        for r in 1..times {
+            pending_warns.append(ws);
+            for x in ps { pending_pos.push(x + r * one); }
+        }
+    }
     if sc.tok.kind != TK_EOS { return stmt_error(st, str("comma expected after operand, got ", quoted(sc.s[sc.tok.at..]))); }
     let one = o.out.len - start;
     let nfx = o.fx.len - fx0;
@@ -1508,6 +1622,7 @@ fn emit_value(p: Prog&, o: Out&, st: Stmt&, v: const ExprVal&, fwd: bool, elem: 
     let selfrel = is_self_relative(v, ctx.here_seg);
     for r in dup {
         if seg == NO_SEG && v.wrt == NO_SEG && !selfrel {
+            overflow_warn(v.num, elem, 0, o.out.len);
             for b in elem { o.out.push((v.num >> (8 * b)) as! u8); }
         } else {
             // The field's place in the pass's bytes, and its offset in its
@@ -1536,11 +1651,19 @@ let EXTERN_STUB_SIZE = 16;
 fn image_bytes(out: u8[>..]&, o: const Out&) { out.append(o.image); }
 
 // fill_listing fills a listing from an assembled program.
+fn take_pre_warn(l: Listing&, pre: const PreprocessResult&, k: i64) {
+    let w = pre.warns[k];
+    l.warns.push(ListWarn { line: w.line, event: w.event, pos: -1, file: w.file, lineno: w.lineno,
+                            at: l.warn_text.len, end: l.warn_text.len + (w.end - w.at) });
+    l.warn_text.append(pre.warn_text[w.at..w.end]);
+}
+
 fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: const PreprocessResult&) {
     l.bytes.append(o.image);
     if p.format == FMT_BIN { l.contents.append(o.image); } else { l.contents.append(o.contents); }
     for &st in p.stmts {
-        if (st.kind == ST_INSN && (st.size > 0 || st.res > 0)) || (st.kind == ST_DIR && (st.size > 0 || st.res > 0)) {
+        // (nasm lists "<rep Nh>" for TIMES above 1 even with no bytes.)
+        if (st.kind == ST_INSN && (st.size > 0 || st.res > 0 || st.times > 1)) || (st.kind == ST_DIR && (st.size > 0 || st.res > 0)) {
             l.items.push(ListItem { line: st.line, addr: st.off, at: image_at(p, st.seg, st.off), len: st.size,
                                     times: st.times, unit: if st.unit > 0 { st.unit } else { st.size }, res: st.res,
                                     bin: st.bin });
@@ -1552,6 +1675,24 @@ fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: 
         else if f.rel && (f.seg == NO_SEG || f.seg != f.fseg || f.wrt != NO_SEG) {
             l.fixes.push(ListFix { at: at, size: f.size, value: f.off, rel: true });
         }
+    }
+    // The warnings, the preprocessor's and the assembler's, in the order of
+    // the lines they follow (the preprocessor's first for one line).
+    var pw = 0;
+    for &w in p.warns {
+        let line = p.stmts[w.stmt].line;
+        let o = if line >= 0 && line < pre.lines.len { pre.lines[line] } else { SourceLine { .. } };
+        while pw < pre.warns.len && pre.warns[pw].event <= o.event {
+            take_pre_warn(l, pre, pw);
+            pw++;
+        }
+        l.warns.push(ListWarn { line: line, event: o.event, pos: w.pos, file: o.file, lineno: o.line + 1,
+                                at: l.warn_text.len, end: l.warn_text.len + (w.end - w.at) });
+        l.warn_text.append(p.warn_text[w.at..w.end]);
+    }
+    while pw < pre.warns.len {
+        take_pre_warn(l, pre, pw);
+        pw++;
     }
     for &st in p.stmts {
         if st.size <= 0 || st.kind == ST_NONE || st.kind == ST_EQU { continue; }
