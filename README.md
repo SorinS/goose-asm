@@ -663,7 +663,8 @@ tools/arm64-decode/           DeepMind's AArch64 decoder, driven for the check (
 examples/                     hello.asm, assembled, listed and checked by hello.goose
 examples/elf/                 programs to link with the C library (make example-elf)
 examples/win/                 programs to link against kernel32 (make example-win)
-examples/arm64/               AArch64 programs to link with the C library (make example-arm64)
+examples/arm64/               AArch64 programs to link with the C library (make example-arm64), or to run
+                              on QEMU with a runtime of their own (qemu-rt.s, make example-arm64-qemu)
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
 test/fixtures/arm64-expected.txt  the AArch64 half's baseline
@@ -835,7 +836,7 @@ to the same word anywhere.
   points, the bitmask immediate both ways over every field, programs, a
   listing, labels for one line, a load address, errors; and the regression
   baseline: the coverage sweep's 1,890 lines (bytes or error, and
-  disassembly) and 20 objects, under `-O0`, `-O2` and `--debug`.
+  disassembly) and 24 objects, under `-O0`, `-O2` and `--debug`.
 - `make difftest-arm64` against llvm-mc, GNU as and GNU objdump (`LLVM_MC`,
   `GAS`, `GAS_MARCH`, `OBJDUMP`): the coverage sweep (each instruction form
   by class, with low and high registers, the stack pointer and the zero
@@ -851,7 +852,9 @@ to the same word anywhere.
   [Graken](https://github.com/SorinS/goose-graken) (lake builds in that
   checkout's `.lake`).
 - `make example-arm64` links examples/arm64 with the C library and runs it
-  (Linux on AArch64).
+  (Linux on AArch64); `make example-arm64-qemu` links it for bare metal with
+  GNU ld, beside a runtime of its own (examples/arm64/qemu-rt.s), and runs it
+  on QEMU's virt machine, where no AArch64 Linux is at hand.
 
 ### Results
 
@@ -894,13 +897,13 @@ encoding; 3,966 assemble back to the word and 92 to the canonical word (a
 logical immediate's `immr` bits above its element, `dup`'s index bits,
 which the hardware ignores).
 
-**Objects**: all 20 cases are byte for byte GNU as's. 19 have llvm-mc's
-sections, relocations and symbols; in the 20th, data then code in `.text`,
+**Objects**: all 24 cases (examples/arm64's among them) are byte for byte
+GNU as's. 23 have llvm-mc's sections, relocations and symbols; in the 24th,
+data then code in `.text`,
 llvm-mc does not align the instruction after a `.byte` (GNU as pads to the
 word with zeros under a `$d`), and goose-asm follows GNU as. llvm-mc lays an
 object out otherwise (one string table, a section symbol only where a
 relocation needs one, `$d` in `.rodata`), so that comparison is by content.
-examples/arm64's three objects are GNU as's too.
 
 **DeepMind's decoder** reads 1,573 of the 1,617 words as goose-asm's text
 says, and none otherwise:
@@ -920,8 +923,13 @@ encoding per instruction: code for the model writes such an offset without
 the amount. The rest are outside the model: `eret`, `hvc`, `smc`, `hlt`,
 `tlbi` and `sys`, and `msr` of a PSTATE field other than DIT.
 
-**Linking** on Linux on AArch64 (examples/arm64 with GCC and clang, as
-position-independent executables and not): not run yet.
+**Linking**: examples/arm64 (a program calling `puts`; functions C calls
+that call C back, use C's data through the GOT, tables of absolute and
+PC-relative addresses, floating point and NEON; a position-dependent program
+of MOVW relocations), linked by GNU ld 2.47 for bare metal and run on QEMU
+11.1's virt machine (Cortex-A72): all three run correctly. On Linux on AArch64
+with GCC and clang, as position-independent executables and not: not run
+yet.
 
 ### What is missing
 

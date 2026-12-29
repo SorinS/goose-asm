@@ -423,18 +423,18 @@ fn elf_summary(d: const u8[:], out: u8[>..]&) -> bool {
                          size: rd(d, h + 32, 8) as i64, link: rd(d, h + 40, 4) as u32, info: rd(d, h + 44, 4) as u32, align: rd(d, h + 48, 8) as i64 });
     }
     let shstr_off = secs[shstr].off;
-    var lines: u8[..160][>..] = [];
+    var lines: u8[..256][>..] = [];
     var symtab = -1;
     for s, i in secs { if s.typ == 2 { symtab = i; } }
     // section and symbol names
     for s, i in secs {
         if i == 0 || s.typ == 2 || s.typ == 3 || s.typ == 4 { continue; }
         if s.size == 0 { continue; }
-        var l: u8[..160] = [];
+        var l: u8[..256] = [];
         format(l, "sec ", cstr(d, shstr_off + s.name_at), " type ", s.typ, " flags ", s.flags, " ");
         if s.typ != 8 {
             for k in s.size {
-                if l.len > 150 { l.append("..."); break; }
+                if l.len > 180 { l.append("..."); break; }
                 format_uint(l, d[s.off + k], 16, 2, '0');
             }
             var sum: u64 = 0;
@@ -455,7 +455,7 @@ fn elf_summary(d: const u8[:], out: u8[>..]&) -> bool {
             let info = d[e + 4];
             let shndx = rd(d, e + 6, 2) as i64;
             if name.len == 0 || name[0] == '$' || (info & 15) == 3 { continue; }
-            var l: u8[..160] = [];
+            var l: u8[..256] = [];
             format(l, "sym ", name, " bind ", info >> 4, " type ", info & 15, " vis ", d[e + 5], " in ");
             if shndx == 0 { l.append("UND"); }
             else if shndx == 0xFFF1 { l.append("ABS"); }
@@ -473,7 +473,7 @@ fn elf_summary(d: const u8[:], out: u8[>..]&) -> bool {
                 let se = st.off + si * 24;
                 var nm = cstr(d, strs + rd(d, se, 4) as i64);
                 if (d[se + 4] & 15) == 3 { nm = cstr(d, shstr_off + secs[rd(d, se + 6, 2) as i64].name_at); }
-                var l: u8[..160] = [];
+                var l: u8[..256] = [];
                 format(l, "reloc ", target, " +", rd(d, e, 8), " type ", info & 0xFFFFFFFF, " ", nm, " ", rd(d, e + 16, 8) as! i64);
                 lines.push(l);
             }

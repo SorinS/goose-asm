@@ -1,5 +1,5 @@
-// The AArch64 object cases: programs assembled to ELF64 objects, which the
-// difftest compares with GNU as's (byte for byte) and llvm-mc's (section by
+// The AArch64 object cases: programs assembled to ELF64 objects (and
+// examples/arm64's), which the difftest compares with GNU as's (byte for byte) and llvm-mc's (section by
 // section), and the regression test holds to their recorded bytes. Between
 // them: sections of every kind, symbols of every binding, visibility and
 // type, constants, numeric local labels, data and alignment in code and in
@@ -160,5 +160,9 @@ fn build(c: Cases&) {
     add(c, "abs-and-prel-data", ".data\na: .word 1\n.hword b - .\n.xword b + 4\n.word b - a\n.quad ext\n.word ext - .\n.quad ext - . + 8\n.section .rodata\nb: .word 2\n");
     add(c, "push-pop-sections", ".text\nnop\n.pushsection .data\nd: .word 1\n.popsection\nret\n.section .rodata\nr: .byte 1\n.previous\nnop\n");
     add(c, "visibility", ".text\n.globl a, b, c\n.hidden a\n.protected b\n.internal c\na: nop\nb: nop\nc: nop\n.local d\nd: ret\n");
+    add(c, "examples/arm64/hello.s", embed_file("../examples/arm64/hello.s"));
+    add(c, "examples/arm64/calls.s", embed_file("../examples/arm64/calls.s"));
+    add(c, "examples/arm64/abs.s", embed_file("../examples/arm64/abs.s"));
+    add(c, "examples/arm64/qemu-rt.s", embed_file("../examples/arm64/qemu-rt.s"));
     add(c, "fill-and-strings", ".data\n.fill 3, 2, 0x4142\n.ascii \"ab\\n\\t\\\"\\101\\x42\"\n.string \"z\"\n.text\n.inst 0xd503201f, 0xd65f03c0\n");
 }

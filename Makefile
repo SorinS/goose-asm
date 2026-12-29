@@ -221,3 +221,12 @@ deepmind-arm64: ## Decode the sweep's words with DeepMind's AArch64 model (GRAKE
 	@mkdir -p $(ROOT)/build
 	sh $(ROOT)/tools/arm64-decode/build.sh $(GRAKEN) $(ROOT)/build/arm64_decode
 	cd $(ROOT) && $(GOOSE) run test/arm64_deepmind.goose -- --decoder $(ROOT)/build/arm64_decode $(if $(REPORT),--report $(REPORT))
+
+# examples/arm64 without an AArch64 Linux: linked statically with GNU ld for
+# bare metal (aarch64-elf-ld; CC compiles calls.c freestanding) beside a
+# runtime by semihosting (examples/arm64/qemu-rt.s), and run on QEMU's virt
+# machine (qemu-system-aarch64).
+.PHONY: example-arm64-qemu
+example-arm64-qemu: build-arm64 ## Link examples/arm64 for bare metal and run them on QEMU (aarch64-elf-gcc/-ld, qemu-system-aarch64)
+	$(call echo,"examples/arm64 on QEMU's virt machine")
+	@sh $(ROOT)/examples/arm64/qemu.sh $(BIN)/goose-asm-arm64
