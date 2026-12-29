@@ -168,9 +168,12 @@ fn object_data(data: u8[>..]&, dstart: i64[>..]&, p: const Prog&, o: const Out&,
 // debug, nasm's -g -F dwarf: the DWARF sections (dwarf.goose) after the
 // program's, their sections' symbols after the program's, and data labels
 // typed as nasm's debug formats type them; pre says where each line is,
-// comp_dir is the input's directory.
+// comp_dir is the input's directory. With cfi (--cfi), .eh_frame for the
+// functions cfi.goose can follow (and .debug_frame with debug), and a line
+// per function it cannot in cfi_why; with no such function the object is
+// the one without cfi.
 fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: const PreprocessResult&, debug: bool,
-              comp_dir: const u8[:]) -> u8[>..] {
+              comp_dir: const u8[:], cfi: bool, cfi_why: u8[>..]&) -> u8[>..] {
     // The sections in output order: as a directive first named them, the
     // default .text after them unless one did (and only if used).
     var order: i64[>..] = [];
@@ -283,15 +286,21 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
         }
     }
     let nsect = order.len;
-    // With debug, the symbols of .debug_info, .debug_abbrev and .debug_line
-    // follow the sections'.
-    let ndebug = if debug { 3 } else { 0 };
-    let first_global = 2 + nsect + ndebug + locals.len;
-
-    // The sections' data and relocations.
+    // The sections' data.
     var data: u8[>..] = [];      // the progbits sections, back to back
     var dstart: i64[>..] = [];   // per program section, where it is in data
     object_data(data, dstart, p, o, order);
+    // With cfi, the functions' unwind information (cfi.goose).
+    var cfns: CfiFn[>..] = [];
+    var cops: u8[>..] = [];
+    if cfi { cfi_analyze(cfns, cops, cfi_why, p, o, syms, data, dstart); }
+    let has_cfi = cfns.len > 0;
+    // With debug, the symbols of .debug_info, .debug_abbrev and .debug_line
+    // follow the sections' (and .debug_frame's, when it has FDEs).
+    let ndebug = if debug { if has_cfi { 4 } else { 3 } } else { 0 };
+    let first_global = 2 + nsect + ndebug + locals.len;
+
+    // The sections' relocations.
     // Where the listing finds each section's bytes.
     for k in order { p.secs[k].start = dstart[k]; }
     p.origin = 0;
@@ -425,6 +434,23 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
         }
     }
     let ndsect = if debug { 10 } else { 0 };
+    // With cfi: .eh_frame after them (and its relocations, and
+    // .debug_frame's, after the program's).
+    var eh: u8[>..] = [];
+    var eh_rel: u8[>..] = [];
+    var dframe: u8[>..] = [];
+    var dframe_rel: u8[>..] = [];
+    let neh = if has_cfi { 1 } else { 0 };
+    var eh_name: i64 = 0;
+    if has_cfi {
+        var sym_of: i64[>..] = [];
+        for k in p.secs.len { sym_of.push(1 + shndx[k]); }
+        cfi_eh_frame(eh, eh_rel, cfns, cops, sym_of);
+        if debug { cfi_debug_frame(dframe, dframe_rel, cfns, cops, sym_of, 2 + nsect + 3); }
+        eh_name = shstrtab.len;
+        shstrtab.append(".eh_frame");
+        shstrtab.push(0);
+    }
     let shstrtab_name = shstrtab.len;
     shstrtab.append(".shstrtab");
     shstrtab.push(0);
@@ -448,6 +474,18 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
             rel_name.push(0);
         }
     }
+    var eh_rel_name: i64 = 0;
+    var dframe_rel_name: i64 = 0;
+    if has_cfi {
+        eh_rel_name = shstrtab.len;
+        shstrtab.append(".rela.eh_frame");
+        shstrtab.push(0);
+        if debug {
+            dframe_rel_name = shstrtab.len;
+            shstrtab.append(".rela.debug_frame");
+            shstrtab.push(0);
+        }
+    }
 
     // .symtab.
     var symtab: u8[>..] = [];
@@ -468,6 +506,8 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
         // them with what its loop over the sections left).
         let dt = if nsect > 0 { STT_SECTION } else { STT_NOTYPE };
         for j in [3, 5, 6] { sym_out(ElfSym { info: (STB_LOCAL << 4) | dt, shndx: 1 + nsect + j, .. }); }
+        // .debug_frame's, for its FDEs' pointers to their CIE.
+        if has_cfi { sym_out(ElfSym { info: (STB_LOCAL << 4) | STT_SECTION, shndx: 1 + nsect + 8, .. }); }
     }
     for &s in locals { sym_out(s); }
     for &s in globals { sym_out(s); }
@@ -475,8 +515,9 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
     // The headers: the program's sections, the tables, the .rela sections.
     var nrel = 0;
     for k in order { if has_rel[k] { nrel++; } }
-    let nsections = 1 + nsect + ndsect + 3 + nrel;
-    let shstrndx = 1 + nsect + ndsect;
+    let ncfirel = if has_cfi { if debug { 2 } else { 1 } } else { 0 };
+    let nsections = 1 + nsect + ndsect + neh + 3 + nrel + ncfirel;
+    let shstrndx = 1 + nsect + ndsect + neh;
     var foffs = align_up(64 + 64 * nsections, 16);
     var hdrs: u8[>..] = [];
     var blobs: u8[>..] = [];  // the data after the headers
@@ -521,8 +562,14 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
         blob(dw.line);
         header(dname_at[7], 4, 0, true, dw.line_rel.len, symtab_ndx, d0 + 6, 8, 24);
         blob(dw.line_rel);
-        header(dname_at[8], 1, 0, true, 0, 0, 0, 8, 0);
+        header(dname_at[8], 1, 0, true, dframe.len, 0, 0, 8, 0);
+        blob(dframe);
         header(dname_at[9], 1, 0, true, 0, 0, 0, 1, 0);
+    }
+    if has_cfi {
+        // SHT_X86_64_UNWIND, allocated, as GNU as and LLVM write it.
+        header(eh_name, 0x70000001, SHF_ALLOC, true, eh.len, 0, 0, 8, 0);
+        blob(eh);
     }
     header(shstrtab_name, 3, 0, true, shstrtab.len, 0, 0, 1, 0);
     blob(shstrtab);
@@ -541,6 +588,14 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: con
         }
         header(rel_name[i], 4, 0, true, r.len, shstrndx + 1, i + 1, 8, 24);
         blob(r);
+    }
+    if has_cfi {
+        header(eh_rel_name, 4, 0, true, eh_rel.len, shstrndx + 1, 1 + nsect + ndsect, 8, 24);
+        blob(eh_rel);
+        if debug {
+            header(dframe_rel_name, 4, 0, true, dframe_rel.len, shstrndx + 1, 1 + nsect + 8, 8, 24);
+            blob(dframe_rel);
+        }
     }
 
     // The ELF header, the section headers, the data.

@@ -47,6 +47,9 @@ fn usage() {
                       object's global and extern symbols (g) or its other ones (l)
           -g          debug information (DWARF for elf64, as nasm -g -F dwarf); -F dwarf the same,
                       -gdwarf too
+          --cfi       unwind information for elf64: .eh_frame (and .debug_frame with -g) for each
+                      function whose prologue and epilogues goose-asm can follow; none for the others
+          --cfi-report  --cfi, and a line on standard error for each function given none, and why
           -v          print the version
           -h          print this
 
@@ -115,6 +118,8 @@ fn main() {
     var reproducible = false;                       // --reproducible: a COFF object with no time stamp or file name
     var debug = false;                              // -g, -F: debug information
     var debug_asked: u8[>..] = [];                  // the format -F or -gFORMAT named
+    var cfi = false;                                // --cfi: unwind information
+    var cfi_report = false;                         // --cfi-report: and what had none
     ofmt.append("bin");
     var preprocess_only = false;
     var no_more_options = false;
@@ -130,6 +135,8 @@ fn main() {
         }
         if a == "--" { no_more_options = true; continue; }
         if a == "--reproducible" { reproducible = true; continue; }
+        if a == "--cfi" { cfi = true; continue; }
+        if a == "--cfi-report" { cfi = true; cfi_report = true; continue; }
         if a.len > 2 && a[..2] == "--" {
             // --gprefix STR and the rest (or --gprefix=STR): nasm's symbol
             // prefixes and suffixes.
@@ -275,7 +282,7 @@ fn main() {
     }
     let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0, mangle: mangle,
                               timestamp: time_ns() / 1000000000, reproducible: reproducible, debug: dfmt,
-                              debug_dir: ddir };
+                              debug_dir: ddir, cfi: cfi };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);
@@ -309,6 +316,7 @@ fn main() {
         asm::warning_text(text, l, w);
         write_stderr(text);
     }
+    if cfi_report { write_stderr(l.cfi_why); }
     if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else if ofmt == "elf64" { ".o" } else { ".obj" })); }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }
     if listing.len > 0 {

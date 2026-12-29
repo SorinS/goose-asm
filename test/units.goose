@@ -403,6 +403,116 @@ fn test_line_directive() {
     }
 }
 
+// elf_sec finds an ELF64 object's section by name: its offset, size and
+// index (-1 for none).
+fn elf_sec(img: const u8[:], name: const u8[:]) -> i64, i64, i64 {
+    fn u(at: i64, n: i64) -> i64 {
+        var v: i64 = 0;
+        for k in n { v |= (img[at + k] as i64) << (8 * k); }
+        return v;
+    }
+    let shoff = u(0x28, 8);
+    let shnum = u(0x3C, 2);
+    let strs = u(shoff + 64 * u(0x3E, 2) + 0x18, 8);
+    for i in shnum {
+        let h = shoff + 64 * i;
+        var at = strs + u(h, 4);
+        var j = 0;
+        while j < name.len && img[at + j] == name[j] { j++; }
+        if j == name.len && img[at + j] == 0 { return u(h + 0x18, 8), u(h + 0x20, 8), i; }
+    }
+    return 0, 0, -1;
+}
+
+fn hex_of(b: const u8[:]) -> u8[>..] {
+    var out: u8[>..] = [];
+    for c in b { format_int(out, c, 16, 2, '0'); }
+    return out;
+}
+
+struct CfiRefused { src: const u8[:], why: const u8[:] }
+
+// test_cfi: --cfi's unwind information. A goose-goose-shaped function (a
+// frame, a call, an epilogue, a panic path after it) and a leaf give the
+// .eh_frame clang -c gives for the same .cfi directives, and with -g the
+// same .debug_frame (DWARF 3), relocated against the same sections; the
+// shapes goose-asm cannot follow get none, and a line saying why; a program
+// with none is the object without --cfi.
+fn test_cfi() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no file"; }
+    let src = str("section .text\nglobal f\nglobal leaf\nextern g\nextern h\nf:\n\tpush\trbx\n\tpush\tr12\n\tsub\trsp, 8\n",
+                  "\tmov\trbx, rdi\n\tcall\tg\n.Lret:\n\tadd\trsp, 8\n\tpop\tr12\n\tpop\trbx\n\tret\n.Lbounds:\n\tcall\th\n",
+                  "leaf:\n\tlea\teax, [rdi+rsi]\n\tret\n");
+    // clang --target=x86_64-linux-gnu -c (-gdwarf-3) of the same code with
+    // .cfi directives.
+    let want_eh = str("1400000000000000017a5200017810011b0c070890010000280000001c000000000000001c00000000410e108302420e",
+                      "188c03440e20480a440e18420e10410e08410b001000000048000000000000000400000000000000");
+    let want_df = str("14000000ffffffff03000178100c07089001000000000000340000000000000000000000000000001c00000000000000",
+                      "410e108302420e188c03440e20480a440e18420e10410e08410b00000000000014000000000000000000000000000000",
+                      "0400000000000000");
+    var l = asm::Listing { .. };
+    let oc = asm::Options { file_name: "c.asm", format: "elf64", cfi: true, .. };
+    let err = asm::assemble_file(l, src, oc, no_files);
+    let eo, en, ei = elf_sec(l.bytes, ".eh_frame");
+    check(err.len == 0 && ei > 0 && hex_of(l.bytes[eo..eo + en]) == want_eh && l.cfi_why.len == 0,
+          str("cfi: .eh_frame is clang's ", err, l.cfi_why));
+    let ro, rn, ri = elf_sec(l.bytes, ".rela.eh_frame");
+    // R_X86_64_PC32 at 0x20 and 0x4c, from .text+0 and .text+0x1c.
+    let rel = hex_of(l.bytes[ro..ro + rn]);
+    check(ri > 0 && rel == str("200000000000000002000000020000000000000000000000", "4c0000000000000002000000020000001c00000000000000"),
+          str("cfi: .rela.eh_frame ", rel));
+    var lg = asm::Listing { .. };
+    let og = asm::Options { file_name: "c.asm", format: "elf64", cfi: true, debug: "dwarf", debug_dir: "/d/", .. };
+    let gerr = asm::assemble_file(lg, src, og, no_files);
+    let dfo, dfn, dfi = elf_sec(lg.bytes, ".debug_frame");
+    let geo, gen, gei = elf_sec(lg.bytes, ".eh_frame");
+    check(gerr.len == 0 && dfi > 0 && hex_of(lg.bytes[dfo..dfo + dfn]) == want_df && hex_of(lg.bytes[geo..geo + gen]) == want_eh,
+          str("cfi: -g: .debug_frame is clang's ", gerr));
+    // Shapes with none.
+    let refused: const CfiRefused[5] = [
+        CfiRefused { "global f\nf: push rbx\npush rax\npop rax\npop rbx\nret\n", "\"push rax\" changes rsp" },
+        CfiRefused { "global f\nf: push rbx\nmov rbx, rdi\npop rbx\n.L: ret\n", "is cut short" },
+        CfiRefused { "global f\nf: push rbx\ndb 0x90\npop rbx\nret\n", "data among its instructions" },
+        CfiRefused { "global f\nf: push rbp\nmov rbp, rsp\nleave\nret\n", "\"leave\" changes rsp" },
+        CfiRefused { "global f\nf: push rbx\nsub rsp, 8\nadd rsp, 16\npop rbx\nret\n", "does not undo the prologue" },
+    ];
+    for &c in refused {
+        let text = str("section .text\n", c.src);
+        var a = asm::Listing { .. };
+        let oa = asm::Options { file_name: "r.asm", format: "elf64", cfi: true, .. };
+    let aerr = asm::assemble_file(a, text, oa, no_files);
+        var b = asm::Listing { .. };
+        let ob = asm::Options { file_name: "r.asm", format: "elf64", .. };
+    let berr = asm::assemble_file(b, text, ob, no_files);
+        check(aerr.len == 0 && berr.len == 0 && asm::str_contains(a.cfi_why, c.why) && a.bytes == b.bytes,
+              str("cfi: ", asm::quoted(c.src), " has none, the object without --cfi: ", a.cfi_why));
+    }
+    // Shapes it follows: two panic paths, a tail call (and one to itself),
+    // an instruction inside an epilogue.
+    let ok_src = str("section .text\nglobal t2\nglobal tc\nglobal self\nglobal mid\nextern p1\nextern p2\nextern x\n",
+                     "t2: cmp rdi, rsi\nja .Ls\nje .Lb\nmov rax, rdi\nret\n.Lb: sub rsp, 8\ncall p1\n.Ls: sub rsp, 8\ncall p2\n",
+                     "tc: sub rsp, 8\nand rdi, 63\nadd rsp, 8\njmp x\n.Lr: add rsp, 8\nret\n",
+                     "self: sub rsp, 8\ndec rdi\njz .Lr\nadd rsp, 8\njmp self\n.Lr: add rsp, 8\nret\n",
+                     "mid: push rbx\npush r12\ncall x\npop r12\nmov ecx, ecx\npop rbx\nret\n");
+    var k = asm::Listing { .. };
+    let ok = asm::Options { file_name: "k.asm", format: "elf64", cfi: true, .. };
+    let kerr = asm::assemble_file(k, ok_src, ok, no_files);
+    let ko, kn, ki = elf_sec(k.bytes, ".eh_frame");
+    // The CIE and four FDEs.
+    var fdes = 0;
+    var at = ko;
+    while ki > 0 && at < ko + kn {
+        let len = (k.bytes[at] as i64) | ((k.bytes[at + 1] as i64) << 8);
+        at += 4 + len;
+        fdes++;
+    }
+    check(kerr.len == 0 && k.cfi_why.len == 0 && fdes == 5, str("cfi: panic paths, tail calls, an epilogue's move: ", fdes - 1, " FDEs ", kerr, k.cfi_why));
+    var bin = asm::Listing { .. };
+    let ox = asm::Options { file_name: "b.asm", format: "bin", cfi: true, .. };
+    let berr = asm::assemble_file(bin, "nop\n", ox, no_files);
+    check(asm::str_contains(berr, "--cfi"), str("cfi: refused for -f bin: ", berr));
+}
+
 // test_elf_mangle: Options.mangle (the command's --gprefix and the rest)
 // comes before the source's directives, which cannot change it.
 fn test_elf_mangle() {
@@ -477,6 +587,7 @@ fn main() {
     test_places();
     test_line_ends();
     test_line_directive();
+    test_cfi();
     test_vector_operands();
     test_system_operands();
     test_simd_encodings();

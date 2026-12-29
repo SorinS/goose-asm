@@ -34,6 +34,7 @@ import listing;
 import sections;
 import elf;
 import dwarf;
+import cfi;
 import disasm;
 import coff;
 

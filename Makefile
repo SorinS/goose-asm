@@ -181,6 +181,18 @@ bench-disasm: build ## The disassembler's speed against ndisasm (NDISASM=path, D
 	@cd $(ROOT) && build/bench/disasm --goose-ndisasm $(BIN)/goose-ndisasm --runs $(BENCH_RUNS) $(if $(NDISASM),--ndisasm $(NDISASM)) $(if $(DISASM_FILE),--file $(DISASM_FILE))
 
 # ------------------------------------------------------------------------------
+# Unwind information (--cfi)
+# ------------------------------------------------------------------------------
+
+# Unwinding through --cfi's .eh_frame on x86-64 Linux (test/cfi/run.sh):
+# glibc's backtrace(), C++ exceptions and gdb at every instruction, against
+# the same object without --cfi.
+.PHONY: unwind-cfi
+unwind-cfi: build ## Unwind through --cfi's .eh_frame: backtrace(), C++ exceptions, gdb (x86-64 Linux; CC, CXX, GDB)
+	$(call echo,"Unwinding through --cfi's unwind information")
+	@cd $(ROOT) && sh test/cfi/run.sh $(BIN)/goose-asm build/cfi
+
+# ------------------------------------------------------------------------------
 # The regression baseline
 # ------------------------------------------------------------------------------
 

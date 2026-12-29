@@ -90,6 +90,9 @@ root struct Listing {
     err_at:      u8[>..]       = [],
     err_chain:   u8[>..]       = [],
     err_msg:     u8[>..]       = [],
+    // With --cfi, a line for each function given no unwind information,
+    // and why.
+    cfi_why:     u8[>..]       = [],
 }
 
 // warning_text writes a warning of a listing as nasm writes it: FILE:LINE:
@@ -202,6 +205,10 @@ struct Options {
     // end).
     debug:     const u8[:] = "",
     debug_dir: const u8[:] = "",
+    // Unwind information (--cfi): .eh_frame (and .debug_frame with debug)
+    // for the functions whose stack use cfi.goose can follow; an ELF64
+    // object's only.
+    cfi:       bool        = false,
 }
 
 // assemble_file assembles a source file as the command does: %include and
@@ -236,8 +243,9 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     if opts.debug.len > 0 && !(opts.debug == "dwarf" && fmt == FMT_ELF64) {
         return str("asm: debug format ", quoted(opts.debug), " is not supported for output format ", quoted(opts.format));
     }
+    if opts.cfi && fmt != FMT_ELF64 { return str("asm: unwind information (--cfi) is for output format \"elf64\", not ", quoted(opts.format)); }
     if fmt == FMT_ELF64 {
-        let eerr = elf_object(p, o, syms, opts.file_name, pre, opts.debug == "dwarf", opts.debug_dir);
+        let eerr = elf_object(p, o, syms, opts.file_name, pre, opts.debug == "dwarf", opts.debug_dir, opts.cfi, l.cfi_why);
         if eerr.len > 0 { return eerr; }
     } else if fmt == FMT_WIN64 || fmt == FMT_WIN32 {
         let cerr = coff_object(p, o, syms, if opts.reproducible { "" } else { opts.file_name },
