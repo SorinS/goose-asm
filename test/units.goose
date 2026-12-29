@@ -273,6 +273,29 @@ fn test_preinclude() {
     check(got == "     0 00000000 0190               \n     1 00000002 07                      db X\n", str("pre-include: listed as nasm's\n", got));
 }
 
+// test_before: a predefinition line that isn't a directive (the command's
+// --before) is assembled as a pre-included file's is, in order with the
+// -d and -u ones, and a section it opens is the source's first.
+fn test_before() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
+    var l = asm::Listing { .. };
+    let opts = asm::Options { predefs: "%define X 1\nnop\n%undef X\n%define X 7\n", file_name: "x.asm", listing: true, .. };
+    let err = asm::assemble_file(l, "db X\n", opts, no_files);
+    check(err.len == 0 && l.bytes == "\x90\x07", str("before: assembled in order ", err));
+    var got: u8[>..] = [];
+    asm::listing_text(got, l);
+    check(got == "     0 00000000 90                 \n     1 00000001 07                      db X\n", str("before: listed as nasm's\n", got));
+    let note = "section .note.GNU-stack noalloc noexec nowrite progbits\n";
+    let src = "section .text\nglobal f\nf: ret\n";
+    var a = asm::Listing { .. };
+    var b = asm::Listing { .. };
+    let oa = asm::Options { predefs: note, file_name: "t.asm", format: "elf64", .. };
+    let ob = asm::Options { file_name: "t.asm", format: "elf64", .. };
+    let ea = asm::assemble_file(a, src, oa, no_files);
+    let eb = asm::assemble_file(b, str(note, src), ob, no_files);
+    check(ea.len == 0 && eb.len == 0 && a.bytes == b.bytes, str("before: a section line is the source's first ", ea, eb));
+}
+
 // test_elf_mangle: Options.mangle (the command's --gprefix and the rest)
 // comes before the source's directives, which cannot change it.
 fn test_elf_mangle() {
@@ -354,6 +377,7 @@ fn main() {
     test_entry_points();
     test_listing();
     test_preinclude();
+    test_before();
     test_elf_gotpcrel();
     test_elf_mangle();
     test_coff_stamp();

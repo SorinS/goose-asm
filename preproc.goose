@@ -2409,9 +2409,10 @@ fn preprocess_with<R>(r: PreprocessResult&, src: const u8[:]) -> u8[>..] {
     return preprocess_run(p, r, src, "", R);
 }
 
-// preprocess_opts is preprocess_with with predefinitions: lines of
-// directives ("%define NAME VALUE", "%undef NAME", as nasm's -d and -u
-// make them) run before the source, emitting nothing; the input's name (for
+// preprocess_opts is preprocess_with with predefinitions: lines run before
+// the source, where directives ("%define NAME VALUE", "%undef NAME", as
+// nasm's -d and -u make them) emit nothing and any other line (nasm's
+// --before) is assembled as a pre-included file's is; the input's name (for
 // __?FILE?__) and the output format's (for __?OUTPUT_FORMAT?__).
 fn preprocess_opts<R>(r: PreprocessResult&, src: const u8[:], predefs: const u8[:], file_name: const u8[:],
                       format: const u8[:]) -> u8[>..] {
@@ -2431,7 +2432,9 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
     predefine(p);
     if predefs.len > 0 {
         p.silent = true;
-        p.src.push(Src { kind: SRC_FILE, text: predefs, file: 0, .. });
+        // A line of the predefinitions that isn't a directive (nasm's
+        // --before) is assembled as a pre-included file's is.
+        p.src.push(Src { kind: SRC_FILE, text: predefs, file: 0, pre: true, .. });
         if !run(p, r, R) {
             clear_result(r);
             return copy(p.err);

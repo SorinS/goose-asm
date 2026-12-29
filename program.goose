@@ -144,7 +144,8 @@ fn assemble_listing_for<R>(l: Listing&, src: const u8[:], origin: i64) -> u8[>..
 }
 
 // Options are what the command gives an assembly besides the source: the
-// predefinitions (nasm's -d and -u, as %define and %undef lines), the
+// predefinitions (nasm's -d and -u as %define and %undef lines, -p as
+// %include lines, and --before's lines as they are given), the
 // input's name (__?FILE?__) and the output format (__?OUTPUT_FORMAT?__).
 struct Options {
     predefs:   const u8[:] = "",
