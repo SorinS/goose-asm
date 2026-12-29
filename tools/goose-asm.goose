@@ -1,12 +1,13 @@
-// goose-asm: assemble NASM/Intel-syntax x86/x86-64 source to a flat binary,
-// with nasm's flags.
+// goose-asm: assemble NASM/Intel-syntax x86/x86-64 source to a flat binary
+// or a relocatable object, with nasm's flags.
 //
-//     goose-asm [-f bin] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
+//     goose-asm [-f bin|elf64] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
 //               [-u NAME]... [-i dir]... [-E] [-Ox] [-w...] [--] file.asm
 //
-// -f bin is the only format, and the default, as it is nasm's. Without -o
-// the output is the input's name without its extension (goose-asm.out when
-// that would be the input itself). -d (or -D) defines a macro as "%define
+// -f bin, a flat binary, is the default, as it is nasm's; -f elf64 writes
+// an ELF64 object as nasm's does. Without -o the output is the input's name
+// without its extension, with ".o" for an object (goose-asm.out when that
+// would be the input itself). -d (or -D) defines a macro as "%define
 // NAME VALUE" would before the first line, -u (or -U) undefines one.
 // %include and incbin look in the current directory, then in each -i (or
 // -I) directory, as nasm does. -l writes a listing in nasm's format. -E
@@ -21,10 +22,10 @@ import asm from "..";
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm [-f bin] [-o outfile] [-l listfile] [-d NAME[=VALUE]]... [-u NAME]...
+        usage: goose-asm [-f bin|elf64] [-o outfile] [-l listfile] [-d NAME[=VALUE]]... [-u NAME]...
                          [-i dir]... [-E] [--] file.asm
-          -f bin      the output format: a flat binary (the only one, and the default)
-          -o outfile  where the output goes (default: file.asm's name without its extension)
+          -f format   the output format: bin, a flat binary (the default), or elf64, an ELF64 object
+          -o outfile  where the output goes (default: file.asm's name without its extension, .o for an object)
           -l listfile write a listing in nasm's format
           -d NAME[=VALUE]  define a macro before the first line (also -D)
           -u NAME     undefine a macro before the first line (also -U)
@@ -42,9 +43,10 @@ fn fatal(msg: const u8[:]) {
     exit(1);
 }
 
-// default_output is nasm's default for -f bin: the input without its
-// extension, or goose-asm.out where that is the input itself.
-fn default_output(input: const u8[:]) -> u8[>..] {
+// default_output is nasm's default output name: the input without its
+// extension, with the format's (".o" for elf64, none for bin), or
+// goose-asm.out where that is the input itself.
+fn default_output(input: const u8[:], ext: const u8[:]) -> u8[>..] {
     var slash = -1;
     var dot = -1;
     for c, i in input {
@@ -53,6 +55,7 @@ fn default_output(input: const u8[:]) -> u8[>..] {
     }
     var out: u8[>..] = [];
     if dot > slash + 1 { out.append(input[..dot]); } else { out.append(input); }
+    out.append(ext);
     if out == input {
         write_stderr(str("goose-asm: warning: default output file same as input, using `goose-asm.out' for output\n"));
         out.clear();
@@ -67,6 +70,8 @@ fn main() {
     var listing: u8[>..] = [];
     var dirs:    u8[>..] = [];    // the -i directories, each ending in '/' and a NUL
     var predefs: u8[>..] = [];    // the -d and -u directives, a line each
+    var ofmt:    u8[>..] = [];    // -f's
+    ofmt.append("bin");
     var preprocess_only = false;
     var no_more_options = false;
     let args = args();
@@ -105,7 +110,9 @@ fn main() {
                 k++;
             }
             if flag == "-f" {
-                if v != "bin" { fatal(str("output format `", v, "' is not supported (only bin)")); }
+                if v != "bin" && v != "elf64" { fatal(str("unrecognised output format `", v, "' (bin, elf64)")); }
+                ofmt.clear();
+                ofmt.append(v);
             } else if flag == "-o" {
                 output.clear();
                 output.append(v);
@@ -150,7 +157,7 @@ fn main() {
         return "not found in the current directory or an -i directory";
     }
 
-    let opts = asm::Options { predefs: predefs, file_name: input, format: "bin" };
+    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);
@@ -172,7 +179,7 @@ fn main() {
         write_stderr(str(input, ": error: ", err, "\n"));
         exit(1);
     }
-    if output.len == 0 { output.append(default_output(input)); }
+    if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else { ".o" })); }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }
     if listing.len > 0 {
         var text: u8[>..] = [];

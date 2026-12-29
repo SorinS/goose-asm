@@ -4805,7 +4805,9 @@ P 0   resb -1
 E asm "resb -1": cannot reserve a negative count (-1)
 .
 P 0   resb 0x100001
-E asm "resb 0x100001": reserving 1048577 bytes exceeds the 1048576-byte sandbox limit
+h 1048577 3cf2653d6dc1b7df
+s 0 0 1048577
+n 0 
 .
 P 0   resb 0x100000\n  ret
 h 1048577 3cf3263d6dc2ffd2
@@ -4871,11 +4873,11 @@ s 4 20 3
 n 0 
 .
 P 0 section .data\nmsg: db "hi"\nsection .text\nglobal _start\n_start:\n  mov eax, 60\n  syscall
-= 6869b83c0000000f05
-s 1 0 2
-s 5 2 5
-s 6 7 2
-n 2 _start
+= b83c0000000f05006869
+s 1 8 2
+s 5 0 5
+s 6 5 2
+n 0 _start
 .
 P 0 global main\nextern printf, puts\nextern printf\nmain:\n  call printf\n  call puts\n  lea rdi, [rel printf]\n  ret
 = e8fbff0000e806000100488d3defff0000c3
@@ -5239,6 +5241,51 @@ n 0
 .
 P 0   dw __utf16__(`\\xff`)
 E asm "dw __utf16__(`\\\\xff`)": invalid input string to __utf16__
+.
+P 0 section .data\nmsg: db "hi"\nsection .text\n_start: mov eax, msg\n  ret\nsection .bss\nbuf: resb 16\nsection .text\n  mov eax, buf
+= b80c000000c3b810000000006869
+s 1 12 2
+s 3 0 5
+s 4 5 1
+s 8 6 5
+n 0 _start
+.
+P 0 org 0x1000\nsection .rodata align=16\nr: db 1\nsection .x start=0x2000\nx: dd x, r\nsection .text\n  jmp x
+h 4104 eb93fb096009c4d3
+s 2 16 1
+s 4 4096 8
+s 6 0 5
+n 0 
+.
+O elf64 default rel\nextern printf\nextern unused_ext\nglobal main:function\nglobal data_sym:data 4\nsection .data\nmsg: db "hi %d", 10, 0\ndata_sym: dd 5\n.loc: dd main\nsection .text\nmain:\n    push rbx\n    lea rdi, [msg]\n    mov esi, 42\n    xor eax, eax\n    call printf wrt ..plt\n    call printf\n    mov rax, [rel data_sym wrt ..got]\n.loop:\n    jmp .loop\n    pop rbx\n    ret\nhelper equ 5\nsection .rodata\ntbl: dq main, main.loop, msg\nsection .bss\nbuf: resb 64\nsection .note.GNU-stack noalloc noexec nowrite progbits
+h 1712 33ea749d021d04a2
+.
+LST elf64 default rel\nextern printf\nextern unused_ext\nglobal main:function\nglobal data_sym:data 4\nsection .data\nmsg: db "hi %d", 10, 0\ndata_sym: dd 5\n.loc: dd main\nsection .text\nmain:\n    push rbx\n    lea rdi, [msg]\n    mov esi, 42\n    xor eax, eax\n    call printf wrt ..plt\n    call printf\n    mov rax, [rel data_sym wrt ..got]\n.loop:\n    jmp .loop\n    pop rbx\n    ret\nhelper equ 5\nsection .rodata\ntbl: dq main, main.loop, msg\nsection .bss\nbuf: resb 64\nsection .note.GNU-stack noalloc noexec nowrite progbits
+t      1                                  default rel\n     2                                  extern printf\n     3                                  extern unused_ext\n     4                                  global main:function\n     5                                  global data_sym:data 4\n     6                                  section .data\n     7 00000000 68692025640A00          msg: db "hi %d", 10, 0\n     8 00000007 05000000                data_sym: dd 5\n     9 0000000B [00000000]              .loc: dd main\n    10                                  section .text\n    11                                  main:\n    12 00000000 53                          push rbx\n    13 00000001 488D3D(00000000)            lea rdi, [msg]\n    14 00000008 BE2A000000                  mov esi, 42\n    15 0000000D 31C0                        xor eax, eax\n    16 0000000F E8(00000000)                call printf wrt ..plt\n    17 00000014 E8(00000000)                call printf\n    18 00000019 488B05(07000000)            mov rax, [rel data_sym wrt ..got]\n    19                                  .loop:\n    20 00000020 EBFE                        jmp .loop\n    21 00000022 5B                          pop rbx\n    22 00000023 C3                          ret\n    23                                  helper equ 5\n    24                                  section .rodata\n    25 00000000 [0000000000000000]-     tbl: dq main, main.loop, msg\n    25 00000008 [2000000000000000]-\n    25 00000010 [0000000000000000] \n    26                                  section .bss\n    27 00000000 <res 40h>               buf: resb 64\n    28                                  section .note.GNU-stack noalloc noexec nowrite progbits\n
+.
+O elf64 start:\n    nop\n    call ext_late\nglobal gfn\ngfn:\n    mov rax, msg\n    mov eax, msg\n    push msg\n    mov eax, [msg]\n    lea rax, [rel msg]\n    lea rbx, [rel start]\n    jmp ext_late\n    call [rel ext2 wrt ..got]\n    mov rax, qword ext2\n%macro mk 0\n%%here: nop\n  jmp %%here\n%endmacro\n    mk\n    mk\nextern ext_late\nextern ext2\ncommon cbuf 128:16\nglobal konst\nkonst equ 42\nsection .data align=16\nmsg: db "x"\nlen equ $ - msg\nrel1: dd ext_late - $\nrel2: dd msg - $\nrel3: dq start - $\nrel4: dd start - rel4\nstruc pt\n.x: resd 1\n.y: resd 1\nendstruc\nsection mycode exec align=32\n    ret\nsection mydata write\n    db 1\n    align 8\n    db 2
+h 1920 d2dd0a51eaaffe85
+.
+LST elf64 start:\n    nop\n    call ext_late\nglobal gfn\ngfn:\n    mov rax, msg\n    mov eax, msg\n    push msg\n    mov eax, [msg]\n    lea rax, [rel msg]\n    lea rbx, [rel start]\n    jmp ext_late\n    call [rel ext2 wrt ..got]\n    mov rax, qword ext2\n%macro mk 0\n%%here: nop\n  jmp %%here\n%endmacro\n    mk\n    mk\nextern ext_late\nextern ext2\ncommon cbuf 128:16\nglobal konst\nkonst equ 42\nsection .data align=16\nmsg: db "x"\nlen equ $ - msg\nrel1: dd ext_late - $\nrel2: dd msg - $\nrel3: dq start - $\nrel4: dd start - rel4\nstruc pt\n.x: resd 1\n.y: resd 1\nendstruc\nsection mycode exec align=32\n    ret\nsection mydata write\n    db 1\n    align 8\n    db 2
+t      1                                  start:\n     2 00000000 90                          nop\n     3 00000001 E8(00000000)                call ext_late\n     4                                  global gfn\n     5                                  gfn:\n     6 00000006 48B8-                       mov rax, msg\n     6 00000008 [0000000000000000] \n     7 00000010 B8[00000000]                mov eax, msg\n     8 00000015 68[00000000]                push msg\n     9 0000001A 8B0425[00000000]            mov eax, [msg]\n    10 00000021 488D05(00000000)            lea rax, [rel msg]\n    11 00000028 488D1DD1FFFFFF              lea rbx, [rel start]\n    12 0000002F E9(00000000)                jmp ext_late\n    13 00000034 FF15(00000000)              call [rel ext2 wrt ..got]\n    14 0000003A 48B8-                       mov rax, qword ext2\n    14 0000003C [0000000000000000] \n    15                                  %macro mk 0\n    16                                  %%here: nop\n    17                                    jmp %%here\n    18                                  %endmacro\n    19                                      mk\n    16 00000044 90                  <1> %%here: nop\n    17 00000045 EBFD                <1>  jmp %%here\n    20                                      mk\n    16 00000047 90                  <1> %%here: nop\n    17 00000048 EBFD                <1>  jmp %%here\n    21                                  extern ext_late\n    22                                  extern ext2\n    23                                  common cbuf 128:16\n    24                                  global konst\n    25                                  konst equ 42\n    26                                  section .data align=16\n    27 00000000 78                      msg: db "x"\n    28                                  len equ $ - msg\n    29 00000001 (FFFFFFFF)              rel1: dd ext_late - $\n    30 00000005 FBFFFFFF                rel2: dd msg - $\n    31 00000009 (F7FFFFFFFFFFFFFF)      rel3: dq start - $\n    32 00000011 (EFFFFFFF)              rel4: dd start - rel4\n    33                                  struc pt\n    34 00000000 ????????                .x: resd 1\n    35 00000004 ????????                .y: resd 1\n    36                                  endstruc\n    37                                  section mycode exec align=32\n    38 00000000 C3                          ret\n    39                                  section mydata write\n    40 00000000 01                          db 1\n    41 00000001 90<rep 7h>                  align 8\n    42 00000008 02                          db 2\n
+.
+O elf64 section .text exec\nnop\nsection .data\nsection .bss\nresb 4\nsection .text\nret\nsection .rodata align=8 progbits
+= 7f454c4602010100000000000000000001003e0001000000000000000000000000000000000000004000000000000000000000004000000000004000080005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010000000600000000000000000000000000000040020000000000000200000000000000000000000000000001000000000000000000000000000000070000000100000003000000000000000000000000000000500200000000000000000000000000000000000000000000040000000000000000000000000000000d000000080000000300000000000000000000000000000050020000000000000400000000000000000000000000000004000000000000000000000000000000120000000100000002000000000000000000000000000000500200000000000000000000000000000000000000000000080000000000000000000000000000001a000000030000000000000000000000000000000000000050020000000000003400000000000000000000000000000001000000000000000000000000000000240000000200000000000000000000000000000000000000900200000000000090000000000000000700000006000000080000000000000018000000000000002c00000003000000000000000000000000000000000000002003000000000000070000000000000000000000000000000100000000000000000000000000000090c30000000000000000000000000000002e74657874002e64617461002e627373002e726f64617461002e7368737472746162002e73796d746162002e73747274616200000000000000000000000000000000000000000000000000000000000000000000000000010000000400f1ff0000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000000000000030004000000000000000000000000000000000000742e61736d00000000000000000000
+.
+LST elf64 section .text exec\nnop\nsection .data\nsection .bss\nresb 4\nsection .text\nret\nsection .rodata align=8 progbits
+t      1                                  section .text exec\n     2 00000000 90                      nop\n     3                                  section .data\n     4                                  section .bss\n     5 00000000 ????????                resb 4\n     6                                  section .text\n     7 00000001 C3                      ret\n     8                                  section .rodata align=8 progbits\n
+.
+O elf64 x: nop\nglobal x\nextern y\ny: nop
+= 7f454c4602010100000000000000000001003e000100000000000000000000000000000000000000400000000000000000000000400000000000400005000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000001000000060000000000000000000000000000008001000000000000020000000000000000000000000000001000000000000000000000000000000007000000030000000000000000000000000000000000000090010000000000002100000000000000000000000000000001000000000000000000000000000000110000000200000000000000000000000000000000000000c001000000000000780000000000000004000000030000000800000000000000180000000000000019000000030000000000000000000000000000000000000040020000000000000b0000000000000000000000000000000100000000000000000000000000000090900000000000000000000000000000002e74657874002e7368737472746162002e73796d746162002e73747274616200000000000000000000000000000000000000000000000000000000000000000000000000000000010000000400f1ff00000000000000000000000000000000000000000300010000000000000000000000000000000000070000001000010000000000000000000000000000000000090000001000010001000000000000000000000000000000000000000000000000742e61736d00780079000000000000
+.
+LST elf64 x: nop\nglobal x\nextern y\ny: nop
+t      1 00000000 90                      x: nop\n     2                                  global x\n     3                                  extern y\n     4 00000001 90                      y: nop\n
+.
+O elf64 default rel\nglobal f:function (f.end - f)\nglobal g:data hidden\nextern ext\ncommon cm 8\nf:\n  lea rax, [rel g]\n  mov rax, [rel ext wrt ..got]\n  call ext wrt ..plt\n  jmp f\n.end:\nsection .data\ng: dq ext, f, g, cm\n  dd ext - $\nsection .tbss\ntv: resd 1\nsection .note.GNU-stack noalloc noexec nowrite progbits
+h 1408 f0ccb1e9f536a58d
+.
+LST elf64 default rel\nglobal f:function (f.end - f)\nglobal g:data hidden\nextern ext\ncommon cm 8\nf:\n  lea rax, [rel g]\n  mov rax, [rel ext wrt ..got]\n  call ext wrt ..plt\n  jmp f\n.end:\nsection .data\ng: dq ext, f, g, cm\n  dd ext - $\nsection .tbss\ntv: resd 1\nsection .note.GNU-stack noalloc noexec nowrite progbits
+t      1                                  default rel\n     2                                  global f:function (f.end - f)\n     3                                  global g:data hidden\n     4                                  extern ext\n     5                                  common cm 8\n     6                                  f:\n     7 00000000 488D05(00000000)          lea rax, [rel g]\n     8 00000007 488B05(00000000)          mov rax, [rel ext wrt ..got]\n     9 0000000E E8(00000000)              call ext wrt ..plt\n    10 00000013 EBEB                      jmp f\n    11                                  .end:\n    12                                  section .data\n    13 00000000 [0000000000000000]-     g: dq ext, f, g, cm\n    13 00000008 [0000000000000000]-\n    13 00000010 [0000000000000000]-\n    13 00000018 [0000000000000000] \n    14 00000020 (E0FFFFFF)                dd ext - $\n    15                                  section .tbss\n    16 00000000 ????????                tv: resd 1\n    17                                  section .note.GNU-stack noalloc noexec nowrite progbits\n
 .
 R %macro pushall 1-*\n%rep %0\n  push %1\n%rotate 1\n%endrep\n%endmacro\nstart: pushall rax, rbx, rcx
 t \n\n\n\n\n\nstart:\n\n\n\n\n  push rax\n\n  push rbx\n\n  push rcx\n

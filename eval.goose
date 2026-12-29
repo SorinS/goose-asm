@@ -870,6 +870,7 @@ struct SymEntry {
 let GL_NONE = 0;
 let GL_GLOBAL = 1;
 let GL_EXTERN = 2;
+let GL_REQUIRED = 4;
 let GL_COMMON = 3;
 
 // A SymTab holds the symbols: their names (back to back), an index from

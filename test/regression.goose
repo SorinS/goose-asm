@@ -19,6 +19,8 @@
 //     SP src                    a coverage-sweep program (assemble_program)
 //     P origin src              a program, assemble_listing_at
 //     I origin src              a program, assemble_listing_for with the F files
+//     O format src              a program as an object file (assemble_file, input t.asm)
+//     L format src              its listing in nasm's format (listing_text)
 //     F name text               a file for %include (no results)
 //     R src, R0 src             preprocess_with with the F files, preprocess
 //     D src                     detect_bits
@@ -202,6 +204,24 @@ fn main() {
         } else if kind == "SP" {
             let b, err = asm::assemble_program(unesc(rest));
             write_result(got, b, err);
+        } else if kind == "O" || kind == "LST" {
+            let fsp = find(rest, " ");
+            let fmt = rest[..fsp];
+            let src = unesc(rest[fsp + 1..]);
+            var l = asm::Listing { .. };
+            let opts = asm::Options { file_name: "t.asm", format: fmt };
+            let err = asm::assemble_file(l, src, opts, resolve);
+            if kind == "O" {
+                write_result(got, l.bytes, err);
+            } else if err.len > 0 {
+                write_error(got, err);
+            } else {
+                var text: u8[>..] = [];
+                asm::listing_text(text, l);
+                got.append("t ");
+                esc(got, text);
+                got.push('\n');
+            }
         } else if kind == "P" || kind == "I" {
             let osp = find(rest, " ");
             let origin, ok = parse_int(rest[..osp]);
@@ -307,6 +327,11 @@ fn main() {
             } else if kw == "l32" {
                 record("L32", escaped(arg));
                 record("P", str("0 ", escaped(str("BITS 32\n", arg))));
+            } else if kw == "obj" {
+                // @obj FORMAT: the block as an object file, and its listing.
+                read_block(b);
+                record("O", str(arg, " ", escaped(b)));
+                record("LST", str(arg, " ", escaped(b)));
             } else if kw == "prog" || kw == "inc" {
                 let origin, ok = read_number(arg);
                 if !ok { print("cases.txt line ", i, ": not an origin: ", arg); exit(2); }

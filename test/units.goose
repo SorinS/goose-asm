@@ -242,6 +242,20 @@ fn test_system_operands() {
 }
 
 // A listing in nasm's format: nasm 3.02 writes this one for this program.
+// test_elf_gotpcrel: wrt ..gotpcrel (the name nasm's macho64 has) is
+// taken in an ELF64 object as nasm's ..got, a GOTPCREL relocation.
+fn test_elf_gotpcrel() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
+    var a = asm::Listing { .. };
+    var b = asm::Listing { .. };
+    let opts = asm::Options { file_name: "t.asm", format: "elf64" };
+    let ea = asm::assemble_file(a, "extern e\nmov rax, [rel e wrt ..gotpcrel]\n", opts, no_files);
+    let eb = asm::assemble_file(b, "extern e\nmov rax, [rel e wrt ..got]\n", opts, no_files);
+    check(ea.len == 0 && eb.len == 0, str("elf gotpcrel: ", ea, eb));
+    check(a.bytes.len > 64 && a.bytes[..4] == "\x7fELF", "elf gotpcrel: an ELF object");
+    check(a.bytes == b.bytes, "elf gotpcrel: ..gotpcrel and ..got give the same object");
+}
+
 fn test_listing() {
     let src = "BITS 64\n%macro m 1\n  mov eax, %1\n  nop\n%endmacro\nstart:\n  m 5\n%rep 2\n  db 1\n%endrep\n  dd start\n  times 3 db 0\n  db \"a very long string of bytes here\"\n  align 16\n  alignb 32\n  jmp start\nlast: dq last\n";
     var want: u8[>..] = [];
@@ -292,6 +306,7 @@ fn main() {
     test_text();
     test_entry_points();
     test_listing();
+    test_elf_gotpcrel();
     if failed > 0 {
         print(failed, " FAILED");
         exit(1);

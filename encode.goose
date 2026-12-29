@@ -43,6 +43,7 @@ struct Fixup {
     selfrel: bool = false,
     signed:  bool = false,
     fseg:    i64  = 0,      // the section the field is in (set by the program)
+    soff:    i64  = 0,      // the field's offset in its section (set by the program)
     line:    i64  = 0,      // the statement it belongs to (set by the program)
 }
 

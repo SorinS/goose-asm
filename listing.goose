@@ -89,7 +89,7 @@ fn list_size(out: u8[>..]&, w: ListWriter&, offset: i64, tag: const u8[:], n: i6
 }
 
 // list_item adds a statement's bytes.
-fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListItem&, fix_at: i64&) {
+fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListItem&, fixes: const i64[:]) {
     if it.res > 0 {
         if it.res > 8 {
             list_size(out, w, it.addr, "res", it.res);
@@ -106,13 +106,21 @@ fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListIte
         return;
     }
     // The first repetition, byte by byte, an address field as one.
-    let start = it.addr;
-    let end = it.addr + it.unit;
-    while fix_at < l.fixes.len && l.fixes[fix_at].at < start { fix_at++; }
+    let start = it.at;
+    let end = it.at + it.unit;
+    // The first address field at or after the start (fixes is sorted by
+    // place).
+    var lo = 0;
+    var hi = fixes.len;
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if l.fixes[fixes[mid]].at < start { lo = mid + 1; } else { hi = mid; }
+    }
+    var fix_at = lo;
     var i = start;
-    while i < end && i < l.bytes.len {
-        if fix_at < l.fixes.len && l.fixes[fix_at].at == i {
-            let f = l.fixes[fix_at];
+    while i < end && i >= 0 && i < l.contents.len {
+        if fix_at < fixes.len && l.fixes[fixes[fix_at]].at == i {
+            let f = l.fixes[fixes[fix_at]];
             var q: u8[..20] = [];
             q.push(if f.rel { '(' } else { '[' });
             for b in f.size {
@@ -121,14 +129,14 @@ fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListIte
                 q.push(hex_digits[v & 15]);
             }
             q.push(if f.rel { ')' } else { ']' });
-            list_out(out, w, i, q);
+            list_out(out, w, it.addr + (i - start), q);
             i += f.size;
             fix_at++;
             continue;
         }
-        let v = l.bytes[i] as i64;
+        let v = l.contents[i] as i64;
         let q: u8[2] = [hex_digits[v >> 4], hex_digits[v & 15]];
-        list_out(out, w, i, q[..]);
+        list_out(out, w, it.addr + (i - start), q[..]);
         i++;
     }
     if it.times > 1 { list_size(out, w, w.offset, "rep", it.times); }
@@ -139,7 +147,9 @@ fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListIte
 fn listing_text(out: u8[>..]&, l: const Listing&) {
     var w = ListWriter { .. };
     var item = 0;
-    var fix_at = 0;
+    var fixes: i64[>..] = [];
+    for f, k in l.fixes { fixes.push(k); }
+    sort(fixes) { a, b => l.fixes[a].at < l.fixes[b].at };
     for &e, k in l.events {
         list_emit(out, w);
         w.lineno = e.lineno;
@@ -151,7 +161,7 @@ fn listing_text(out: u8[>..]&, l: const Listing&) {
             let it = l.items[item];
             let ev = if it.line >= 0 && it.line < l.origins.len { l.origins[it.line].event } else { -1 };
             if ev > k { break; }
-            list_item(out, w, l, it, fix_at);
+            list_item(out, w, l, it, fixes);
             item++;
         }
     }

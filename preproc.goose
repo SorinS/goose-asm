@@ -1204,9 +1204,73 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
         if !ok { return false; }
         if called { return true; }
     }
+    count_standard_macro(p, out);
     track_bits(p, out);
     put(p, r, out, org);
     return true;
+}
+
+// A StdMac is one of nasm's standard macros (standard.mac), which goose-asm
+// assembles as directives: its name, its count of parameters (min, max, -1
+// for no limit), and the contexts it pushes.
+struct StdMac { name: const u8[:], min: i64, max: i64, pushes: i64 }
+
+let std_macros: const StdMac[28] = [
+    StdMac { "section", 1, -1, 0 }, StdMac { "segment", 1, -1, 0 }, StdMac { "sectalign", 1, -1, 0 },
+    StdMac { "absolute", 1, -1, 0 }, StdMac { "struc", 1, 2, 1 }, StdMac { "endstruc", 0, 0, 0 },
+    StdMac { "istruc", 1, 1, 1 }, StdMac { "at", 1, -1, 0 }, StdMac { "iend", 0, 0, 0 },
+    StdMac { "align", 1, -1, 0 }, StdMac { "alignb", 1, -1, 0 }, StdMac { "bits", 1, -1, 0 },
+    StdMac { "use16", 0, 0, 0 }, StdMac { "use32", 0, 0, 0 }, StdMac { "use64", 0, 0, 0 },
+    StdMac { "extern", 1, -1, 0 }, StdMac { "static", 1, -1, 0 }, StdMac { "global", 1, -1, 0 },
+    StdMac { "required", 1, -1, 0 }, StdMac { "common", 1, -1, 0 }, StdMac { "cpu", 1, -1, 0 },
+    StdMac { "float", 1, -1, 0 }, StdMac { "default", 1, -1, 0 }, StdMac { "userel", 0, 0, 0 },
+    StdMac { "useabs", 0, 0, 0 }, StdMac { "usebnd", 0, 0, 0 }, StdMac { "usenobnd", 0, 0, 0 },
+    StdMac { "incbin", 1, -1, 0 },
+];
+
+// count_standard_macro counts a line that calls one of nasm's standard
+// macros as nasm counts it: each call, and each context it pushes, takes a
+// number from the one %%local labels and contexts take theirs from, so
+// later ..@N names are nasm's.
+fn count_standard_macro(p: Pre&, line: const u8[:]) {
+    var i = 0;
+    while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
+    let k1, e1 = pp_token(line, i);
+    if k1 != PT_ID { return; }
+    var name = line[i..e1];
+    var rest = line[e1..];
+    var m = std_macro_of(name);
+    if m < 0 {
+        // "label: macro args" or "label macro args".
+        var j = e1;
+        while j < line.len && (line[j] == ' ' || line[j] == '\t') { j++; }
+        if j < line.len && line[j] == ':' {
+            j++;
+            while j < line.len && (line[j] == ' ' || line[j] == '\t') { j++; }
+        } else if j == e1 {
+            return;
+        }
+        let k2, e2 = pp_token(line, j);
+        if k2 != PT_ID { return; }
+        name = line[j..e2];
+        rest = line[e2..];
+        m = std_macro_of(name);
+        if m < 0 { return; }
+    }
+    var params: const u8[:][>..] = [];
+    mmac_params(strip_pp_comment(rest), params, -1);
+    let n = params.len;
+    let sm = std_macros[m];
+    if n < sm.min || (sm.max >= 0 && n > sm.max) { return; }
+    p.unique += 1 + sm.pushes;
+}
+
+fn std_macro_of(name: const u8[:]) -> i64 {
+    if name.len < 2 || name.len > 9 { return -1; }
+    for &s, k in std_macros {
+        if s.name.len == name.len && equal_fold(s.name, name) { return k; }
+    }
+    return -1;
 }
 
 // collect_line adds a line to the body being collected, or ends it.
