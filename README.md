@@ -4,10 +4,10 @@ An x86 and x86-64 assembler for [Goose](https://github.com/aardappel/goose),
 written in Goose. It reads NASM's language, its preprocessor included, and
 writes a flat binary, an ELF64 object or a COFF object for Windows byte for
 byte as `nasm -f bin`, `-f elf64`, `-f win64` and `-f win32` do, with
-nasm's warnings and a listing in nasm's format. NASM's own instruction table, `insns.dat`,
-drives it: its macros are expanded as nasm's `preinsns.pl` expands them,
-forms are picked as nasm's matcher picks them and encoded as nasm's encoder
-encodes them.
+nasm's warnings and a listing in nasm's format. NASM's own instruction
+table, `insns.dat`, drives it: its macros are expanded as nasm's
+`preinsns.pl` expands them, forms are picked as nasm's matcher picks them
+and encoded as nasm's encoder encodes them.
 
 | | | |
 |---|---|---|
@@ -41,16 +41,16 @@ executables with lld-link. Without `-o` the output is the input's name
 without its extension, with `.o` for ELF and `.obj` for COFF
 (`goose-asm.out` where that would be the input itself). A COFF object
 holds the time it was made and the input's name, as nasm's does;
-`--reproducible` leaves both out, as nasm's does. `-d NAME[=VALUE]` (or `-D`) defines
-a macro before the first line, `-u NAME` (or `-U`) undefines one, `-p
-FILE` (or `-P`) includes a file first. `%include` and `incbin` look in the
-current directory, then in each `-i` (or `-I`) directory. `-l FILE`
-writes a listing in nasm's format. `--gprefix STR`, `--gpostfix STR`,
-`--lprefix STR` and `--lpostfix STR` (and nasm's other spellings,
-`--prefix`, `--postfix`, `--suffix`, `--gsuffix`, `--lsuffix`) put STR
-before or after the names of an object's global and extern symbols (`g`)
-or its other ones (`l`). `-Ox`, nasm's default, is the only optimization
-level. nasm's default warnings go to standard error as
+`--reproducible` leaves both out, as nasm's does. `-d NAME[=VALUE]`
+(or `-D`) defines a macro before the first line, `-u NAME` (or `-U`)
+undefines one, `-p FILE` (or `-P`) includes a file first. `%include` and
+`incbin` look in the current directory, then in each `-i` (or `-I`)
+directory. `-l FILE` writes a listing in nasm's format. `--gprefix STR`,
+`--gpostfix STR`, `--lprefix STR` and `--lpostfix STR` (and nasm's other
+spellings, `--prefix`, `--postfix`, `--suffix`, `--gsuffix`, `--lsuffix`)
+put STR before or after the names of an object's global and extern
+symbols (`g`) or its other ones (`l`). `-Ox`, nasm's default, is the only
+optimization level. nasm's default warnings go to standard error as
 `FILE:LINE: warning: TEXT [-w+NAME]` and into the listing where nasm puts
 them; `-w` and `-W` are taken and change nothing. On an error nothing is
 written and the exit code is 1.
@@ -292,7 +292,7 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
 | the corpus as ELF64 objects | 768 objects, all identical, and all 768 listings | 733 of 747 identical, 674 listings; 23 more 2.14 refuses |
 | the corpus as win64 objects | 767 objects, all identical, and all 767 listings; goose-asm refuses 1 (`loop 0x10`, where nasm writes the instruction without its field) | 732 of 746 identical, 673 listings; 23 more 2.14 refuses; the rest differ where 2.14 encodes otherwise or keeps an unused extern |
 | the corpus as win32 objects (its 32-bit lines and programs) | 178 objects, all identical, and all 178 listings | 173 of 176 identical, 153 listings; 2 more 2.14 refuses |
-| the baseline's object cases, examples/elf and examples/win | 18 of 18 and 5 of 5 identical, listings too | 5 of 5 examples identical |
+| the baseline's object cases, examples/elf and examples/win | 18 of 18 and 5 of 5 identical, listings too | 11 of 15 cases identical, 5 listings; 3 more 2.14 refuses; 5 of 5 examples identical |
 
 **Programs**: the [BareMetal](https://github.com/ReturnInfinity/BareMetal)
 exokernel (32 files, 6,669 lines of NASM), assembled as its build.sh does,
@@ -305,15 +305,16 @@ bootloader [Pure64](https://github.com/ReturnInfinity/Pure64), 16-, 32- and
 **Objects**: the 257 assembly files the compiler
 [goose-goose](https://github.com/SorinS/goose-goose) writes for its tests
 (`tests/b1`, `tests/bench`) assemble with `-f elf64`, and with `-f win64`,
-to nasm 3.02's objects byte for byte. examples/elf, linked by GCC 14.1 and by clang 17, each with
-ld.bfd, ld.gold and ld.lld 17, as position-independent executables and not
-(Ubuntu 20.04, x86-64): all 30 programs link and run correctly. Against
+to nasm 3.02's objects byte for byte. examples/elf, linked by GCC 14.1 and
+by clang 17, each with ld.bfd, ld.gold and ld.lld 17, as
+position-independent executables and not (Ubuntu 20.04, x86-64): all 30
+programs link and run correctly. Against
 nasm 2.14.02 the objects that differ do so where nasm 3 changed: 2.14 keeps
 an extern nothing uses, aligns a section declared with attributes but no
 `align=` to its default rather than to 1, and lacks some of 3's warnings.
 examples/win, linked by lld-link against import libraries llvm-dlltool
-makes, gives a PE32+ and a PE32 executable; running them needs Windows
-(`goose-asm-win-remote.sh` in the scripts runs them on a Windows machine).
+makes, gives a PE32+ and a PE32 executable; they have not run on Windows
+yet.
 
 The integer forms not encoded are APX's (REX2, and EVEX's map 4 with the
 new data destinations, `{nf}`, `{zu}`, `ccmp` and `ctest`), which nasm 3.02
@@ -541,10 +542,11 @@ and 5.2 ms for 0.2.0): goose-asm does not parse the whole table when it
 starts, only the forms of each mnemonic it meets. The sections, objects
 and warnings cost the command nothing measurable (its times are those of
 the version before them, within the noise); `assemble_program` is within
-a few percent of them. Larger programs are faster because the passes settle in a few
-rounds: a label ahead of a statement is taken to have moved as far as the
-statement has (except past an `align`), where nasm takes the last pass's
-place as it is and needs dozens of passes for the same bytes. One line
+a few percent of them. Larger programs are faster because the passes
+settle in a few rounds: a label ahead of a statement is taken to have
+moved as far as the statement has (except past an `align`), where nasm
+takes the last pass's place as it is and needs dozens of passes for the
+same bytes. One line
 assembled on its own (`assemble`) takes about 1.0 µs on the M1, twice
 0.2.0's 0.5 µs: it now goes through the whole program pipeline (the
 preprocessor's and nasm's scanner, a pass) as a program does.
@@ -552,8 +554,8 @@ preprocessor's and nasm's scanner, a pass) as a program does.
 nasm's time on the large programs is its default multipass optimization
 (`-Ox`), which settles every branch's size: on 19,050 lines nasm 3.02 takes
 2.2 s on the Mac, against 0.13 s at `-O1`, whose output is 3% larger.
-goose-asm writes the `-Ox` bytes. goose-asm's 8.8 MB of C take 10.8 s to
-compile with clang 17 -O2 and 11.7 s with GCC 14.1 -O2 on the i7-8700 (5.0
+goose-asm writes the `-Ox` bytes. goose-asm's 8.8 MB of C take 11.8 s to
+compile with clang 17 -O2 and 12.5 s with GCC 14.1 -O2 on the i7-8700 (5.0
 and 5.5 s for 0.2.0).
 
 ## Building and testing

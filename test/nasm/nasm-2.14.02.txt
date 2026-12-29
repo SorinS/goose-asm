@@ -3087,6 +3087,57 @@ OBJ O win64 nasm refuses "default rel\nglobal main:function\nglobal data_sym\nex
 OBJ LST win64 nasm refuses "default rel\nglobal main:function\nglobal data_sym\nextern printf\nextern unused_ext\nsection .data\nmsg: db \"hi %d\", 10, 0\ndata_sym: dd 5\n.loc: dq main\nsection .text\nmain:\n    sub rsp, 40\n    lea rcx, [msg]\n    mov edx, 42\n    call printf\n    mov rax, [data_sym]\n    add rsp, 40\n    ret\nhelper equ 5\nsection .rdata\ntbl: dq main, msg\n    dd tbl wrt ..imagebase\nsection .bss\nbuf: resb 64\nsection .averyverylongname\ndb 1\ncommon cbuf 16"
 OBJ O win64 nasm refuses "default rel\nglobal f1:function\nglobal f2\nexport f1\nexport f2\nexport f1\nextern ext\nsection .text code align=32\nf1: call ext\n    lea rax, [rel 0x1000]\n    jmp 0x2000\nf2: ret\nsection .pdata rdata align=4\n    dd f1, f2, xd\nsection .xdata\nxd: db 1, 0, 0, 0\nsection .mydata data align=64\n    dq f1, ext\n    dd f2 wrt ..imagebase\nsection .info info\n    db \"hello\"\nsection .bss2 bss\n    resb 100\nsection .text\n    sectalign 64\n    nop\n    align 16\n    ret\nsection .rdata\n    dq 1.5"
 OBJ LST win64 nasm refuses "default rel\nglobal f1:function\nglobal f2\nexport f1\nexport f2\nexport f1\nextern ext\nsection .text code align=32\nf1: call ext\n    lea rax, [rel 0x1000]\n    jmp 0x2000\nf2: ret\nsection .pdata rdata align=4\n    dd f1, f2, xd\nsection .xdata\nxd: db 1, 0, 0, 0\nsection .mydata data align=64\n    dq f1, ext\n    dd f2 wrt ..imagebase\nsection .info info\n    db \"hello\"\nsection .bss2 bss\n    resb 100\nsection .text\n    sectalign 64\n    nop\n    align 16\n    ret\nsection .rdata\n    dq 1.5"
+DIFF LST win64 "default rel\nextern __imp_ExitProcess\nextern __imp_MessageBoxA\nglobal WinMainCRTStartup\ncommon shared 64\nsection .data\ncap: db \"goose\", 0\nsection .text\nWinMainCRTStartup:\n    sub rsp, 40\n    xor ecx, ecx\n    lea rdx, [cap]\n    lea r8, [cap]\n    xor r9d, r9d\n    call [__imp_MessageBoxA]\n    mov rax, [shared wrt ..imagebase]\n    xor ecx, ecx\n    call [__imp_ExitProcess]\n    times 3 dq WinMainCRTStartup, shared\nsection .data\n    dd cap - $, 0"
+     got
+     1                                  default rel
+     2                                  extern __imp_ExitProcess
+     3                                  extern __imp_MessageBoxA
+     4                                  global WinMainCRTStartup
+     5                                  common shared 64
+     6                                  section .data
+     7 00000000 676F6F736500            cap: db "goose", 0
+     8                                  section .text
+     9                                  WinMainCRTStartup:
+    10 00000000 4883EC28                    sub rsp, 40
+    11 00000004 31C9                        xor ecx, ecx
+    12 00000006 488D15(00000000)            lea rdx, [cap]
+    13 0000000D 4C8D05(00000000)            lea r8, [cap]
+    14 00000014 4531C9                      xor r9d, r9d
+    15 00000017 FF15(00000000)              call [__imp_MessageBoxA]
+    16 0000001D 488B05(00000000)            mov rax, [shared wrt ..imagebase]
+    17 00000024 31C9                        xor ecx, ecx
+    18 00000026 FF15(00000000)              call [__imp_ExitProcess]
+    19 0000002C [0000000000000000]-         times 3 dq WinMainCRTStartup, shared
+    19 00000034 [0000000000000000]-
+    19 00000034 <rep 3h>           
+    20                                  section .data
+    21 00000006 FAFFFFFF00000000            dd cap - $, 0
+
+     nasm
+     1                                  default rel
+     2                                  extern __imp_ExitProcess
+     3                                  extern __imp_MessageBoxA
+     4                                  global WinMainCRTStartup
+     5                                  common shared 64
+     6                                  section .data
+     7 00000000 676F6F736500            cap: db "goose", 0
+     8                                  section .text
+     9                                  WinMainCRTStartup:
+    10 00000000 4883EC28                    sub rsp, 40
+    11 00000004 31C9                        xor ecx, ecx
+    12 00000006 488D15(00000000)            lea rdx, [cap]
+    13 0000000D 4C8D05(00000000)            lea r8, [cap]
+    14 00000014 4531C9                      xor r9d, r9d
+    15 00000017 FF15(00000000)              call [__imp_MessageBoxA]
+    16 0000001D 488B05(00000000)            mov rax, [shared wrt ..imagebase]
+    17 00000024 31C9                        xor ecx, ecx
+    18 00000026 FF15(00000000)              call [__imp_ExitProcess]
+    19 0000002C [0000000000000000]-         times 3 dq WinMainCRTStartup, shared
+    19 00000034 [0000000000000000]-
+    19 00000034 <rept>             
+    20                                  section .data
+    21 00000006 FAFFFFFF00000000            dd cap - $, 0
+
 DIFF LST elf64 "%macro m 0\nnop\n%endmacro\nf: m\ng m\nh:m"
      got
      1                                  %macro m 0
@@ -3801,7 +3852,7 @@ MISS L32 "vcvtph2bf8s"
 MISS P "BITS 32\nvcvtph2bf8s"
      nasm 
      goose-asm: asm "vcvtph2bf8s": no matching encoding form
-corpus objects: 10 of 14 identical, listings 5 of 14
+corpus objects: 11 of 15 identical, listings 5 of 15
 corpus: 1481 assembled by goose-asm, 48 rejected by nasm, 1409 match, 24 differ; 171 taken by nasm and refused by goose-asm
 OBJ elf64 LISTING "BITS 64\nmov rax, [0x1000]\n"
      got
