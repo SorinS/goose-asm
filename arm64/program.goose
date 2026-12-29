@@ -654,6 +654,8 @@ fn section(p: Prog&, name: const u8[:], flags: const u8[:], has_flags: bool, typ
         return err_text("");
     }
     if cur_pass == 2 { return str("internal error: section ", quoted(name), " made in the second pass"); }
+    // the arrays of pointers have 8-byte entries, as GNU as records
+    if typ == SHT_INIT_ARRAY || typ == SHT_FINI_ARRAY || typ == SHT_PREINIT_ARRAY { entsize = 8; }
     let k = new_sect(p, name, typ, fl, entsize);
     switch_to(p, k);
     return err_text("");

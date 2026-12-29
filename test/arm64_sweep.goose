@@ -1,0 +1,895 @@
+// The AArch64 coverage sweep: instruction forms by class, each with a few
+// lines (low and high registers, the stack pointer or the zero register
+// where the form takes one, the ends of each immediate's range). The
+// difftest assembles them with goose-asm, llvm-mc and GNU as; the
+// regression test holds goose-asm to its recorded bytes.
+//
+// A line is canonical when it is written as the disassembler writes it,
+// so that disassembling its bytes gives the line back; an alias, a number
+// in another base or an operand written otherwise is not. Forms the
+// assembler does not implement are listed too (want false), one line or
+// two each, so that the report says what is missing; and lines that every
+// assembler must refuse, in their own class.
+
+namespace a64sweep;
+
+import std;
+
+let C_DP = 0;
+let C_LS = 1;
+let C_BR = 2;
+let C_SYS = 3;
+let C_SIMD = 4;
+let C_FP = 5;
+let C_BAD = 6;
+
+let CLASS_NAMES: const u8[:][7] = ["data processing", "loads and stores", "branches", "system", "SIMD", "floating point", "invalid lines"];
+
+struct SLine {
+    form:  i64  = 0,
+    at:    i64  = 0,
+    len:   i64  = 0,
+    canon: bool = true,
+}
+
+struct SForm {
+    class:    i64  = 0,
+    name_at:  i64  = 0,
+    name_len: i64  = 0,
+    first:    i64  = 0,
+    n:        i64  = 0,
+    want:     bool = true, // the assembler implements it
+}
+
+root struct Sweep {
+    text:  u8[>..]    = [],
+    names: u8[>..]    = [],
+    lines: SLine[>..] = [],
+    forms: SForm[>..] = [],
+}
+
+fn line_text(s: Sweep&, i: i64) -> const u8[:] { s.text[s.lines[i].at..s.lines[i].at + s.lines[i].len] }
+fn form_name(s: Sweep&, f: i64) -> const u8[:] { s.names[s.forms[f].name_at..s.forms[f].name_at + s.forms[f].name_len] }
+
+fn form(s: Sweep&, class: i64, name: const u8[:]) {
+    let at = s.names.len;
+    s.names.append(name);
+    s.forms.push(SForm { class: class, name_at: at, name_len: name.len, first: s.lines.len });
+}
+
+// missing starts a form the assembler does not implement.
+fn missing(s: Sweep&, class: i64, name: const u8[:]) {
+    form(s, class, name);
+    s.forms[s.forms.len - 1].want = false;
+}
+
+fn add_line(s: Sweep&, t: const u8[:], canon: bool) {
+    let at = s.text.len;
+    s.text.append(t);
+    s.lines.push(SLine { form: s.forms.len - 1, at: at, len: t.len, canon: canon });
+    s.forms[s.forms.len - 1].n += 1;
+}
+
+// ln adds a canonical line, al one that is not.
+fn ln(s: Sweep&, t: const u8[:]) { add_line(s, t, true); }
+fn al(s: Sweep&, t: const u8[:]) { add_line(s, t, false); }
+
+// one is a form of one canonical line.
+fn one(s: Sweep&, class: i64, t: const u8[:]) {
+    form(s, class, t);
+    ln(s, t);
+}
+
+let ARR: const u8[:][7] = ["8b", "16b", "4h", "8h", "2s", "4s", "2d"];
+let CONDS: const u8[:][16] = ["eq", "ne", "cs", "cc", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al", "nv"];
+
+// build fills the sweep.
+fn build(s: Sweep&) {
+    data_processing(s);
+    aliases(s);
+    loads_stores(s);
+    branches(s);
+    system(s);
+    floating_point(s);
+    advanced_simd(s);
+    missing_forms(s);
+    invalid(s);
+}
+
+fn data_processing(s: Sweep&) {
+    for m in ["add", "adds", "sub", "subs"] {
+        let flags = m[m.len - 1] == 's';
+        form(s, C_DP, str(m, " (immediate), 64-bit"));
+        ln(s, str(m, " x0, x1, #0"));
+        ln(s, str(m, " x29, x30, #4095"));
+        ln(s, str(m, " x3, sp, #1, lsl #12"));
+        ln(s, str(m, if flags { " xzr, x7, #2730, lsl #12" } else { " sp, sp, #16" }));
+        al(s, str(m, " x0, x1, #4096"));
+        al(s, str(m, " x0, x1, 8"));
+        al(s, str(m, " x0, x1, #0x10"));
+        al(s, str(m, " x0, x1, #-8"));
+        form(s, C_DP, str(m, " (immediate), 32-bit"));
+        ln(s, str(m, " w0, w1, #0"));
+        ln(s, str(m, " w29, w30, #4095, lsl #12"));
+        ln(s, str(m, if flags { " wzr, wsp, #1" } else { " wsp, w3, #1" }));
+        form(s, C_DP, str(m, " (shifted register), 64-bit"));
+        ln(s, str(m, " x0, x1, x2"));
+        ln(s, str(m, " x29, x30, x28, lsl #63"));
+        ln(s, str(m, " x3, xzr, x4, lsr #1"));
+        ln(s, str(m, " xzr, x5, xzr, asr #32"));
+        form(s, C_DP, str(m, " (shifted register), 32-bit"));
+        ln(s, str(m, " w0, w1, w2"));
+        ln(s, str(m, " w29, w30, w28, lsl #31"));
+        ln(s, str(m, " wzr, wzr, w4, asr #7"));
+        form(s, C_DP, str(m, " (extended register), 64-bit"));
+        ln(s, str(m, " x0, x1, w2, uxtb"));
+        ln(s, str(m, " x3, x4, w5, uxth #1"));
+        ln(s, str(m, " x6, x7, w8, uxtw #2"));
+        ln(s, str(m, " x9, x10, x11, uxtx #3"));
+        ln(s, str(m, " x12, x13, w14, sxtb #4"));
+        ln(s, str(m, " x15, x16, w17, sxth"));
+        ln(s, str(m, " x18, x19, w20, sxtw #1"));
+        ln(s, str(m, " x21, x22, x23, sxtx"));
+        ln(s, str(m, " x24, sp, x25"));
+        ln(s, str(m, " x26, sp, x27, lsl #4"));
+        if !flags {
+            ln(s, str(m, " sp, x28, x29"));
+            ln(s, str(m, " sp, sp, x30, lsl #2"));
+        }
+        form(s, C_DP, str(m, " (extended register), 32-bit"));
+        ln(s, str(m, " w0, w1, w2, uxtb"));
+        ln(s, str(m, " w3, w4, w5, sxth #2"));
+        ln(s, str(m, " w6, wsp, w7"));
+        al(s, str(m, " w8, wsp, w9, uxtw #3"));
+        ln(s, str(m, " w10, wsp, w11, lsl #2"));
+    }
+    for m in ["and", "orr", "eor", "ands"] {
+        form(s, C_DP, str(m, " (immediate), 64-bit"));
+        ln(s, str(m, " x0, x1, #0xff"));
+        ln(s, str(m, " x29, x30, #0x5555555555555555"));
+        ln(s, str(m, " x2, xzr, #0x8000000000000001"));
+        ln(s, str(m, if m == "ands" { " xzr, x3, #0xfffffffffffffff0" } else { " sp, x3, #0xfffffffffffffff0" }));
+        ln(s, str(m, " x4, x5, #0xffff0000ffff0000"));
+        al(s, str(m, " x6, x7, #255"));
+        form(s, C_DP, str(m, " (immediate), 32-bit"));
+        ln(s, str(m, " w0, w1, #0xf0f0f0f0"));
+        ln(s, str(m, " w29, w30, #0x80000001"));
+        ln(s, str(m, if m == "ands" { " wzr, w2, #0x7ffffffe" } else { " wsp, w2, #0x7ffffffe" }));
+        al(s, str(m, " w3, w4, #-2"));
+    }
+    for m in ["and", "bic", "orr", "orn", "eor", "eon", "ands", "bics"] {
+        form(s, C_DP, str(m, " (shifted register), 64-bit"));
+        ln(s, str(m, " x0, x1, x2"));
+        ln(s, str(m, " x29, x30, x28, ror #63"));
+        ln(s, str(m, " xzr, xzr, x3, lsr #1"));
+        ln(s, str(m, " x4, x5, xzr, asr #32"));
+        form(s, C_DP, str(m, " (shifted register), 32-bit"));
+        ln(s, str(m, " w0, w1, w2, lsl #31"));
+        ln(s, str(m, " w29, wzr, w28, ror #7"));
+    }
+    for m in ["movz", "movn", "movk"] {
+        form(s, C_DP, str(m, ", 64-bit"));
+        ln(s, str(m, " x0, #0x0"));
+        ln(s, str(m, " x29, #0xffff, lsl #48"));
+        ln(s, str(m, " xzr, #0x1234, lsl #16"));
+        ln(s, str(m, " x30, #0xabcd, lsl #32"));
+        al(s, str(m, " x1, #4660"));
+        form(s, C_DP, str(m, ", 32-bit"));
+        ln(s, str(m, " w0, #0x10"));
+        ln(s, str(m, " w30, #0xffff, lsl #16"));
+    }
+    for m in ["madd", "msub"] {
+        form(s, C_DP, str(m));
+        ln(s, str(m, " x0, x1, x2, x3"));
+        ln(s, str(m, " x29, x30, xzr, x28"));
+        ln(s, str(m, " w0, w1, w2, w3"));
+        ln(s, str(m, " wzr, w30, w29, wzr"));
+    }
+    for m in ["smaddl", "smsubl", "umaddl", "umsubl"] {
+        form(s, C_DP, m);
+        ln(s, str(m, " x0, w1, w2, x3"));
+        ln(s, str(m, " x29, w30, wzr, x28"));
+    }
+    for m in ["smulh", "umulh"] {
+        form(s, C_DP, m);
+        ln(s, str(m, " x0, x1, x2"));
+        ln(s, str(m, " xzr, x30, x29"));
+    }
+    for m in ["udiv", "sdiv", "lslv", "lsrv", "asrv", "rorv"] {
+        form(s, C_DP, m);
+        ln(s, str(m, " x0, x1, x2"));
+        ln(s, str(m, " x29, xzr, x30"));
+        ln(s, str(m, " w0, w1, w2"));
+        ln(s, str(m, " wzr, w30, w29"));
+    }
+    for m in ["rbit", "rev16", "rev", "clz", "cls"] {
+        form(s, C_DP, m);
+        ln(s, str(m, " x0, x1"));
+        ln(s, str(m, " x30, xzr"));
+        ln(s, str(m, " w0, w1"));
+        ln(s, str(m, " wzr, w29"));
+    }
+    form(s, C_DP, "rev32");
+    ln(s, "rev32 x0, x1");
+    ln(s, "rev32 x30, xzr");
+    for m in ["sbfm", "bfm", "ubfm"] {
+        form(s, C_DP, m);
+        ln(s, str(m, " x0, x1, #8, #31"));
+        ln(s, str(m, " x29, x30, #63, #63"));
+        ln(s, str(m, " w0, w1, #31, #0"));
+        ln(s, str(m, " wzr, wzr, #0, #31"));
+    }
+    form(s, C_DP, "extr");
+    ln(s, "extr x0, x1, x2, #0");
+    ln(s, "extr x29, x30, xzr, #63");
+    ln(s, "extr w0, w1, w2, #31");
+    for m in ["csel", "csinc", "csinv", "csneg"] {
+        form(s, C_DP, m);
+        for c, i in CONDS {
+            if i % 4 != 0 { continue; }
+            ln(s, str(m, " x", i, ", x", i + 1, ", x", i + 2, ", ", c));
+        }
+        ln(s, str(m, " w29, wzr, w30, nv"));
+        ln(s, str(m, " xzr, x1, xzr, lt"));
+        al(s, str(m, " x0, x1, x2, hs"));
+        al(s, str(m, " x0, x1, x2, LO"));
+    }
+    form(s, C_DP, "adr");
+    ln(s, "adr x0, #0");
+    ln(s, "adr x29, #-1048576");
+    ln(s, "adr x30, #1048575");
+    ln(s, "adr xzr, #4");
+    form(s, C_DP, "adrp");
+    ln(s, "adrp x0, #4096");
+    ln(s, "adrp x29, #-4294967296");
+    ln(s, "adrp x30, #4294963200");
+    for m in ["adc", "adcs", "sbc", "sbcs"] {
+        form(s, C_DP, m);
+        ln(s, str(m, " x0, x1, x2"));
+        ln(s, str(m, " xzr, x30, xzr"));
+        ln(s, str(m, " w0, w1, w2"));
+        ln(s, str(m, " w29, wzr, w30"));
+    }
+    for m in ["ccmp", "ccmn"] {
+        form(s, C_DP, str(m, " (register)"));
+        ln(s, str(m, " x0, x1, #0, eq"));
+        ln(s, str(m, " x30, xzr, #15, nv"));
+        ln(s, str(m, " w0, w1, #4, lt"));
+        form(s, C_DP, str(m, " (immediate)"));
+        ln(s, str(m, " x0, #5, #0, eq"));
+        ln(s, str(m, " xzr, #31, #8, al"));
+        ln(s, str(m, " w29, #0, #15, ge"));
+    }
+}
+
+fn aliases(s: Sweep&) {
+    form(s, C_DP, "mov (register)");
+    al(s, "mov x0, x1");
+    al(s, "mov w0, w1");
+    al(s, "mov x29, xzr");
+    form(s, C_DP, "mov (to or from sp)");
+    al(s, "mov sp, x0");
+    al(s, "mov x0, sp");
+    al(s, "mov wsp, w1");
+    form(s, C_DP, "mov (wide immediate)");
+    al(s, "mov x0, #5");
+    al(s, "mov x0, #0x10000");
+    al(s, "mov w0, #0xffff0000");
+    al(s, "mov x30, #0xffff000000000000");
+    form(s, C_DP, "mov (inverted wide immediate)");
+    al(s, "mov x0, #-1");
+    al(s, "mov w0, #-2");
+    al(s, "mov x1, #0xffffffffffff1234");
+    al(s, "mov w2, #0xffffedcb");
+    form(s, C_DP, "mov (bitmask immediate)");
+    al(s, "mov x0, #0x5555555555555555");
+    al(s, "mov w0, #0x80000001");
+    al(s, "mov sp, #0xff00");
+    for m in ["cmp", "cmn"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, x1"));
+        al(s, str(m, " x0, #4"));
+        al(s, str(m, " sp, #16"));
+        al(s, str(m, " w0, w1, lsl #2"));
+        al(s, str(m, " x0, w1, uxtw"));
+    }
+    form(s, C_DP, "tst");
+    al(s, "tst x0, x1");
+    al(s, "tst x0, #0xff");
+    al(s, "tst w0, #0xf");
+    al(s, "tst x0, x1, ror #3");
+    for m in ["neg", "negs", "mvn"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, x1"));
+        al(s, str(m, " x0, x1, lsl #3"));
+        al(s, str(m, " w5, w6"));
+    }
+    for m in ["ngc", "ngcs"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, x1"));
+        al(s, str(m, " w0, w1"));
+    }
+    for m in ["mul", "mneg"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, x1, x2"));
+        al(s, str(m, " w0, w1, w2"));
+    }
+    for m in ["smull", "umull", "smnegl", "umnegl"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, w1, w2"));
+    }
+    for m in ["lsl", "lsr", "asr"] {
+        form(s, C_DP, str(m, " (immediate)"));
+        al(s, str(m, " x0, x1, #4"));
+        al(s, str(m, " x0, x1, #63"));
+        al(s, str(m, " w0, w1, #0"));
+        al(s, str(m, " w0, w1, #31"));
+        form(s, C_DP, str(m, " (register)"));
+        al(s, str(m, " x0, x1, x2"));
+        al(s, str(m, " w0, w1, w2"));
+    }
+    form(s, C_DP, "ror (immediate)");
+    al(s, "ror x0, x1, #8");
+    al(s, "ror w0, w1, #31");
+    form(s, C_DP, "ror (register)");
+    al(s, "ror x0, x1, x2");
+    for m in ["ubfx", "sbfx", "bfxil", "ubfiz", "sbfiz", "bfi"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, x1, #4, #8"));
+        al(s, str(m, " x0, x1, #0, #64"));
+        al(s, str(m, " w0, w1, #31, #1"));
+    }
+    for m in ["uxtb", "uxth"] {
+        form(s, C_DP, m);
+        al(s, str(m, " w0, w1"));
+    }
+    for m in ["sxtb", "sxth"] {
+        form(s, C_DP, m);
+        al(s, str(m, " w0, w1"));
+        al(s, str(m, " x0, w1"));
+    }
+    form(s, C_DP, "sxtw");
+    al(s, "sxtw x0, w1");
+    for m in ["cset", "csetm"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, eq"));
+        al(s, str(m, " w0, hi"));
+    }
+    for m in ["cinc", "cinv", "cneg"] {
+        form(s, C_DP, m);
+        al(s, str(m, " x0, x1, ge"));
+        al(s, str(m, " w0, w1, mi"));
+    }
+}
+
+fn loads_stores(s: Sweep&) {
+    let gpr_names: const u8[:][11] = ["ldr x", "str x", "ldr w", "str w", "ldrb w", "strb w", "ldrh w", "strh w", "ldrsb x", "ldrsh x", "ldrsw x"];
+    let scales: const i64[11] = [8, 8, 4, 4, 1, 1, 2, 2, 1, 2, 4];
+    for nm, k in gpr_names {
+        let sc = scales[k];
+        let sh = if sc == 8 { 3 } else if sc == 4 { 2 } else if sc == 2 { 1 } else { 0 };
+        let m = nm[..nm.len - 2];
+        let r = nm[nm.len - 1..];
+        form(s, C_LS, str(m, " ", r, " (unsigned offset)"));
+        ln(s, str(nm, "0, [x1]"));
+        ln(s, str(nm, "29, [sp, #", 4095 * sc, "]"));
+        ln(s, str(nm, "30, [x2, #", sc, "]"));
+        if m[0] == 's' { ln(s, str(m, " ", r, "zr, [x3]")); }
+        al(s, str(nm, "4, [x5, #-", sc, "]"));
+        form(s, C_LS, str(m, " ", r, " (pre-index)"));
+        ln(s, str(nm, "0, [x1, #-256]!"));
+        ln(s, str(nm, "29, [sp, #255]!"));
+        form(s, C_LS, str(m, " ", r, " (post-index)"));
+        ln(s, str(nm, "0, [x1], #-256"));
+        ln(s, str(nm, "29, [sp], #255"));
+        form(s, C_LS, str(m, " ", r, " (register offset)"));
+        ln(s, str(nm, "0, [x1, x2]"));
+        ln(s, str(nm, "3, [x4, x5, lsl #", sh, "]"));
+        ln(s, str(nm, "6, [sp, w7, uxtw]"));
+        ln(s, str(nm, "8, [x9, w10, sxtw #", sh, "]"));
+        ln(s, str(nm, "11, [x12, x13, sxtx]"));
+        ln(s, str(nm, "29, [x30, xzr, sxtx #", sh, "]"));
+        al(s, str(nm, "14, [x15, x16, lsl #0]"));
+    }
+    let un_names: const u8[:][11] = ["ldur x", "stur x", "ldur w", "stur w", "ldurb w", "sturb w", "ldurh w", "sturh w", "ldursb x", "ldursh x", "ldursw x"];
+    for nm in un_names {
+        form(s, C_LS, str(nm[..nm.len - 2], " ", nm[nm.len - 1..], " (unscaled)"));
+        ln(s, str(nm, "0, [x1]"));
+        ln(s, str(nm, "29, [sp, #-256]"));
+        ln(s, str(nm, "30, [x2, #255]"));
+    }
+    for m in ["ldrsb", "ldrsh"] {
+        form(s, C_LS, str(m, " w (unsigned offset)"));
+        ln(s, str(m, " w0, [x1]"));
+        ln(s, str(m, " w29, [sp, #", if m == "ldrsb" { 4095 } else { 8190 }, "]"));
+        form(s, C_LS, str(m, " w (register offset)"));
+        ln(s, str(m, " w0, [x1, x2]"));
+        ln(s, str(m, " w3, [x4, w5, sxtw]"));
+    }
+    form(s, C_LS, "ldr (literal), general");
+    ln(s, "ldr x0, #8");
+    ln(s, "ldr w30, #-1048576");
+    ln(s, "ldr x1, #1048572");
+    form(s, C_LS, "ldrsw (literal)");
+    ln(s, "ldrsw x0, #4");
+    ln(s, "ldrsw x29, #-4");
+    form(s, C_LS, "ldr (literal), FP");
+    ln(s, "ldr s0, #8");
+    ln(s, "ldr d31, #-4");
+    ln(s, "ldr q1, #1048572");
+    for m in ["stp", "ldp"] {
+        form(s, C_LS, str(m, " (64-bit)"));
+        ln(s, str(m, " x29, x30, [sp, #-16]!"));
+        ln(s, str(m, " x0, x1, [x2]"));
+        ln(s, str(m, " x3, x4, [x5, #504]"));
+        ln(s, str(m, " x6, x7, [sp], #-512"));
+        ln(s, str(m, " xzr, x8, [x9, #-8]"));
+        form(s, C_LS, str(m, " (32-bit)"));
+        ln(s, str(m, " w0, w1, [x2, #252]"));
+        ln(s, str(m, " w3, w4, [sp, #-256]!"));
+        ln(s, str(m, " w5, wzr, [x6], #4"));
+        for r in ["s", "d", "q"] {
+            let sc = if r == "s" { 4 } else if r == "d" { 8 } else { 16 };
+            form(s, C_LS, str(m, " (", r, " registers)"));
+            ln(s, str(m, " ", r, "0, ", r, "1, [x2]"));
+            ln(s, str(m, " ", r, "8, ", r, "9, [sp, #", 63 * sc, "]"));
+            ln(s, str(m, " ", r, "30, ", r, "31, [x3, #", -64 * sc, "]!"));
+            ln(s, str(m, " ", r, "4, ", r, "5, [x6], #", sc));
+        }
+    }
+    form(s, C_LS, "ldpsw");
+    ln(s, "ldpsw x0, x1, [x2, #4]");
+    ln(s, "ldpsw x29, x30, [sp, #-256]!");
+    ln(s, "ldpsw x3, x4, [x5], #252");
+    for m in ["ldr", "str"] {
+        for r in ["b", "h", "s", "d", "q"] {
+            let sc = if r == "b" { 1 } else if r == "h" { 2 } else if r == "s" { 4 } else if r == "d" { 8 } else { 16 };
+            let sh = if sc == 1 { 0 } else if sc == 2 { 1 } else if sc == 4 { 2 } else if sc == 8 { 3 } else { 4 };
+            form(s, C_LS, str(m, " ", r, " (FP/SIMD)"));
+            ln(s, str(m, " ", r, "0, [x1]"));
+            ln(s, str(m, " ", r, "31, [sp, #", 4095 * sc, "]"));
+            ln(s, str(m, " ", r, "2, [x3, #-256]!"));
+            ln(s, str(m, " ", r, "4, [x5], #255"));
+            ln(s, str(m, " ", r, "6, [x7, x8, lsl #", sh, "]"));
+            ln(s, str(m, " ", r, "9, [x10, w11, sxtw]"));
+            al(s, str(m, " ", r, "12, [x13, #-8]"));
+        }
+    }
+    for m in ["ldur", "stur"] {
+        form(s, C_LS, str(m, " (FP/SIMD)"));
+        for r in ["b", "h", "s", "d", "q"] { ln(s, str(m, " ", r, "1, [x2, #-256]")); }
+    }
+    for m in ["ld1", "st1"] {
+        for n in 1..5 {
+            form(s, C_LS, str(m, " (", n, " register", if n > 1 { "s" } else { "" }, ")"));
+            for a, k in ARR {
+                if k % 2 == 1 && n > 2 { continue; }
+                var list: u8[>..] = [];
+                list.push('{');
+                for i in n {
+                    if i > 0 { list.append(", "); }
+                    format(list, "v", (k * 3 + i) % 32, ".", a);
+                }
+                list.push('}');
+                ln(s, str(m, " ", list, ", [x", k, "]"));
+            }
+            ln(s, str(m, " {v31.2d", if n > 1 { ", v0.2d" } else { "" }, if n > 2 { ", v1.2d" } else { "" }, if n > 3 { ", v2.2d" } else { "" }, "}, [sp]"));
+            ln(s, str(m, " {v0.1d}, [x1]"));
+            form(s, C_LS, str(m, " (", n, ", post-index)"));
+            var l16: u8[>..] = [];
+            l16.push('{');
+            for i in n {
+                if i > 0 { l16.append(", "); }
+                format(l16, "v", i, ".16b");
+            }
+            l16.push('}');
+            ln(s, str(m, " ", l16, ", [x0], #", 16 * n));
+            ln(s, str(m, " ", l16, ", [sp], x30"));
+            ln(s, str(m, " {v5.8b", if n > 1 { ", v6.8b" } else { "" }, if n > 2 { ", v7.8b" } else { "" }, if n > 3 { ", v8.8b" } else { "" }, "}, [x2], #", 8 * n));
+            if n > 1 { al(s, str(m, " {v0.4s-v", n - 1, ".4s}, [x3]")); }
+        }
+    }
+}
+
+fn branches(s: Sweep&) {
+    form(s, C_BR, "b");
+    ln(s, "b #0");
+    ln(s, "b #134217724");
+    ln(s, "b #-134217728");
+    form(s, C_BR, "bl");
+    ln(s, "bl #4");
+    ln(s, "bl #-8");
+    ln(s, "bl #134217724");
+    form(s, C_BR, "b.cond");
+    for c, i in CONDS { ln(s, str("b.", c, " #", (i - 8) * 4)); }
+    ln(s, "b.eq #1048572");
+    ln(s, "b.ne #-1048576");
+    al(s, "b.hs #8");
+    al(s, "b.lo #8");
+    for m in ["cbz", "cbnz"] {
+        form(s, C_BR, m);
+        ln(s, str(m, " x0, #0"));
+        ln(s, str(m, " w30, #-1048576"));
+        ln(s, str(m, " xzr, #1048572"));
+    }
+    for m in ["tbz", "tbnz"] {
+        form(s, C_BR, m);
+        ln(s, str(m, " x0, #63, #32764"));
+        ln(s, str(m, " w30, #31, #-32768"));
+        ln(s, str(m, " w0, #0, #4"));
+        ln(s, str(m, " x1, #32, #0"));
+        al(s, str(m, " x2, #3, #8"));
+    }
+    form(s, C_BR, "br");
+    ln(s, "br x0");
+    ln(s, "br x30");
+    form(s, C_BR, "blr");
+    ln(s, "blr x1");
+    ln(s, "blr x29");
+    form(s, C_BR, "ret");
+    ln(s, "ret");
+    ln(s, "ret x0");
+    al(s, "ret x30");
+    one(s, C_BR, "eret");
+}
+
+fn system(s: Sweep&) {
+    for m in ["nop", "yield", "wfe", "wfi", "sev", "sevl"] { one(s, C_SYS, m); }
+    form(s, C_SYS, "hint");
+    ln(s, "hint #6");
+    ln(s, "hint #127");
+    al(s, "hint #0");
+    for m in ["dmb", "dsb"] {
+        form(s, C_SYS, m);
+        for o in ["sy", "st", "ld", "ish", "ishst", "ishld", "nsh", "nshst", "nshld", "osh", "oshst", "oshld"] {
+            ln(s, str(m, " ", o));
+        }
+        ln(s, str(m, " #8"));
+        al(s, str(m, " #15"));
+    }
+    form(s, C_SYS, "isb");
+    ln(s, "isb");
+    ln(s, "isb #5");
+    al(s, "isb sy");
+    form(s, C_SYS, "mrs");
+    for r in ["nzcv", "fpcr", "fpsr", "tpidr_el0", "tpidrro_el0", "midr_el1", "mpidr_el1", "ctr_el0", "dczid_el0",
+              "cntfrq_el0", "cntvct_el0", "sctlr_el1", "ttbr0_el1", "ttbr1_el1", "tcr_el1", "mair_el1",
+              "vbar_el1", "esr_el1", "far_el1", "spsr_el1", "elr_el1", "sp_el0", "spsel", "currentel", "daif", "pan"] {
+        ln(s, str("mrs x3, ", r));
+    }
+    ln(s, "mrs xzr, s3_7_c15_c15_7");
+    al(s, "mrs x5, s3_3_c4_c2_0");
+    al(s, "mrs x6, NZCV");
+    form(s, C_SYS, "msr (register)");
+    for r in ["nzcv", "fpcr", "fpsr", "tpidr_el0", "sctlr_el1", "ttbr0_el1", "ttbr1_el1", "tcr_el1", "mair_el1",
+              "vbar_el1", "esr_el1", "far_el1", "spsr_el1", "elr_el1", "sp_el0", "spsel", "daif", "pan"] {
+        ln(s, str("msr ", r, ", x4"));
+    }
+    ln(s, "msr s3_7_c15_c15_7, xzr");
+    form(s, C_SYS, "msr (immediate)");
+    ln(s, "msr spsel, #1");
+    ln(s, "msr daifset, #15");
+    ln(s, "msr daifclr, #2");
+    ln(s, "msr uao, #1");
+    ln(s, "msr pan, #0");
+    ln(s, "msr dit, #1");
+    ln(s, "msr ssbs, #0");
+    ln(s, "msr tco, #1");
+    form(s, C_SYS, "tlbi");
+    for t in ["vmalle1", "vmalle1is", "alle1", "alle1is"] { ln(s, str("tlbi ", t)); }
+    for t in ["vae1", "vae1is", "vaae1", "vaae1is", "aside1", "vale1"] { ln(s, str("tlbi ", t, ", x7")); }
+    form(s, C_SYS, "sys");
+    ln(s, "sys #3, c7, c5, #1, x0");
+    ln(s, "sys #0, c7, c5, #0");
+    ln(s, "sys #7, c15, c15, #7, x30");
+    for m in ["svc", "hvc", "smc", "brk", "hlt"] {
+        form(s, C_SYS, m);
+        ln(s, str(m, " #0"));
+        ln(s, str(m, " #65535"));
+        al(s, str(m, " #0x10"));
+    }
+}
+
+fn floating_point(s: Sweep&) {
+    for m in ["fmul", "fdiv", "fadd", "fsub", "fmax", "fmin", "fmaxnm", "fminnm", "fnmul"] {
+        form(s, C_FP, m);
+        ln(s, str(m, " s0, s1, s2"));
+        ln(s, str(m, " d29, d30, d31"));
+        ln(s, str(m, " h3, h4, h5"));
+    }
+    for m in ["fmov", "fabs", "fneg", "fsqrt", "frintn", "frintp", "frintm", "frintz", "frinta", "frintx", "frinti"] {
+        form(s, C_FP, str(m, if m == "fmov" { " (register)" } else { "" }));
+        ln(s, str(m, " s0, s1"));
+        ln(s, str(m, " d30, d31"));
+        ln(s, str(m, " h2, h3"));
+    }
+    form(s, C_FP, "fcvt");
+    ln(s, "fcvt d0, s1");
+    ln(s, "fcvt s2, d3");
+    ln(s, "fcvt h4, s5");
+    ln(s, "fcvt s6, h7");
+    ln(s, "fcvt d8, h9");
+    ln(s, "fcvt h10, d31");
+    for m in ["scvtf", "ucvtf"] {
+        form(s, C_FP, str(m, " (from a general register)"));
+        ln(s, str(m, " s0, w1"));
+        ln(s, str(m, " d2, x3"));
+        ln(s, str(m, " s4, x5"));
+        ln(s, str(m, " d6, w7"));
+        ln(s, str(m, " h8, w9"));
+        ln(s, str(m, " h10, xzr"));
+    }
+    for m in ["fcvtzs", "fcvtzu"] {
+        form(s, C_FP, str(m, " (to a general register)"));
+        ln(s, str(m, " w0, s1"));
+        ln(s, str(m, " x2, d3"));
+        ln(s, str(m, " x4, s5"));
+        ln(s, str(m, " w6, d7"));
+        ln(s, str(m, " w8, h9"));
+        ln(s, str(m, " xzr, h10"));
+    }
+    form(s, C_FP, "fmov (general register)");
+    ln(s, "fmov s0, w1");
+    ln(s, "fmov w2, s3");
+    ln(s, "fmov d4, x5");
+    ln(s, "fmov x6, d7");
+    ln(s, "fmov h8, w9");
+    ln(s, "fmov w10, h11");
+    ln(s, "fmov h12, x13");
+    ln(s, "fmov x14, h15");
+    ln(s, "fmov d16, xzr");
+    for m in ["fcmp", "fcmpe"] {
+        form(s, C_FP, m);
+        ln(s, str(m, " s0, s1"));
+        ln(s, str(m, " d30, d31"));
+        ln(s, str(m, " h2, h3"));
+        ln(s, str(m, " s4, #0.0"));
+        ln(s, str(m, " d5, #0.0"));
+        al(s, str(m, " d6, #0"));
+    }
+    for m in ["fccmp", "fccmpe"] {
+        form(s, C_FP, m);
+        ln(s, str(m, " s0, s1, #0, eq"));
+        ln(s, str(m, " d30, d31, #15, nv"));
+        ln(s, str(m, " h2, h3, #8, gt"));
+    }
+    form(s, C_FP, "fcsel");
+    ln(s, "fcsel s0, s1, s2, eq");
+    ln(s, "fcsel d29, d30, d31, nv");
+    ln(s, "fcsel h3, h4, h5, lt");
+    for m in ["fmadd", "fmsub", "fnmadd", "fnmsub"] {
+        form(s, C_FP, m);
+        ln(s, str(m, " s0, s1, s2, s3"));
+        ln(s, str(m, " d28, d29, d30, d31"));
+        ln(s, str(m, " h4, h5, h6, h7"));
+    }
+}
+
+fn advanced_simd(s: Sweep&) {
+    for m in ["add", "sub", "cmgt", "cmge", "cmhi", "cmhs", "cmeq", "cmtst", "addp"] {
+        form(s, C_SIMD, str(m, " (vector)"));
+        for a, k in ARR { ln(s, str(m, " v", k, ".", a, ", v", k + 8, ".", a, ", v", 31 - k, ".", a)); }
+    }
+    for m in ["mul", "smax", "umax", "smin", "umin", "smaxp", "umaxp", "sminp", "uminp"] {
+        form(s, C_SIMD, str(m, " (vector)"));
+        for a, k in ARR {
+            if k == 6 { continue; }
+            ln(s, str(m, " v", k, ".", a, ", v", k + 8, ".", a, ", v", 31 - k, ".", a));
+        }
+    }
+    for m in ["and", "bic", "orr", "orn", "eor"] {
+        form(s, C_SIMD, str(m, " (vector)"));
+        ln(s, str(m, " v0.8b, v1.8b, v2.8b"));
+        ln(s, str(m, " v29.16b, v30.16b, v31.16b"));
+    }
+    for m in ["fadd", "fsub", "fmul", "fdiv", "fmax", "fmin", "fmaxnm", "fminnm", "fcmeq", "fcmge", "fcmgt", "faddp", "fmaxp", "fminp"] {
+        form(s, C_SIMD, str(m, " (vector)"));
+        ln(s, str(m, " v0.2s, v1.2s, v2.2s"));
+        ln(s, str(m, " v29.4s, v30.4s, v31.4s"));
+        ln(s, str(m, " v3.2d, v4.2d, v5.2d"));
+    }
+    for m in ["mul", "mla", "mls"] {
+        form(s, C_SIMD, str(m, " (by element)"));
+        ln(s, str(m, " v0.4h, v1.4h, v2.h[0]"));
+        ln(s, str(m, " v29.8h, v30.8h, v15.h[7]"));
+        ln(s, str(m, " v3.2s, v4.2s, v31.s[3]"));
+        ln(s, str(m, " v5.4s, v6.4s, v16.s[1]"));
+    }
+    for m in ["fmul", "fmla", "fmls"] {
+        form(s, C_SIMD, str(m, " (by element)"));
+        ln(s, str(m, " v0.2s, v1.2s, v2.s[0]"));
+        ln(s, str(m, " v29.4s, v30.4s, v31.s[3]"));
+        ln(s, str(m, " v3.2d, v4.2d, v20.d[1]"));
+    }
+    for m in ["shl", "sshr", "ushr", "ssra", "usra"] {
+        form(s, C_SIMD, m);
+        let left = m == "shl";
+        for a, k in ARR {
+            let esize = 8 << (k / 2);
+            let lo = if left { 0 } else { 1 };
+            let hi = if left { esize - 1 } else { esize };
+            ln(s, str(m, " v", k, ".", a, ", v", k + 1, ".", a, ", #", if k % 2 == 0 { lo } else { hi }));
+        }
+    }
+    for m in ["addv", "smaxv", "umaxv", "sminv", "uminv"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " b0, v1.8b"));
+        ln(s, str(m, " b2, v3.16b"));
+        ln(s, str(m, " h4, v5.4h"));
+        ln(s, str(m, " h6, v7.8h"));
+        ln(s, str(m, " s30, v31.4s"));
+    }
+    for m in ["abs", "neg"] {
+        form(s, C_SIMD, str(m, " (vector)"));
+        for a, k in ARR { ln(s, str(m, " v", k, ".", a, ", v", 31 - k, ".", a)); }
+    }
+    for m in ["cnt", "not"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.8b, v1.8b"));
+        ln(s, str(m, " v30.16b, v31.16b"));
+    }
+    for m in ["scvtf", "ucvtf", "fcvtzs", "fcvtzu"] {
+        form(s, C_SIMD, str(m, " (vector)"));
+        ln(s, str(m, " v0.2s, v1.2s"));
+        ln(s, str(m, " v30.4s, v31.4s"));
+        ln(s, str(m, " v2.2d, v3.2d"));
+    }
+    for m in ["uzp1", "uzp2", "trn1", "trn2", "zip1", "zip2"] {
+        form(s, C_SIMD, m);
+        for a, k in ARR { ln(s, str(m, " v", k, ".", a, ", v", k + 10, ".", a, ", v", 31 - k, ".", a)); }
+    }
+    form(s, C_SIMD, "ext");
+    ln(s, "ext v0.8b, v1.8b, v2.8b, #0");
+    ln(s, "ext v3.8b, v4.8b, v5.8b, #7");
+    ln(s, "ext v29.16b, v30.16b, v31.16b, #15");
+    form(s, C_SIMD, "movi (bytes)");
+    ln(s, "movi v0.8b, #0x0");
+    ln(s, "movi v31.16b, #0xff");
+    form(s, C_SIMD, "movi (halfwords)");
+    ln(s, "movi v0.4h, #0x12");
+    ln(s, "movi v1.8h, #0xab, lsl #8");
+    form(s, C_SIMD, "movi (words)");
+    ln(s, "movi v0.2s, #0x12");
+    ln(s, "movi v1.4s, #0x34, lsl #8");
+    ln(s, "movi v2.4s, #0x56, lsl #16");
+    ln(s, "movi v3.2s, #0xff, lsl #24");
+    form(s, C_SIMD, "movi (64-bit, .2d)");
+    ln(s, "movi v0.2d, #0x0");
+    ln(s, "movi v1.2d, #0xff00ff00ff00ff00");
+    ln(s, "movi v2.2d, #0xffffffffffffffff");
+    form(s, C_SIMD, "mvni (halfwords)");
+    ln(s, "mvni v0.4h, #0x12");
+    ln(s, "mvni v1.8h, #0xab, lsl #8");
+    form(s, C_SIMD, "mvni (words)");
+    ln(s, "mvni v0.2s, #0x12");
+    ln(s, "mvni v3.4s, #0xff, lsl #24");
+    form(s, C_SIMD, "dup (general)");
+    for a, k in ARR {
+        if k == 6 { ln(s, "dup v6.2d, x7"); continue; }
+        ln(s, str("dup v", k, ".", a, ", w", k + 1));
+    }
+    ln(s, "dup v31.4s, wzr");
+    form(s, C_SIMD, "dup (element)");
+    ln(s, "dup v0.8b, v1.b[15]");
+    ln(s, "dup v2.16b, v3.b[0]");
+    ln(s, "dup v4.4h, v5.h[7]");
+    ln(s, "dup v6.8h, v7.h[1]");
+    ln(s, "dup v8.2s, v9.s[3]");
+    ln(s, "dup v10.4s, v11.s[0]");
+    ln(s, "dup v12.2d, v31.d[1]");
+    form(s, C_SIMD, "umov");
+    ln(s, "umov w0, v1.b[15]");
+    ln(s, "umov w2, v3.h[7]");
+    ln(s, "umov w4, v5.s[3]");
+    ln(s, "umov x6, v31.d[1]");
+    form(s, C_SIMD, "smov");
+    ln(s, "smov w0, v1.b[15]");
+    ln(s, "smov w2, v3.h[7]");
+    ln(s, "smov x4, v5.b[0]");
+    ln(s, "smov x6, v7.h[1]");
+    ln(s, "smov x30, v31.s[3]");
+    form(s, C_SIMD, "ins (general)");
+    ln(s, "ins v0.b[15], w1");
+    ln(s, "ins v2.h[7], w3");
+    ln(s, "ins v4.s[3], w5");
+    ln(s, "ins v31.d[1], xzr");
+    form(s, C_SIMD, "ins (element)");
+    ln(s, "ins v0.b[15], v1.b[0]");
+    ln(s, "ins v2.h[0], v3.h[7]");
+    ln(s, "ins v4.s[1], v5.s[3]");
+    ln(s, "ins v30.d[1], v31.d[0]");
+    form(s, C_SIMD, "mov (vector)");
+    al(s, "mov v0.16b, v1.16b");
+    al(s, "mov v2.8b, v3.8b");
+    form(s, C_SIMD, "mov (to an element)");
+    al(s, "mov v0.s[1], w2");
+    al(s, "mov v0.d[1], x0");
+    al(s, "mov v1.b[15], v2.b[0]");
+    form(s, C_SIMD, "mov (from an element)");
+    al(s, "mov w0, v1.s[3]");
+    al(s, "mov x0, v1.d[1]");
+}
+
+// missing_forms lists common A64 forms the assembler does not implement.
+fn missing_forms(s: Sweep&) {
+    let dp: const u8[:][16] = ["crc32b w0, w1, w2", "crc32h w0, w1, w2", "crc32w w0, w1, w2", "crc32x w0, w1, x2",
+        "crc32cb w0, w1, w2", "crc32ch w0, w1, w2", "crc32cw w0, w1, w2", "crc32cx w0, w1, x2",
+        "bfc x0, #4, #8", "rev64 x0, x1", "udf #0", "cfinv", "pacia x0, x1", "autia x0, x1", "xpaci x0", "addg x0, x1, #16, #1"];
+    for t in dp { missing(s, C_DP, t); ln(s, t); }
+    let ls: const u8[:][46] = [
+        "ldxr x0, [x1]", "ldxrb w0, [x1]", "ldxrh w0, [x1]", "ldaxr x0, [x1]", "ldxp x0, x1, [x2]", "ldaxp w0, w1, [x2]",
+        "stxr w0, x1, [x2]", "stxrb w0, w1, [x2]", "stlxr w0, x1, [x2]", "stxp w0, x1, x2, [x3]", "stlxp w0, w1, w2, [x3]",
+        "ldar x0, [x1]", "ldarb w0, [x1]", "ldarh w0, [x1]", "stlr x0, [x1]", "stlrb w0, [x1]", "stlrh w0, [x1]",
+        "ldapr x0, [x1]", "ldaprb w0, [x1]", "ldapur x0, [x1, #8]", "stlur w0, [x1, #-4]",
+        "ldnp x0, x1, [x2, #16]", "stnp w0, w1, [x2]", "ldnp q0, q1, [x2]", "ldtr x0, [x1, #8]", "sttrb w0, [x1]",
+        "prfm pldl1keep, [x0]", "prfm pstl2strm, [x0, x1, lsl #3]", "prfm plil3keep, #8", "prfum pldl1keep, [x0, #-1]",
+        "ldadd x0, x1, [x2]", "ldaddal w0, w1, [x2]", "ldclr x0, x1, [x2]", "ldeor x0, x1, [x2]", "ldset x0, x1, [x2]",
+        "ldsmax x0, x1, [x2]", "ldumin w0, w1, [x2]", "swp x0, x1, [x2]", "swpal w0, w1, [x2]", "cas x0, x1, [x2]",
+        "casal w0, w1, [x2]", "casp x0, x1, x2, x3, [x4]", "stadd x0, [x1]", "ldaddb w0, w1, [x2]",
+        "ldraa x0, [x1]", "ldg x0, [x1]"];
+    for t in ls { missing(s, C_LS, t); ln(s, t); }
+    let ls2: const u8[:][10] = ["ld2 {v0.4s, v1.4s}, [x0]", "ld3 {v0.8h, v1.8h, v2.8h}, [x0], #48",
+        "ld4 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0]", "st2 {v0.2d, v1.2d}, [x0]", "st4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x0], x1",
+        "ld1r {v0.4s}, [x0]", "ld2r {v0.8b, v1.8b}, [x0], #2", "ld1 {v0.s}[1], [x0]", "st1 {v0.d}[1], [x0], #8",
+        "ld4 {v0.s, v1.s, v2.s, v3.s}[3], [x0]"];
+    for t in ls2 { missing(s, C_LS, t); ln(s, t); }
+    let br: const u8[:][7] = ["braa x0, x1", "blraa x0, x1", "braaz x0", "retaa", "eretaa", "blraaz x0", "retab"];
+    for t in br { missing(s, C_BR, t); ln(s, t); }
+    let sy: const u8[:][22] = ["clrex", "clrex #5", "dc zva, x0", "dc civac, x1", "ic ivau, x2", "ic iallu", "at s1e1r, x3",
+        "sysl x0, #3, c7, c5, #1", "esb", "csdb", "ssbb", "pssbb", "sb", "bti c", "paciasp", "autiasp", "xpaclri",
+        "dcps1", "drps", "tsb csync", "dgh", "wfet x0"];
+    for t in sy { missing(s, C_SYS, t); ln(s, t); }
+    let fp: const u8[:][18] = ["fmov d0, #1.0", "fmov s1, #-2.5", "fmov h2, #0.5", "fcvtns w0, s1", "fcvtnu x0, d1", "fcvtas w0, d1",
+        "fcvtau x0, s1", "fcvtps w0, s1", "fcvtpu x0, d1", "fcvtms w0, s1", "fcvtmu x0, d1", "fmov x0, v1.d[1]",
+        "fmov v0.d[1], x1", "scvtf d0, x1, #3", "fcvtzs x0, d1, #3", "fjcvtzs w0, d1", "frint32x s0, s1", "frint64z d0, d1"];
+    for t in fp { missing(s, C_FP, t); ln(s, t); }
+    let v: const u8[:][76] = [
+        "mla v0.4s, v1.4s, v2.4s", "mls v0.8h, v1.8h, v2.8h", "sqadd v0.16b, v1.16b, v2.16b", "uqsub v0.4s, v1.4s, v2.4s",
+        "shadd v0.8b, v1.8b, v2.8b", "urhadd v0.4h, v1.4h, v2.4h", "sshl v0.2d, v1.2d, v2.2d", "ushl v0.4s, v1.4s, v2.4s",
+        "sabd v0.16b, v1.16b, v2.16b", "uaba v0.4s, v1.4s, v2.4s", "bsl v0.16b, v1.16b, v2.16b", "bit v0.8b, v1.8b, v2.8b",
+        "bif v0.16b, v1.16b, v2.16b", "pmul v0.16b, v1.16b, v2.16b", "sqdmulh v0.4s, v1.4s, v2.4s", "fmla v0.4s, v1.4s, v2.4s",
+        "fmls v0.2d, v1.2d, v2.2d", "fabd v0.4s, v1.4s, v2.4s", "fmulx v0.2s, v1.2s, v2.2s", "facge v0.4s, v1.4s, v2.4s",
+        "fneg v0.4s, v1.4s", "fabs v0.2d, v1.2d", "fsqrt v0.4s, v1.4s", "frintn v0.2d, v1.2d", "frecpe v0.4s, v1.4s",
+        "fcvtl v0.2d, v1.2s", "fcvtn v0.2s, v1.2d", "rev64 v0.16b, v1.16b", "rev32 v0.8h, v1.8h", "rev16 v0.16b, v1.16b",
+        "rbit v0.8b, v1.8b", "clz v0.4s, v1.4s", "cls v0.8h, v1.8h", "cmeq v0.4s, v1.4s, #0", "cmlt v0.16b, v1.16b, #0",
+        "fcmeq v0.2d, v1.2d, #0.0", "xtn v0.8b, v1.8h", "xtn2 v0.16b, v1.8h", "sqxtn v0.4h, v1.4s", "uxtl v0.8h, v1.8b",
+        "sxtl2 v0.4s, v1.8h", "ushll v0.2d, v1.2s, #3", "shrn v0.8b, v1.8h, #4", "rshrn2 v0.16b, v1.8h, #1",
+        "sli v0.4s, v1.4s, #5", "sri v0.2d, v1.2d, #7", "srshr v0.4s, v1.4s, #3", "sqshl v0.4s, v1.4s, #3",
+        "tbl v0.16b, {v1.16b}, v2.16b", "tbx v0.8b, {v1.16b, v2.16b}, v3.8b", "saddl v0.8h, v1.8b, v2.8b",
+        "umull v0.2d, v1.2s, v2.2s", "umlal2 v0.4s, v1.8h, v2.8h", "smull v0.4s, v1.4h, v2.h[3]",
+        "pmull v0.1q, v1.1d, v2.1d", "pmull2 v0.8h, v1.16b, v2.16b", "addhn v0.8b, v1.8h, v2.8h", "uaddlv h0, v1.16b",
+        "fmaxv s0, v1.4s", "addp d0, v1.2d", "faddp s0, v1.2s", "movi v0.4s, #0xff, msl #8", "fmov v0.4s, #1.0",
+        "orr v0.4s, #0xff, lsl #8", "bic v0.8h, #0x1", "sdot v0.4s, v1.16b, v2.16b", "udot v0.4s, v1.16b, v2.4b[1]",
+        "add d0, d1, d2", "shl d0, d1, #3", "ushr d0, d1, #63", "cmeq d0, d1, d2", "neg d0, d1", "mov s0, v1.s[1]",
+        "dup b0, v1.b[15]", "sqrdmulh v0.8h, v1.8h, v2.h[7]", "fmla v0.8h, v1.8h, v2.8h"];
+    for t in v { missing(s, C_SIMD, t); ln(s, t); }
+    let cr: const u8[:][22] = ["aese v0.16b, v1.16b", "aesd v0.16b, v1.16b", "aesmc v0.16b, v1.16b", "aesimc v0.16b, v1.16b",
+        "sha1c q0, s1, v2.4s", "sha1p q0, s1, v2.4s", "sha1m q0, s1, v2.4s", "sha1h s0, s1", "sha1su0 v0.4s, v1.4s, v2.4s",
+        "sha1su1 v0.4s, v1.4s", "sha256h q0, q1, v2.4s", "sha256h2 q0, q1, v2.4s", "sha256su0 v0.4s, v1.4s",
+        "sha256su1 v0.4s, v1.4s, v2.4s", "sha512h q0, q1, v2.2d", "sha512h2 q0, q1, v2.2d", "sha512su0 v0.2d, v1.2d",
+        "sha512su1 v0.2d, v1.2d, v2.2d", "eor3 v0.16b, v1.16b, v2.16b, v3.16b", "bcax v0.16b, v1.16b, v2.16b, v3.16b",
+        "rax1 v0.2d, v1.2d, v2.2d", "xar v0.2d, v1.2d, v2.2d, #10"];
+    for t in cr { missing(s, C_SIMD, t); ln(s, t); }
+}
+
+// invalid lists lines every assembler must refuse: the stack pointer
+// where the field means the zero register and the other way round,
+// mismatched widths, values out of range, operands of the wrong kind.
+fn invalid(s: Sweep&) {
+    let bad: const u8[:][40] = [
+        "add x0, xzr, #1", "add x0, w1, x2", "add sp, x1, x2, asr #1", "adds sp, x1, #1", "and x0, sp, #1",
+        "orr x0, x1, #0", "and w0, w1, #0x100000000", "orr xzr, sp, x1", "mov x0, #0x123456789", "movz w0, #1, lsl #32",
+        "movz x0, #0x10000", "madd x0, x1, x2, sp", "smaddl x0, x1, w2, x3", "udiv w0, x1, w2", "rev32 w0, w1",
+        "ubfm w0, w1, #32, #0", "extr x0, x1, x2, #64", "csel x0, x1, x2, xx", "ccmp x0, #32, #0, eq", "ccmp x0, x1, #16, eq",
+        "adr x0, #1048576", "tbz w0, #32, #8", "tbz x0, #3, #2", "b #2", "b.eq #1048576", "cbz sp, #8",
+        "ldr x0, [xzr]", "ldrb x0, [x1]", "ldr x0, [x1, #32768]", "ldr x0, [x1, #-257]!", "ldr x0, [x1, w2]",
+        "ldr x0, [x1, x2, lsl #2]", "ldp x0, w1, [x2]", "ldp x0, x1, [x2, #4]", "ldpsw w0, w1, [x2]",
+        "ld1 {v0.16b, v2.16b}, [x0]", "ld1 {v0.16b}, [x0], #8", "svc #65536", "msr pan, #2", "dmb #16"];
+    for t in bad { form(s, C_BAD, t); ln(s, t); }
+    let bad2: const u8[:][16] = [
+        "add v0.4s, v1.4s, v2.2s", "add v0.1d, v1.1d, v2.1d", "mul v0.2d, v1.2d, v2.2d", "and v0.4s, v1.4s, v2.4s",
+        "fadd v0.8b, v1.8b, v2.8b", "shl v0.4s, v1.4s, #32", "sshr v0.4s, v1.4s, #0", "addv s0, v1.2s",
+        "dup v0.2d, w0", "umov x0, v1.s[1]", "smov w0, v1.s[1]", "ins v0.s[1], x0", "ext v0.16b, v1.16b, v2.16b, #16",
+        "movi v0.2d, #0x1234", "fmov d0, w1", "fcvt s0, s1"];
+    for t in bad2 { form(s, C_BAD, t); ln(s, t); }
+}

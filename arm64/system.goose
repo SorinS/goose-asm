@@ -172,8 +172,10 @@ fn encode_msr(ops: const u8[:][:]) -> u32, u8[>..] {
         for f in PSTATE_FIELDS {
             if name == f.name {
                 let imm, ok = parse_imm(ops[1]);
-                if !ok || imm < 0 || imm > 15 {
-                    return 0, str("msr ", name, " expects #imm in 0..15");
+                // daifset and daifclr take 4 bits, the others one
+                let max = if f.op2 == 6 || f.op2 == 7 { 15 } else { 1 };
+                if !ok || imm < 0 || imm > max {
+                    return 0, str("msr ", name, " expects #imm in 0..", max);
                 }
                 return pstate_word(f.op1, imm as u32, f.op2), err_text("");
             }

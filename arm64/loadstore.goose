@@ -149,6 +149,7 @@ fn encode_load_store(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
             return 0, str("bad post-index immediate ", quoted(ops[2]));
         }
         if unscaled { return fail("unscaled loads and stores have no post-index form"); }
+        if !is_fp && rt.num == base.num && rt.num != 31 { return fail("unpredictable: the written-back base is also the transfer register"); }
         return ls_imm9(vbit, size, opc, base, rt, imm, 1);
     }
 
@@ -171,6 +172,7 @@ fn encode_load_store(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
             return 0, str("bad pre-index operand ", quoted(mem));
         }
         if unscaled { return fail("unscaled loads and stores have no pre-index form"); }
+        if !is_fp && rt.num == base.num && rt.num != 31 { return fail("unpredictable: the written-back base is also the transfer register"); }
         return ls_imm9(vbit, size, opc, base, rt, imm, 3);
     }
     let inner, ok = bracketed(mem);
@@ -385,6 +387,12 @@ fn encode_pair(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     }
     if imm % scale != 0 {
         return 0, str("pair offset ", imm, " not a multiple of ", scale);
+    }
+    // unpredictable: a pair load of one register twice, a written-back base
+    // that is also a transfer register (as llvm-mc refuses them; GNU as warns)
+    if l == 1 && rt_num == rt2_num { return fail("unpredictable: a pair load of one register twice"); }
+    if v == 0 && mode != 2 && base.num != 31 && (rt_num == base.num || rt2_num == base.num) {
+        return fail("unpredictable: the written-back base is also a transfer register");
     }
     let off = imm / scale;
     if off < -64 || off > 63 {

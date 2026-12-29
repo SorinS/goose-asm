@@ -93,7 +93,8 @@ fn dis_word(out: u8[>..]&, w: u32) -> u8[>..] {
     if (w >> 24) & 0xBF == 0x0C { return dis_ld_st1(out, w); }
     if (w >> 24) & 0x9F == 0x0F {
         if bits(w, 10, 1) == 0 { return dis_by_elem(out, w); }
-        return dis_shift_imm(out, w);
+        if bits(w, 23, 1) == 0 { return dis_shift_imm(out, w); }
+        return unknown_word(w);
     }
     if bits(w, 25, 5) == 0x14 || bits(w, 25, 5) == 0x16 { return dis_pair(out, w); }
     if bits(w, 26, 5) == 0x05 { return dis_branch_imm(out, w); }
@@ -168,7 +169,7 @@ fn dis_add_sub_reg(out: u8[>..]&, w: u32) -> u8[>..] {
     put_reg(out, rn, is64, false);
     out.append(", ");
     put_reg(out, rm, is64, false);
-    if imm6 != 0 { format(out, ", ", SHIFT_NAMES_D[shift as i64], " #", imm6); }
+    if imm6 != 0 || shift != 0 { format(out, ", ", SHIFT_NAMES_D[shift as i64], " #", imm6); }
     return ok();
 }
 
@@ -187,7 +188,7 @@ fn dis_logical_reg(out: u8[>..]&, w: u32) -> u8[>..] {
     put_reg(out, bits(w, 5, 5), is64, false);
     out.append(", ");
     put_reg(out, bits(w, 16, 5), is64, false);
-    if imm6 != 0 { format(out, ", ", SHIFT_NAMES_D[shift as i64], " #", imm6); }
+    if imm6 != 0 || shift != 0 { format(out, ", ", SHIFT_NAMES_D[shift as i64], " #", imm6); }
     return ok();
 }
 
@@ -436,6 +437,12 @@ fn dis_load_store(out: u8[>..]&, w: u32) -> u8[>..] {
     let opc = bits(w, 22, 2);
     let suffix, rt64, store, okf = ls_suffix(size, opc);
     if !okf { return unknown_word(w); }
+    // a written-back base that is also the transfer register is
+    // unpredictable, and the assembler refuses it
+    let mode = bits(w, 10, 2);
+    if bits(w, 24, 1) == 0 && bits(w, 21, 1) == 0 && (mode == 1 || mode == 3) && bits(w, 0, 5) == bits(w, 5, 5) && bits(w, 0, 5) != 31 {
+        return unknown_word(w);
+    }
     var rt: u8[>..] = [];
     put_reg(rt, bits(w, 0, 5), rt64, false);
     return dis_ls_mode(out, w, store, suffix, rt, size, 1 << size);
@@ -545,6 +552,12 @@ fn dis_pair(out: u8[>..]&, w: u32) -> u8[>..] {
     }
     let off = imm7 * scale;
     let rn = bits(w, 5, 5);
+    let t1 = bits(w, 0, 5);
+    let t2 = bits(w, 10, 5);
+    // unpredictable: a pair load of one register twice, a written-back base
+    // that is also a transfer register
+    if l == 1 && t1 == t2 { return unknown_word(w); }
+    if !v && mode != 2 && rn != 31 && (t1 == rn || t2 == rn) { return unknown_word(w); }
     format(out, name, " ", rt1, ", ", rt2, ", ");
     if mode == 2 {
         put_mem(out, rn, off);
