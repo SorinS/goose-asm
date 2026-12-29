@@ -63,6 +63,7 @@ struct Sym {
     sized:    bool = false,      // .size gave it a size
     rel_sym:  i64  = -1,         // an .equ of a value relative to an undefined or global symbol: that symbol
     used:     bool = false,      // a statement refers to it
+    order:    i64  = 0,          // when it was first named (an object keeps that order)
 }
 
 root struct SymTab {
@@ -118,10 +119,19 @@ fn intern_sym(name: const u8[:]) -> i64 {
     let at = symtab.names.len;
     symtab.names.append(name);
     let i = symtab.syms.len;
-    symtab.syms.push(Sym { name_at: at, name_len: name.len });
+    symtab.syms.push(Sym { name_at: at, name_len: name.len, order: next_order() });
     if (symtab.syms.len * 2 > symtab.slots.len) { grow_slots(); }
     else { symtab.slots[find_slot(symtab.names[at..at + name.len])] = i + 1; }
     return i;
+}
+
+// The order in which symbols, sections and mapping symbols are made, as an
+// object's symbol table lists them.
+var order_next: i64 = 0;
+
+fn next_order() -> i64 {
+    order_next += 1;
+    return order_next;
 }
 
 fn reset_symbols() {

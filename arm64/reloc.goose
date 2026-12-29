@@ -72,12 +72,16 @@ fn needs_reloc(v: Val) -> bool {
 
 // ask_fix records the relocation of type t for v: against v's symbol when
 // it is global, weak or undefined (the addend is then v's offset from it),
-// else against v's section (the addend is the address in it).
+// or for a GOT relocation, else against v's section (the addend is the
+// address in it).
 fn ask_fix(t: i64, v: Val) {
     var f = Fixup { typ: t };
+    // a GOT entry is the symbol's, so GNU as keeps a GOT relocation against
+    // the symbol even when it is local
+    let got = t == R_AARCH64_ADR_GOT_PAGE || t == R_AARCH64_LD64_GOT_LO12_NC;
     if v.sym >= 0 {
         let s = symtab.syms[v.sym];
-        if s.global || s.weak || !s.defined {
+        if s.global || s.weak || !s.defined || (got && emits_name(sym_name(v.sym))) {
             f.sym = v.sym;
             f.addend = if s.defined { v.off - s.value } else { v.off };
             cur_fix = f;
