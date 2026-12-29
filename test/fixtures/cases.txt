@@ -1730,6 +1730,17 @@ f: m
 m
 @end
 
+# A macro call's label is the expansion's first line, listed, with a colon
+# after it when the call had none, as nasm makes it.
+@obj elf64
+%macro m 0
+nop
+%endmacro
+f: m
+g m
+h:m
+@end
+
 # nasm's warnings, in the listing where nasm writes them (a warning before
 # the line its bytes start, a later repetition's after "<rep Nh>").
 @obj elf64

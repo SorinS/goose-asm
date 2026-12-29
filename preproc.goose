@@ -1587,6 +1587,7 @@ fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceL
     if k1 != PT_ID { return false, true; }
     var label = line[0..0];
     var label_text = line[0..0];
+    var label_colon = false;
     var name_at = i;
     var name_end = e1;
     var m = find_mmac(p, line[i..e1], -1);
@@ -1606,7 +1607,8 @@ fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceL
         m = find_mmac(p, line[j..e2], -1);
         if m < 0 { return false, true; }
         label = line[i..e1];
-        label_text = trim_space(line[i..j]);
+        label_text = line[i..j];
+        label_colon = colon;
         name_at = j;
         name_end = e2;
     }
@@ -1628,8 +1630,30 @@ fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceL
     }
     let mac = p.mm[d];
     if mac.running > 0 && !mac.may_recurse { return false, true; }
-    // The call's label, as a line of its own unless the body takes it (%00).
-    if label.len > 0 && !mac.uses_label { put(p, r, label_text, org); } else { put(p, r, "", org); }
+    // The call's label, as a line of its own unless the body takes it
+    // (%00): the expansion's first line, as nasm makes it (its blanks one
+    // space, a colon after it when the call had none: "f :"), and listed.
+    if label.len > 0 && !mac.uses_label {
+        var lt: u8[>..] = [];
+        var q = 0;
+        while q < label_text.len {
+            let kq, eq = pp_token(label_text, q);
+            if kq == PT_SPACE { lt.push(' '); } else { lt.append(label_text[q..eq]); }
+            q = eq;
+        }
+        if !label_colon { lt.push(':'); }
+        if !p.silent && !mac.nolist {
+            var level = org.depth + 1;
+            for &s in p.src { if s.kind != SRC_FILE { level++; } }
+            let at = r.event_text.len;
+            r.event_text.append(lt);
+            r.events.push(ListEvent { lineno: p.cur_lineno, level: level, text_at: at, text_end: r.event_text.len });
+            p.event = r.events.len - 1;
+        }
+        put(p, r, lt, org);
+    } else {
+        put(p, r, "", org);
+    }
     // The parameters, defaults filling those not given.
     let at = p.views.len;
     for v in params {
