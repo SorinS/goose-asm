@@ -145,10 +145,10 @@ fn reset_symbols() {
 // reads as 0; 2 for the bytes), and whether an object is being made (a
 // reference outside the section is a relocation). base gives each
 // section's address in a flat image, after pass 1.
-var cur_sect: i64 = 0;
-var cur_pc: i64 = 0;
-var cur_pass: i64 = 2;
-var cur_obj: bool = false;
+var cur_sect:  i64  = 0;
+var cur_pc:    i64  = 0;
+var cur_pass:  i64  = 2;
+var cur_obj:   bool = false;
 var sect_base: i64[>..];
 
 // The numeric local labels: the definitions of N: so far (local_count[N])

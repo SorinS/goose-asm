@@ -251,7 +251,7 @@ fn dis_by_elem(out: u8[>..]&, w: u32) -> u8[>..] {
         return unknown_word(w);
     }
     var index: u32 = 0;
-    var rm: u32 = 0;
+    var rm:    u32 = 0;
     if size == 1 { index = h << 2 | l << 1 | m; rm = rm4; }
     else if size == 2 { index = h << 1 | l; rm = m << 4 | rm4; }
     else { index = h; rm = m << 4 | rm4; }
@@ -292,7 +292,7 @@ fn dis_mod_imm(out: u8[>..]&, w: u32) -> u8[>..] {
         put_hex(out, imm8);
         return ok();
     }
-    var size: u32 = 0;
+    var size:  u32 = 0;
     var shift: u32 = 0;
     if (cmode & 0xD) == 0x8 { size = 1; shift = ((cmode >> 1) & 1) * 8; }
     else if (cmode & 0x9) == 0 { size = 2; shift = ((cmode >> 1) & 3) * 8; }

@@ -110,9 +110,9 @@ fn disassemble_file(data: const u8[:], origin: i64, out: u8[>..]&) {
 }
 
 fn main() {
-    var input: u8[>..] = [];
+    var input:  u8[>..] = [];
     var output: u8[>..] = [];
-    var fmt: u8[>..] = [];
+    var fmt:    u8[>..] = [];
     fmt.append("bin");
     var origin: i64 = 0;
     var dis = false;

@@ -132,7 +132,7 @@ fn encode_fcvt_int(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
         return 0, str(m, " expects two operands");
     }
     var opcode: u32 = 0;
-    var rmode: u32 = 0;
+    var rmode:  u32 = 0;
     if m == "scvtf" { opcode = 2; rmode = 0; }
     else if m == "ucvtf" { opcode = 3; rmode = 0; }
     else if m == "fcvtzs" { opcode = 0; rmode = 3; }
@@ -171,7 +171,7 @@ fn encode_fcmp(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if !ok2 { return fail("bad FP size"); }
     // opcode2: cmp 00000, cmp #0.0 01000, cmpe 10000, cmpe #0.0 11000
     var opcode2: u32 = if m == "fcmpe" { 16 } else { 0 };
-    var rm: u32 = 0;
+    var rm:      u32 = 0;
     if is_fp_zero(ops[1]) {
         opcode2 |= 8;
     } else {

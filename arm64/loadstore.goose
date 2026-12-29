@@ -23,7 +23,7 @@ import std;
 // ls_form gives a general-register load or store's size (0-3) and opc,
 // and whether its mnemonic asks for the unscaled form.
 fn ls_form(m: const u8[:], rt: Reg) -> u32, u32, bool, bool {
-    let sopc: u32 = if rt.is64 { 2 } else { 3 };   // sign-extend to 64 or to 32 bits
+    let sopc:  u32 = if rt.is64 { 2 } else { 3 };  // sign-extend to 64 or to 32 bits
     let wsize: u32 = if rt.is64 { 3 } else { 2 };
     if m == "strb" { return 0, 0, false, true; }
     if m == "ldrb" { return 0, 1, false, true; }
@@ -53,7 +53,7 @@ fn fp_ls_form(m: const u8[:], bits: i64) -> u32, u32, i64, bool, bool {
     var load = false;
     var unscaled = false;
     if m == "ldr" { load = true; }
-    else if m == "str" { }
+    else if m == "str" {}
     else if m == "ldur" { load = true; unscaled = true; }
     else if m == "stur" { unscaled = true; }
     else { return 0, 0, 0, false, false; }
@@ -99,7 +99,7 @@ fn encode_load_store(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if ops.len < 2 || ops.len > 3 { return fail("expected 2-3 operands"); }
     var rt = Reg { .. };
     var size: u32 = 0;
-    var opc: u32 = 0;
+    var opc:  u32 = 0;
     var vbit: u32 = 0;
     var unscaled = false;
     var scale: i64 = 1;
@@ -242,7 +242,7 @@ fn ls_reg_offset(v: u32, size: u32, opc: u32, base: Reg, rt: Reg, extra: const u
     }
     if extra.len > 2 { return fail("bad register offset"); }
     var option: u32 = if idx.is64 { 3 } else { 2 };
-    var s: u32 = 0;
+    var s:      u32 = 0;
     if extra.len == 2 {
         let kw, amt_text = first_word(extra[1]);
         let k = low(kw);
@@ -304,11 +304,11 @@ fn encode_literal(m: const u8[:], is_fp: bool, size: u32, opc: u32, v: u32, rt: 
 // register.
 fn encode_pair(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if ops.len < 3 || ops.len > 4 { return fail("expected 3-4 operands"); }
-    var opc: u32 = 0;
-    var l: u32 = 0;
-    var v: u32 = 0;
-    var scale: i64 = 8;
-    var rt_num: u32 = 0;
+    var opc:     u32 = 0;
+    var l:       u32 = 0;
+    var v:       u32 = 0;
+    var scale:   i64 = 8;
+    var rt_num:  u32 = 0;
     var rt2_num: u32 = 0;
     let f1, fp1 = parse_fp_reg(ops[0]);
     let f2, fp2 = parse_fp_reg(ops[1]);

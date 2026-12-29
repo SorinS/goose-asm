@@ -80,7 +80,7 @@ fn one(s: Sweep&, class: i64, t: const u8[:]) {
     ln(s, t);
 }
 
-let ARR: const u8[:][7] = ["8b", "16b", "4h", "8h", "2s", "4s", "2d"];
+let ARR:   const u8[:][7]  = ["8b", "16b", "4h", "8h", "2s", "4s", "2d"];
 let CONDS: const u8[:][16] = ["eq", "ne", "cs", "cc", "mi", "pl", "vs", "vc", "hi", "ls", "ge", "lt", "gt", "le", "al", "nv"];
 
 // build fills the sweep.
@@ -364,7 +364,7 @@ fn aliases(s: Sweep&) {
 
 fn loads_stores(s: Sweep&) {
     let gpr_names: const u8[:][11] = ["ldr x", "str x", "ldr w", "str w", "ldrb w", "strb w", "ldrh w", "strh w", "ldrsb x", "ldrsh x", "ldrsw x"];
-    let scales: const i64[11] = [8, 8, 4, 4, 1, 1, 2, 2, 1, 2, 4];
+    let scales:    const i64[11]   = [8, 8, 4, 4, 1, 1, 2, 2, 1, 2, 4];
     for nm, k in gpr_names {
         let sc = scales[k];
         let sh = if sc == 8 { 3 } else if sc == 4 { 2 } else if sc == 2 { 1 } else { 0 };

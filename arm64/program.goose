@@ -42,19 +42,19 @@ struct Item {
 }
 
 // ELF section types and flags.
-let SHT_PROGBITS: u32 = 1;
-let SHT_NOTE: u32 = 7;
-let SHT_NOBITS: u32 = 8;
-let SHT_INIT_ARRAY: u32 = 14;
-let SHT_FINI_ARRAY: u32 = 15;
+let SHT_PROGBITS:      u32 = 1;
+let SHT_NOTE:          u32 = 7;
+let SHT_NOBITS:        u32 = 8;
+let SHT_INIT_ARRAY:    u32 = 14;
+let SHT_FINI_ARRAY:    u32 = 15;
 let SHT_PREINIT_ARRAY: u32 = 16;
-let SHF_WRITE: u64 = 1;
-let SHF_ALLOC: u64 = 2;
-let SHF_EXECINSTR: u64 = 4;
-let SHF_MERGE: u64 = 0x10;
-let SHF_STRINGS: u64 = 0x20;
-let SHF_GROUP: u64 = 0x200;
-let SHF_TLS: u64 = 0x400;
+let SHF_WRITE:         u64 = 1;
+let SHF_ALLOC:         u64 = 2;
+let SHF_EXECINSTR:     u64 = 4;
+let SHF_MERGE:         u64 = 0x10;
+let SHF_STRINGS:       u64 = 0x20;
+let SHF_GROUP:         u64 = 0x200;
+let SHF_TLS:           u64 = 0x400;
 
 // A Sect is a section: its name (in Prog.names), its ELF type, flags and
 // entry size, its alignment, its size after the first pass, the location
@@ -116,21 +116,21 @@ root struct Listing {
 
 // A Prog is the state of an assembly.
 root struct Prog {
-    items:  Item[>..]   = [],
-    secs:   Sect[>..]   = [],
-    names:  u8[>..]     = [],
-    maps:   MapSym[>..] = [],
-    relocs: Reloc[>..]  = [],
-    image:  u8[>..]     = [],
-    stack:  i64[>..]    = [], // .pushsection's sections
-    sets:   i64[>..]    = [], // the items of .set and .equ whose value the first pass could not know
+    items:  Item[>..]     = [],
+    secs:   Sect[>..]     = [],
+    names:  u8[>..]       = [],
+    maps:   MapSym[>..]   = [],
+    relocs: Reloc[>..]    = [],
+    image:  u8[>..]       = [],
+    stack:  i64[>..]      = [], // .pushsection's sections
+    sets:   i64[>..]      = [], // the items of .set and .equ whose value the first pass could not know
     spans:  LineSpan[>..] = [],
 }
 
-var prev_sect: i64 = 0;    // the section before the last switch, for .previous
-var ended: bool = false;   // .end was seen
-var obj_mode: bool = false;
-var origin_addr: i64 = 0;
+var prev_sect:   i64  = 0;     // the section before the last switch, for .previous
+var ended:       bool = false; // .end was seen
+var obj_mode:    bool = false;
+var origin_addr: i64  = 0;
 
 fn sect_name(p: Prog&, k: i64) -> const u8[:] {
     let s = p.secs[k];
@@ -811,7 +811,7 @@ fn fill(p: Prog&, args: const u8[:]) -> u8[>..] {
     let rep, ok = parse_imm(ops[0]);
     if !ok { return err_text("layout: .fill needs a count known where it is"); }
     var size: i64 = 1;
-    var val: i64 = 0;
+    var val:  i64 = 0;
     if ops.len > 1 {
         let s, ok2 = parse_imm(ops[1]);
         if !ok2 || s < 0 { return err_text("bad .fill size"); }

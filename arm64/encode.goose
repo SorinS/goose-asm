@@ -217,7 +217,7 @@ fn encode_add_sub(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
         }
         var op = ins.op;
         var imm: i64 = 0;
-        var sh: u32 = 0;
+        var sh:  u32 = 0;
         if has_modifier(ops[2]) {
             if ops.len == 4 { return fail("a relocated immediate takes no shift"); }
             let v, err = lo12_value(ops[2], R_AARCH64_ADD_ABS_LO12_NC, 0);
@@ -286,7 +286,7 @@ fn encode_add_sub(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
         return 0x0B200000 | common | rm.num << 16 | option << 13 | (amount as u32) << 10, err_text("");
     }
     if rd.is64 != rm.is64 { return fail("mismatched register widths"); }
-    var shift: u32 = 0;
+    var shift:  u32 = 0;
     var amount: u32 = 0;
     if ops.len == 4 {
         let t, amt, ok = parse_shift(ops[3], false);
@@ -352,7 +352,7 @@ fn encode_logical(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
     if !ok3 { return fail("bad register operand"); }
     if !not_sp(rd) || !not_sp(rn) || !not_sp(rm) { return fail("bad register operand"); }
     if rd.is64 != rm.is64 { return fail("mismatched register widths"); }
-    var shift: u32 = 0;
+    var shift:  u32 = 0;
     var amount: u32 = 0;
     if ops.len == 4 {
         let t, amt, ok = parse_shift(ops[3], true);
@@ -371,7 +371,7 @@ fn encode_move_wide(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
     let rd, ok = parse_reg(ops[0]);
     if !ok || !not_sp(rd) { return fail("bad register operand"); }
     var imm: i64 = 0;
-    var hw: u32 = 0;
+    var hw:  u32 = 0;
     if has_modifier(ops[1]) {
         if ops.len == 3 { return fail("a relocated immediate takes no shift"); }
         let v, g, err = movw_value(ops[1]);
@@ -512,7 +512,7 @@ fn encode_bitmask(imm0: u64, size: i64) -> u32, u32, u32, bool {
         if ror_elem(base, r, esize) == elt { rot = r; break; }
     }
     if rot < 0 { return 0, 0, 0, false; }
-    var n: u32 = 0;
+    var n:    u32 = 0;
     var imms: u32 = (ones - 1) as u32;
     if esize == 64 { n = 1; }
     else if esize == 16 { imms |= 0x20; }

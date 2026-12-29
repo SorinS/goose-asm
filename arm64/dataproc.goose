@@ -140,7 +140,7 @@ fn encode_extr(ops: const u8[:][:]) -> u32, u8[>..] {
 
 // csel, csinc, csinv, csneg: op (bit 30) and op2 (bits 11-10).
 fn encode_cond_sel(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
-    var op: u32 = 0;
+    var op:  u32 = 0;
     var op2: u32 = 0;
     if m == "csel" { op = 0; op2 = 0; }
     else if m == "csinc" { op = 0; op2 = 1; }
@@ -169,7 +169,7 @@ fn encode_adr(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     let rd, ok = parse_reg(ops[0]);
     if !ok || !rd.is64 || rd.sp { return fail("adr/adrp destination must be a 64-bit register"); }
     var imm: i64 = 0;
-    var op: u32 = 0;
+    var op:  u32 = 0;
     if m == "adrp" {
         let v, err = page_offset(ops[1]);
         if err.len > 0 { return 0, err; }

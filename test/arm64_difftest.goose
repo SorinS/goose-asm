@@ -33,10 +33,10 @@ import arm64_sweep;
 import arm64_objects;
 
 var llvm_mc: u8[>..];
-var gas: u8[>..];
+var gas:     u8[>..];
 var objdump: u8[>..];
-var tmp: u8[>..];
-var report: u8[>..];
+var tmp:     u8[>..];
+var report:  u8[>..];
 var failed = 0;
 
 // The GNU as architecture: everything the sweep's forms need.
@@ -373,21 +373,21 @@ fn objdump_words(ws: const u32[:], texts: u8[..96][>..]&) {
 // ELF objects, read back for the comparison with llvm-mc's.
 
 struct ESec {
-    name_at: i64 = 0,
+    name_at:  i64 = 0,
     name_len: i64 = 0,
-    typ: u32 = 0,
-    flags: u64 = 0,
-    off: i64 = 0,
-    size: i64 = 0,
-    link: u32 = 0,
-    info: u32 = 0,
-    align: i64 = 0,
+    typ:      u32 = 0,
+    flags:    u64 = 0,
+    off:      i64 = 0,
+    size:     i64 = 0,
+    link:     u32 = 0,
+    info:     u32 = 0,
+    align:    i64 = 0,
 }
 
 root struct EObj {
-    data: u8[>..] = [],
+    data: u8[>..]   = [],
     secs: ESec[>..] = [],
-    text: u8[>..] = [], // names: "sec", "sym", "reloc" lines, sorted for comparison
+    text: u8[>..]   = [], // names: "sec", "sym", "reloc" lines, sorted for comparison
 }
 
 fn rd(d: const u8[:], at: i64, n: i64) -> u64 {
@@ -482,7 +482,7 @@ fn elf_summary(d: const u8[:], out: u8[>..]&) -> bool {
 
 fn main() {
     let a = args();
-    var seed: u64 = 1;
+    var seed:        u64     = 1;
     var report_path: u8[>..] = [];
     var i = 1;
     while i < a.len {
@@ -532,7 +532,7 @@ fn main() {
     var sw = a64sweep::Sweep { .. };
     a64sweep::build(sw);
     // goose-asm's words
-    var ours: u32[>..] = [];
+    var ours:    u32[>..]  = [];
     var ok_ours: bool[>..] = [];
     for k in sw.lines.len {
         let b, err = arm64::assemble(a64sweep::line_text(sw, k));
@@ -631,7 +631,7 @@ fn main() {
 
     // words near the sweep's: operand fields at random
     var near: u32[>..] = [];
-    var x: u64 = seed * 0x9E3779B97F4A7C15 + 1;
+    var x:    u64      = seed * 0x9E3779B97F4A7C15 + 1;
     for w in words_ours {
         for r in 8 {
             x = x ^ (x << 13);

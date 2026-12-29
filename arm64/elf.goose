@@ -23,12 +23,12 @@ namespace arm64;
 
 import std;
 
-let EM_AARCH64: u16 = 183;
-let SHT_SYMTAB: u32 = 2;
-let SHT_STRTAB: u32 = 3;
-let SHT_RELA: u32 = 4;
+let EM_AARCH64:    u16 = 183;
+let SHT_SYMTAB:    u32 = 2;
+let SHT_STRTAB:    u32 = 3;
+let SHT_RELA:      u32 = 4;
 let SHF_INFO_LINK: u64 = 0x40;
-let SHN_ABS: u16 = 0xFFF1;
+let SHN_ABS:       u16 = 0xFFF1;
 
 // A StrTab is a string table as BFD builds one.
 root struct StrTab {

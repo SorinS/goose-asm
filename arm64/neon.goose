@@ -305,9 +305,9 @@ fn encode_simd_by_elem(op: ByElem, ops: const u8[:][:]) -> u32, u8[>..] {
     } else if rd.size != 1 && rd.size != 2 {
         return fail("integer by-element needs .4h/.8h/.2s/.4s");
     }
-    var l: u32 = 0;
+    var l:  u32 = 0;
     var mb: u32 = 0;
-    var h: u32 = 0;
+    var h:  u32 = 0;
     var rm: u32 = 0;
     if rd.size == 1 {
         if el.num > 15 { return fail("by-element H index register must be v0..v15"); }
@@ -451,9 +451,9 @@ fn encode_movi(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
         shift = s;
     }
     let mvni = m == "mvni";
-    var op: u32 = 0;
+    var op:    u32 = 0;
     var cmode: u32 = 0;
-    var imm8: u32 = 0;
+    var imm8:  u32 = 0;
     if rd.size == 0 {
         if mvni || shift != 0 || imm < 0 || imm > 0xFF { return fail("invalid byte immediate"); }
         op = 0;

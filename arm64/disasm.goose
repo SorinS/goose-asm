@@ -65,7 +65,7 @@ fn put_hex(out: u8[>..]&, v: u64) {
 }
 
 let SHIFT_NAMES_D: const u8[:][4] = ["lsl", "lsr", "asr", "ror"];
-let EXTEND_NAMES: const u8[:][8] = ["uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sxth", "sxtw", "sxtx"];
+let EXTEND_NAMES:  const u8[:][8] = ["uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sxth", "sxtw", "sxtx"];
 
 // dis_word appends the text of w to out: an error, or "".
 fn dis_word(out: u8[>..]&, w: u32) -> u8[>..] {
@@ -527,10 +527,10 @@ fn dis_pair(out: u8[>..]&, w: u32) -> u8[>..] {
     let mode = bits(w, 23, 2);
     if mode == 0 { return unknown_word(w); }
     let imm7 = sext(bits(w, 15, 7), 7);
-    var name: const u8[:] = if l == 1 { "ldp" } else { "stp" };
-    var scale: i64 = 0;
-    var rt1: u8[>..] = [];
-    var rt2: u8[>..] = [];
+    var name:  const u8[:] = if l == 1 { "ldp" } else { "stp" };
+    var scale: i64         = 0;
+    var rt1:   u8[>..]     = [];
+    var rt2:   u8[>..]     = [];
     if v {
         if opc == 3 { return unknown_word(w); }
         let fbits: i64 = 32 << opc;
