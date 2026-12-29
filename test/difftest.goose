@@ -1381,6 +1381,31 @@ fn test_corpus(fixture: const u8[:]) {
     format(report, "corpus: ", n, " assembled by goose-asm, ", rejected, " rejected by nasm, ", same, " match, ", differ,
            " differ; ", missed, " taken by nasm and refused by goose-asm\n");
     test_elf_corpus(progs);
+    test_elf_examples();
+}
+
+// test_elf_examples assembles examples/elf (which make example-elf links
+// and runs on Linux) against nasm -f elf64: the objects byte for byte.
+fn test_elf_examples() {
+    var names: u8[>..] = [];
+    list_dir("examples/elf", names);
+    var n = 0;
+    var same = 0;
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
+    for nm in split(names, '\n') {
+        if nm.len < 5 || nm[nm.len - 4..] != ".asm" { continue; }
+        var src: u8[>..] = [];
+        if !read_file(str("examples/elf/", nm), src) { continue; }
+        n++;
+        var l = asm::Listing { .. };
+        let opts = asm::Options { file_name: "t.asm", format: "elf64", .. };
+        let err = asm::assemble_file(l, src, opts, no_files);
+        let nb, nl, nok = run_nasm_obj(src, "elf64");
+        if err.len == 0 && nok && l.bytes == nb { same++; }
+        else { format(report, "ELF EXAMPLE ", nm, " differs: ", err, "\n"); }
+    }
+    print("ok   examples/elf: ", same, " of ", n, " objects identical to nasm -f elf64's");
+    if nasm_major >= 3 && same < n { fail(str("examples/elf: ", n - same, " differ from nasm's")); }
 }
 
 // test_elf_corpus assembles each program of the corpus that goose-asm

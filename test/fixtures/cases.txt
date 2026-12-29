@@ -1704,6 +1704,20 @@ section .text
 %warning "made it"
 @end
 
+# Thread-local symbols: TLS whatever global's special says, as nasm's.
+@obj elf64
+section .tbss
+global a:function
+global b
+a: resd 1
+b: resd 1
+c: resd 1
+section .tdata
+d: dd 5
+global e:data 4
+e: dd 6
+@end
+
 # nasm's warnings, in the listing where nasm writes them (a warning before
 # the line its bytes start, a later repetition's after "<rep Nh>").
 @obj elf64

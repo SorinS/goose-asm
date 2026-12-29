@@ -193,7 +193,6 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
         } else if e.seg >= 0 && e.seg < p.secs.len {
             sym.shndx = shndx[e.seg];
             sym.value = e.off;
-            if p.secs[e.seg].flags & SHF_TLS != 0 { stype = STT_TLS; }
         } else {
             // The value of an extern's (an EQU of one): the extern.
             sym.shndx = 0;
@@ -203,6 +202,12 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
             let err = elf_special(e.attrs, is_global, ctx, stype, bind, vis, size);
             if err.len > 0 { return str("asm: ", err); }
             if size != 0 { sym.size = size; }
+        }
+        // In a TLS section a symbol is TLS, whatever its special said (as
+        // nasm's elf_deflabel has it).
+        if e.kind != SYM_EXTERN && e.kind != SYM_COMMON && e.seg >= 0 && e.seg < p.secs.len &&
+           p.secs[e.seg].flags & SHF_TLS != 0 {
+            stype = STT_TLS;
         }
         sym.info = (bind << 4) | stype;
         sym.other = vis;

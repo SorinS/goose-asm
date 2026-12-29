@@ -122,6 +122,13 @@ bench: build ## Time goose-asm against nasm -f bin on generated programs (NASM=p
 	@cd $(ROOT) && $(GOOSE) build -O2 -o build/bench/bench scripts/bench/bench.goose >/dev/null
 	@cd $(ROOT) && build/bench/bench --goose-asm $(BIN)/goose-asm --runs $(BENCH_RUNS) --blocks $(BENCH_BLOCKS) $(if $(NASM),--nasm $(NASM))
 
+# The ELF examples (examples/elf): assembled with goose-asm -f elf64, linked
+# with CC and LINKFLAGS (such as -fuse-ld=lld) and run. Linux x86-64 only.
+.PHONY: example-elf
+example-elf: build ## Assemble, link (CC, LINKFLAGS) and run examples/elf: Linux x86-64
+	$(call echo,"examples/elf with $(CC) $(LINKFLAGS)")
+	@sh $(ROOT)/examples/elf/run.sh $(BIN)/goose-asm $(CC) $(LINKFLAGS)
+
 # ------------------------------------------------------------------------------
 # The regression baseline
 # ------------------------------------------------------------------------------
