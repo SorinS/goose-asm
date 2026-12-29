@@ -817,6 +817,10 @@ fail returns its error last, empty for none, naming the line:
   LDST8/16/32/64/128_ABS_LO12_NC, LD_PREL_LO19, ADR_GOT_PAGE,
   LD64_GOT_LO12_NC, MOVW_UABS_G0 to G3, ABS16/32/64, PREL16/32/64; a
   local symbol's against its section, a GOT entry's against its symbol.
+  This is GNU as 2.47's layout. Ubuntu 24.04's GNU as 2.42 differs in
+  two ways: it puts a GOT entry for a local symbol against the symbol's
+  section, and it pads each section's place in the file to the section's
+  alignment. The objects link and run the same.
 - **Refused**: the unpredictable forms, as llvm-mc refuses them (GNU as
   warns): a written-back base that is also a transfer register, a pair
   load of one register twice; the stack pointer where a field means the
