@@ -122,6 +122,15 @@ bench: build ## Time goose-asm against nasm -f bin on generated programs (NASM=p
 	@cd $(ROOT) && $(GOOSE) build -O2 -o build/bench/bench scripts/bench/bench.goose >/dev/null
 	@cd $(ROOT) && build/bench/bench --goose-asm $(BIN)/goose-asm --runs $(BENCH_RUNS) --blocks $(BENCH_BLOCKS) $(if $(NASM),--nasm $(NASM))
 
+# The single-line calls (scripts/bench/lines.goose): assemble_mode,
+# assemble_line and assemble_line_with, in this process, per line.
+.PHONY: bench-lines
+bench-lines: ## Time the single-line calls: assemble_mode, assemble_line, assemble_line_with
+	$(call echo,"The single-line calls")
+	@mkdir -p $(ROOT)/build/bench
+	@cd $(ROOT) && $(GOOSE) build -O2 -o build/bench/lines scripts/bench/lines.goose >/dev/null
+	@cd $(ROOT) && build/bench/lines
+
 # The ELF examples (examples/elf): assembled with goose-asm -f elf64, linked
 # with CC and LINKFLAGS (such as -fuse-ld=lld) and run. Linux x86-64 only.
 .PHONY: example-elf
