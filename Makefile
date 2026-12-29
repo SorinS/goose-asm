@@ -15,7 +15,7 @@ export GOOSE
 
 # The tests that need nothing but goose, and the optimization levels and
 # checks each runs under (--debug: overflow, range and bounds checks).
-TESTS   := table units regression
+TESTS   := table units regression fastpath
 MODES   ?= -O0 -O2 --debug
 
 # Every program with a main, for check.

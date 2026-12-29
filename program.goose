@@ -224,6 +224,14 @@ fn assemble(src: const u8[:]) -> u8[>..], u8[>..] { return assemble_mode(src, BI
 // program of that line: the bytes, and an error or "". A name the line
 // does not define is an error.
 fn assemble_mode(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    if fast_line(out, src, mode, false, 1, null, null) { return out, ""; }
+    return assemble_mode_pipeline(src, mode);
+}
+
+// assemble_mode_pipeline is assemble_mode through the whole pipeline, a
+// program of the line, for every line: what fast_line must give.
+fn assemble_mode_pipeline(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
     var p = Prog { .. };
     var o = Out { .. };
     var syms = SymTab { .. };
@@ -234,9 +242,116 @@ fn assemble_mode(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
     return out, "";
 }
 
+// fast_line assembles a line that is one instruction as the pipeline
+// would (parse_stmt, a pass, build_image), without it: the instruction's
+// bytes appended to out, and true. It takes the line as run_insn does,
+// at the start of .text at address 0, with the names of labels and
+// constants (null for none) that the line uses defined as line_names
+// defines them; any line it does not take (a label, a directive, TIMES,
+// data or space, an undefined name, a field build_image would refuse, an
+// error, a prefix nasm warns of) is false, out as it was, for the
+// pipeline. critical and pass are the pass's: an assemble_mode line is
+// assembled in a first pass, a line_against one in a critical second. A
+// warning the instruction gives is dropped, as the single-line calls drop
+// it.
+fn fast_line(out: u8[>..]&, src: const u8[:], mode: i64, critical: bool, pass: i64, labels: SymMap?,
+             constants: SymMap?) -> bool {
+    if index_byte(src, '\n') >= 0 { return false; }
+    // The statement's text, as parse_stmt makes it.
+    let s = trim_space(strip_comment(src));
+    var sc = scanner(s);
+    var ins = insn0;
+    loop {
+        let t = sc.tok;
+        if t.kind == TK_PREFIX {
+            if t.num == PX_TIMES || prefix_redundant(ins, t.num) { return false; }
+            if add_prefix(ins, t.num).len > 0 { return false; }
+            scan(sc);
+            continue;
+        }
+        if t.kind == TK_REG && reg_cls(t.num) == RC_SREG {
+            if ins.pfx_seg >= 0 { return false; }
+            ins.pfx_seg = reg_num(t.num);
+            scan(sc);
+            continue;
+        }
+        if t.kind == TK_BRACE {
+            let e, known = enc_brace(t.text);
+            if !known || e == 0 || ins.force != ENC_NONE { return false; }
+            ins.force = e;
+            scan(sc);
+            continue;
+        }
+        if t.kind == TK_SPECIAL && t.num == SP_STRICT { scan(sc); continue; }
+        break;
+    }
+    // A mnemonic of the table (never a directive's word): with a colon
+    // after it, a label. (An unknown one fails in encode_insn.)
+    if sc.tok.kind != TK_ID { return false; }
+    let word = sc.tok.text;
+    if word.len >= 24 { return false; }
+    for c in word { ins.mnem.push(upper_byte(c)); }
+    scan(sc);
+    if tok_is(sc, ':') { return false; }
+    let mnem: const u8[:] = ins.mnem;
+    if data_width(mnem) != 0 || reserve_width(mnem) != 0 || mnem == "INCBIN" || mnem == "EQU" { return false; }
+    var syms = SymTab { .. };
+    if (labels && labels.count > 0) || (constants && constants.count > 0) { line_names(syms, s, labels, constants); }
+    let ctx = EvalCtx { syms: syms, critical: critical, pass: pass, .. };
+    let perr = parse_operands(ins, sc, ctx);
+    var ok = perr.len == 0;
+    for i in ins.nops {
+        if ins.ops[i].forward || ins.ops[i].unknown { ok = false; }
+    }
+    if ok {
+        let at = out.len;
+        var fixes: Fixup[>..] = [];
+        enc_base = at;
+        let ectx = EncCtx { bits: mode, .. };
+        let err = encode_insn(out, fixes, ins, ectx);
+        if err.len > 0 || (fixes.len > 0 && !fast_fixups(out, at, fixes)) {
+            out.resize(at);
+            ok = false;
+        }
+    }
+    if have_warns { drop_warns(); }
+    return ok;
+}
+
+// fast_fixups fills in an instruction's fields as run_insn and build_image
+// would for the instruction alone at the start of .text (address 0, the
+// flat image's origin), its bytes at out[at..]: false for a field
+// build_image would refuse or place otherwise.
+fn fast_fixups(out: u8[>..]&, at: i64, fixes: const Fixup[:]) -> bool {
+    for &f in fixes {
+        if f.wrt != NO_SEG { return false; }
+        // A name's value counts from .text's start, 0, as a number's does.
+        if f.seg != NO_SEG && f.seg != 0 { return false; }
+        // A relative field counts from the instruction's end; a
+        // self-relative immediate ("1-$", not relative) from 0, its value
+        // as it is (run_insn makes it relative to 0).
+        var v = f.off;
+        if f.rel { v = wrap_sub(v, f.end); }
+        for b in f.size {
+            let q = at + f.at + b;
+            if q >= 0 && q < out.len { out[q] = (v >> (8 * b)) as! u8; }
+        }
+    }
+    return true;
+}
+
 // insn0 is an Insn as it starts (Insn { .. }), copied whole: cheaper than
 // building one field by field.
 let insn0: Insn = Insn { .. };
+
+// drop_warns forgets the warnings noted (a single line's, which the
+// single-line calls do not report).
+recursive fn drop_warns() {
+    have_warns = false;
+    pending_warns.clear();
+    pending_pos.clear();
+    pending_parse_warns.clear();
+}
 
 // ---------------------------------------------------------------------------
 // Statements
@@ -2031,30 +2146,27 @@ fn assemble_line_mode(line: const u8[:], labels: SymMap?, mode: Mode) -> u8[>..]
 // line_against assembles a line with the given names defined: labels at
 // their (nominal) offsets in the line's section, constants as numbers.
 fn line_against(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mode) -> u8[>..], u8[>..] {
+    var out: u8[>..] = [];
+    if fast_line(out, line, mode, true, 2, labels, constants) { return out, ""; }
+    return line_against_pipeline(line, labels, constants, mode, false);
+}
+
+// line_against_pipeline is line_against through the pipeline (a statement
+// in a critical pass), for every line: what fast_line must give. With
+// every, all the names are defined; else, for an instruction, only those
+// it uses (line_names), which gives the same.
+fn line_against_pipeline(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mode, every: bool) -> u8[>..], u8[>..] {
     let st0 = parse_stmt(line, 0);
     if st0.kind == ST_NONE { return [], ""; }
     var p = Prog { .. };
     var o = Out { .. };
     var syms = SymTab { .. };
-    if labels {
-        labels.each() { n, a =>
-            let k = sym_add(syms, n);
-            let e .= syms.entries[k];
-            e.kind = SYM_LABEL;
-            e.seg = 0;
-            e.off = a;
-            e.defined = 1;
-        };
-    }
-    if constants {
-        constants.each() { n, a =>
-            let k = sym_add(syms, n);
-            let e .= syms.entries[k];
-            e.kind = SYM_EQU;
-            e.seg = NO_SEG;
-            e.off = a;
-            e.defined = 1;
-        };
+    if st0.kind == ST_INSN && !every {
+        // An instruction looks up only the names in it: those, as the whole
+        // table would give them.
+        line_names(syms, st0.body, labels, constants);
+    } else {
+        all_names(syms, labels, constants);
     }
     p.mode = mode;
     p.origin = 0;
@@ -2073,6 +2185,56 @@ fn line_against(line: const u8[:], labels: SymMap?, constants: SymMap?, mode: Mo
     let rerr = build_image(p, o);
     if rerr.len > 0 { return [], copy(rerr); }
     return copy(o.image), "";
+}
+
+// all_names defines every label (at its offset in the line's section) and
+// every constant; a name that is both is the constant.
+fn all_names(syms: SymTab&, labels: SymMap?, constants: SymMap?) {
+    if labels { labels.each() { n, a => def_label_name(syms, n, a); }; }
+    if constants { constants.each() { n, a => def_const_name(syms, n, a); }; }
+}
+
+// line_names defines the names an instruction's text uses, as all_names
+// would: each name the scanner reads in it (the evaluator looks a name up
+// as it is written, outside any label's scope).
+fn line_names(syms: SymTab&, body: const u8[:], labels: SymMap?, constants: SymMap?) {
+    var sc = scanner(body);
+    while sc.tok.kind != TK_EOS {
+        if sc.tok.kind == TK_ID {
+            let n = sc.tok.text;
+            var done = false;
+            if constants {
+                let v = constants.get(n);
+                if v {
+                    def_const_name(syms, n, v);
+                    done = true;
+                }
+            }
+            if !done && labels {
+                let a = labels.get(n);
+                if a { def_label_name(syms, n, a); }
+            }
+        }
+        scan(sc);
+    }
+}
+
+fn def_label_name(syms: SymTab&, n: const u8[:], a: i64) {
+    let k = sym_add(syms, n);
+    let e .= syms.entries[k];
+    e.kind = SYM_LABEL;
+    e.seg = 0;
+    e.off = a;
+    e.defined = 1;
+}
+
+fn def_const_name(syms: SymTab&, n: const u8[:], v: i64) {
+    let k = sym_add(syms, n);
+    let e .= syms.entries[k];
+    e.kind = SYM_EQU;
+    e.seg = NO_SEG;
+    e.off = v;
+    e.defined = 1;
 }
 
 // detect_bits returns the CPU mode a program starts in, read from its first
