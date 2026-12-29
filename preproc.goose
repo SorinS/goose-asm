@@ -1329,12 +1329,14 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
     return true;
 }
 
-// A StdMac is one of nasm's standard macros (standard.mac), which goose-asm
-// assembles as directives: its name, its count of parameters (min, max, -1
-// for no limit), and the contexts it pushes.
-struct StdMac { name: const u8[:], min: i64, max: i64, pushes: i64 }
+// A StdMac is one of nasm's standard macros (standard.mac, and an output
+// format's: outbin.mac and the rest), which goose-asm assembles as
+// directives: its name, its count of parameters (min, max, -1 for no
+// limit), the contexts it pushes, and the format it belongs to ("" for
+// every one).
+struct StdMac { name: const u8[:], min: i64, max: i64, pushes: i64, format: const u8[:] = "" }
 
-let std_macros: const StdMac[28] = [
+let std_macros: const StdMac[32] = [
     StdMac { "section", 1, -1, 0 }, StdMac { "segment", 1, -1, 0 }, StdMac { "sectalign", 1, -1, 0 },
     StdMac { "absolute", 1, -1, 0 }, StdMac { "struc", 1, 2, 1 }, StdMac { "endstruc", 0, 0, 0 },
     StdMac { "istruc", 1, 1, 1 }, StdMac { "at", 1, -1, 0 }, StdMac { "iend", 0, 0, 0 },
@@ -1344,7 +1346,8 @@ let std_macros: const StdMac[28] = [
     StdMac { "required", 1, -1, 0 }, StdMac { "common", 1, -1, 0 }, StdMac { "cpu", 1, -1, 0 },
     StdMac { "float", 1, -1, 0 }, StdMac { "default", 1, -1, 0 }, StdMac { "userel", 0, 0, 0 },
     StdMac { "useabs", 0, 0, 0 }, StdMac { "usebnd", 0, 0, 0 }, StdMac { "usenobnd", 0, 0, 0 },
-    StdMac { "incbin", 1, -1, 0 },
+    StdMac { "incbin", 1, -1, 0 }, StdMac { "org", 1, -1, 0, "bin" }, StdMac { "osabi", 1, -1, 0, "elf64" },
+    StdMac { "export", 1, -1, 0, "win" }, StdMac { "safeseh", 1, 1, 0, "win" },
 ];
 
 // sync_unique counts the standard macro calls in the lines emitted since it
@@ -1430,6 +1433,8 @@ fn count_standard_macro(p: Pre&, line: const u8[:]) {
 // count_call counts a call of standard macro m with the parameters rest,
 // when their count is one it takes.
 fn count_call(p: Pre&, m: i64, rest: const u8[:]) {
+    let f = std_macros[m].format;
+    if f.len > 0 && !(f == p.format || (f == "win" && (p.format == "win32" || p.format == "win64"))) { return; }
     var params: const u8[:][>..] = [];
     mmac_params(strip_pp_comment(rest), params, -1);
     let n = params.len;

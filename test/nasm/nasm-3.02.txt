@@ -437,10 +437,6 @@ SIMD lines: 38175 identical, 0 differ, 0 not encoded, 0 taken by goose-asm and r
 MISS P "  resb -1"
      nasm 
      goose-asm: asm "resb -1": cannot reserve a negative count (-1)
-MISS P "  resb 0x100001"
-     nasm 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (1048577 bytes)
-     goose-asm: asm "resb 0x100001": reserving 1048577 bytes exceeds the 1048576-byte sandbox limit
-DIFF P "section .data\nmsg: db \"hi\"\nsection .text\nglobal _start\n_start:\n  mov eax, 60\n  syscall"
-     got  68 69 b8 3c 00 00 00 0f 05
-     nasm b8 3c 00 00 00 0f 05 00 68 69
-corpus: 1480 assembled by goose-asm, 8 rejected by nasm, 1471 match, 1 differ; 2 taken by nasm and refused by goose-asm
+corpus objects: 9 of 9 identical, listings 9 of 9
+corpus: 1481 assembled by goose-asm, 8 rejected by nasm, 1473 match, 0 differ; 1 taken by nasm and refused by goose-asm
+corpus as ELF64 objects: 768 of 768 identical, listings 768; nasm refuses 2, goose-asm 0

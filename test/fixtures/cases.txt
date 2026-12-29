@@ -1718,6 +1718,18 @@ global e:data 4
 e: dd 6
 @end
 
+# A format's own standard macros (osabi for ELF) take a number from the
+# one %% labels take theirs from, as nasm's do.
+@obj elf64
+osabi 3
+global f
+%macro m 0
+%%x: nop
+%endmacro
+f: m
+m
+@end
+
 # nasm's warnings, in the listing where nasm writes them (a warning before
 # the line its bytes start, a later repetition's after "<rep Nh>").
 @obj elf64
