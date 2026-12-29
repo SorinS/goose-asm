@@ -166,3 +166,46 @@ baseline: ## Rewrite test/fixtures/expected.txt and insns.exp from goose-asm's r
 .PHONY: clean
 clean: ## Remove bin and build
 	rm -rf $(BIN) $(ROOT)/build
+
+# ------------------------------------------------------------------------------
+# AArch64 (arm64.goose, arm64/, tools/goose-asm-arm64.goose)
+# ------------------------------------------------------------------------------
+
+# The AArch64 half's tests need nothing but goose: make test and make build
+# take them in.
+test: test-arm64
+build: $(BIN)/goose-asm-arm64
+
+.PHONY: build-arm64
+build-arm64: $(BIN)/goose-asm-arm64 ## Build goose-asm-arm64 into BIN
+
+$(BIN)/goose-asm-arm64: tools/goose-asm-arm64.goose $(ROOT)/arm64.goose $(wildcard $(ROOT)/arm64/*.goose)
+	$(call echo,"Building goose-asm-arm64")
+	@mkdir -p $(BIN)
+	$(GOOSE) build -o $@ $(ROOT)/tools/goose-asm-arm64.goose
+
+.PHONY: test-arm64
+test-arm64: ## Run the AArch64 tests (MODES): units, the sweep's and the objects' baseline
+	$(call echo,"Running the AArch64 tests under $(MODES)")
+	@cd $(ROOT) && fail=0; for m in $(MODES); do \
+		if out=$$($(GOOSE) run $$m test/arm64.goose 2>&1); then \
+			printf "  ok    %-10s %-8s %s\n" arm64 $$m "$$(echo "$$out" | grep -av '^ok .*unit' | tail -1)"; \
+		else printf "  FAIL  %-10s %s\n" arm64 $$m; echo "$$out" | tail -40; fail=1; fi; \
+	done; exit $$fail
+
+.PHONY: difftest-arm64
+difftest-arm64: ## Against llvm-mc, GNU as and objdump (LLVM_MC, GAS, OBJDUMP; REPORT=file)
+	$(call echo,"AArch64 differential tests")
+	cd $(ROOT) && $(GOOSE) run test/arm64_difftest.goose -- $(if $(REPORT),--report $(REPORT))
+
+.PHONY: baseline-arm64
+baseline-arm64: ## Rewrite test/fixtures/arm64-expected.txt from goose-asm's results
+	$(call echo,"Rewriting the AArch64 baseline")
+	cd $(ROOT) && $(GOOSE) run test/arm64.goose -- --update
+
+# examples/arm64: assembled with goose-asm-arm64 -f elf, linked with CC and
+# run. Linux on AArch64.
+.PHONY: example-arm64
+example-arm64: build-arm64 ## Assemble, link (CC) and run examples/arm64: Linux on AArch64
+	$(call echo,"examples/arm64 with $(CC) $(LINKFLAGS)")
+	@sh $(ROOT)/examples/arm64/run.sh $(BIN)/goose-asm-arm64 $(CC) $(LINKFLAGS)

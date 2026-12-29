@@ -1,0 +1,221 @@
+// The AArch64 half's tests that need no other assembler: the entry points,
+// the bitmask immediate both ways over every field, programs, listings,
+// labels for a line, origins, errors; then the regression baseline
+// (test/fixtures/arm64-expected.txt): every line of the coverage sweep, its
+// bytes or error and its disassembly, and every object case, byte for
+// byte, as recorded (the difftest checks them against llvm-mc and GNU as).
+//
+//     goose run test/arm64.goose [-- --update]
+//
+// --update rewrites the baseline from goose-asm's results: after a change
+// that means to alter them, read the diff before committing it.
+
+import std;
+import os;
+import asm from "..";
+import asm.arm64;
+import arm64_sweep;
+import arm64_objects;
+
+var failed = 0;
+var checks = 0;
+
+fn check(ok: bool, what: const u8[:]) {
+    checks += 1;
+    if !ok { print("FAIL ", what); failed += 1; }
+}
+
+fn hexs(b: const u8[:]) -> u8[>..] {
+    var out: u8[>..] = [];
+    for c in b { format_int(out, c, 16, 2, '0'); }
+    return out;
+}
+
+// The bitmask immediate: every field that decodes to a value encodes back to
+// exactly those fields, for 32- and 64-bit registers, and the values that
+// are no logical immediate are refused.
+fn test_bitmask() {
+    for size in [32, 64] {
+        var seen = 0;
+        for n: u32 in 0..2 {
+            if n == 1 && size == 32 { continue; }
+            for imms: u32 in 0..64 {
+                let combined = (n << 6) | ((~imms) & 0x3F);
+                if combined == 0 { continue; }
+                let esize = 1 << (63 - clz(combined));
+                for immr: u32 in 0..esize as u32 {
+                    let v, ok = arm64::decode_bitmask(n, imms, immr, size);
+                    if !ok { continue; }
+                    let gn, gr, gs, ok2 = arm64::encode_bitmask(v, size);
+                    check(ok2 && gn == n && gr == immr && gs == imms, str("bitmask ", size, " N=", n, " imms=", imms, " immr=", immr));
+                    seen += 1;
+                }
+            }
+        }
+        check(seen > 1000, str("bitmask ", size, ": ", seen, " values"));
+    }
+    let bad: const u64[4] = [0, 0xFFFFFFFFFFFFFFFF, 0x0000000500000005, 0x0102010201020102];
+    for v in bad {
+        let n, r, s, ok = arm64::encode_bitmask(v, 64);
+        check(!ok, str("bitmask refuses ", v));
+    }
+    let n, r, s, ok = arm64::encode_bitmask(0x100000001, 32);
+    check(!ok, "bitmask refuses a 33-bit value for a 32-bit register");
+}
+
+// The entry points.
+fn test_entry_points() {
+    let b1, e1 = arm64::assemble("add x0, x1, x2, lsl #4");
+    check(e1 == "" && hexs(b1) == "2010028b", str("assemble: ", hexs(b1), " ", e1));
+    let b2, e2 = arm64::assemble("   // a comment");
+    check(e2 == "" && b2.len == 0, "assemble of a comment gives no bytes");
+    let b3, e3 = arm64::assemble("nop; ret");
+    check(e3 == "" && hexs(b3) == "1f2003d5c0035fd6", str("assemble of two statements: ", hexs(b3), " ", e3));
+    let b4, e4 = arm64::assemble("add x0, x1");
+    check(e4 == "arm64 \"add x0, x1\": expected 3-4 operands", str("error: ", e4));
+    let b5, e5 = arm64::assemble("frob x0");
+    check(e5 == "arm64 \"frob x0\": unknown instruction \"frob\"", str("error: ", e5));
+    let b6, e6 = arm64::assemble("b nowhere");
+    check(e6 == "arm64 \"b nowhere\": undefined symbol \"nowhere\"", str("error: ", e6));
+    let w, has, e7 = arm64::assemble_word("STP X29, X30, [SP, #-16]!");
+    check(e7 == "" && has && w == 0xA9BF7BFD, "assemble_word, upper case");
+    let t1, d1 = arm64::disassemble(0x8B021020);
+    check(d1 == "" && t1 == "add x0, x1, x2, lsl #4", str("disassemble: ", t1));
+    let t2, d2 = arm64::disassemble_bytes([0x1F, 0x20, 0x03, 0xD5]);
+    check(d2 == "" && t2 == "nop", "disassemble_bytes");
+    let t3, d3 = arm64::disassemble_bytes([0x1F, 0x20]);
+    check(d3.len > 0 && t3.len == 0, "disassemble_bytes of 2 bytes is an error");
+    let t4, d4 = arm64::disassemble(0);
+    check(d4 == "arm64 disasm: unknown encoding 00000000", str("disassemble 0: ", d4));
+    let ms = arm64::mnemonics();
+    var sorted = true;
+    for i in 1..ms.len { if compare(ms[i - 1], ms[i]) >= 0 { sorted = false; } }
+    check(sorted && ms.len > 200, str("mnemonics: ", ms.len, ", sorted and once each"));
+    check(arm64::is_mnemonic("add") && arm64::is_mnemonic("b.eq") && arm64::is_mnemonic("zip1") && !arm64::is_mnemonic("frob"), "is_mnemonic");
+}
+
+// Programs: branches to labels forward and back (the bytes are GNU as's and
+// llvm-mc's), a listing's spans, the labels of a buffer for one line.
+fn test_programs() {
+    let srcs: const u8[:][4] = [
+        "start:\n  movz x0, #0\nloop:\n  add x0, x0, #1\n  subs x1, x1, #1\n  b.ne loop\n  ret\n",
+        "  subs xzr, x0, x1\n  b.eq equal\n  movz x2, #1\nequal:\n  ret\n",
+        "  bl func\n  b done\nfunc:\n  add x0, x0, #1\n  ret\ndone:\n  ret\n",
+        "  cbz x0, skip\n  add x1, x1, #1\nskip:\n  cbnz x1, skip\n  ret\n",
+    ];
+    let want: const u8[:][4] = [
+        "000080d200040091210400f1c1ffff54c0035fd6",
+        "1f0001eb40000054220080d2c0035fd6",
+        "020000940300001400040091c0035fd6c0035fd6",
+        "400000b421040091010000b5c0035fd6",
+    ];
+    for s, k in srcs {
+        let b, err = arm64::assemble_program(s);
+        check(err == "" && hexs(b) == want[k], str("program ", k, ": ", hexs(b), " ", err));
+    }
+    var l = arm64::Listing { .. };
+    let err = arm64::assemble_listing(l, srcs[0]);
+    check(err == "" && l.spans.len == 5, str("listing: ", l.spans.len, " spans"));
+    if l.spans.len == 5 {
+        let lines: const i64[5] = [1, 3, 4, 5, 6];
+        for s, k in l.spans {
+            check(s.line == lines[k] && s.addr == k * 4 && s.len == 4, str("span ", k, ": ", s.line, " ", s.addr, " ", s.len));
+        }
+    }
+    var labels = arm64::Labels { .. };
+    arm64::collect_labels(labels, "start:\n  movz x0, #0\nloop:\n  b.ne loop\n");
+    check(labels.addrs.len == 2 && arm64::label_name(labels, 0) == "start" && labels.addrs[0] == 0 &&
+          arm64::label_name(labels, 1) == "loop" && labels.addrs[1] == 4, "collect_labels");
+    let b1, e1 = arm64::assemble_line("b.ne loop", labels);
+    check(e1 == "" && hexs(b1) == "21000054", str("assemble_line: ", hexs(b1), " ", e1));
+    let b2, e2 = arm64::assemble_line("loop:", labels);
+    check(e2 == "" && b2.len == 0, "assemble_line of a label alone gives no bytes");
+}
+
+// A flat image at a load address: the sections in order (.data right after
+// .text, as it is not aligned), adrp's page and :lo12: from the addresses,
+// .quad the absolute address.
+fn test_origin() {
+    var l = arm64::Listing { .. };
+    let src = "start: nop\n.data\nv: .quad start, v\n.text\nadrp x0, v\nadd x0, x0, :lo12:v\nldr x1, [x0, :lo12:v]\nadr x2, start\nb start\n";
+    let err = arm64::assemble_listing_at(l, src, 0x10000);
+    check(err == "" && hexs(l.bytes) == "1f2003d50000009000600091010c40f982ffff10fbffff1700000100000000001800010000000000", str("origin: ", hexs(l.bytes), " ", err));
+}
+
+// Errors name the line: its text, and its number in the listing.
+fn test_errors() {
+    var l = arm64::Listing { .. };
+    let err = arm64::assemble_listing(l, "nop\nnop\n  ldr x0, [xzr]\n");
+    check(err == "arm64 \"ldr x0, [xzr]\": bad base register in \"[xzr]\"" && l.err_line == 2, str("error: ", err, " at ", l.err_line));
+    let err2 = arm64::assemble_listing(l, "x:\nx:\n");
+    check(err2 == "arm64 \"x\": symbol \"x\" is already defined" && l.err_line == 1, str("error: ", err2, " at ", l.err_line));
+    let err3 = arm64::assemble_listing(l, ".frob 1\n");
+    check(err3 == "arm64 \".frob 1\": unknown directive .frob", str("error: ", err3));
+    let err4 = arm64::assemble_object(l, ".text\nbl puts\n");
+    check(err4 == "" && l.bytes.len > 64 && l.bytes[0] == 0x7F && l.bytes[1] == 'E' && l.bytes[18] == 183, "assemble_object: an ELF64 object for AArch64");
+}
+
+// The regression baseline.
+fn baseline(update: bool) {
+    var sw = a64sweep::Sweep { .. };
+    a64sweep::build(sw);
+    var out: u8[>..] = [];
+    out.append("# goose-asm's AArch64 results: each line of the coverage sweep (its bytes or error, and\n");
+    out.append("# its disassembly) and each object case. test/arm64.goose -- --update rewrites it.\n");
+    for k in sw.lines.len {
+        let t = a64sweep::line_text(sw, k);
+        let b, err = arm64::assemble(t);
+        format(out, "line\t", t, "\t");
+        if err.len > 0 { format(out, "error\t", err, "\n"); continue; }
+        format(out, hexs(b));
+        if b.len == 4 {
+            let d, derr = arm64::disassemble_bytes(b);
+            if derr.len > 0 { format(out, "\t", derr); } else { format(out, "\t", d); }
+        }
+        out.push('\n');
+    }
+    var cases = a64objects::Cases { .. };
+    a64objects::build(cases);
+    for i in cases.ends.len {
+        var l = arm64::Listing { .. };
+        let err = arm64::assemble_object(l, a64objects::case_text(cases, i));
+        format(out, "object\t", a64objects::case_name(cases, i), "\t");
+        if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
+    }
+    let path = "test/fixtures/arm64-expected.txt";
+    if update {
+        if !write_file(path, out) { abort(str("cannot write ", path)); }
+        print("rewrote ", path);
+        return;
+    }
+    var want: u8[>..] = [];
+    if !read_file(path, want) { check(false, str("cannot read ", path)); return; }
+    if want == out {
+        print("ok ", sw.lines.len, " sweep lines and ", cases.ends.len, " objects as recorded");
+        return;
+    }
+    let a = split(want, '\n');
+    let b = split(out, '\n');
+    var shown = 0;
+    for i in max(a.len, b.len) {
+        let x = if i < a.len { a[i] } else { "" };
+        let y = if i < b.len { b[i] } else { "" };
+        if x != y {
+            if shown < 20 { print("  baseline: ", x); print("  now:      ", y); }
+            shown += 1;
+        }
+    }
+    check(false, str(shown, " lines of the baseline differ"));
+}
+
+fn main() {
+    let update = args().len > 1 && args()[1] == "--update";
+    test_bitmask();
+    test_entry_points();
+    test_programs();
+    test_origin();
+    test_errors();
+    print("ok ", checks - failed, " of ", checks, " unit checks");
+    baseline(update);
+    if failed > 0 { print(failed, " failures"); exit(1); }
+}

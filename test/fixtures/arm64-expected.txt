@@ -1,0 +1,1912 @@
+# goose-asm's AArch64 results: each line of the coverage sweep (its bytes or error, and
+# its disassembly) and each object case. test/arm64.goose -- --update rewrites it.
+line	add x0, x1, #0	20000091	add x0, x1, #0
+line	add x29, x30, #4095	ddff3f91	add x29, x30, #4095
+line	add x3, sp, #1, lsl #12	e3074091	add x3, sp, #1, lsl #12
+line	add sp, sp, #16	ff430091	add sp, sp, #16
+line	add x0, x1, #4096	20044091	add x0, x1, #1, lsl #12
+line	add x0, x1, 8	20200091	add x0, x1, #8
+line	add x0, x1, #0x10	20400091	add x0, x1, #16
+line	add x0, x1, #-8	202000d1	sub x0, x1, #8
+line	add w0, w1, #0	20000011	add w0, w1, #0
+line	add w29, w30, #4095, lsl #12	ddff7f11	add w29, w30, #4095, lsl #12
+line	add wsp, w3, #1	7f040011	add wsp, w3, #1
+line	add x0, x1, x2	2000028b	add x0, x1, x2
+line	add x29, x30, x28, lsl #63	ddff1c8b	add x29, x30, x28, lsl #63
+line	add x3, xzr, x4, lsr #1	e307448b	add x3, xzr, x4, lsr #1
+line	add xzr, x5, xzr, asr #32	bf809f8b	add xzr, x5, xzr, asr #32
+line	add w0, w1, w2	2000020b	add w0, w1, w2
+line	add w29, w30, w28, lsl #31	dd7f1c0b	add w29, w30, w28, lsl #31
+line	add wzr, wzr, w4, asr #7	ff1f840b	add wzr, wzr, w4, asr #7
+line	add x0, x1, w2, uxtb	2000228b	add x0, x1, w2, uxtb
+line	add x3, x4, w5, uxth #1	8324258b	add x3, x4, w5, uxth #1
+line	add x6, x7, w8, uxtw #2	e648288b	add x6, x7, w8, uxtw #2
+line	add x9, x10, x11, uxtx #3	496d2b8b	add x9, x10, x11, uxtx #3
+line	add x12, x13, w14, sxtb #4	ac912e8b	add x12, x13, w14, sxtb #4
+line	add x15, x16, w17, sxth	0fa2318b	add x15, x16, w17, sxth
+line	add x18, x19, w20, sxtw #1	72c6348b	add x18, x19, w20, sxtw #1
+line	add x21, x22, x23, sxtx	d5e2378b	add x21, x22, x23, sxtx
+line	add x24, sp, x25	f863398b	add x24, sp, x25
+line	add x26, sp, x27, lsl #4	fa733b8b	add x26, sp, x27, lsl #4
+line	add sp, x28, x29	9f633d8b	add sp, x28, x29
+line	add sp, sp, x30, lsl #2	ff6b3e8b	add sp, sp, x30, lsl #2
+line	add w0, w1, w2, uxtb	2000220b	add w0, w1, w2, uxtb
+line	add w3, w4, w5, sxth #2	83a8250b	add w3, w4, w5, sxth #2
+line	add w6, wsp, w7	e643270b	add w6, wsp, w7
+line	add w8, wsp, w9, uxtw #3	e84f290b	add w8, wsp, w9, lsl #3
+line	add w10, wsp, w11, lsl #2	ea4b2b0b	add w10, wsp, w11, lsl #2
+line	adds x0, x1, #0	200000b1	adds x0, x1, #0
+line	adds x29, x30, #4095	ddff3fb1	adds x29, x30, #4095
+line	adds x3, sp, #1, lsl #12	e30740b1	adds x3, sp, #1, lsl #12
+line	adds xzr, x7, #2730, lsl #12	ffa86ab1	adds xzr, x7, #2730, lsl #12
+line	adds x0, x1, #4096	200440b1	adds x0, x1, #1, lsl #12
+line	adds x0, x1, 8	202000b1	adds x0, x1, #8
+line	adds x0, x1, #0x10	204000b1	adds x0, x1, #16
+line	adds x0, x1, #-8	202000f1	subs x0, x1, #8
+line	adds w0, w1, #0	20000031	adds w0, w1, #0
+line	adds w29, w30, #4095, lsl #12	ddff7f31	adds w29, w30, #4095, lsl #12
+line	adds wzr, wsp, #1	ff070031	adds wzr, wsp, #1
+line	adds x0, x1, x2	200002ab	adds x0, x1, x2
+line	adds x29, x30, x28, lsl #63	ddff1cab	adds x29, x30, x28, lsl #63
+line	adds x3, xzr, x4, lsr #1	e30744ab	adds x3, xzr, x4, lsr #1
+line	adds xzr, x5, xzr, asr #32	bf809fab	adds xzr, x5, xzr, asr #32
+line	adds w0, w1, w2	2000022b	adds w0, w1, w2
+line	adds w29, w30, w28, lsl #31	dd7f1c2b	adds w29, w30, w28, lsl #31
+line	adds wzr, wzr, w4, asr #7	ff1f842b	adds wzr, wzr, w4, asr #7
+line	adds x0, x1, w2, uxtb	200022ab	adds x0, x1, w2, uxtb
+line	adds x3, x4, w5, uxth #1	832425ab	adds x3, x4, w5, uxth #1
+line	adds x6, x7, w8, uxtw #2	e64828ab	adds x6, x7, w8, uxtw #2
+line	adds x9, x10, x11, uxtx #3	496d2bab	adds x9, x10, x11, uxtx #3
+line	adds x12, x13, w14, sxtb #4	ac912eab	adds x12, x13, w14, sxtb #4
+line	adds x15, x16, w17, sxth	0fa231ab	adds x15, x16, w17, sxth
+line	adds x18, x19, w20, sxtw #1	72c634ab	adds x18, x19, w20, sxtw #1
+line	adds x21, x22, x23, sxtx	d5e237ab	adds x21, x22, x23, sxtx
+line	adds x24, sp, x25	f86339ab	adds x24, sp, x25
+line	adds x26, sp, x27, lsl #4	fa733bab	adds x26, sp, x27, lsl #4
+line	adds w0, w1, w2, uxtb	2000222b	adds w0, w1, w2, uxtb
+line	adds w3, w4, w5, sxth #2	83a8252b	adds w3, w4, w5, sxth #2
+line	adds w6, wsp, w7	e643272b	adds w6, wsp, w7
+line	adds w8, wsp, w9, uxtw #3	e84f292b	adds w8, wsp, w9, lsl #3
+line	adds w10, wsp, w11, lsl #2	ea4b2b2b	adds w10, wsp, w11, lsl #2
+line	sub x0, x1, #0	200000d1	sub x0, x1, #0
+line	sub x29, x30, #4095	ddff3fd1	sub x29, x30, #4095
+line	sub x3, sp, #1, lsl #12	e30740d1	sub x3, sp, #1, lsl #12
+line	sub sp, sp, #16	ff4300d1	sub sp, sp, #16
+line	sub x0, x1, #4096	200440d1	sub x0, x1, #1, lsl #12
+line	sub x0, x1, 8	202000d1	sub x0, x1, #8
+line	sub x0, x1, #0x10	204000d1	sub x0, x1, #16
+line	sub x0, x1, #-8	20200091	add x0, x1, #8
+line	sub w0, w1, #0	20000051	sub w0, w1, #0
+line	sub w29, w30, #4095, lsl #12	ddff7f51	sub w29, w30, #4095, lsl #12
+line	sub wsp, w3, #1	7f040051	sub wsp, w3, #1
+line	sub x0, x1, x2	200002cb	sub x0, x1, x2
+line	sub x29, x30, x28, lsl #63	ddff1ccb	sub x29, x30, x28, lsl #63
+line	sub x3, xzr, x4, lsr #1	e30744cb	sub x3, xzr, x4, lsr #1
+line	sub xzr, x5, xzr, asr #32	bf809fcb	sub xzr, x5, xzr, asr #32
+line	sub w0, w1, w2	2000024b	sub w0, w1, w2
+line	sub w29, w30, w28, lsl #31	dd7f1c4b	sub w29, w30, w28, lsl #31
+line	sub wzr, wzr, w4, asr #7	ff1f844b	sub wzr, wzr, w4, asr #7
+line	sub x0, x1, w2, uxtb	200022cb	sub x0, x1, w2, uxtb
+line	sub x3, x4, w5, uxth #1	832425cb	sub x3, x4, w5, uxth #1
+line	sub x6, x7, w8, uxtw #2	e64828cb	sub x6, x7, w8, uxtw #2
+line	sub x9, x10, x11, uxtx #3	496d2bcb	sub x9, x10, x11, uxtx #3
+line	sub x12, x13, w14, sxtb #4	ac912ecb	sub x12, x13, w14, sxtb #4
+line	sub x15, x16, w17, sxth	0fa231cb	sub x15, x16, w17, sxth
+line	sub x18, x19, w20, sxtw #1	72c634cb	sub x18, x19, w20, sxtw #1
+line	sub x21, x22, x23, sxtx	d5e237cb	sub x21, x22, x23, sxtx
+line	sub x24, sp, x25	f86339cb	sub x24, sp, x25
+line	sub x26, sp, x27, lsl #4	fa733bcb	sub x26, sp, x27, lsl #4
+line	sub sp, x28, x29	9f633dcb	sub sp, x28, x29
+line	sub sp, sp, x30, lsl #2	ff6b3ecb	sub sp, sp, x30, lsl #2
+line	sub w0, w1, w2, uxtb	2000224b	sub w0, w1, w2, uxtb
+line	sub w3, w4, w5, sxth #2	83a8254b	sub w3, w4, w5, sxth #2
+line	sub w6, wsp, w7	e643274b	sub w6, wsp, w7
+line	sub w8, wsp, w9, uxtw #3	e84f294b	sub w8, wsp, w9, lsl #3
+line	sub w10, wsp, w11, lsl #2	ea4b2b4b	sub w10, wsp, w11, lsl #2
+line	subs x0, x1, #0	200000f1	subs x0, x1, #0
+line	subs x29, x30, #4095	ddff3ff1	subs x29, x30, #4095
+line	subs x3, sp, #1, lsl #12	e30740f1	subs x3, sp, #1, lsl #12
+line	subs xzr, x7, #2730, lsl #12	ffa86af1	subs xzr, x7, #2730, lsl #12
+line	subs x0, x1, #4096	200440f1	subs x0, x1, #1, lsl #12
+line	subs x0, x1, 8	202000f1	subs x0, x1, #8
+line	subs x0, x1, #0x10	204000f1	subs x0, x1, #16
+line	subs x0, x1, #-8	202000b1	adds x0, x1, #8
+line	subs w0, w1, #0	20000071	subs w0, w1, #0
+line	subs w29, w30, #4095, lsl #12	ddff7f71	subs w29, w30, #4095, lsl #12
+line	subs wzr, wsp, #1	ff070071	subs wzr, wsp, #1
+line	subs x0, x1, x2	200002eb	subs x0, x1, x2
+line	subs x29, x30, x28, lsl #63	ddff1ceb	subs x29, x30, x28, lsl #63
+line	subs x3, xzr, x4, lsr #1	e30744eb	subs x3, xzr, x4, lsr #1
+line	subs xzr, x5, xzr, asr #32	bf809feb	subs xzr, x5, xzr, asr #32
+line	subs w0, w1, w2	2000026b	subs w0, w1, w2
+line	subs w29, w30, w28, lsl #31	dd7f1c6b	subs w29, w30, w28, lsl #31
+line	subs wzr, wzr, w4, asr #7	ff1f846b	subs wzr, wzr, w4, asr #7
+line	subs x0, x1, w2, uxtb	200022eb	subs x0, x1, w2, uxtb
+line	subs x3, x4, w5, uxth #1	832425eb	subs x3, x4, w5, uxth #1
+line	subs x6, x7, w8, uxtw #2	e64828eb	subs x6, x7, w8, uxtw #2
+line	subs x9, x10, x11, uxtx #3	496d2beb	subs x9, x10, x11, uxtx #3
+line	subs x12, x13, w14, sxtb #4	ac912eeb	subs x12, x13, w14, sxtb #4
+line	subs x15, x16, w17, sxth	0fa231eb	subs x15, x16, w17, sxth
+line	subs x18, x19, w20, sxtw #1	72c634eb	subs x18, x19, w20, sxtw #1
+line	subs x21, x22, x23, sxtx	d5e237eb	subs x21, x22, x23, sxtx
+line	subs x24, sp, x25	f86339eb	subs x24, sp, x25
+line	subs x26, sp, x27, lsl #4	fa733beb	subs x26, sp, x27, lsl #4
+line	subs w0, w1, w2, uxtb	2000226b	subs w0, w1, w2, uxtb
+line	subs w3, w4, w5, sxth #2	83a8256b	subs w3, w4, w5, sxth #2
+line	subs w6, wsp, w7	e643276b	subs w6, wsp, w7
+line	subs w8, wsp, w9, uxtw #3	e84f296b	subs w8, wsp, w9, lsl #3
+line	subs w10, wsp, w11, lsl #2	ea4b2b6b	subs w10, wsp, w11, lsl #2
+line	and x0, x1, #0xff	201c4092	and x0, x1, #0xff
+line	and x29, x30, #0x5555555555555555	ddf30092	and x29, x30, #0x5555555555555555
+line	and x2, xzr, #0x8000000000000001	e2074192	and x2, xzr, #0x8000000000000001
+line	and sp, x3, #0xfffffffffffffff0	7fec7c92	and sp, x3, #0xfffffffffffffff0
+line	and x4, x5, #0xffff0000ffff0000	a43c1092	and x4, x5, #0xffff0000ffff0000
+line	and x6, x7, #255	e61c4092	and x6, x7, #0xff
+line	and w0, w1, #0xf0f0f0f0	20cc0412	and w0, w1, #0xf0f0f0f0
+line	and w29, w30, #0x80000001	dd070112	and w29, w30, #0x80000001
+line	and wsp, w2, #0x7ffffffe	5f741f12	and wsp, w2, #0x7ffffffe
+line	and w3, w4, #-2	83781f12	and w3, w4, #0xfffffffe
+line	orr x0, x1, #0xff	201c40b2	orr x0, x1, #0xff
+line	orr x29, x30, #0x5555555555555555	ddf300b2	orr x29, x30, #0x5555555555555555
+line	orr x2, xzr, #0x8000000000000001	e20741b2	orr x2, xzr, #0x8000000000000001
+line	orr sp, x3, #0xfffffffffffffff0	7fec7cb2	orr sp, x3, #0xfffffffffffffff0
+line	orr x4, x5, #0xffff0000ffff0000	a43c10b2	orr x4, x5, #0xffff0000ffff0000
+line	orr x6, x7, #255	e61c40b2	orr x6, x7, #0xff
+line	orr w0, w1, #0xf0f0f0f0	20cc0432	orr w0, w1, #0xf0f0f0f0
+line	orr w29, w30, #0x80000001	dd070132	orr w29, w30, #0x80000001
+line	orr wsp, w2, #0x7ffffffe	5f741f32	orr wsp, w2, #0x7ffffffe
+line	orr w3, w4, #-2	83781f32	orr w3, w4, #0xfffffffe
+line	eor x0, x1, #0xff	201c40d2	eor x0, x1, #0xff
+line	eor x29, x30, #0x5555555555555555	ddf300d2	eor x29, x30, #0x5555555555555555
+line	eor x2, xzr, #0x8000000000000001	e20741d2	eor x2, xzr, #0x8000000000000001
+line	eor sp, x3, #0xfffffffffffffff0	7fec7cd2	eor sp, x3, #0xfffffffffffffff0
+line	eor x4, x5, #0xffff0000ffff0000	a43c10d2	eor x4, x5, #0xffff0000ffff0000
+line	eor x6, x7, #255	e61c40d2	eor x6, x7, #0xff
+line	eor w0, w1, #0xf0f0f0f0	20cc0452	eor w0, w1, #0xf0f0f0f0
+line	eor w29, w30, #0x80000001	dd070152	eor w29, w30, #0x80000001
+line	eor wsp, w2, #0x7ffffffe	5f741f52	eor wsp, w2, #0x7ffffffe
+line	eor w3, w4, #-2	83781f52	eor w3, w4, #0xfffffffe
+line	ands x0, x1, #0xff	201c40f2	ands x0, x1, #0xff
+line	ands x29, x30, #0x5555555555555555	ddf300f2	ands x29, x30, #0x5555555555555555
+line	ands x2, xzr, #0x8000000000000001	e20741f2	ands x2, xzr, #0x8000000000000001
+line	ands xzr, x3, #0xfffffffffffffff0	7fec7cf2	ands xzr, x3, #0xfffffffffffffff0
+line	ands x4, x5, #0xffff0000ffff0000	a43c10f2	ands x4, x5, #0xffff0000ffff0000
+line	ands x6, x7, #255	e61c40f2	ands x6, x7, #0xff
+line	ands w0, w1, #0xf0f0f0f0	20cc0472	ands w0, w1, #0xf0f0f0f0
+line	ands w29, w30, #0x80000001	dd070172	ands w29, w30, #0x80000001
+line	ands wzr, w2, #0x7ffffffe	5f741f72	ands wzr, w2, #0x7ffffffe
+line	ands w3, w4, #-2	83781f72	ands w3, w4, #0xfffffffe
+line	and x0, x1, x2	2000028a	and x0, x1, x2
+line	and x29, x30, x28, ror #63	ddffdc8a	and x29, x30, x28, ror #63
+line	and xzr, xzr, x3, lsr #1	ff07438a	and xzr, xzr, x3, lsr #1
+line	and x4, x5, xzr, asr #32	a4809f8a	and x4, x5, xzr, asr #32
+line	and w0, w1, w2, lsl #31	207c020a	and w0, w1, w2, lsl #31
+line	and w29, wzr, w28, ror #7	fd1fdc0a	and w29, wzr, w28, ror #7
+line	bic x0, x1, x2	2000228a	bic x0, x1, x2
+line	bic x29, x30, x28, ror #63	ddfffc8a	bic x29, x30, x28, ror #63
+line	bic xzr, xzr, x3, lsr #1	ff07638a	bic xzr, xzr, x3, lsr #1
+line	bic x4, x5, xzr, asr #32	a480bf8a	bic x4, x5, xzr, asr #32
+line	bic w0, w1, w2, lsl #31	207c220a	bic w0, w1, w2, lsl #31
+line	bic w29, wzr, w28, ror #7	fd1ffc0a	bic w29, wzr, w28, ror #7
+line	orr x0, x1, x2	200002aa	orr x0, x1, x2
+line	orr x29, x30, x28, ror #63	ddffdcaa	orr x29, x30, x28, ror #63
+line	orr xzr, xzr, x3, lsr #1	ff0743aa	orr xzr, xzr, x3, lsr #1
+line	orr x4, x5, xzr, asr #32	a4809faa	orr x4, x5, xzr, asr #32
+line	orr w0, w1, w2, lsl #31	207c022a	orr w0, w1, w2, lsl #31
+line	orr w29, wzr, w28, ror #7	fd1fdc2a	orr w29, wzr, w28, ror #7
+line	orn x0, x1, x2	200022aa	orn x0, x1, x2
+line	orn x29, x30, x28, ror #63	ddfffcaa	orn x29, x30, x28, ror #63
+line	orn xzr, xzr, x3, lsr #1	ff0763aa	orn xzr, xzr, x3, lsr #1
+line	orn x4, x5, xzr, asr #32	a480bfaa	orn x4, x5, xzr, asr #32
+line	orn w0, w1, w2, lsl #31	207c222a	orn w0, w1, w2, lsl #31
+line	orn w29, wzr, w28, ror #7	fd1ffc2a	orn w29, wzr, w28, ror #7
+line	eor x0, x1, x2	200002ca	eor x0, x1, x2
+line	eor x29, x30, x28, ror #63	ddffdcca	eor x29, x30, x28, ror #63
+line	eor xzr, xzr, x3, lsr #1	ff0743ca	eor xzr, xzr, x3, lsr #1
+line	eor x4, x5, xzr, asr #32	a4809fca	eor x4, x5, xzr, asr #32
+line	eor w0, w1, w2, lsl #31	207c024a	eor w0, w1, w2, lsl #31
+line	eor w29, wzr, w28, ror #7	fd1fdc4a	eor w29, wzr, w28, ror #7
+line	eon x0, x1, x2	200022ca	eon x0, x1, x2
+line	eon x29, x30, x28, ror #63	ddfffcca	eon x29, x30, x28, ror #63
+line	eon xzr, xzr, x3, lsr #1	ff0763ca	eon xzr, xzr, x3, lsr #1
+line	eon x4, x5, xzr, asr #32	a480bfca	eon x4, x5, xzr, asr #32
+line	eon w0, w1, w2, lsl #31	207c224a	eon w0, w1, w2, lsl #31
+line	eon w29, wzr, w28, ror #7	fd1ffc4a	eon w29, wzr, w28, ror #7
+line	ands x0, x1, x2	200002ea	ands x0, x1, x2
+line	ands x29, x30, x28, ror #63	ddffdcea	ands x29, x30, x28, ror #63
+line	ands xzr, xzr, x3, lsr #1	ff0743ea	ands xzr, xzr, x3, lsr #1
+line	ands x4, x5, xzr, asr #32	a4809fea	ands x4, x5, xzr, asr #32
+line	ands w0, w1, w2, lsl #31	207c026a	ands w0, w1, w2, lsl #31
+line	ands w29, wzr, w28, ror #7	fd1fdc6a	ands w29, wzr, w28, ror #7
+line	bics x0, x1, x2	200022ea	bics x0, x1, x2
+line	bics x29, x30, x28, ror #63	ddfffcea	bics x29, x30, x28, ror #63
+line	bics xzr, xzr, x3, lsr #1	ff0763ea	bics xzr, xzr, x3, lsr #1
+line	bics x4, x5, xzr, asr #32	a480bfea	bics x4, x5, xzr, asr #32
+line	bics w0, w1, w2, lsl #31	207c226a	bics w0, w1, w2, lsl #31
+line	bics w29, wzr, w28, ror #7	fd1ffc6a	bics w29, wzr, w28, ror #7
+line	movz x0, #0x0	000080d2	movz x0, #0x0
+line	movz x29, #0xffff, lsl #48	fdffffd2	movz x29, #0xffff, lsl #48
+line	movz xzr, #0x1234, lsl #16	9f46a2d2	movz xzr, #0x1234, lsl #16
+line	movz x30, #0xabcd, lsl #32	be79d5d2	movz x30, #0xabcd, lsl #32
+line	movz x1, #4660	814682d2	movz x1, #0x1234
+line	movz w0, #0x10	00028052	movz w0, #0x10
+line	movz w30, #0xffff, lsl #16	feffbf52	movz w30, #0xffff, lsl #16
+line	movn x0, #0x0	00008092	movn x0, #0x0
+line	movn x29, #0xffff, lsl #48	fdffff92	movn x29, #0xffff, lsl #48
+line	movn xzr, #0x1234, lsl #16	9f46a292	movn xzr, #0x1234, lsl #16
+line	movn x30, #0xabcd, lsl #32	be79d592	movn x30, #0xabcd, lsl #32
+line	movn x1, #4660	81468292	movn x1, #0x1234
+line	movn w0, #0x10	00028012	movn w0, #0x10
+line	movn w30, #0xffff, lsl #16	feffbf12	movn w30, #0xffff, lsl #16
+line	movk x0, #0x0	000080f2	movk x0, #0x0
+line	movk x29, #0xffff, lsl #48	fdfffff2	movk x29, #0xffff, lsl #48
+line	movk xzr, #0x1234, lsl #16	9f46a2f2	movk xzr, #0x1234, lsl #16
+line	movk x30, #0xabcd, lsl #32	be79d5f2	movk x30, #0xabcd, lsl #32
+line	movk x1, #4660	814682f2	movk x1, #0x1234
+line	movk w0, #0x10	00028072	movk w0, #0x10
+line	movk w30, #0xffff, lsl #16	feffbf72	movk w30, #0xffff, lsl #16
+line	madd x0, x1, x2, x3	200c029b	madd x0, x1, x2, x3
+line	madd x29, x30, xzr, x28	dd731f9b	madd x29, x30, xzr, x28
+line	madd w0, w1, w2, w3	200c021b	madd w0, w1, w2, w3
+line	madd wzr, w30, w29, wzr	df7f1d1b	madd wzr, w30, w29, wzr
+line	msub x0, x1, x2, x3	208c029b	msub x0, x1, x2, x3
+line	msub x29, x30, xzr, x28	ddf31f9b	msub x29, x30, xzr, x28
+line	msub w0, w1, w2, w3	208c021b	msub w0, w1, w2, w3
+line	msub wzr, w30, w29, wzr	dfff1d1b	msub wzr, w30, w29, wzr
+line	smaddl x0, w1, w2, x3	200c229b	smaddl x0, w1, w2, x3
+line	smaddl x29, w30, wzr, x28	dd733f9b	smaddl x29, w30, wzr, x28
+line	smsubl x0, w1, w2, x3	208c229b	smsubl x0, w1, w2, x3
+line	smsubl x29, w30, wzr, x28	ddf33f9b	smsubl x29, w30, wzr, x28
+line	umaddl x0, w1, w2, x3	200ca29b	umaddl x0, w1, w2, x3
+line	umaddl x29, w30, wzr, x28	dd73bf9b	umaddl x29, w30, wzr, x28
+line	umsubl x0, w1, w2, x3	208ca29b	umsubl x0, w1, w2, x3
+line	umsubl x29, w30, wzr, x28	ddf3bf9b	umsubl x29, w30, wzr, x28
+line	smulh x0, x1, x2	207c429b	smulh x0, x1, x2
+line	smulh xzr, x30, x29	df7f5d9b	smulh xzr, x30, x29
+line	umulh x0, x1, x2	207cc29b	umulh x0, x1, x2
+line	umulh xzr, x30, x29	df7fdd9b	umulh xzr, x30, x29
+line	udiv x0, x1, x2	2008c29a	udiv x0, x1, x2
+line	udiv x29, xzr, x30	fd0bde9a	udiv x29, xzr, x30
+line	udiv w0, w1, w2	2008c21a	udiv w0, w1, w2
+line	udiv wzr, w30, w29	df0bdd1a	udiv wzr, w30, w29
+line	sdiv x0, x1, x2	200cc29a	sdiv x0, x1, x2
+line	sdiv x29, xzr, x30	fd0fde9a	sdiv x29, xzr, x30
+line	sdiv w0, w1, w2	200cc21a	sdiv w0, w1, w2
+line	sdiv wzr, w30, w29	df0fdd1a	sdiv wzr, w30, w29
+line	lslv x0, x1, x2	2020c29a	lslv x0, x1, x2
+line	lslv x29, xzr, x30	fd23de9a	lslv x29, xzr, x30
+line	lslv w0, w1, w2	2020c21a	lslv w0, w1, w2
+line	lslv wzr, w30, w29	df23dd1a	lslv wzr, w30, w29
+line	lsrv x0, x1, x2	2024c29a	lsrv x0, x1, x2
+line	lsrv x29, xzr, x30	fd27de9a	lsrv x29, xzr, x30
+line	lsrv w0, w1, w2	2024c21a	lsrv w0, w1, w2
+line	lsrv wzr, w30, w29	df27dd1a	lsrv wzr, w30, w29
+line	asrv x0, x1, x2	2028c29a	asrv x0, x1, x2
+line	asrv x29, xzr, x30	fd2bde9a	asrv x29, xzr, x30
+line	asrv w0, w1, w2	2028c21a	asrv w0, w1, w2
+line	asrv wzr, w30, w29	df2bdd1a	asrv wzr, w30, w29
+line	rorv x0, x1, x2	202cc29a	rorv x0, x1, x2
+line	rorv x29, xzr, x30	fd2fde9a	rorv x29, xzr, x30
+line	rorv w0, w1, w2	202cc21a	rorv w0, w1, w2
+line	rorv wzr, w30, w29	df2fdd1a	rorv wzr, w30, w29
+line	rbit x0, x1	2000c0da	rbit x0, x1
+line	rbit x30, xzr	fe03c0da	rbit x30, xzr
+line	rbit w0, w1	2000c05a	rbit w0, w1
+line	rbit wzr, w29	bf03c05a	rbit wzr, w29
+line	rev16 x0, x1	2004c0da	rev16 x0, x1
+line	rev16 x30, xzr	fe07c0da	rev16 x30, xzr
+line	rev16 w0, w1	2004c05a	rev16 w0, w1
+line	rev16 wzr, w29	bf07c05a	rev16 wzr, w29
+line	rev x0, x1	200cc0da	rev x0, x1
+line	rev x30, xzr	fe0fc0da	rev x30, xzr
+line	rev w0, w1	2008c05a	rev w0, w1
+line	rev wzr, w29	bf0bc05a	rev wzr, w29
+line	clz x0, x1	2010c0da	clz x0, x1
+line	clz x30, xzr	fe13c0da	clz x30, xzr
+line	clz w0, w1	2010c05a	clz w0, w1
+line	clz wzr, w29	bf13c05a	clz wzr, w29
+line	cls x0, x1	2014c0da	cls x0, x1
+line	cls x30, xzr	fe17c0da	cls x30, xzr
+line	cls w0, w1	2014c05a	cls w0, w1
+line	cls wzr, w29	bf17c05a	cls wzr, w29
+line	rev32 x0, x1	2008c0da	rev32 x0, x1
+line	rev32 x30, xzr	fe0bc0da	rev32 x30, xzr
+line	sbfm x0, x1, #8, #31	207c4893	sbfm x0, x1, #8, #31
+line	sbfm x29, x30, #63, #63	ddff7f93	sbfm x29, x30, #63, #63
+line	sbfm w0, w1, #31, #0	20001f13	sbfm w0, w1, #31, #0
+line	sbfm wzr, wzr, #0, #31	ff7f0013	sbfm wzr, wzr, #0, #31
+line	bfm x0, x1, #8, #31	207c48b3	bfm x0, x1, #8, #31
+line	bfm x29, x30, #63, #63	ddff7fb3	bfm x29, x30, #63, #63
+line	bfm w0, w1, #31, #0	20001f33	bfm w0, w1, #31, #0
+line	bfm wzr, wzr, #0, #31	ff7f0033	bfm wzr, wzr, #0, #31
+line	ubfm x0, x1, #8, #31	207c48d3	ubfm x0, x1, #8, #31
+line	ubfm x29, x30, #63, #63	ddff7fd3	ubfm x29, x30, #63, #63
+line	ubfm w0, w1, #31, #0	20001f53	ubfm w0, w1, #31, #0
+line	ubfm wzr, wzr, #0, #31	ff7f0053	ubfm wzr, wzr, #0, #31
+line	extr x0, x1, x2, #0	2000c293	extr x0, x1, x2, #0
+line	extr x29, x30, xzr, #63	ddffdf93	extr x29, x30, xzr, #63
+line	extr w0, w1, w2, #31	207c8213	extr w0, w1, w2, #31
+line	csel x0, x1, x2, eq	2000829a	csel x0, x1, x2, eq
+line	csel x4, x5, x6, mi	a440869a	csel x4, x5, x6, mi
+line	csel x8, x9, x10, hi	28818a9a	csel x8, x9, x10, hi
+line	csel x12, x13, x14, gt	acc18e9a	csel x12, x13, x14, gt
+line	csel w29, wzr, w30, nv	fdf39e1a	csel w29, wzr, w30, nv
+line	csel xzr, x1, xzr, lt	3fb09f9a	csel xzr, x1, xzr, lt
+line	csel x0, x1, x2, hs	2020829a	csel x0, x1, x2, cs
+line	csel x0, x1, x2, LO	2030829a	csel x0, x1, x2, cc
+line	csinc x0, x1, x2, eq	2004829a	csinc x0, x1, x2, eq
+line	csinc x4, x5, x6, mi	a444869a	csinc x4, x5, x6, mi
+line	csinc x8, x9, x10, hi	28858a9a	csinc x8, x9, x10, hi
+line	csinc x12, x13, x14, gt	acc58e9a	csinc x12, x13, x14, gt
+line	csinc w29, wzr, w30, nv	fdf79e1a	csinc w29, wzr, w30, nv
+line	csinc xzr, x1, xzr, lt	3fb49f9a	csinc xzr, x1, xzr, lt
+line	csinc x0, x1, x2, hs	2024829a	csinc x0, x1, x2, cs
+line	csinc x0, x1, x2, LO	2034829a	csinc x0, x1, x2, cc
+line	csinv x0, x1, x2, eq	200082da	csinv x0, x1, x2, eq
+line	csinv x4, x5, x6, mi	a44086da	csinv x4, x5, x6, mi
+line	csinv x8, x9, x10, hi	28818ada	csinv x8, x9, x10, hi
+line	csinv x12, x13, x14, gt	acc18eda	csinv x12, x13, x14, gt
+line	csinv w29, wzr, w30, nv	fdf39e5a	csinv w29, wzr, w30, nv
+line	csinv xzr, x1, xzr, lt	3fb09fda	csinv xzr, x1, xzr, lt
+line	csinv x0, x1, x2, hs	202082da	csinv x0, x1, x2, cs
+line	csinv x0, x1, x2, LO	203082da	csinv x0, x1, x2, cc
+line	csneg x0, x1, x2, eq	200482da	csneg x0, x1, x2, eq
+line	csneg x4, x5, x6, mi	a44486da	csneg x4, x5, x6, mi
+line	csneg x8, x9, x10, hi	28858ada	csneg x8, x9, x10, hi
+line	csneg x12, x13, x14, gt	acc58eda	csneg x12, x13, x14, gt
+line	csneg w29, wzr, w30, nv	fdf79e5a	csneg w29, wzr, w30, nv
+line	csneg xzr, x1, xzr, lt	3fb49fda	csneg xzr, x1, xzr, lt
+line	csneg x0, x1, x2, hs	202482da	csneg x0, x1, x2, cs
+line	csneg x0, x1, x2, LO	203482da	csneg x0, x1, x2, cc
+line	adr x0, #0	00000010	adr x0, #0
+line	adr x29, #-1048576	1d008010	adr x29, #-1048576
+line	adr x30, #1048575	feff7f70	adr x30, #1048575
+line	adr xzr, #4	3f000010	adr xzr, #4
+line	adrp x0, #4096	000000b0	adrp x0, #4096
+line	adrp x29, #-4294967296	1d008090	adrp x29, #-4294967296
+line	adrp x30, #4294963200	feff7ff0	adrp x30, #4294963200
+line	adc x0, x1, x2	2000029a	adc x0, x1, x2
+line	adc xzr, x30, xzr	df031f9a	adc xzr, x30, xzr
+line	adc w0, w1, w2	2000021a	adc w0, w1, w2
+line	adc w29, wzr, w30	fd031e1a	adc w29, wzr, w30
+line	adcs x0, x1, x2	200002ba	adcs x0, x1, x2
+line	adcs xzr, x30, xzr	df031fba	adcs xzr, x30, xzr
+line	adcs w0, w1, w2	2000023a	adcs w0, w1, w2
+line	adcs w29, wzr, w30	fd031e3a	adcs w29, wzr, w30
+line	sbc x0, x1, x2	200002da	sbc x0, x1, x2
+line	sbc xzr, x30, xzr	df031fda	sbc xzr, x30, xzr
+line	sbc w0, w1, w2	2000025a	sbc w0, w1, w2
+line	sbc w29, wzr, w30	fd031e5a	sbc w29, wzr, w30
+line	sbcs x0, x1, x2	200002fa	sbcs x0, x1, x2
+line	sbcs xzr, x30, xzr	df031ffa	sbcs xzr, x30, xzr
+line	sbcs w0, w1, w2	2000027a	sbcs w0, w1, w2
+line	sbcs w29, wzr, w30	fd031e7a	sbcs w29, wzr, w30
+line	ccmp x0, x1, #0, eq	000041fa	ccmp x0, x1, #0, eq
+line	ccmp x30, xzr, #15, nv	cff35ffa	ccmp x30, xzr, #15, nv
+line	ccmp w0, w1, #4, lt	04b0417a	ccmp w0, w1, #4, lt
+line	ccmp x0, #5, #0, eq	000845fa	ccmp x0, #5, #0, eq
+line	ccmp xzr, #31, #8, al	e8eb5ffa	ccmp xzr, #31, #8, al
+line	ccmp w29, #0, #15, ge	afab407a	ccmp w29, #0, #15, ge
+line	ccmn x0, x1, #0, eq	000041ba	ccmn x0, x1, #0, eq
+line	ccmn x30, xzr, #15, nv	cff35fba	ccmn x30, xzr, #15, nv
+line	ccmn w0, w1, #4, lt	04b0413a	ccmn w0, w1, #4, lt
+line	ccmn x0, #5, #0, eq	000845ba	ccmn x0, #5, #0, eq
+line	ccmn xzr, #31, #8, al	e8eb5fba	ccmn xzr, #31, #8, al
+line	ccmn w29, #0, #15, ge	afab403a	ccmn w29, #0, #15, ge
+line	mov x0, x1	e00301aa	orr x0, xzr, x1
+line	mov w0, w1	e003012a	orr w0, wzr, w1
+line	mov x29, xzr	fd031faa	orr x29, xzr, xzr
+line	mov sp, x0	1f000091	add sp, x0, #0
+line	mov x0, sp	e0030091	add x0, sp, #0
+line	mov wsp, w1	3f000011	add wsp, w1, #0
+line	mov x0, #5	a00080d2	movz x0, #0x5
+line	mov x0, #0x10000	2000a0d2	movz x0, #0x1, lsl #16
+line	mov w0, #0xffff0000	e0ffbf52	movz w0, #0xffff, lsl #16
+line	mov x30, #0xffff000000000000	feffffd2	movz x30, #0xffff, lsl #48
+line	mov x0, #-1	00008092	movn x0, #0x0
+line	mov w0, #-2	20008012	movn w0, #0x1
+line	mov x1, #0xffffffffffff1234	61b99d92	movn x1, #0xedcb
+line	mov w2, #0xffffedcb	82468212	movn w2, #0x1234
+line	mov x0, #0x5555555555555555	e0f300b2	orr x0, xzr, #0x5555555555555555
+line	mov w0, #0x80000001	e0070132	orr w0, wzr, #0x80000001
+line	mov sp, #0xff00	ff1f78b2	orr sp, xzr, #0xff00
+line	cmp x0, x1	1f0001eb	subs xzr, x0, x1
+line	cmp x0, #4	1f1000f1	subs xzr, x0, #4
+line	cmp sp, #16	ff4300f1	subs xzr, sp, #16
+line	cmp w0, w1, lsl #2	1f08016b	subs wzr, w0, w1, lsl #2
+line	cmp x0, w1, uxtw	1f4021eb	subs xzr, x0, w1, uxtw
+line	cmn x0, x1	1f0001ab	adds xzr, x0, x1
+line	cmn x0, #4	1f1000b1	adds xzr, x0, #4
+line	cmn sp, #16	ff4300b1	adds xzr, sp, #16
+line	cmn w0, w1, lsl #2	1f08012b	adds wzr, w0, w1, lsl #2
+line	cmn x0, w1, uxtw	1f4021ab	adds xzr, x0, w1, uxtw
+line	tst x0, x1	1f0001ea	ands xzr, x0, x1
+line	tst x0, #0xff	1f1c40f2	ands xzr, x0, #0xff
+line	tst w0, #0xf	1f0c0072	ands wzr, w0, #0xf
+line	tst x0, x1, ror #3	1f0cc1ea	ands xzr, x0, x1, ror #3
+line	neg x0, x1	e00301cb	sub x0, xzr, x1
+line	neg x0, x1, lsl #3	e00f01cb	sub x0, xzr, x1, lsl #3
+line	neg w5, w6	e503064b	sub w5, wzr, w6
+line	negs x0, x1	e00301eb	subs x0, xzr, x1
+line	negs x0, x1, lsl #3	e00f01eb	subs x0, xzr, x1, lsl #3
+line	negs w5, w6	e503066b	subs w5, wzr, w6
+line	mvn x0, x1	e00321aa	orn x0, xzr, x1
+line	mvn x0, x1, lsl #3	e00f21aa	orn x0, xzr, x1, lsl #3
+line	mvn w5, w6	e503262a	orn w5, wzr, w6
+line	ngc x0, x1	e00301da	sbc x0, xzr, x1
+line	ngc w0, w1	e003015a	sbc w0, wzr, w1
+line	ngcs x0, x1	e00301fa	sbcs x0, xzr, x1
+line	ngcs w0, w1	e003017a	sbcs w0, wzr, w1
+line	mul x0, x1, x2	207c029b	madd x0, x1, x2, xzr
+line	mul w0, w1, w2	207c021b	madd w0, w1, w2, wzr
+line	mneg x0, x1, x2	20fc029b	msub x0, x1, x2, xzr
+line	mneg w0, w1, w2	20fc021b	msub w0, w1, w2, wzr
+line	smull x0, w1, w2	207c229b	smaddl x0, w1, w2, xzr
+line	umull x0, w1, w2	207ca29b	umaddl x0, w1, w2, xzr
+line	smnegl x0, w1, w2	20fc229b	smsubl x0, w1, w2, xzr
+line	umnegl x0, w1, w2	20fca29b	umsubl x0, w1, w2, xzr
+line	lsl x0, x1, #4	20ec7cd3	ubfm x0, x1, #60, #59
+line	lsl x0, x1, #63	200041d3	ubfm x0, x1, #1, #0
+line	lsl w0, w1, #0	207c0053	ubfm w0, w1, #0, #31
+line	lsl w0, w1, #31	20000153	ubfm w0, w1, #1, #0
+line	lsl x0, x1, x2	2020c29a	lslv x0, x1, x2
+line	lsl w0, w1, w2	2020c21a	lslv w0, w1, w2
+line	lsr x0, x1, #4	20fc44d3	ubfm x0, x1, #4, #63
+line	lsr x0, x1, #63	20fc7fd3	ubfm x0, x1, #63, #63
+line	lsr w0, w1, #0	207c0053	ubfm w0, w1, #0, #31
+line	lsr w0, w1, #31	207c1f53	ubfm w0, w1, #31, #31
+line	lsr x0, x1, x2	2024c29a	lsrv x0, x1, x2
+line	lsr w0, w1, w2	2024c21a	lsrv w0, w1, w2
+line	asr x0, x1, #4	20fc4493	sbfm x0, x1, #4, #63
+line	asr x0, x1, #63	20fc7f93	sbfm x0, x1, #63, #63
+line	asr w0, w1, #0	207c0013	sbfm w0, w1, #0, #31
+line	asr w0, w1, #31	207c1f13	sbfm w0, w1, #31, #31
+line	asr x0, x1, x2	2028c29a	asrv x0, x1, x2
+line	asr w0, w1, w2	2028c21a	asrv w0, w1, w2
+line	ror x0, x1, #8	2020c193	extr x0, x1, x1, #8
+line	ror w0, w1, #31	207c8113	extr w0, w1, w1, #31
+line	ror x0, x1, x2	202cc29a	rorv x0, x1, x2
+line	ubfx x0, x1, #4, #8	202c44d3	ubfm x0, x1, #4, #11
+line	ubfx x0, x1, #0, #64	20fc40d3	ubfm x0, x1, #0, #63
+line	ubfx w0, w1, #31, #1	207c1f53	ubfm w0, w1, #31, #31
+line	sbfx x0, x1, #4, #8	202c4493	sbfm x0, x1, #4, #11
+line	sbfx x0, x1, #0, #64	20fc4093	sbfm x0, x1, #0, #63
+line	sbfx w0, w1, #31, #1	207c1f13	sbfm w0, w1, #31, #31
+line	bfxil x0, x1, #4, #8	202c44b3	bfm x0, x1, #4, #11
+line	bfxil x0, x1, #0, #64	20fc40b3	bfm x0, x1, #0, #63
+line	bfxil w0, w1, #31, #1	207c1f33	bfm w0, w1, #31, #31
+line	ubfiz x0, x1, #4, #8	201c7cd3	ubfm x0, x1, #60, #7
+line	ubfiz x0, x1, #0, #64	20fc40d3	ubfm x0, x1, #0, #63
+line	ubfiz w0, w1, #31, #1	20000153	ubfm w0, w1, #1, #0
+line	sbfiz x0, x1, #4, #8	201c7c93	sbfm x0, x1, #60, #7
+line	sbfiz x0, x1, #0, #64	20fc4093	sbfm x0, x1, #0, #63
+line	sbfiz w0, w1, #31, #1	20000113	sbfm w0, w1, #1, #0
+line	bfi x0, x1, #4, #8	201c7cb3	bfm x0, x1, #60, #7
+line	bfi x0, x1, #0, #64	20fc40b3	bfm x0, x1, #0, #63
+line	bfi w0, w1, #31, #1	20000133	bfm w0, w1, #1, #0
+line	uxtb w0, w1	201c0053	ubfm w0, w1, #0, #7
+line	uxth w0, w1	203c0053	ubfm w0, w1, #0, #15
+line	sxtb w0, w1	201c0013	sbfm w0, w1, #0, #7
+line	sxtb x0, w1	201c4093	sbfm x0, x1, #0, #7
+line	sxth w0, w1	203c0013	sbfm w0, w1, #0, #15
+line	sxth x0, w1	203c4093	sbfm x0, x1, #0, #15
+line	sxtw x0, w1	207c4093	sbfm x0, x1, #0, #31
+line	cset x0, eq	e0179f9a	csinc x0, xzr, xzr, ne
+line	cset w0, hi	e0979f1a	csinc w0, wzr, wzr, ls
+line	csetm x0, eq	e0139fda	csinv x0, xzr, xzr, ne
+line	csetm w0, hi	e0939f5a	csinv w0, wzr, wzr, ls
+line	cinc x0, x1, ge	20b4819a	csinc x0, x1, x1, lt
+line	cinc w0, w1, mi	2054811a	csinc w0, w1, w1, pl
+line	cinv x0, x1, ge	20b081da	csinv x0, x1, x1, lt
+line	cinv w0, w1, mi	2050815a	csinv w0, w1, w1, pl
+line	cneg x0, x1, ge	20b481da	csneg x0, x1, x1, lt
+line	cneg w0, w1, mi	2054815a	csneg w0, w1, w1, pl
+line	ldr x0, [x1]	200040f9	ldr x0, [x1]
+line	ldr x29, [sp, #32760]	fdff7ff9	ldr x29, [sp, #32760]
+line	ldr x30, [x2, #8]	5e0440f9	ldr x30, [x2, #8]
+line	ldr x4, [x5, #-8]	a4805ff8	ldur x4, [x5, #-8]
+line	ldr x0, [x1, #-256]!	200c50f8	ldr x0, [x1, #-256]!
+line	ldr x29, [sp, #255]!	fdff4ff8	ldr x29, [sp, #255]!
+line	ldr x0, [x1], #-256	200450f8	ldr x0, [x1], #-256
+line	ldr x29, [sp], #255	fdf74ff8	ldr x29, [sp], #255
+line	ldr x0, [x1, x2]	206862f8	ldr x0, [x1, x2]
+line	ldr x3, [x4, x5, lsl #3]	837865f8	ldr x3, [x4, x5, lsl #3]
+line	ldr x6, [sp, w7, uxtw]	e64b67f8	ldr x6, [sp, w7, uxtw]
+line	ldr x8, [x9, w10, sxtw #3]	28d96af8	ldr x8, [x9, w10, sxtw #3]
+line	ldr x11, [x12, x13, sxtx]	8be96df8	ldr x11, [x12, x13, sxtx]
+line	ldr x29, [x30, xzr, sxtx #3]	ddfb7ff8	ldr x29, [x30, xzr, sxtx #3]
+line	ldr x14, [x15, x16, lsl #0]	ee6970f8	ldr x14, [x15, x16]
+line	str x0, [x1]	200000f9	str x0, [x1]
+line	str x29, [sp, #32760]	fdff3ff9	str x29, [sp, #32760]
+line	str x30, [x2, #8]	5e0400f9	str x30, [x2, #8]
+line	str xzr, [x3]	7f0000f9	str xzr, [x3]
+line	str x4, [x5, #-8]	a4801ff8	stur x4, [x5, #-8]
+line	str x0, [x1, #-256]!	200c10f8	str x0, [x1, #-256]!
+line	str x29, [sp, #255]!	fdff0ff8	str x29, [sp, #255]!
+line	str x0, [x1], #-256	200410f8	str x0, [x1], #-256
+line	str x29, [sp], #255	fdf70ff8	str x29, [sp], #255
+line	str x0, [x1, x2]	206822f8	str x0, [x1, x2]
+line	str x3, [x4, x5, lsl #3]	837825f8	str x3, [x4, x5, lsl #3]
+line	str x6, [sp, w7, uxtw]	e64b27f8	str x6, [sp, w7, uxtw]
+line	str x8, [x9, w10, sxtw #3]	28d92af8	str x8, [x9, w10, sxtw #3]
+line	str x11, [x12, x13, sxtx]	8be92df8	str x11, [x12, x13, sxtx]
+line	str x29, [x30, xzr, sxtx #3]	ddfb3ff8	str x29, [x30, xzr, sxtx #3]
+line	str x14, [x15, x16, lsl #0]	ee6930f8	str x14, [x15, x16]
+line	ldr w0, [x1]	200040b9	ldr w0, [x1]
+line	ldr w29, [sp, #16380]	fdff7fb9	ldr w29, [sp, #16380]
+line	ldr w30, [x2, #4]	5e0440b9	ldr w30, [x2, #4]
+line	ldr w4, [x5, #-4]	a4c05fb8	ldur w4, [x5, #-4]
+line	ldr w0, [x1, #-256]!	200c50b8	ldr w0, [x1, #-256]!
+line	ldr w29, [sp, #255]!	fdff4fb8	ldr w29, [sp, #255]!
+line	ldr w0, [x1], #-256	200450b8	ldr w0, [x1], #-256
+line	ldr w29, [sp], #255	fdf74fb8	ldr w29, [sp], #255
+line	ldr w0, [x1, x2]	206862b8	ldr w0, [x1, x2]
+line	ldr w3, [x4, x5, lsl #2]	837865b8	ldr w3, [x4, x5, lsl #2]
+line	ldr w6, [sp, w7, uxtw]	e64b67b8	ldr w6, [sp, w7, uxtw]
+line	ldr w8, [x9, w10, sxtw #2]	28d96ab8	ldr w8, [x9, w10, sxtw #2]
+line	ldr w11, [x12, x13, sxtx]	8be96db8	ldr w11, [x12, x13, sxtx]
+line	ldr w29, [x30, xzr, sxtx #2]	ddfb7fb8	ldr w29, [x30, xzr, sxtx #2]
+line	ldr w14, [x15, x16, lsl #0]	ee6970b8	ldr w14, [x15, x16]
+line	str w0, [x1]	200000b9	str w0, [x1]
+line	str w29, [sp, #16380]	fdff3fb9	str w29, [sp, #16380]
+line	str w30, [x2, #4]	5e0400b9	str w30, [x2, #4]
+line	str wzr, [x3]	7f0000b9	str wzr, [x3]
+line	str w4, [x5, #-4]	a4c01fb8	stur w4, [x5, #-4]
+line	str w0, [x1, #-256]!	200c10b8	str w0, [x1, #-256]!
+line	str w29, [sp, #255]!	fdff0fb8	str w29, [sp, #255]!
+line	str w0, [x1], #-256	200410b8	str w0, [x1], #-256
+line	str w29, [sp], #255	fdf70fb8	str w29, [sp], #255
+line	str w0, [x1, x2]	206822b8	str w0, [x1, x2]
+line	str w3, [x4, x5, lsl #2]	837825b8	str w3, [x4, x5, lsl #2]
+line	str w6, [sp, w7, uxtw]	e64b27b8	str w6, [sp, w7, uxtw]
+line	str w8, [x9, w10, sxtw #2]	28d92ab8	str w8, [x9, w10, sxtw #2]
+line	str w11, [x12, x13, sxtx]	8be92db8	str w11, [x12, x13, sxtx]
+line	str w29, [x30, xzr, sxtx #2]	ddfb3fb8	str w29, [x30, xzr, sxtx #2]
+line	str w14, [x15, x16, lsl #0]	ee6930b8	str w14, [x15, x16]
+line	ldrb w0, [x1]	20004039	ldrb w0, [x1]
+line	ldrb w29, [sp, #4095]	fdff7f39	ldrb w29, [sp, #4095]
+line	ldrb w30, [x2, #1]	5e044039	ldrb w30, [x2, #1]
+line	ldrb w4, [x5, #-1]	a4f05f38	ldurb w4, [x5, #-1]
+line	ldrb w0, [x1, #-256]!	200c5038	ldrb w0, [x1, #-256]!
+line	ldrb w29, [sp, #255]!	fdff4f38	ldrb w29, [sp, #255]!
+line	ldrb w0, [x1], #-256	20045038	ldrb w0, [x1], #-256
+line	ldrb w29, [sp], #255	fdf74f38	ldrb w29, [sp], #255
+line	ldrb w0, [x1, x2]	20686238	ldrb w0, [x1, x2]
+line	ldrb w3, [x4, x5, lsl #0]	83786538	ldrb w3, [x4, x5, lsl #0]
+line	ldrb w6, [sp, w7, uxtw]	e64b6738	ldrb w6, [sp, w7, uxtw]
+line	ldrb w8, [x9, w10, sxtw #0]	28d96a38	ldrb w8, [x9, w10, sxtw #0]
+line	ldrb w11, [x12, x13, sxtx]	8be96d38	ldrb w11, [x12, x13, sxtx]
+line	ldrb w29, [x30, xzr, sxtx #0]	ddfb7f38	ldrb w29, [x30, xzr, sxtx #0]
+line	ldrb w14, [x15, x16, lsl #0]	ee797038	ldrb w14, [x15, x16, lsl #0]
+line	strb w0, [x1]	20000039	strb w0, [x1]
+line	strb w29, [sp, #4095]	fdff3f39	strb w29, [sp, #4095]
+line	strb w30, [x2, #1]	5e040039	strb w30, [x2, #1]
+line	strb wzr, [x3]	7f000039	strb wzr, [x3]
+line	strb w4, [x5, #-1]	a4f01f38	sturb w4, [x5, #-1]
+line	strb w0, [x1, #-256]!	200c1038	strb w0, [x1, #-256]!
+line	strb w29, [sp, #255]!	fdff0f38	strb w29, [sp, #255]!
+line	strb w0, [x1], #-256	20041038	strb w0, [x1], #-256
+line	strb w29, [sp], #255	fdf70f38	strb w29, [sp], #255
+line	strb w0, [x1, x2]	20682238	strb w0, [x1, x2]
+line	strb w3, [x4, x5, lsl #0]	83782538	strb w3, [x4, x5, lsl #0]
+line	strb w6, [sp, w7, uxtw]	e64b2738	strb w6, [sp, w7, uxtw]
+line	strb w8, [x9, w10, sxtw #0]	28d92a38	strb w8, [x9, w10, sxtw #0]
+line	strb w11, [x12, x13, sxtx]	8be92d38	strb w11, [x12, x13, sxtx]
+line	strb w29, [x30, xzr, sxtx #0]	ddfb3f38	strb w29, [x30, xzr, sxtx #0]
+line	strb w14, [x15, x16, lsl #0]	ee793038	strb w14, [x15, x16, lsl #0]
+line	ldrh w0, [x1]	20004079	ldrh w0, [x1]
+line	ldrh w29, [sp, #8190]	fdff7f79	ldrh w29, [sp, #8190]
+line	ldrh w30, [x2, #2]	5e044079	ldrh w30, [x2, #2]
+line	ldrh w4, [x5, #-2]	a4e05f78	ldurh w4, [x5, #-2]
+line	ldrh w0, [x1, #-256]!	200c5078	ldrh w0, [x1, #-256]!
+line	ldrh w29, [sp, #255]!	fdff4f78	ldrh w29, [sp, #255]!
+line	ldrh w0, [x1], #-256	20045078	ldrh w0, [x1], #-256
+line	ldrh w29, [sp], #255	fdf74f78	ldrh w29, [sp], #255
+line	ldrh w0, [x1, x2]	20686278	ldrh w0, [x1, x2]
+line	ldrh w3, [x4, x5, lsl #1]	83786578	ldrh w3, [x4, x5, lsl #1]
+line	ldrh w6, [sp, w7, uxtw]	e64b6778	ldrh w6, [sp, w7, uxtw]
+line	ldrh w8, [x9, w10, sxtw #1]	28d96a78	ldrh w8, [x9, w10, sxtw #1]
+line	ldrh w11, [x12, x13, sxtx]	8be96d78	ldrh w11, [x12, x13, sxtx]
+line	ldrh w29, [x30, xzr, sxtx #1]	ddfb7f78	ldrh w29, [x30, xzr, sxtx #1]
+line	ldrh w14, [x15, x16, lsl #0]	ee697078	ldrh w14, [x15, x16]
+line	strh w0, [x1]	20000079	strh w0, [x1]
+line	strh w29, [sp, #8190]	fdff3f79	strh w29, [sp, #8190]
+line	strh w30, [x2, #2]	5e040079	strh w30, [x2, #2]
+line	strh wzr, [x3]	7f000079	strh wzr, [x3]
+line	strh w4, [x5, #-2]	a4e01f78	sturh w4, [x5, #-2]
+line	strh w0, [x1, #-256]!	200c1078	strh w0, [x1, #-256]!
+line	strh w29, [sp, #255]!	fdff0f78	strh w29, [sp, #255]!
+line	strh w0, [x1], #-256	20041078	strh w0, [x1], #-256
+line	strh w29, [sp], #255	fdf70f78	strh w29, [sp], #255
+line	strh w0, [x1, x2]	20682278	strh w0, [x1, x2]
+line	strh w3, [x4, x5, lsl #1]	83782578	strh w3, [x4, x5, lsl #1]
+line	strh w6, [sp, w7, uxtw]	e64b2778	strh w6, [sp, w7, uxtw]
+line	strh w8, [x9, w10, sxtw #1]	28d92a78	strh w8, [x9, w10, sxtw #1]
+line	strh w11, [x12, x13, sxtx]	8be92d78	strh w11, [x12, x13, sxtx]
+line	strh w29, [x30, xzr, sxtx #1]	ddfb3f78	strh w29, [x30, xzr, sxtx #1]
+line	strh w14, [x15, x16, lsl #0]	ee693078	strh w14, [x15, x16]
+line	ldrsb x0, [x1]	20008039	ldrsb x0, [x1]
+line	ldrsb x29, [sp, #4095]	fdffbf39	ldrsb x29, [sp, #4095]
+line	ldrsb x30, [x2, #1]	5e048039	ldrsb x30, [x2, #1]
+line	ldrsb x4, [x5, #-1]	a4f09f38	ldursb x4, [x5, #-1]
+line	ldrsb x0, [x1, #-256]!	200c9038	ldrsb x0, [x1, #-256]!
+line	ldrsb x29, [sp, #255]!	fdff8f38	ldrsb x29, [sp, #255]!
+line	ldrsb x0, [x1], #-256	20049038	ldrsb x0, [x1], #-256
+line	ldrsb x29, [sp], #255	fdf78f38	ldrsb x29, [sp], #255
+line	ldrsb x0, [x1, x2]	2068a238	ldrsb x0, [x1, x2]
+line	ldrsb x3, [x4, x5, lsl #0]	8378a538	ldrsb x3, [x4, x5, lsl #0]
+line	ldrsb x6, [sp, w7, uxtw]	e64ba738	ldrsb x6, [sp, w7, uxtw]
+line	ldrsb x8, [x9, w10, sxtw #0]	28d9aa38	ldrsb x8, [x9, w10, sxtw #0]
+line	ldrsb x11, [x12, x13, sxtx]	8be9ad38	ldrsb x11, [x12, x13, sxtx]
+line	ldrsb x29, [x30, xzr, sxtx #0]	ddfbbf38	ldrsb x29, [x30, xzr, sxtx #0]
+line	ldrsb x14, [x15, x16, lsl #0]	ee79b038	ldrsb x14, [x15, x16, lsl #0]
+line	ldrsh x0, [x1]	20008079	ldrsh x0, [x1]
+line	ldrsh x29, [sp, #8190]	fdffbf79	ldrsh x29, [sp, #8190]
+line	ldrsh x30, [x2, #2]	5e048079	ldrsh x30, [x2, #2]
+line	ldrsh x4, [x5, #-2]	a4e09f78	ldursh x4, [x5, #-2]
+line	ldrsh x0, [x1, #-256]!	200c9078	ldrsh x0, [x1, #-256]!
+line	ldrsh x29, [sp, #255]!	fdff8f78	ldrsh x29, [sp, #255]!
+line	ldrsh x0, [x1], #-256	20049078	ldrsh x0, [x1], #-256
+line	ldrsh x29, [sp], #255	fdf78f78	ldrsh x29, [sp], #255
+line	ldrsh x0, [x1, x2]	2068a278	ldrsh x0, [x1, x2]
+line	ldrsh x3, [x4, x5, lsl #1]	8378a578	ldrsh x3, [x4, x5, lsl #1]
+line	ldrsh x6, [sp, w7, uxtw]	e64ba778	ldrsh x6, [sp, w7, uxtw]
+line	ldrsh x8, [x9, w10, sxtw #1]	28d9aa78	ldrsh x8, [x9, w10, sxtw #1]
+line	ldrsh x11, [x12, x13, sxtx]	8be9ad78	ldrsh x11, [x12, x13, sxtx]
+line	ldrsh x29, [x30, xzr, sxtx #1]	ddfbbf78	ldrsh x29, [x30, xzr, sxtx #1]
+line	ldrsh x14, [x15, x16, lsl #0]	ee69b078	ldrsh x14, [x15, x16]
+line	ldrsw x0, [x1]	200080b9	ldrsw x0, [x1]
+line	ldrsw x29, [sp, #16380]	fdffbfb9	ldrsw x29, [sp, #16380]
+line	ldrsw x30, [x2, #4]	5e0480b9	ldrsw x30, [x2, #4]
+line	ldrsw x4, [x5, #-4]	a4c09fb8	ldursw x4, [x5, #-4]
+line	ldrsw x0, [x1, #-256]!	200c90b8	ldrsw x0, [x1, #-256]!
+line	ldrsw x29, [sp, #255]!	fdff8fb8	ldrsw x29, [sp, #255]!
+line	ldrsw x0, [x1], #-256	200490b8	ldrsw x0, [x1], #-256
+line	ldrsw x29, [sp], #255	fdf78fb8	ldrsw x29, [sp], #255
+line	ldrsw x0, [x1, x2]	2068a2b8	ldrsw x0, [x1, x2]
+line	ldrsw x3, [x4, x5, lsl #2]	8378a5b8	ldrsw x3, [x4, x5, lsl #2]
+line	ldrsw x6, [sp, w7, uxtw]	e64ba7b8	ldrsw x6, [sp, w7, uxtw]
+line	ldrsw x8, [x9, w10, sxtw #2]	28d9aab8	ldrsw x8, [x9, w10, sxtw #2]
+line	ldrsw x11, [x12, x13, sxtx]	8be9adb8	ldrsw x11, [x12, x13, sxtx]
+line	ldrsw x29, [x30, xzr, sxtx #2]	ddfbbfb8	ldrsw x29, [x30, xzr, sxtx #2]
+line	ldrsw x14, [x15, x16, lsl #0]	ee69b0b8	ldrsw x14, [x15, x16]
+line	ldur x0, [x1]	200040f8	ldur x0, [x1]
+line	ldur x29, [sp, #-256]	fd0350f8	ldur x29, [sp, #-256]
+line	ldur x30, [x2, #255]	5ef04ff8	ldur x30, [x2, #255]
+line	stur x0, [x1]	200000f8	stur x0, [x1]
+line	stur x29, [sp, #-256]	fd0310f8	stur x29, [sp, #-256]
+line	stur x30, [x2, #255]	5ef00ff8	stur x30, [x2, #255]
+line	ldur w0, [x1]	200040b8	ldur w0, [x1]
+line	ldur w29, [sp, #-256]	fd0350b8	ldur w29, [sp, #-256]
+line	ldur w30, [x2, #255]	5ef04fb8	ldur w30, [x2, #255]
+line	stur w0, [x1]	200000b8	stur w0, [x1]
+line	stur w29, [sp, #-256]	fd0310b8	stur w29, [sp, #-256]
+line	stur w30, [x2, #255]	5ef00fb8	stur w30, [x2, #255]
+line	ldurb w0, [x1]	20004038	ldurb w0, [x1]
+line	ldurb w29, [sp, #-256]	fd035038	ldurb w29, [sp, #-256]
+line	ldurb w30, [x2, #255]	5ef04f38	ldurb w30, [x2, #255]
+line	sturb w0, [x1]	20000038	sturb w0, [x1]
+line	sturb w29, [sp, #-256]	fd031038	sturb w29, [sp, #-256]
+line	sturb w30, [x2, #255]	5ef00f38	sturb w30, [x2, #255]
+line	ldurh w0, [x1]	20004078	ldurh w0, [x1]
+line	ldurh w29, [sp, #-256]	fd035078	ldurh w29, [sp, #-256]
+line	ldurh w30, [x2, #255]	5ef04f78	ldurh w30, [x2, #255]
+line	sturh w0, [x1]	20000078	sturh w0, [x1]
+line	sturh w29, [sp, #-256]	fd031078	sturh w29, [sp, #-256]
+line	sturh w30, [x2, #255]	5ef00f78	sturh w30, [x2, #255]
+line	ldursb x0, [x1]	20008038	ldursb x0, [x1]
+line	ldursb x29, [sp, #-256]	fd039038	ldursb x29, [sp, #-256]
+line	ldursb x30, [x2, #255]	5ef08f38	ldursb x30, [x2, #255]
+line	ldursh x0, [x1]	20008078	ldursh x0, [x1]
+line	ldursh x29, [sp, #-256]	fd039078	ldursh x29, [sp, #-256]
+line	ldursh x30, [x2, #255]	5ef08f78	ldursh x30, [x2, #255]
+line	ldursw x0, [x1]	200080b8	ldursw x0, [x1]
+line	ldursw x29, [sp, #-256]	fd0390b8	ldursw x29, [sp, #-256]
+line	ldursw x30, [x2, #255]	5ef08fb8	ldursw x30, [x2, #255]
+line	ldrsb w0, [x1]	2000c039	ldrsb w0, [x1]
+line	ldrsb w29, [sp, #4095]	fdffff39	ldrsb w29, [sp, #4095]
+line	ldrsb w0, [x1, x2]	2068e238	ldrsb w0, [x1, x2]
+line	ldrsb w3, [x4, w5, sxtw]	83c8e538	ldrsb w3, [x4, w5, sxtw]
+line	ldrsh w0, [x1]	2000c079	ldrsh w0, [x1]
+line	ldrsh w29, [sp, #8190]	fdffff79	ldrsh w29, [sp, #8190]
+line	ldrsh w0, [x1, x2]	2068e278	ldrsh w0, [x1, x2]
+line	ldrsh w3, [x4, w5, sxtw]	83c8e578	ldrsh w3, [x4, w5, sxtw]
+line	ldr x0, #8	40000058	ldr x0, #8
+line	ldr w30, #-1048576	1e008018	ldr w30, #-1048576
+line	ldr x1, #1048572	e1ff7f58	ldr x1, #1048572
+line	ldrsw x0, #4	20000098	ldrsw x0, #4
+line	ldrsw x29, #-4	fdffff98	ldrsw x29, #-4
+line	ldr s0, #8	4000001c	ldr s0, #8
+line	ldr d31, #-4	ffffff5c	ldr d31, #-4
+line	ldr q1, #1048572	e1ff7f9c	ldr q1, #1048572
+line	stp x29, x30, [sp, #-16]!	fd7bbfa9	stp x29, x30, [sp, #-16]!
+line	stp x0, x1, [x2]	400400a9	stp x0, x1, [x2]
+line	stp x3, x4, [x5, #504]	a3901fa9	stp x3, x4, [x5, #504]
+line	stp x6, x7, [sp], #-512	e61fa0a8	stp x6, x7, [sp], #-512
+line	stp xzr, x8, [x9, #-8]	3fa13fa9	stp xzr, x8, [x9, #-8]
+line	stp w0, w1, [x2, #252]	40841f29	stp w0, w1, [x2, #252]
+line	stp w3, w4, [sp, #-256]!	e313a029	stp w3, w4, [sp, #-256]!
+line	stp w5, wzr, [x6], #4	c5fc8028	stp w5, wzr, [x6], #4
+line	stp s0, s1, [x2]	4004002d	stp s0, s1, [x2]
+line	stp s8, s9, [sp, #252]	e8a71f2d	stp s8, s9, [sp, #252]
+line	stp s30, s31, [x3, #-256]!	7e7ca02d	stp s30, s31, [x3, #-256]!
+line	stp s4, s5, [x6], #4	c494802c	stp s4, s5, [x6], #4
+line	stp d0, d1, [x2]	4004006d	stp d0, d1, [x2]
+line	stp d8, d9, [sp, #504]	e8a71f6d	stp d8, d9, [sp, #504]
+line	stp d30, d31, [x3, #-512]!	7e7ca06d	stp d30, d31, [x3, #-512]!
+line	stp d4, d5, [x6], #8	c494806c	stp d4, d5, [x6], #8
+line	stp q0, q1, [x2]	400400ad	stp q0, q1, [x2]
+line	stp q8, q9, [sp, #1008]	e8a71fad	stp q8, q9, [sp, #1008]
+line	stp q30, q31, [x3, #-1024]!	7e7ca0ad	stp q30, q31, [x3, #-1024]!
+line	stp q4, q5, [x6], #16	c49480ac	stp q4, q5, [x6], #16
+line	ldp x29, x30, [sp, #-16]!	fd7bffa9	ldp x29, x30, [sp, #-16]!
+line	ldp x0, x1, [x2]	400440a9	ldp x0, x1, [x2]
+line	ldp x3, x4, [x5, #504]	a3905fa9	ldp x3, x4, [x5, #504]
+line	ldp x6, x7, [sp], #-512	e61fe0a8	ldp x6, x7, [sp], #-512
+line	ldp xzr, x8, [x9, #-8]	3fa17fa9	ldp xzr, x8, [x9, #-8]
+line	ldp w0, w1, [x2, #252]	40845f29	ldp w0, w1, [x2, #252]
+line	ldp w3, w4, [sp, #-256]!	e313e029	ldp w3, w4, [sp, #-256]!
+line	ldp w5, wzr, [x6], #4	c5fcc028	ldp w5, wzr, [x6], #4
+line	ldp s0, s1, [x2]	4004402d	ldp s0, s1, [x2]
+line	ldp s8, s9, [sp, #252]	e8a75f2d	ldp s8, s9, [sp, #252]
+line	ldp s30, s31, [x3, #-256]!	7e7ce02d	ldp s30, s31, [x3, #-256]!
+line	ldp s4, s5, [x6], #4	c494c02c	ldp s4, s5, [x6], #4
+line	ldp d0, d1, [x2]	4004406d	ldp d0, d1, [x2]
+line	ldp d8, d9, [sp, #504]	e8a75f6d	ldp d8, d9, [sp, #504]
+line	ldp d30, d31, [x3, #-512]!	7e7ce06d	ldp d30, d31, [x3, #-512]!
+line	ldp d4, d5, [x6], #8	c494c06c	ldp d4, d5, [x6], #8
+line	ldp q0, q1, [x2]	400440ad	ldp q0, q1, [x2]
+line	ldp q8, q9, [sp, #1008]	e8a75fad	ldp q8, q9, [sp, #1008]
+line	ldp q30, q31, [x3, #-1024]!	7e7ce0ad	ldp q30, q31, [x3, #-1024]!
+line	ldp q4, q5, [x6], #16	c494c0ac	ldp q4, q5, [x6], #16
+line	ldpsw x0, x1, [x2, #4]	40844069	ldpsw x0, x1, [x2, #4]
+line	ldpsw x29, x30, [sp, #-256]!	fd7be069	ldpsw x29, x30, [sp, #-256]!
+line	ldpsw x3, x4, [x5], #252	a390df68	ldpsw x3, x4, [x5], #252
+line	ldr b0, [x1]	2000403d	ldr b0, [x1]
+line	ldr b31, [sp, #4095]	ffff7f3d	ldr b31, [sp, #4095]
+line	ldr b2, [x3, #-256]!	620c503c	ldr b2, [x3, #-256]!
+line	ldr b4, [x5], #255	a4f44f3c	ldr b4, [x5], #255
+line	ldr b6, [x7, x8, lsl #0]	e678683c	ldr b6, [x7, x8, lsl #0]
+line	ldr b9, [x10, w11, sxtw]	49c96b3c	ldr b9, [x10, w11, sxtw]
+line	ldr b12, [x13, #-8]	ac815f3c	ldur b12, [x13, #-8]
+line	ldr h0, [x1]	2000407d	ldr h0, [x1]
+line	ldr h31, [sp, #8190]	ffff7f7d	ldr h31, [sp, #8190]
+line	ldr h2, [x3, #-256]!	620c507c	ldr h2, [x3, #-256]!
+line	ldr h4, [x5], #255	a4f44f7c	ldr h4, [x5], #255
+line	ldr h6, [x7, x8, lsl #1]	e678687c	ldr h6, [x7, x8, lsl #1]
+line	ldr h9, [x10, w11, sxtw]	49c96b7c	ldr h9, [x10, w11, sxtw]
+line	ldr h12, [x13, #-8]	ac815f7c	ldur h12, [x13, #-8]
+line	ldr s0, [x1]	200040bd	ldr s0, [x1]
+line	ldr s31, [sp, #16380]	ffff7fbd	ldr s31, [sp, #16380]
+line	ldr s2, [x3, #-256]!	620c50bc	ldr s2, [x3, #-256]!
+line	ldr s4, [x5], #255	a4f44fbc	ldr s4, [x5], #255
+line	ldr s6, [x7, x8, lsl #2]	e67868bc	ldr s6, [x7, x8, lsl #2]
+line	ldr s9, [x10, w11, sxtw]	49c96bbc	ldr s9, [x10, w11, sxtw]
+line	ldr s12, [x13, #-8]	ac815fbc	ldur s12, [x13, #-8]
+line	ldr d0, [x1]	200040fd	ldr d0, [x1]
+line	ldr d31, [sp, #32760]	ffff7ffd	ldr d31, [sp, #32760]
+line	ldr d2, [x3, #-256]!	620c50fc	ldr d2, [x3, #-256]!
+line	ldr d4, [x5], #255	a4f44ffc	ldr d4, [x5], #255
+line	ldr d6, [x7, x8, lsl #3]	e67868fc	ldr d6, [x7, x8, lsl #3]
+line	ldr d9, [x10, w11, sxtw]	49c96bfc	ldr d9, [x10, w11, sxtw]
+line	ldr d12, [x13, #-8]	ac815ffc	ldur d12, [x13, #-8]
+line	ldr q0, [x1]	2000c03d	ldr q0, [x1]
+line	ldr q31, [sp, #65520]	ffffff3d	ldr q31, [sp, #65520]
+line	ldr q2, [x3, #-256]!	620cd03c	ldr q2, [x3, #-256]!
+line	ldr q4, [x5], #255	a4f4cf3c	ldr q4, [x5], #255
+line	ldr q6, [x7, x8, lsl #4]	e678e83c	ldr q6, [x7, x8, lsl #4]
+line	ldr q9, [x10, w11, sxtw]	49c9eb3c	ldr q9, [x10, w11, sxtw]
+line	ldr q12, [x13, #-8]	ac81df3c	ldur q12, [x13, #-8]
+line	str b0, [x1]	2000003d	str b0, [x1]
+line	str b31, [sp, #4095]	ffff3f3d	str b31, [sp, #4095]
+line	str b2, [x3, #-256]!	620c103c	str b2, [x3, #-256]!
+line	str b4, [x5], #255	a4f40f3c	str b4, [x5], #255
+line	str b6, [x7, x8, lsl #0]	e678283c	str b6, [x7, x8, lsl #0]
+line	str b9, [x10, w11, sxtw]	49c92b3c	str b9, [x10, w11, sxtw]
+line	str b12, [x13, #-8]	ac811f3c	stur b12, [x13, #-8]
+line	str h0, [x1]	2000007d	str h0, [x1]
+line	str h31, [sp, #8190]	ffff3f7d	str h31, [sp, #8190]
+line	str h2, [x3, #-256]!	620c107c	str h2, [x3, #-256]!
+line	str h4, [x5], #255	a4f40f7c	str h4, [x5], #255
+line	str h6, [x7, x8, lsl #1]	e678287c	str h6, [x7, x8, lsl #1]
+line	str h9, [x10, w11, sxtw]	49c92b7c	str h9, [x10, w11, sxtw]
+line	str h12, [x13, #-8]	ac811f7c	stur h12, [x13, #-8]
+line	str s0, [x1]	200000bd	str s0, [x1]
+line	str s31, [sp, #16380]	ffff3fbd	str s31, [sp, #16380]
+line	str s2, [x3, #-256]!	620c10bc	str s2, [x3, #-256]!
+line	str s4, [x5], #255	a4f40fbc	str s4, [x5], #255
+line	str s6, [x7, x8, lsl #2]	e67828bc	str s6, [x7, x8, lsl #2]
+line	str s9, [x10, w11, sxtw]	49c92bbc	str s9, [x10, w11, sxtw]
+line	str s12, [x13, #-8]	ac811fbc	stur s12, [x13, #-8]
+line	str d0, [x1]	200000fd	str d0, [x1]
+line	str d31, [sp, #32760]	ffff3ffd	str d31, [sp, #32760]
+line	str d2, [x3, #-256]!	620c10fc	str d2, [x3, #-256]!
+line	str d4, [x5], #255	a4f40ffc	str d4, [x5], #255
+line	str d6, [x7, x8, lsl #3]	e67828fc	str d6, [x7, x8, lsl #3]
+line	str d9, [x10, w11, sxtw]	49c92bfc	str d9, [x10, w11, sxtw]
+line	str d12, [x13, #-8]	ac811ffc	stur d12, [x13, #-8]
+line	str q0, [x1]	2000803d	str q0, [x1]
+line	str q31, [sp, #65520]	ffffbf3d	str q31, [sp, #65520]
+line	str q2, [x3, #-256]!	620c903c	str q2, [x3, #-256]!
+line	str q4, [x5], #255	a4f48f3c	str q4, [x5], #255
+line	str q6, [x7, x8, lsl #4]	e678a83c	str q6, [x7, x8, lsl #4]
+line	str q9, [x10, w11, sxtw]	49c9ab3c	str q9, [x10, w11, sxtw]
+line	str q12, [x13, #-8]	ac819f3c	stur q12, [x13, #-8]
+line	ldur b1, [x2, #-256]	4100503c	ldur b1, [x2, #-256]
+line	ldur h1, [x2, #-256]	4100507c	ldur h1, [x2, #-256]
+line	ldur s1, [x2, #-256]	410050bc	ldur s1, [x2, #-256]
+line	ldur d1, [x2, #-256]	410050fc	ldur d1, [x2, #-256]
+line	ldur q1, [x2, #-256]	4100d03c	ldur q1, [x2, #-256]
+line	stur b1, [x2, #-256]	4100103c	stur b1, [x2, #-256]
+line	stur h1, [x2, #-256]	4100107c	stur h1, [x2, #-256]
+line	stur s1, [x2, #-256]	410010bc	stur s1, [x2, #-256]
+line	stur d1, [x2, #-256]	410010fc	stur d1, [x2, #-256]
+line	stur q1, [x2, #-256]	4100903c	stur q1, [x2, #-256]
+line	ld1 {v0.8b}, [x0]	0070400c	ld1 {v0.8b}, [x0]
+line	ld1 {v3.16b}, [x1]	2370404c	ld1 {v3.16b}, [x1]
+line	ld1 {v6.4h}, [x2]	4674400c	ld1 {v6.4h}, [x2]
+line	ld1 {v9.8h}, [x3]	6974404c	ld1 {v9.8h}, [x3]
+line	ld1 {v12.2s}, [x4]	8c78400c	ld1 {v12.2s}, [x4]
+line	ld1 {v15.4s}, [x5]	af78404c	ld1 {v15.4s}, [x5]
+line	ld1 {v18.2d}, [x6]	d27c404c	ld1 {v18.2d}, [x6]
+line	ld1 {v31.2d}, [sp]	ff7f404c	ld1 {v31.2d}, [sp]
+line	ld1 {v0.1d}, [x1]	207c400c	ld1 {v0.1d}, [x1]
+line	ld1 {v0.16b}, [x0], #16	0070df4c	ld1 {v0.16b}, [x0], #16
+line	ld1 {v0.16b}, [sp], x30	e073de4c	ld1 {v0.16b}, [sp], x30
+line	ld1 {v5.8b}, [x2], #8	4570df0c	ld1 {v5.8b}, [x2], #8
+line	ld1 {v0.8b, v1.8b}, [x0]	00a0400c	ld1 {v0.8b, v1.8b}, [x0]
+line	ld1 {v3.16b, v4.16b}, [x1]	23a0404c	ld1 {v3.16b, v4.16b}, [x1]
+line	ld1 {v6.4h, v7.4h}, [x2]	46a4400c	ld1 {v6.4h, v7.4h}, [x2]
+line	ld1 {v9.8h, v10.8h}, [x3]	69a4404c	ld1 {v9.8h, v10.8h}, [x3]
+line	ld1 {v12.2s, v13.2s}, [x4]	8ca8400c	ld1 {v12.2s, v13.2s}, [x4]
+line	ld1 {v15.4s, v16.4s}, [x5]	afa8404c	ld1 {v15.4s, v16.4s}, [x5]
+line	ld1 {v18.2d, v19.2d}, [x6]	d2ac404c	ld1 {v18.2d, v19.2d}, [x6]
+line	ld1 {v31.2d, v0.2d}, [sp]	ffaf404c	ld1 {v31.2d, v0.2d}, [sp]
+line	ld1 {v0.1d}, [x1]	207c400c	ld1 {v0.1d}, [x1]
+line	ld1 {v0.16b, v1.16b}, [x0], #32	00a0df4c	ld1 {v0.16b, v1.16b}, [x0], #32
+line	ld1 {v0.16b, v1.16b}, [sp], x30	e0a3de4c	ld1 {v0.16b, v1.16b}, [sp], x30
+line	ld1 {v5.8b, v6.8b}, [x2], #16	45a0df0c	ld1 {v5.8b, v6.8b}, [x2], #16
+line	ld1 {v0.4s-v1.4s}, [x3]	60a8404c	ld1 {v0.4s, v1.4s}, [x3]
+line	ld1 {v0.8b, v1.8b, v2.8b}, [x0]	0060400c	ld1 {v0.8b, v1.8b, v2.8b}, [x0]
+line	ld1 {v6.4h, v7.4h, v8.4h}, [x2]	4664400c	ld1 {v6.4h, v7.4h, v8.4h}, [x2]
+line	ld1 {v12.2s, v13.2s, v14.2s}, [x4]	8c68400c	ld1 {v12.2s, v13.2s, v14.2s}, [x4]
+line	ld1 {v18.2d, v19.2d, v20.2d}, [x6]	d26c404c	ld1 {v18.2d, v19.2d, v20.2d}, [x6]
+line	ld1 {v31.2d, v0.2d, v1.2d}, [sp]	ff6f404c	ld1 {v31.2d, v0.2d, v1.2d}, [sp]
+line	ld1 {v0.1d}, [x1]	207c400c	ld1 {v0.1d}, [x1]
+line	ld1 {v0.16b, v1.16b, v2.16b}, [x0], #48	0060df4c	ld1 {v0.16b, v1.16b, v2.16b}, [x0], #48
+line	ld1 {v0.16b, v1.16b, v2.16b}, [sp], x30	e063de4c	ld1 {v0.16b, v1.16b, v2.16b}, [sp], x30
+line	ld1 {v5.8b, v6.8b, v7.8b}, [x2], #24	4560df0c	ld1 {v5.8b, v6.8b, v7.8b}, [x2], #24
+line	ld1 {v0.4s-v2.4s}, [x3]	6068404c	ld1 {v0.4s, v1.4s, v2.4s}, [x3]
+line	ld1 {v0.8b, v1.8b, v2.8b, v3.8b}, [x0]	0020400c	ld1 {v0.8b, v1.8b, v2.8b, v3.8b}, [x0]
+line	ld1 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]	4624400c	ld1 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]
+line	ld1 {v12.2s, v13.2s, v14.2s, v15.2s}, [x4]	8c28400c	ld1 {v12.2s, v13.2s, v14.2s, v15.2s}, [x4]
+line	ld1 {v18.2d, v19.2d, v20.2d, v21.2d}, [x6]	d22c404c	ld1 {v18.2d, v19.2d, v20.2d, v21.2d}, [x6]
+line	ld1 {v31.2d, v0.2d, v1.2d, v2.2d}, [sp]	ff2f404c	ld1 {v31.2d, v0.2d, v1.2d, v2.2d}, [sp]
+line	ld1 {v0.1d}, [x1]	207c400c	ld1 {v0.1d}, [x1]
+line	ld1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #64	0020df4c	ld1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #64
+line	ld1 {v0.16b, v1.16b, v2.16b, v3.16b}, [sp], x30	e023de4c	ld1 {v0.16b, v1.16b, v2.16b, v3.16b}, [sp], x30
+line	ld1 {v5.8b, v6.8b, v7.8b, v8.8b}, [x2], #32	4520df0c	ld1 {v5.8b, v6.8b, v7.8b, v8.8b}, [x2], #32
+line	ld1 {v0.4s-v3.4s}, [x3]	6028404c	ld1 {v0.4s, v1.4s, v2.4s, v3.4s}, [x3]
+line	st1 {v0.8b}, [x0]	0070000c	st1 {v0.8b}, [x0]
+line	st1 {v3.16b}, [x1]	2370004c	st1 {v3.16b}, [x1]
+line	st1 {v6.4h}, [x2]	4674000c	st1 {v6.4h}, [x2]
+line	st1 {v9.8h}, [x3]	6974004c	st1 {v9.8h}, [x3]
+line	st1 {v12.2s}, [x4]	8c78000c	st1 {v12.2s}, [x4]
+line	st1 {v15.4s}, [x5]	af78004c	st1 {v15.4s}, [x5]
+line	st1 {v18.2d}, [x6]	d27c004c	st1 {v18.2d}, [x6]
+line	st1 {v31.2d}, [sp]	ff7f004c	st1 {v31.2d}, [sp]
+line	st1 {v0.1d}, [x1]	207c000c	st1 {v0.1d}, [x1]
+line	st1 {v0.16b}, [x0], #16	00709f4c	st1 {v0.16b}, [x0], #16
+line	st1 {v0.16b}, [sp], x30	e0739e4c	st1 {v0.16b}, [sp], x30
+line	st1 {v5.8b}, [x2], #8	45709f0c	st1 {v5.8b}, [x2], #8
+line	st1 {v0.8b, v1.8b}, [x0]	00a0000c	st1 {v0.8b, v1.8b}, [x0]
+line	st1 {v3.16b, v4.16b}, [x1]	23a0004c	st1 {v3.16b, v4.16b}, [x1]
+line	st1 {v6.4h, v7.4h}, [x2]	46a4000c	st1 {v6.4h, v7.4h}, [x2]
+line	st1 {v9.8h, v10.8h}, [x3]	69a4004c	st1 {v9.8h, v10.8h}, [x3]
+line	st1 {v12.2s, v13.2s}, [x4]	8ca8000c	st1 {v12.2s, v13.2s}, [x4]
+line	st1 {v15.4s, v16.4s}, [x5]	afa8004c	st1 {v15.4s, v16.4s}, [x5]
+line	st1 {v18.2d, v19.2d}, [x6]	d2ac004c	st1 {v18.2d, v19.2d}, [x6]
+line	st1 {v31.2d, v0.2d}, [sp]	ffaf004c	st1 {v31.2d, v0.2d}, [sp]
+line	st1 {v0.1d}, [x1]	207c000c	st1 {v0.1d}, [x1]
+line	st1 {v0.16b, v1.16b}, [x0], #32	00a09f4c	st1 {v0.16b, v1.16b}, [x0], #32
+line	st1 {v0.16b, v1.16b}, [sp], x30	e0a39e4c	st1 {v0.16b, v1.16b}, [sp], x30
+line	st1 {v5.8b, v6.8b}, [x2], #16	45a09f0c	st1 {v5.8b, v6.8b}, [x2], #16
+line	st1 {v0.4s-v1.4s}, [x3]	60a8004c	st1 {v0.4s, v1.4s}, [x3]
+line	st1 {v0.8b, v1.8b, v2.8b}, [x0]	0060000c	st1 {v0.8b, v1.8b, v2.8b}, [x0]
+line	st1 {v6.4h, v7.4h, v8.4h}, [x2]	4664000c	st1 {v6.4h, v7.4h, v8.4h}, [x2]
+line	st1 {v12.2s, v13.2s, v14.2s}, [x4]	8c68000c	st1 {v12.2s, v13.2s, v14.2s}, [x4]
+line	st1 {v18.2d, v19.2d, v20.2d}, [x6]	d26c004c	st1 {v18.2d, v19.2d, v20.2d}, [x6]
+line	st1 {v31.2d, v0.2d, v1.2d}, [sp]	ff6f004c	st1 {v31.2d, v0.2d, v1.2d}, [sp]
+line	st1 {v0.1d}, [x1]	207c000c	st1 {v0.1d}, [x1]
+line	st1 {v0.16b, v1.16b, v2.16b}, [x0], #48	00609f4c	st1 {v0.16b, v1.16b, v2.16b}, [x0], #48
+line	st1 {v0.16b, v1.16b, v2.16b}, [sp], x30	e0639e4c	st1 {v0.16b, v1.16b, v2.16b}, [sp], x30
+line	st1 {v5.8b, v6.8b, v7.8b}, [x2], #24	45609f0c	st1 {v5.8b, v6.8b, v7.8b}, [x2], #24
+line	st1 {v0.4s-v2.4s}, [x3]	6068004c	st1 {v0.4s, v1.4s, v2.4s}, [x3]
+line	st1 {v0.8b, v1.8b, v2.8b, v3.8b}, [x0]	0020000c	st1 {v0.8b, v1.8b, v2.8b, v3.8b}, [x0]
+line	st1 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]	4624000c	st1 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]
+line	st1 {v12.2s, v13.2s, v14.2s, v15.2s}, [x4]	8c28000c	st1 {v12.2s, v13.2s, v14.2s, v15.2s}, [x4]
+line	st1 {v18.2d, v19.2d, v20.2d, v21.2d}, [x6]	d22c004c	st1 {v18.2d, v19.2d, v20.2d, v21.2d}, [x6]
+line	st1 {v31.2d, v0.2d, v1.2d, v2.2d}, [sp]	ff2f004c	st1 {v31.2d, v0.2d, v1.2d, v2.2d}, [sp]
+line	st1 {v0.1d}, [x1]	207c000c	st1 {v0.1d}, [x1]
+line	st1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #64	00209f4c	st1 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0], #64
+line	st1 {v0.16b, v1.16b, v2.16b, v3.16b}, [sp], x30	e0239e4c	st1 {v0.16b, v1.16b, v2.16b, v3.16b}, [sp], x30
+line	st1 {v5.8b, v6.8b, v7.8b, v8.8b}, [x2], #32	45209f0c	st1 {v5.8b, v6.8b, v7.8b, v8.8b}, [x2], #32
+line	st1 {v0.4s-v3.4s}, [x3]	6028004c	st1 {v0.4s, v1.4s, v2.4s, v3.4s}, [x3]
+line	b #0	00000014	b #0
+line	b #134217724	ffffff15	b #134217724
+line	b #-134217728	00000016	b #-134217728
+line	bl #4	01000094	bl #4
+line	bl #-8	feffff97	bl #-8
+line	bl #134217724	ffffff95	bl #134217724
+line	b.eq #-32	00ffff54	b.eq #-32
+line	b.ne #-28	21ffff54	b.ne #-28
+line	b.cs #-24	42ffff54	b.cs #-24
+line	b.cc #-20	63ffff54	b.cc #-20
+line	b.mi #-16	84ffff54	b.mi #-16
+line	b.pl #-12	a5ffff54	b.pl #-12
+line	b.vs #-8	c6ffff54	b.vs #-8
+line	b.vc #-4	e7ffff54	b.vc #-4
+line	b.hi #0	08000054	b.hi #0
+line	b.ls #4	29000054	b.ls #4
+line	b.ge #8	4a000054	b.ge #8
+line	b.lt #12	6b000054	b.lt #12
+line	b.gt #16	8c000054	b.gt #16
+line	b.le #20	ad000054	b.le #20
+line	b.al #24	ce000054	b.al #24
+line	b.nv #28	ef000054	b.nv #28
+line	b.eq #1048572	e0ff7f54	b.eq #1048572
+line	b.ne #-1048576	01008054	b.ne #-1048576
+line	b.hs #8	42000054	b.cs #8
+line	b.lo #8	43000054	b.cc #8
+line	cbz x0, #0	000000b4	cbz x0, #0
+line	cbz w30, #-1048576	1e008034	cbz w30, #-1048576
+line	cbz xzr, #1048572	ffff7fb4	cbz xzr, #1048572
+line	cbnz x0, #0	000000b5	cbnz x0, #0
+line	cbnz w30, #-1048576	1e008035	cbnz w30, #-1048576
+line	cbnz xzr, #1048572	ffff7fb5	cbnz xzr, #1048572
+line	tbz x0, #63, #32764	e0fffbb6	tbz x0, #63, #32764
+line	tbz w30, #31, #-32768	1e00fc36	tbz w30, #31, #-32768
+line	tbz w0, #0, #4	20000036	tbz w0, #0, #4
+line	tbz x1, #32, #0	010000b6	tbz x1, #32, #0
+line	tbz x2, #3, #8	42001836	tbz w2, #3, #8
+line	tbnz x0, #63, #32764	e0fffbb7	tbnz x0, #63, #32764
+line	tbnz w30, #31, #-32768	1e00fc37	tbnz w30, #31, #-32768
+line	tbnz w0, #0, #4	20000037	tbnz w0, #0, #4
+line	tbnz x1, #32, #0	010000b7	tbnz x1, #32, #0
+line	tbnz x2, #3, #8	42001837	tbnz w2, #3, #8
+line	br x0	00001fd6	br x0
+line	br x30	c0031fd6	br x30
+line	blr x1	20003fd6	blr x1
+line	blr x29	a0033fd6	blr x29
+line	ret	c0035fd6	ret
+line	ret x0	00005fd6	ret x0
+line	ret x30	c0035fd6	ret
+line	eret	e0039fd6	eret
+line	nop	1f2003d5	nop
+line	yield	3f2003d5	yield
+line	wfe	5f2003d5	wfe
+line	wfi	7f2003d5	wfi
+line	sev	9f2003d5	sev
+line	sevl	bf2003d5	sevl
+line	hint #6	df2003d5	hint #6
+line	hint #127	ff2f03d5	hint #127
+line	hint #0	1f2003d5	nop
+line	dmb sy	bf3f03d5	dmb sy
+line	dmb st	bf3e03d5	dmb st
+line	dmb ld	bf3d03d5	dmb ld
+line	dmb ish	bf3b03d5	dmb ish
+line	dmb ishst	bf3a03d5	dmb ishst
+line	dmb ishld	bf3903d5	dmb ishld
+line	dmb nsh	bf3703d5	dmb nsh
+line	dmb nshst	bf3603d5	dmb nshst
+line	dmb nshld	bf3503d5	dmb nshld
+line	dmb osh	bf3303d5	dmb osh
+line	dmb oshst	bf3203d5	dmb oshst
+line	dmb oshld	bf3103d5	dmb oshld
+line	dmb #8	bf3803d5	dmb #8
+line	dmb #15	bf3f03d5	dmb sy
+line	dsb sy	9f3f03d5	dsb sy
+line	dsb st	9f3e03d5	dsb st
+line	dsb ld	9f3d03d5	dsb ld
+line	dsb ish	9f3b03d5	dsb ish
+line	dsb ishst	9f3a03d5	dsb ishst
+line	dsb ishld	9f3903d5	dsb ishld
+line	dsb nsh	9f3703d5	dsb nsh
+line	dsb nshst	9f3603d5	dsb nshst
+line	dsb nshld	9f3503d5	dsb nshld
+line	dsb osh	9f3303d5	dsb osh
+line	dsb oshst	9f3203d5	dsb oshst
+line	dsb oshld	9f3103d5	dsb oshld
+line	dsb #8	9f3803d5	dsb #8
+line	dsb #15	9f3f03d5	dsb sy
+line	isb	df3f03d5	isb
+line	isb #5	df3503d5	isb #5
+line	isb sy	df3f03d5	isb
+line	mrs x3, nzcv	03423bd5	mrs x3, nzcv
+line	mrs x3, fpcr	03443bd5	mrs x3, fpcr
+line	mrs x3, fpsr	23443bd5	mrs x3, fpsr
+line	mrs x3, tpidr_el0	43d03bd5	mrs x3, tpidr_el0
+line	mrs x3, tpidrro_el0	63d03bd5	mrs x3, tpidrro_el0
+line	mrs x3, midr_el1	030038d5	mrs x3, midr_el1
+line	mrs x3, mpidr_el1	a30038d5	mrs x3, mpidr_el1
+line	mrs x3, ctr_el0	23003bd5	mrs x3, ctr_el0
+line	mrs x3, dczid_el0	e3003bd5	mrs x3, dczid_el0
+line	mrs x3, cntfrq_el0	03e03bd5	mrs x3, cntfrq_el0
+line	mrs x3, cntvct_el0	43e03bd5	mrs x3, cntvct_el0
+line	mrs x3, sctlr_el1	031038d5	mrs x3, sctlr_el1
+line	mrs x3, ttbr0_el1	032038d5	mrs x3, ttbr0_el1
+line	mrs x3, ttbr1_el1	232038d5	mrs x3, ttbr1_el1
+line	mrs x3, tcr_el1	432038d5	mrs x3, tcr_el1
+line	mrs x3, mair_el1	03a238d5	mrs x3, mair_el1
+line	mrs x3, vbar_el1	03c038d5	mrs x3, vbar_el1
+line	mrs x3, esr_el1	035238d5	mrs x3, esr_el1
+line	mrs x3, far_el1	036038d5	mrs x3, far_el1
+line	mrs x3, spsr_el1	034038d5	mrs x3, spsr_el1
+line	mrs x3, elr_el1	234038d5	mrs x3, elr_el1
+line	mrs x3, sp_el0	034138d5	mrs x3, sp_el0
+line	mrs x3, spsel	034238d5	mrs x3, spsel
+line	mrs x3, currentel	434238d5	mrs x3, currentel
+line	mrs x3, daif	23423bd5	mrs x3, daif
+line	mrs x3, pan	634238d5	mrs x3, pan
+line	mrs xzr, s3_7_c15_c15_7	ffff3fd5	mrs xzr, s3_7_c15_c15_7
+line	mrs x5, s3_3_c4_c2_0	05423bd5	mrs x5, nzcv
+line	mrs x6, NZCV	06423bd5	mrs x6, nzcv
+line	msr nzcv, x4	04421bd5	msr nzcv, x4
+line	msr fpcr, x4	04441bd5	msr fpcr, x4
+line	msr fpsr, x4	24441bd5	msr fpsr, x4
+line	msr tpidr_el0, x4	44d01bd5	msr tpidr_el0, x4
+line	msr sctlr_el1, x4	041018d5	msr sctlr_el1, x4
+line	msr ttbr0_el1, x4	042018d5	msr ttbr0_el1, x4
+line	msr ttbr1_el1, x4	242018d5	msr ttbr1_el1, x4
+line	msr tcr_el1, x4	442018d5	msr tcr_el1, x4
+line	msr mair_el1, x4	04a218d5	msr mair_el1, x4
+line	msr vbar_el1, x4	04c018d5	msr vbar_el1, x4
+line	msr esr_el1, x4	045218d5	msr esr_el1, x4
+line	msr far_el1, x4	046018d5	msr far_el1, x4
+line	msr spsr_el1, x4	044018d5	msr spsr_el1, x4
+line	msr elr_el1, x4	244018d5	msr elr_el1, x4
+line	msr sp_el0, x4	044118d5	msr sp_el0, x4
+line	msr spsel, x4	044218d5	msr spsel, x4
+line	msr daif, x4	24421bd5	msr daif, x4
+line	msr pan, x4	644218d5	msr pan, x4
+line	msr s3_7_c15_c15_7, xzr	ffff1fd5	msr s3_7_c15_c15_7, xzr
+line	msr spsel, #1	bf4100d5	msr spsel, #1
+line	msr daifset, #15	df4f03d5	msr daifset, #15
+line	msr daifclr, #2	ff4203d5	msr daifclr, #2
+line	msr uao, #1	7f4100d5	msr uao, #1
+line	msr pan, #0	9f4000d5	msr pan, #0
+line	msr dit, #1	5f4103d5	msr dit, #1
+line	msr ssbs, #0	3f4003d5	msr ssbs, #0
+line	msr tco, #1	9f4103d5	msr tco, #1
+line	tlbi vmalle1	1f8708d5	tlbi vmalle1
+line	tlbi vmalle1is	1f8308d5	tlbi vmalle1is
+line	tlbi alle1	9f870cd5	tlbi alle1
+line	tlbi alle1is	9f830cd5	tlbi alle1is
+line	tlbi vae1, x7	278708d5	tlbi vae1, x7
+line	tlbi vae1is, x7	278308d5	tlbi vae1is, x7
+line	tlbi vaae1, x7	678708d5	tlbi vaae1, x7
+line	tlbi vaae1is, x7	678308d5	tlbi vaae1is, x7
+line	tlbi aside1, x7	478708d5	tlbi aside1, x7
+line	tlbi vale1, x7	a78708d5	tlbi vale1, x7
+line	sys #3, c7, c5, #1, x0	20750bd5	sys #3, c7, c5, #1, x0
+line	sys #0, c7, c5, #0	1f7508d5	sys #0, c7, c5, #0
+line	sys #7, c15, c15, #7, x30	feff0fd5	sys #7, c15, c15, #7, x30
+line	svc #0	010000d4	svc #0
+line	svc #65535	e1ff1fd4	svc #65535
+line	svc #0x10	010200d4	svc #16
+line	hvc #0	020000d4	hvc #0
+line	hvc #65535	e2ff1fd4	hvc #65535
+line	hvc #0x10	020200d4	hvc #16
+line	smc #0	030000d4	smc #0
+line	smc #65535	e3ff1fd4	smc #65535
+line	smc #0x10	030200d4	smc #16
+line	brk #0	000020d4	brk #0
+line	brk #65535	e0ff3fd4	brk #65535
+line	brk #0x10	000220d4	brk #16
+line	hlt #0	000040d4	hlt #0
+line	hlt #65535	e0ff5fd4	hlt #65535
+line	hlt #0x10	000240d4	hlt #16
+line	fmul s0, s1, s2	2008221e	fmul s0, s1, s2
+line	fmul d29, d30, d31	dd0b7f1e	fmul d29, d30, d31
+line	fmul h3, h4, h5	8308e51e	fmul h3, h4, h5
+line	fdiv s0, s1, s2	2018221e	fdiv s0, s1, s2
+line	fdiv d29, d30, d31	dd1b7f1e	fdiv d29, d30, d31
+line	fdiv h3, h4, h5	8318e51e	fdiv h3, h4, h5
+line	fadd s0, s1, s2	2028221e	fadd s0, s1, s2
+line	fadd d29, d30, d31	dd2b7f1e	fadd d29, d30, d31
+line	fadd h3, h4, h5	8328e51e	fadd h3, h4, h5
+line	fsub s0, s1, s2	2038221e	fsub s0, s1, s2
+line	fsub d29, d30, d31	dd3b7f1e	fsub d29, d30, d31
+line	fsub h3, h4, h5	8338e51e	fsub h3, h4, h5
+line	fmax s0, s1, s2	2048221e	fmax s0, s1, s2
+line	fmax d29, d30, d31	dd4b7f1e	fmax d29, d30, d31
+line	fmax h3, h4, h5	8348e51e	fmax h3, h4, h5
+line	fmin s0, s1, s2	2058221e	fmin s0, s1, s2
+line	fmin d29, d30, d31	dd5b7f1e	fmin d29, d30, d31
+line	fmin h3, h4, h5	8358e51e	fmin h3, h4, h5
+line	fmaxnm s0, s1, s2	2068221e	fmaxnm s0, s1, s2
+line	fmaxnm d29, d30, d31	dd6b7f1e	fmaxnm d29, d30, d31
+line	fmaxnm h3, h4, h5	8368e51e	fmaxnm h3, h4, h5
+line	fminnm s0, s1, s2	2078221e	fminnm s0, s1, s2
+line	fminnm d29, d30, d31	dd7b7f1e	fminnm d29, d30, d31
+line	fminnm h3, h4, h5	8378e51e	fminnm h3, h4, h5
+line	fnmul s0, s1, s2	2088221e	fnmul s0, s1, s2
+line	fnmul d29, d30, d31	dd8b7f1e	fnmul d29, d30, d31
+line	fnmul h3, h4, h5	8388e51e	fnmul h3, h4, h5
+line	fmov s0, s1	2040201e	fmov s0, s1
+line	fmov d30, d31	fe43601e	fmov d30, d31
+line	fmov h2, h3	6240e01e	fmov h2, h3
+line	fabs s0, s1	20c0201e	fabs s0, s1
+line	fabs d30, d31	fec3601e	fabs d30, d31
+line	fabs h2, h3	62c0e01e	fabs h2, h3
+line	fneg s0, s1	2040211e	fneg s0, s1
+line	fneg d30, d31	fe43611e	fneg d30, d31
+line	fneg h2, h3	6240e11e	fneg h2, h3
+line	fsqrt s0, s1	20c0211e	fsqrt s0, s1
+line	fsqrt d30, d31	fec3611e	fsqrt d30, d31
+line	fsqrt h2, h3	62c0e11e	fsqrt h2, h3
+line	frintn s0, s1	2040241e	frintn s0, s1
+line	frintn d30, d31	fe43641e	frintn d30, d31
+line	frintn h2, h3	6240e41e	frintn h2, h3
+line	frintp s0, s1	20c0241e	frintp s0, s1
+line	frintp d30, d31	fec3641e	frintp d30, d31
+line	frintp h2, h3	62c0e41e	frintp h2, h3
+line	frintm s0, s1	2040251e	frintm s0, s1
+line	frintm d30, d31	fe43651e	frintm d30, d31
+line	frintm h2, h3	6240e51e	frintm h2, h3
+line	frintz s0, s1	20c0251e	frintz s0, s1
+line	frintz d30, d31	fec3651e	frintz d30, d31
+line	frintz h2, h3	62c0e51e	frintz h2, h3
+line	frinta s0, s1	2040261e	frinta s0, s1
+line	frinta d30, d31	fe43661e	frinta d30, d31
+line	frinta h2, h3	6240e61e	frinta h2, h3
+line	frintx s0, s1	2040271e	frintx s0, s1
+line	frintx d30, d31	fe43671e	frintx d30, d31
+line	frintx h2, h3	6240e71e	frintx h2, h3
+line	frinti s0, s1	20c0271e	frinti s0, s1
+line	frinti d30, d31	fec3671e	frinti d30, d31
+line	frinti h2, h3	62c0e71e	frinti h2, h3
+line	fcvt d0, s1	20c0221e	fcvt d0, s1
+line	fcvt s2, d3	6240621e	fcvt s2, d3
+line	fcvt h4, s5	a4c0231e	fcvt h4, s5
+line	fcvt s6, h7	e640e21e	fcvt s6, h7
+line	fcvt d8, h9	28c1e21e	fcvt d8, h9
+line	fcvt h10, d31	eac3631e	fcvt h10, d31
+line	scvtf s0, w1	2000221e	scvtf s0, w1
+line	scvtf d2, x3	6200629e	scvtf d2, x3
+line	scvtf s4, x5	a400229e	scvtf s4, x5
+line	scvtf d6, w7	e600621e	scvtf d6, w7
+line	scvtf h8, w9	2801e21e	scvtf h8, w9
+line	scvtf h10, xzr	ea03e29e	scvtf h10, xzr
+line	ucvtf s0, w1	2000231e	ucvtf s0, w1
+line	ucvtf d2, x3	6200639e	ucvtf d2, x3
+line	ucvtf s4, x5	a400239e	ucvtf s4, x5
+line	ucvtf d6, w7	e600631e	ucvtf d6, w7
+line	ucvtf h8, w9	2801e31e	ucvtf h8, w9
+line	ucvtf h10, xzr	ea03e39e	ucvtf h10, xzr
+line	fcvtzs w0, s1	2000381e	fcvtzs w0, s1
+line	fcvtzs x2, d3	6200789e	fcvtzs x2, d3
+line	fcvtzs x4, s5	a400389e	fcvtzs x4, s5
+line	fcvtzs w6, d7	e600781e	fcvtzs w6, d7
+line	fcvtzs w8, h9	2801f81e	fcvtzs w8, h9
+line	fcvtzs xzr, h10	5f01f89e	fcvtzs xzr, h10
+line	fcvtzu w0, s1	2000391e	fcvtzu w0, s1
+line	fcvtzu x2, d3	6200799e	fcvtzu x2, d3
+line	fcvtzu x4, s5	a400399e	fcvtzu x4, s5
+line	fcvtzu w6, d7	e600791e	fcvtzu w6, d7
+line	fcvtzu w8, h9	2801f91e	fcvtzu w8, h9
+line	fcvtzu xzr, h10	5f01f99e	fcvtzu xzr, h10
+line	fmov s0, w1	2000271e	fmov s0, w1
+line	fmov w2, s3	6200261e	fmov w2, s3
+line	fmov d4, x5	a400679e	fmov d4, x5
+line	fmov x6, d7	e600669e	fmov x6, d7
+line	fmov h8, w9	2801e71e	fmov h8, w9
+line	fmov w10, h11	6a01e61e	fmov w10, h11
+line	fmov h12, x13	ac01e79e	fmov h12, x13
+line	fmov x14, h15	ee01e69e	fmov x14, h15
+line	fmov d16, xzr	f003679e	fmov d16, xzr
+line	fcmp s0, s1	0020211e	fcmp s0, s1
+line	fcmp d30, d31	c0237f1e	fcmp d30, d31
+line	fcmp h2, h3	4020e31e	fcmp h2, h3
+line	fcmp s4, #0.0	8820201e	fcmp s4, #0.0
+line	fcmp d5, #0.0	a820601e	fcmp d5, #0.0
+line	fcmp d6, #0	c820601e	fcmp d6, #0.0
+line	fcmpe s0, s1	1020211e	fcmpe s0, s1
+line	fcmpe d30, d31	d0237f1e	fcmpe d30, d31
+line	fcmpe h2, h3	5020e31e	fcmpe h2, h3
+line	fcmpe s4, #0.0	9820201e	fcmpe s4, #0.0
+line	fcmpe d5, #0.0	b820601e	fcmpe d5, #0.0
+line	fcmpe d6, #0	d820601e	fcmpe d6, #0.0
+line	fccmp s0, s1, #0, eq	0004211e	fccmp s0, s1, #0, eq
+line	fccmp d30, d31, #15, nv	cff77f1e	fccmp d30, d31, #15, nv
+line	fccmp h2, h3, #8, gt	48c4e31e	fccmp h2, h3, #8, gt
+line	fccmpe s0, s1, #0, eq	1004211e	fccmpe s0, s1, #0, eq
+line	fccmpe d30, d31, #15, nv	dff77f1e	fccmpe d30, d31, #15, nv
+line	fccmpe h2, h3, #8, gt	58c4e31e	fccmpe h2, h3, #8, gt
+line	fcsel s0, s1, s2, eq	200c221e	fcsel s0, s1, s2, eq
+line	fcsel d29, d30, d31, nv	ddff7f1e	fcsel d29, d30, d31, nv
+line	fcsel h3, h4, h5, lt	83bce51e	fcsel h3, h4, h5, lt
+line	fmadd s0, s1, s2, s3	200c021f	fmadd s0, s1, s2, s3
+line	fmadd d28, d29, d30, d31	bc7f5e1f	fmadd d28, d29, d30, d31
+line	fmadd h4, h5, h6, h7	a41cc61f	fmadd h4, h5, h6, h7
+line	fmsub s0, s1, s2, s3	208c021f	fmsub s0, s1, s2, s3
+line	fmsub d28, d29, d30, d31	bcff5e1f	fmsub d28, d29, d30, d31
+line	fmsub h4, h5, h6, h7	a49cc61f	fmsub h4, h5, h6, h7
+line	fnmadd s0, s1, s2, s3	200c221f	fnmadd s0, s1, s2, s3
+line	fnmadd d28, d29, d30, d31	bc7f7e1f	fnmadd d28, d29, d30, d31
+line	fnmadd h4, h5, h6, h7	a41ce61f	fnmadd h4, h5, h6, h7
+line	fnmsub s0, s1, s2, s3	208c221f	fnmsub s0, s1, s2, s3
+line	fnmsub d28, d29, d30, d31	bcff7e1f	fnmsub d28, d29, d30, d31
+line	fnmsub h4, h5, h6, h7	a49ce61f	fnmsub h4, h5, h6, h7
+line	add v0.8b, v8.8b, v31.8b	00853f0e	add v0.8b, v8.8b, v31.8b
+line	add v1.16b, v9.16b, v30.16b	21853e4e	add v1.16b, v9.16b, v30.16b
+line	add v2.4h, v10.4h, v29.4h	42857d0e	add v2.4h, v10.4h, v29.4h
+line	add v3.8h, v11.8h, v28.8h	63857c4e	add v3.8h, v11.8h, v28.8h
+line	add v4.2s, v12.2s, v27.2s	8485bb0e	add v4.2s, v12.2s, v27.2s
+line	add v5.4s, v13.4s, v26.4s	a585ba4e	add v5.4s, v13.4s, v26.4s
+line	add v6.2d, v14.2d, v25.2d	c685f94e	add v6.2d, v14.2d, v25.2d
+line	sub v0.8b, v8.8b, v31.8b	00853f2e	sub v0.8b, v8.8b, v31.8b
+line	sub v1.16b, v9.16b, v30.16b	21853e6e	sub v1.16b, v9.16b, v30.16b
+line	sub v2.4h, v10.4h, v29.4h	42857d2e	sub v2.4h, v10.4h, v29.4h
+line	sub v3.8h, v11.8h, v28.8h	63857c6e	sub v3.8h, v11.8h, v28.8h
+line	sub v4.2s, v12.2s, v27.2s	8485bb2e	sub v4.2s, v12.2s, v27.2s
+line	sub v5.4s, v13.4s, v26.4s	a585ba6e	sub v5.4s, v13.4s, v26.4s
+line	sub v6.2d, v14.2d, v25.2d	c685f96e	sub v6.2d, v14.2d, v25.2d
+line	cmgt v0.8b, v8.8b, v31.8b	00353f0e	cmgt v0.8b, v8.8b, v31.8b
+line	cmgt v1.16b, v9.16b, v30.16b	21353e4e	cmgt v1.16b, v9.16b, v30.16b
+line	cmgt v2.4h, v10.4h, v29.4h	42357d0e	cmgt v2.4h, v10.4h, v29.4h
+line	cmgt v3.8h, v11.8h, v28.8h	63357c4e	cmgt v3.8h, v11.8h, v28.8h
+line	cmgt v4.2s, v12.2s, v27.2s	8435bb0e	cmgt v4.2s, v12.2s, v27.2s
+line	cmgt v5.4s, v13.4s, v26.4s	a535ba4e	cmgt v5.4s, v13.4s, v26.4s
+line	cmgt v6.2d, v14.2d, v25.2d	c635f94e	cmgt v6.2d, v14.2d, v25.2d
+line	cmge v0.8b, v8.8b, v31.8b	003d3f0e	cmge v0.8b, v8.8b, v31.8b
+line	cmge v1.16b, v9.16b, v30.16b	213d3e4e	cmge v1.16b, v9.16b, v30.16b
+line	cmge v2.4h, v10.4h, v29.4h	423d7d0e	cmge v2.4h, v10.4h, v29.4h
+line	cmge v3.8h, v11.8h, v28.8h	633d7c4e	cmge v3.8h, v11.8h, v28.8h
+line	cmge v4.2s, v12.2s, v27.2s	843dbb0e	cmge v4.2s, v12.2s, v27.2s
+line	cmge v5.4s, v13.4s, v26.4s	a53dba4e	cmge v5.4s, v13.4s, v26.4s
+line	cmge v6.2d, v14.2d, v25.2d	c63df94e	cmge v6.2d, v14.2d, v25.2d
+line	cmhi v0.8b, v8.8b, v31.8b	00353f2e	cmhi v0.8b, v8.8b, v31.8b
+line	cmhi v1.16b, v9.16b, v30.16b	21353e6e	cmhi v1.16b, v9.16b, v30.16b
+line	cmhi v2.4h, v10.4h, v29.4h	42357d2e	cmhi v2.4h, v10.4h, v29.4h
+line	cmhi v3.8h, v11.8h, v28.8h	63357c6e	cmhi v3.8h, v11.8h, v28.8h
+line	cmhi v4.2s, v12.2s, v27.2s	8435bb2e	cmhi v4.2s, v12.2s, v27.2s
+line	cmhi v5.4s, v13.4s, v26.4s	a535ba6e	cmhi v5.4s, v13.4s, v26.4s
+line	cmhi v6.2d, v14.2d, v25.2d	c635f96e	cmhi v6.2d, v14.2d, v25.2d
+line	cmhs v0.8b, v8.8b, v31.8b	003d3f2e	cmhs v0.8b, v8.8b, v31.8b
+line	cmhs v1.16b, v9.16b, v30.16b	213d3e6e	cmhs v1.16b, v9.16b, v30.16b
+line	cmhs v2.4h, v10.4h, v29.4h	423d7d2e	cmhs v2.4h, v10.4h, v29.4h
+line	cmhs v3.8h, v11.8h, v28.8h	633d7c6e	cmhs v3.8h, v11.8h, v28.8h
+line	cmhs v4.2s, v12.2s, v27.2s	843dbb2e	cmhs v4.2s, v12.2s, v27.2s
+line	cmhs v5.4s, v13.4s, v26.4s	a53dba6e	cmhs v5.4s, v13.4s, v26.4s
+line	cmhs v6.2d, v14.2d, v25.2d	c63df96e	cmhs v6.2d, v14.2d, v25.2d
+line	cmeq v0.8b, v8.8b, v31.8b	008d3f2e	cmeq v0.8b, v8.8b, v31.8b
+line	cmeq v1.16b, v9.16b, v30.16b	218d3e6e	cmeq v1.16b, v9.16b, v30.16b
+line	cmeq v2.4h, v10.4h, v29.4h	428d7d2e	cmeq v2.4h, v10.4h, v29.4h
+line	cmeq v3.8h, v11.8h, v28.8h	638d7c6e	cmeq v3.8h, v11.8h, v28.8h
+line	cmeq v4.2s, v12.2s, v27.2s	848dbb2e	cmeq v4.2s, v12.2s, v27.2s
+line	cmeq v5.4s, v13.4s, v26.4s	a58dba6e	cmeq v5.4s, v13.4s, v26.4s
+line	cmeq v6.2d, v14.2d, v25.2d	c68df96e	cmeq v6.2d, v14.2d, v25.2d
+line	cmtst v0.8b, v8.8b, v31.8b	008d3f0e	cmtst v0.8b, v8.8b, v31.8b
+line	cmtst v1.16b, v9.16b, v30.16b	218d3e4e	cmtst v1.16b, v9.16b, v30.16b
+line	cmtst v2.4h, v10.4h, v29.4h	428d7d0e	cmtst v2.4h, v10.4h, v29.4h
+line	cmtst v3.8h, v11.8h, v28.8h	638d7c4e	cmtst v3.8h, v11.8h, v28.8h
+line	cmtst v4.2s, v12.2s, v27.2s	848dbb0e	cmtst v4.2s, v12.2s, v27.2s
+line	cmtst v5.4s, v13.4s, v26.4s	a58dba4e	cmtst v5.4s, v13.4s, v26.4s
+line	cmtst v6.2d, v14.2d, v25.2d	c68df94e	cmtst v6.2d, v14.2d, v25.2d
+line	addp v0.8b, v8.8b, v31.8b	00bd3f0e	addp v0.8b, v8.8b, v31.8b
+line	addp v1.16b, v9.16b, v30.16b	21bd3e4e	addp v1.16b, v9.16b, v30.16b
+line	addp v2.4h, v10.4h, v29.4h	42bd7d0e	addp v2.4h, v10.4h, v29.4h
+line	addp v3.8h, v11.8h, v28.8h	63bd7c4e	addp v3.8h, v11.8h, v28.8h
+line	addp v4.2s, v12.2s, v27.2s	84bdbb0e	addp v4.2s, v12.2s, v27.2s
+line	addp v5.4s, v13.4s, v26.4s	a5bdba4e	addp v5.4s, v13.4s, v26.4s
+line	addp v6.2d, v14.2d, v25.2d	c6bdf94e	addp v6.2d, v14.2d, v25.2d
+line	mul v0.8b, v8.8b, v31.8b	009d3f0e	mul v0.8b, v8.8b, v31.8b
+line	mul v1.16b, v9.16b, v30.16b	219d3e4e	mul v1.16b, v9.16b, v30.16b
+line	mul v2.4h, v10.4h, v29.4h	429d7d0e	mul v2.4h, v10.4h, v29.4h
+line	mul v3.8h, v11.8h, v28.8h	639d7c4e	mul v3.8h, v11.8h, v28.8h
+line	mul v4.2s, v12.2s, v27.2s	849dbb0e	mul v4.2s, v12.2s, v27.2s
+line	mul v5.4s, v13.4s, v26.4s	a59dba4e	mul v5.4s, v13.4s, v26.4s
+line	smax v0.8b, v8.8b, v31.8b	00653f0e	smax v0.8b, v8.8b, v31.8b
+line	smax v1.16b, v9.16b, v30.16b	21653e4e	smax v1.16b, v9.16b, v30.16b
+line	smax v2.4h, v10.4h, v29.4h	42657d0e	smax v2.4h, v10.4h, v29.4h
+line	smax v3.8h, v11.8h, v28.8h	63657c4e	smax v3.8h, v11.8h, v28.8h
+line	smax v4.2s, v12.2s, v27.2s	8465bb0e	smax v4.2s, v12.2s, v27.2s
+line	smax v5.4s, v13.4s, v26.4s	a565ba4e	smax v5.4s, v13.4s, v26.4s
+line	umax v0.8b, v8.8b, v31.8b	00653f2e	umax v0.8b, v8.8b, v31.8b
+line	umax v1.16b, v9.16b, v30.16b	21653e6e	umax v1.16b, v9.16b, v30.16b
+line	umax v2.4h, v10.4h, v29.4h	42657d2e	umax v2.4h, v10.4h, v29.4h
+line	umax v3.8h, v11.8h, v28.8h	63657c6e	umax v3.8h, v11.8h, v28.8h
+line	umax v4.2s, v12.2s, v27.2s	8465bb2e	umax v4.2s, v12.2s, v27.2s
+line	umax v5.4s, v13.4s, v26.4s	a565ba6e	umax v5.4s, v13.4s, v26.4s
+line	smin v0.8b, v8.8b, v31.8b	006d3f0e	smin v0.8b, v8.8b, v31.8b
+line	smin v1.16b, v9.16b, v30.16b	216d3e4e	smin v1.16b, v9.16b, v30.16b
+line	smin v2.4h, v10.4h, v29.4h	426d7d0e	smin v2.4h, v10.4h, v29.4h
+line	smin v3.8h, v11.8h, v28.8h	636d7c4e	smin v3.8h, v11.8h, v28.8h
+line	smin v4.2s, v12.2s, v27.2s	846dbb0e	smin v4.2s, v12.2s, v27.2s
+line	smin v5.4s, v13.4s, v26.4s	a56dba4e	smin v5.4s, v13.4s, v26.4s
+line	umin v0.8b, v8.8b, v31.8b	006d3f2e	umin v0.8b, v8.8b, v31.8b
+line	umin v1.16b, v9.16b, v30.16b	216d3e6e	umin v1.16b, v9.16b, v30.16b
+line	umin v2.4h, v10.4h, v29.4h	426d7d2e	umin v2.4h, v10.4h, v29.4h
+line	umin v3.8h, v11.8h, v28.8h	636d7c6e	umin v3.8h, v11.8h, v28.8h
+line	umin v4.2s, v12.2s, v27.2s	846dbb2e	umin v4.2s, v12.2s, v27.2s
+line	umin v5.4s, v13.4s, v26.4s	a56dba6e	umin v5.4s, v13.4s, v26.4s
+line	smaxp v0.8b, v8.8b, v31.8b	00a53f0e	smaxp v0.8b, v8.8b, v31.8b
+line	smaxp v1.16b, v9.16b, v30.16b	21a53e4e	smaxp v1.16b, v9.16b, v30.16b
+line	smaxp v2.4h, v10.4h, v29.4h	42a57d0e	smaxp v2.4h, v10.4h, v29.4h
+line	smaxp v3.8h, v11.8h, v28.8h	63a57c4e	smaxp v3.8h, v11.8h, v28.8h
+line	smaxp v4.2s, v12.2s, v27.2s	84a5bb0e	smaxp v4.2s, v12.2s, v27.2s
+line	smaxp v5.4s, v13.4s, v26.4s	a5a5ba4e	smaxp v5.4s, v13.4s, v26.4s
+line	umaxp v0.8b, v8.8b, v31.8b	00a53f2e	umaxp v0.8b, v8.8b, v31.8b
+line	umaxp v1.16b, v9.16b, v30.16b	21a53e6e	umaxp v1.16b, v9.16b, v30.16b
+line	umaxp v2.4h, v10.4h, v29.4h	42a57d2e	umaxp v2.4h, v10.4h, v29.4h
+line	umaxp v3.8h, v11.8h, v28.8h	63a57c6e	umaxp v3.8h, v11.8h, v28.8h
+line	umaxp v4.2s, v12.2s, v27.2s	84a5bb2e	umaxp v4.2s, v12.2s, v27.2s
+line	umaxp v5.4s, v13.4s, v26.4s	a5a5ba6e	umaxp v5.4s, v13.4s, v26.4s
+line	sminp v0.8b, v8.8b, v31.8b	00ad3f0e	sminp v0.8b, v8.8b, v31.8b
+line	sminp v1.16b, v9.16b, v30.16b	21ad3e4e	sminp v1.16b, v9.16b, v30.16b
+line	sminp v2.4h, v10.4h, v29.4h	42ad7d0e	sminp v2.4h, v10.4h, v29.4h
+line	sminp v3.8h, v11.8h, v28.8h	63ad7c4e	sminp v3.8h, v11.8h, v28.8h
+line	sminp v4.2s, v12.2s, v27.2s	84adbb0e	sminp v4.2s, v12.2s, v27.2s
+line	sminp v5.4s, v13.4s, v26.4s	a5adba4e	sminp v5.4s, v13.4s, v26.4s
+line	uminp v0.8b, v8.8b, v31.8b	00ad3f2e	uminp v0.8b, v8.8b, v31.8b
+line	uminp v1.16b, v9.16b, v30.16b	21ad3e6e	uminp v1.16b, v9.16b, v30.16b
+line	uminp v2.4h, v10.4h, v29.4h	42ad7d2e	uminp v2.4h, v10.4h, v29.4h
+line	uminp v3.8h, v11.8h, v28.8h	63ad7c6e	uminp v3.8h, v11.8h, v28.8h
+line	uminp v4.2s, v12.2s, v27.2s	84adbb2e	uminp v4.2s, v12.2s, v27.2s
+line	uminp v5.4s, v13.4s, v26.4s	a5adba6e	uminp v5.4s, v13.4s, v26.4s
+line	and v0.8b, v1.8b, v2.8b	201c220e	and v0.8b, v1.8b, v2.8b
+line	and v29.16b, v30.16b, v31.16b	dd1f3f4e	and v29.16b, v30.16b, v31.16b
+line	bic v0.8b, v1.8b, v2.8b	201c620e	bic v0.8b, v1.8b, v2.8b
+line	bic v29.16b, v30.16b, v31.16b	dd1f7f4e	bic v29.16b, v30.16b, v31.16b
+line	orr v0.8b, v1.8b, v2.8b	201ca20e	orr v0.8b, v1.8b, v2.8b
+line	orr v29.16b, v30.16b, v31.16b	dd1fbf4e	orr v29.16b, v30.16b, v31.16b
+line	orn v0.8b, v1.8b, v2.8b	201ce20e	orn v0.8b, v1.8b, v2.8b
+line	orn v29.16b, v30.16b, v31.16b	dd1fff4e	orn v29.16b, v30.16b, v31.16b
+line	eor v0.8b, v1.8b, v2.8b	201c222e	eor v0.8b, v1.8b, v2.8b
+line	eor v29.16b, v30.16b, v31.16b	dd1f3f6e	eor v29.16b, v30.16b, v31.16b
+line	fadd v0.2s, v1.2s, v2.2s	20d4220e	fadd v0.2s, v1.2s, v2.2s
+line	fadd v29.4s, v30.4s, v31.4s	ddd73f4e	fadd v29.4s, v30.4s, v31.4s
+line	fadd v3.2d, v4.2d, v5.2d	83d4654e	fadd v3.2d, v4.2d, v5.2d
+line	fsub v0.2s, v1.2s, v2.2s	20d4a20e	fsub v0.2s, v1.2s, v2.2s
+line	fsub v29.4s, v30.4s, v31.4s	ddd7bf4e	fsub v29.4s, v30.4s, v31.4s
+line	fsub v3.2d, v4.2d, v5.2d	83d4e54e	fsub v3.2d, v4.2d, v5.2d
+line	fmul v0.2s, v1.2s, v2.2s	20dc222e	fmul v0.2s, v1.2s, v2.2s
+line	fmul v29.4s, v30.4s, v31.4s	dddf3f6e	fmul v29.4s, v30.4s, v31.4s
+line	fmul v3.2d, v4.2d, v5.2d	83dc656e	fmul v3.2d, v4.2d, v5.2d
+line	fdiv v0.2s, v1.2s, v2.2s	20fc222e	fdiv v0.2s, v1.2s, v2.2s
+line	fdiv v29.4s, v30.4s, v31.4s	ddff3f6e	fdiv v29.4s, v30.4s, v31.4s
+line	fdiv v3.2d, v4.2d, v5.2d	83fc656e	fdiv v3.2d, v4.2d, v5.2d
+line	fmax v0.2s, v1.2s, v2.2s	20f4220e	fmax v0.2s, v1.2s, v2.2s
+line	fmax v29.4s, v30.4s, v31.4s	ddf73f4e	fmax v29.4s, v30.4s, v31.4s
+line	fmax v3.2d, v4.2d, v5.2d	83f4654e	fmax v3.2d, v4.2d, v5.2d
+line	fmin v0.2s, v1.2s, v2.2s	20f4a20e	fmin v0.2s, v1.2s, v2.2s
+line	fmin v29.4s, v30.4s, v31.4s	ddf7bf4e	fmin v29.4s, v30.4s, v31.4s
+line	fmin v3.2d, v4.2d, v5.2d	83f4e54e	fmin v3.2d, v4.2d, v5.2d
+line	fmaxnm v0.2s, v1.2s, v2.2s	20c4220e	fmaxnm v0.2s, v1.2s, v2.2s
+line	fmaxnm v29.4s, v30.4s, v31.4s	ddc73f4e	fmaxnm v29.4s, v30.4s, v31.4s
+line	fmaxnm v3.2d, v4.2d, v5.2d	83c4654e	fmaxnm v3.2d, v4.2d, v5.2d
+line	fminnm v0.2s, v1.2s, v2.2s	20c4a20e	fminnm v0.2s, v1.2s, v2.2s
+line	fminnm v29.4s, v30.4s, v31.4s	ddc7bf4e	fminnm v29.4s, v30.4s, v31.4s
+line	fminnm v3.2d, v4.2d, v5.2d	83c4e54e	fminnm v3.2d, v4.2d, v5.2d
+line	fcmeq v0.2s, v1.2s, v2.2s	20e4220e	fcmeq v0.2s, v1.2s, v2.2s
+line	fcmeq v29.4s, v30.4s, v31.4s	dde73f4e	fcmeq v29.4s, v30.4s, v31.4s
+line	fcmeq v3.2d, v4.2d, v5.2d	83e4654e	fcmeq v3.2d, v4.2d, v5.2d
+line	fcmge v0.2s, v1.2s, v2.2s	20e4222e	fcmge v0.2s, v1.2s, v2.2s
+line	fcmge v29.4s, v30.4s, v31.4s	dde73f6e	fcmge v29.4s, v30.4s, v31.4s
+line	fcmge v3.2d, v4.2d, v5.2d	83e4656e	fcmge v3.2d, v4.2d, v5.2d
+line	fcmgt v0.2s, v1.2s, v2.2s	20e4a22e	fcmgt v0.2s, v1.2s, v2.2s
+line	fcmgt v29.4s, v30.4s, v31.4s	dde7bf6e	fcmgt v29.4s, v30.4s, v31.4s
+line	fcmgt v3.2d, v4.2d, v5.2d	83e4e56e	fcmgt v3.2d, v4.2d, v5.2d
+line	faddp v0.2s, v1.2s, v2.2s	20d4222e	faddp v0.2s, v1.2s, v2.2s
+line	faddp v29.4s, v30.4s, v31.4s	ddd73f6e	faddp v29.4s, v30.4s, v31.4s
+line	faddp v3.2d, v4.2d, v5.2d	83d4656e	faddp v3.2d, v4.2d, v5.2d
+line	fmaxp v0.2s, v1.2s, v2.2s	20f4222e	fmaxp v0.2s, v1.2s, v2.2s
+line	fmaxp v29.4s, v30.4s, v31.4s	ddf73f6e	fmaxp v29.4s, v30.4s, v31.4s
+line	fmaxp v3.2d, v4.2d, v5.2d	83f4656e	fmaxp v3.2d, v4.2d, v5.2d
+line	fminp v0.2s, v1.2s, v2.2s	20f4a22e	fminp v0.2s, v1.2s, v2.2s
+line	fminp v29.4s, v30.4s, v31.4s	ddf7bf6e	fminp v29.4s, v30.4s, v31.4s
+line	fminp v3.2d, v4.2d, v5.2d	83f4e56e	fminp v3.2d, v4.2d, v5.2d
+line	mul v0.4h, v1.4h, v2.h[0]	2080420f	mul v0.4h, v1.4h, v2.h[0]
+line	mul v29.8h, v30.8h, v15.h[7]	dd8b7f4f	mul v29.8h, v30.8h, v15.h[7]
+line	mul v3.2s, v4.2s, v31.s[3]	8388bf0f	mul v3.2s, v4.2s, v31.s[3]
+line	mul v5.4s, v6.4s, v16.s[1]	c580b04f	mul v5.4s, v6.4s, v16.s[1]
+line	mla v0.4h, v1.4h, v2.h[0]	2000422f	mla v0.4h, v1.4h, v2.h[0]
+line	mla v29.8h, v30.8h, v15.h[7]	dd0b7f6f	mla v29.8h, v30.8h, v15.h[7]
+line	mla v3.2s, v4.2s, v31.s[3]	8308bf2f	mla v3.2s, v4.2s, v31.s[3]
+line	mla v5.4s, v6.4s, v16.s[1]	c500b06f	mla v5.4s, v6.4s, v16.s[1]
+line	mls v0.4h, v1.4h, v2.h[0]	2040422f	mls v0.4h, v1.4h, v2.h[0]
+line	mls v29.8h, v30.8h, v15.h[7]	dd4b7f6f	mls v29.8h, v30.8h, v15.h[7]
+line	mls v3.2s, v4.2s, v31.s[3]	8348bf2f	mls v3.2s, v4.2s, v31.s[3]
+line	mls v5.4s, v6.4s, v16.s[1]	c540b06f	mls v5.4s, v6.4s, v16.s[1]
+line	fmul v0.2s, v1.2s, v2.s[0]	2090820f	fmul v0.2s, v1.2s, v2.s[0]
+line	fmul v29.4s, v30.4s, v31.s[3]	dd9bbf4f	fmul v29.4s, v30.4s, v31.s[3]
+line	fmul v3.2d, v4.2d, v20.d[1]	8398d44f	fmul v3.2d, v4.2d, v20.d[1]
+line	fmla v0.2s, v1.2s, v2.s[0]	2010820f	fmla v0.2s, v1.2s, v2.s[0]
+line	fmla v29.4s, v30.4s, v31.s[3]	dd1bbf4f	fmla v29.4s, v30.4s, v31.s[3]
+line	fmla v3.2d, v4.2d, v20.d[1]	8318d44f	fmla v3.2d, v4.2d, v20.d[1]
+line	fmls v0.2s, v1.2s, v2.s[0]	2050820f	fmls v0.2s, v1.2s, v2.s[0]
+line	fmls v29.4s, v30.4s, v31.s[3]	dd5bbf4f	fmls v29.4s, v30.4s, v31.s[3]
+line	fmls v3.2d, v4.2d, v20.d[1]	8358d44f	fmls v3.2d, v4.2d, v20.d[1]
+line	shl v0.8b, v1.8b, #0	2054080f	shl v0.8b, v1.8b, #0
+line	shl v1.16b, v2.16b, #7	41540f4f	shl v1.16b, v2.16b, #7
+line	shl v2.4h, v3.4h, #0	6254100f	shl v2.4h, v3.4h, #0
+line	shl v3.8h, v4.8h, #15	83541f4f	shl v3.8h, v4.8h, #15
+line	shl v4.2s, v5.2s, #0	a454200f	shl v4.2s, v5.2s, #0
+line	shl v5.4s, v6.4s, #31	c5543f4f	shl v5.4s, v6.4s, #31
+line	shl v6.2d, v7.2d, #0	e654404f	shl v6.2d, v7.2d, #0
+line	sshr v0.8b, v1.8b, #1	20040f0f	sshr v0.8b, v1.8b, #1
+line	sshr v1.16b, v2.16b, #8	4104084f	sshr v1.16b, v2.16b, #8
+line	sshr v2.4h, v3.4h, #1	62041f0f	sshr v2.4h, v3.4h, #1
+line	sshr v3.8h, v4.8h, #16	8304104f	sshr v3.8h, v4.8h, #16
+line	sshr v4.2s, v5.2s, #1	a4043f0f	sshr v4.2s, v5.2s, #1
+line	sshr v5.4s, v6.4s, #32	c504204f	sshr v5.4s, v6.4s, #32
+line	sshr v6.2d, v7.2d, #1	e6047f4f	sshr v6.2d, v7.2d, #1
+line	ushr v0.8b, v1.8b, #1	20040f2f	ushr v0.8b, v1.8b, #1
+line	ushr v1.16b, v2.16b, #8	4104086f	ushr v1.16b, v2.16b, #8
+line	ushr v2.4h, v3.4h, #1	62041f2f	ushr v2.4h, v3.4h, #1
+line	ushr v3.8h, v4.8h, #16	8304106f	ushr v3.8h, v4.8h, #16
+line	ushr v4.2s, v5.2s, #1	a4043f2f	ushr v4.2s, v5.2s, #1
+line	ushr v5.4s, v6.4s, #32	c504206f	ushr v5.4s, v6.4s, #32
+line	ushr v6.2d, v7.2d, #1	e6047f6f	ushr v6.2d, v7.2d, #1
+line	ssra v0.8b, v1.8b, #1	20140f0f	ssra v0.8b, v1.8b, #1
+line	ssra v1.16b, v2.16b, #8	4114084f	ssra v1.16b, v2.16b, #8
+line	ssra v2.4h, v3.4h, #1	62141f0f	ssra v2.4h, v3.4h, #1
+line	ssra v3.8h, v4.8h, #16	8314104f	ssra v3.8h, v4.8h, #16
+line	ssra v4.2s, v5.2s, #1	a4143f0f	ssra v4.2s, v5.2s, #1
+line	ssra v5.4s, v6.4s, #32	c514204f	ssra v5.4s, v6.4s, #32
+line	ssra v6.2d, v7.2d, #1	e6147f4f	ssra v6.2d, v7.2d, #1
+line	usra v0.8b, v1.8b, #1	20140f2f	usra v0.8b, v1.8b, #1
+line	usra v1.16b, v2.16b, #8	4114086f	usra v1.16b, v2.16b, #8
+line	usra v2.4h, v3.4h, #1	62141f2f	usra v2.4h, v3.4h, #1
+line	usra v3.8h, v4.8h, #16	8314106f	usra v3.8h, v4.8h, #16
+line	usra v4.2s, v5.2s, #1	a4143f2f	usra v4.2s, v5.2s, #1
+line	usra v5.4s, v6.4s, #32	c514206f	usra v5.4s, v6.4s, #32
+line	usra v6.2d, v7.2d, #1	e6147f6f	usra v6.2d, v7.2d, #1
+line	addv b0, v1.8b	20b8310e	addv b0, v1.8b
+line	addv b2, v3.16b	62b8314e	addv b2, v3.16b
+line	addv h4, v5.4h	a4b8710e	addv h4, v5.4h
+line	addv h6, v7.8h	e6b8714e	addv h6, v7.8h
+line	addv s30, v31.4s	febbb14e	addv s30, v31.4s
+line	smaxv b0, v1.8b	20a8300e	smaxv b0, v1.8b
+line	smaxv b2, v3.16b	62a8304e	smaxv b2, v3.16b
+line	smaxv h4, v5.4h	a4a8700e	smaxv h4, v5.4h
+line	smaxv h6, v7.8h	e6a8704e	smaxv h6, v7.8h
+line	smaxv s30, v31.4s	feabb04e	smaxv s30, v31.4s
+line	umaxv b0, v1.8b	20a8302e	umaxv b0, v1.8b
+line	umaxv b2, v3.16b	62a8306e	umaxv b2, v3.16b
+line	umaxv h4, v5.4h	a4a8702e	umaxv h4, v5.4h
+line	umaxv h6, v7.8h	e6a8706e	umaxv h6, v7.8h
+line	umaxv s30, v31.4s	feabb06e	umaxv s30, v31.4s
+line	sminv b0, v1.8b	20a8310e	sminv b0, v1.8b
+line	sminv b2, v3.16b	62a8314e	sminv b2, v3.16b
+line	sminv h4, v5.4h	a4a8710e	sminv h4, v5.4h
+line	sminv h6, v7.8h	e6a8714e	sminv h6, v7.8h
+line	sminv s30, v31.4s	feabb14e	sminv s30, v31.4s
+line	uminv b0, v1.8b	20a8312e	uminv b0, v1.8b
+line	uminv b2, v3.16b	62a8316e	uminv b2, v3.16b
+line	uminv h4, v5.4h	a4a8712e	uminv h4, v5.4h
+line	uminv h6, v7.8h	e6a8716e	uminv h6, v7.8h
+line	uminv s30, v31.4s	feabb16e	uminv s30, v31.4s
+line	abs v0.8b, v31.8b	e0bb200e	abs v0.8b, v31.8b
+line	abs v1.16b, v30.16b	c1bb204e	abs v1.16b, v30.16b
+line	abs v2.4h, v29.4h	a2bb600e	abs v2.4h, v29.4h
+line	abs v3.8h, v28.8h	83bb604e	abs v3.8h, v28.8h
+line	abs v4.2s, v27.2s	64bba00e	abs v4.2s, v27.2s
+line	abs v5.4s, v26.4s	45bba04e	abs v5.4s, v26.4s
+line	abs v6.2d, v25.2d	26bbe04e	abs v6.2d, v25.2d
+line	neg v0.8b, v31.8b	e0bb202e	neg v0.8b, v31.8b
+line	neg v1.16b, v30.16b	c1bb206e	neg v1.16b, v30.16b
+line	neg v2.4h, v29.4h	a2bb602e	neg v2.4h, v29.4h
+line	neg v3.8h, v28.8h	83bb606e	neg v3.8h, v28.8h
+line	neg v4.2s, v27.2s	64bba02e	neg v4.2s, v27.2s
+line	neg v5.4s, v26.4s	45bba06e	neg v5.4s, v26.4s
+line	neg v6.2d, v25.2d	26bbe06e	neg v6.2d, v25.2d
+line	cnt v0.8b, v1.8b	2058200e	cnt v0.8b, v1.8b
+line	cnt v30.16b, v31.16b	fe5b204e	cnt v30.16b, v31.16b
+line	not v0.8b, v1.8b	2058202e	not v0.8b, v1.8b
+line	not v30.16b, v31.16b	fe5b206e	not v30.16b, v31.16b
+line	scvtf v0.2s, v1.2s	20d8210e	scvtf v0.2s, v1.2s
+line	scvtf v30.4s, v31.4s	fedb214e	scvtf v30.4s, v31.4s
+line	scvtf v2.2d, v3.2d	62d8614e	scvtf v2.2d, v3.2d
+line	ucvtf v0.2s, v1.2s	20d8212e	ucvtf v0.2s, v1.2s
+line	ucvtf v30.4s, v31.4s	fedb216e	ucvtf v30.4s, v31.4s
+line	ucvtf v2.2d, v3.2d	62d8616e	ucvtf v2.2d, v3.2d
+line	fcvtzs v0.2s, v1.2s	20b8a10e	fcvtzs v0.2s, v1.2s
+line	fcvtzs v30.4s, v31.4s	febba14e	fcvtzs v30.4s, v31.4s
+line	fcvtzs v2.2d, v3.2d	62b8e14e	fcvtzs v2.2d, v3.2d
+line	fcvtzu v0.2s, v1.2s	20b8a12e	fcvtzu v0.2s, v1.2s
+line	fcvtzu v30.4s, v31.4s	febba16e	fcvtzu v30.4s, v31.4s
+line	fcvtzu v2.2d, v3.2d	62b8e16e	fcvtzu v2.2d, v3.2d
+line	uzp1 v0.8b, v10.8b, v31.8b	40191f0e	uzp1 v0.8b, v10.8b, v31.8b
+line	uzp1 v1.16b, v11.16b, v30.16b	61191e4e	uzp1 v1.16b, v11.16b, v30.16b
+line	uzp1 v2.4h, v12.4h, v29.4h	82195d0e	uzp1 v2.4h, v12.4h, v29.4h
+line	uzp1 v3.8h, v13.8h, v28.8h	a3195c4e	uzp1 v3.8h, v13.8h, v28.8h
+line	uzp1 v4.2s, v14.2s, v27.2s	c4199b0e	uzp1 v4.2s, v14.2s, v27.2s
+line	uzp1 v5.4s, v15.4s, v26.4s	e5199a4e	uzp1 v5.4s, v15.4s, v26.4s
+line	uzp1 v6.2d, v16.2d, v25.2d	061ad94e	uzp1 v6.2d, v16.2d, v25.2d
+line	uzp2 v0.8b, v10.8b, v31.8b	40591f0e	uzp2 v0.8b, v10.8b, v31.8b
+line	uzp2 v1.16b, v11.16b, v30.16b	61591e4e	uzp2 v1.16b, v11.16b, v30.16b
+line	uzp2 v2.4h, v12.4h, v29.4h	82595d0e	uzp2 v2.4h, v12.4h, v29.4h
+line	uzp2 v3.8h, v13.8h, v28.8h	a3595c4e	uzp2 v3.8h, v13.8h, v28.8h
+line	uzp2 v4.2s, v14.2s, v27.2s	c4599b0e	uzp2 v4.2s, v14.2s, v27.2s
+line	uzp2 v5.4s, v15.4s, v26.4s	e5599a4e	uzp2 v5.4s, v15.4s, v26.4s
+line	uzp2 v6.2d, v16.2d, v25.2d	065ad94e	uzp2 v6.2d, v16.2d, v25.2d
+line	trn1 v0.8b, v10.8b, v31.8b	40291f0e	trn1 v0.8b, v10.8b, v31.8b
+line	trn1 v1.16b, v11.16b, v30.16b	61291e4e	trn1 v1.16b, v11.16b, v30.16b
+line	trn1 v2.4h, v12.4h, v29.4h	82295d0e	trn1 v2.4h, v12.4h, v29.4h
+line	trn1 v3.8h, v13.8h, v28.8h	a3295c4e	trn1 v3.8h, v13.8h, v28.8h
+line	trn1 v4.2s, v14.2s, v27.2s	c4299b0e	trn1 v4.2s, v14.2s, v27.2s
+line	trn1 v5.4s, v15.4s, v26.4s	e5299a4e	trn1 v5.4s, v15.4s, v26.4s
+line	trn1 v6.2d, v16.2d, v25.2d	062ad94e	trn1 v6.2d, v16.2d, v25.2d
+line	trn2 v0.8b, v10.8b, v31.8b	40691f0e	trn2 v0.8b, v10.8b, v31.8b
+line	trn2 v1.16b, v11.16b, v30.16b	61691e4e	trn2 v1.16b, v11.16b, v30.16b
+line	trn2 v2.4h, v12.4h, v29.4h	82695d0e	trn2 v2.4h, v12.4h, v29.4h
+line	trn2 v3.8h, v13.8h, v28.8h	a3695c4e	trn2 v3.8h, v13.8h, v28.8h
+line	trn2 v4.2s, v14.2s, v27.2s	c4699b0e	trn2 v4.2s, v14.2s, v27.2s
+line	trn2 v5.4s, v15.4s, v26.4s	e5699a4e	trn2 v5.4s, v15.4s, v26.4s
+line	trn2 v6.2d, v16.2d, v25.2d	066ad94e	trn2 v6.2d, v16.2d, v25.2d
+line	zip1 v0.8b, v10.8b, v31.8b	40391f0e	zip1 v0.8b, v10.8b, v31.8b
+line	zip1 v1.16b, v11.16b, v30.16b	61391e4e	zip1 v1.16b, v11.16b, v30.16b
+line	zip1 v2.4h, v12.4h, v29.4h	82395d0e	zip1 v2.4h, v12.4h, v29.4h
+line	zip1 v3.8h, v13.8h, v28.8h	a3395c4e	zip1 v3.8h, v13.8h, v28.8h
+line	zip1 v4.2s, v14.2s, v27.2s	c4399b0e	zip1 v4.2s, v14.2s, v27.2s
+line	zip1 v5.4s, v15.4s, v26.4s	e5399a4e	zip1 v5.4s, v15.4s, v26.4s
+line	zip1 v6.2d, v16.2d, v25.2d	063ad94e	zip1 v6.2d, v16.2d, v25.2d
+line	zip2 v0.8b, v10.8b, v31.8b	40791f0e	zip2 v0.8b, v10.8b, v31.8b
+line	zip2 v1.16b, v11.16b, v30.16b	61791e4e	zip2 v1.16b, v11.16b, v30.16b
+line	zip2 v2.4h, v12.4h, v29.4h	82795d0e	zip2 v2.4h, v12.4h, v29.4h
+line	zip2 v3.8h, v13.8h, v28.8h	a3795c4e	zip2 v3.8h, v13.8h, v28.8h
+line	zip2 v4.2s, v14.2s, v27.2s	c4799b0e	zip2 v4.2s, v14.2s, v27.2s
+line	zip2 v5.4s, v15.4s, v26.4s	e5799a4e	zip2 v5.4s, v15.4s, v26.4s
+line	zip2 v6.2d, v16.2d, v25.2d	067ad94e	zip2 v6.2d, v16.2d, v25.2d
+line	ext v0.8b, v1.8b, v2.8b, #0	2000022e	ext v0.8b, v1.8b, v2.8b, #0
+line	ext v3.8b, v4.8b, v5.8b, #7	8338052e	ext v3.8b, v4.8b, v5.8b, #7
+line	ext v29.16b, v30.16b, v31.16b, #15	dd7b1f6e	ext v29.16b, v30.16b, v31.16b, #15
+line	movi v0.8b, #0x0	00e4000f	movi v0.8b, #0x0
+line	movi v31.16b, #0xff	ffe7074f	movi v31.16b, #0xff
+line	movi v0.4h, #0x12	4086000f	movi v0.4h, #0x12
+line	movi v1.8h, #0xab, lsl #8	61a5054f	movi v1.8h, #0xab, lsl #8
+line	movi v0.2s, #0x12	4006000f	movi v0.2s, #0x12
+line	movi v1.4s, #0x34, lsl #8	8126014f	movi v1.4s, #0x34, lsl #8
+line	movi v2.4s, #0x56, lsl #16	c246024f	movi v2.4s, #0x56, lsl #16
+line	movi v3.2s, #0xff, lsl #24	e367070f	movi v3.2s, #0xff, lsl #24
+line	movi v0.2d, #0x0	00e4006f	movi v0.2d, #0x0
+line	movi v1.2d, #0xff00ff00ff00ff00	41e5056f	movi v1.2d, #0xff00ff00ff00ff00
+line	movi v2.2d, #0xffffffffffffffff	e2e7076f	movi v2.2d, #0xffffffffffffffff
+line	mvni v0.4h, #0x12	4086002f	mvni v0.4h, #0x12
+line	mvni v1.8h, #0xab, lsl #8	61a5056f	mvni v1.8h, #0xab, lsl #8
+line	mvni v0.2s, #0x12	4006002f	mvni v0.2s, #0x12
+line	mvni v3.4s, #0xff, lsl #24	e367076f	mvni v3.4s, #0xff, lsl #24
+line	dup v0.8b, w1	200c010e	dup v0.8b, w1
+line	dup v1.16b, w2	410c014e	dup v1.16b, w2
+line	dup v2.4h, w3	620c020e	dup v2.4h, w3
+line	dup v3.8h, w4	830c024e	dup v3.8h, w4
+line	dup v4.2s, w5	a40c040e	dup v4.2s, w5
+line	dup v5.4s, w6	c50c044e	dup v5.4s, w6
+line	dup v6.2d, x7	e60c084e	dup v6.2d, x7
+line	dup v31.4s, wzr	ff0f044e	dup v31.4s, wzr
+line	dup v0.8b, v1.b[15]	20041f0e	dup v0.8b, v1.b[15]
+line	dup v2.16b, v3.b[0]	6204014e	dup v2.16b, v3.b[0]
+line	dup v4.4h, v5.h[7]	a4041e0e	dup v4.4h, v5.h[7]
+line	dup v6.8h, v7.h[1]	e604064e	dup v6.8h, v7.h[1]
+line	dup v8.2s, v9.s[3]	28051c0e	dup v8.2s, v9.s[3]
+line	dup v10.4s, v11.s[0]	6a05044e	dup v10.4s, v11.s[0]
+line	dup v12.2d, v31.d[1]	ec07184e	dup v12.2d, v31.d[1]
+line	umov w0, v1.b[15]	203c1f0e	umov w0, v1.b[15]
+line	umov w2, v3.h[7]	623c1e0e	umov w2, v3.h[7]
+line	umov w4, v5.s[3]	a43c1c0e	umov w4, v5.s[3]
+line	umov x6, v31.d[1]	e63f184e	umov x6, v31.d[1]
+line	smov w0, v1.b[15]	202c1f0e	smov w0, v1.b[15]
+line	smov w2, v3.h[7]	622c1e0e	smov w2, v3.h[7]
+line	smov x4, v5.b[0]	a42c014e	smov x4, v5.b[0]
+line	smov x6, v7.h[1]	e62c064e	smov x6, v7.h[1]
+line	smov x30, v31.s[3]	fe2f1c4e	smov x30, v31.s[3]
+line	ins v0.b[15], w1	201c1f4e	ins v0.b[15], w1
+line	ins v2.h[7], w3	621c1e4e	ins v2.h[7], w3
+line	ins v4.s[3], w5	a41c1c4e	ins v4.s[3], w5
+line	ins v31.d[1], xzr	ff1f184e	ins v31.d[1], xzr
+line	ins v0.b[15], v1.b[0]	20041f6e	ins v0.b[15], v1.b[0]
+line	ins v2.h[0], v3.h[7]	6274026e	ins v2.h[0], v3.h[7]
+line	ins v4.s[1], v5.s[3]	a4640c6e	ins v4.s[1], v5.s[3]
+line	ins v30.d[1], v31.d[0]	fe07186e	ins v30.d[1], v31.d[0]
+line	mov v0.16b, v1.16b	201ca14e	orr v0.16b, v1.16b, v1.16b
+line	mov v2.8b, v3.8b	621ca30e	orr v2.8b, v3.8b, v3.8b
+line	mov v0.s[1], w2	401c0c4e	ins v0.s[1], w2
+line	mov v0.d[1], x0	001c184e	ins v0.d[1], x0
+line	mov v1.b[15], v2.b[0]	41041f6e	ins v1.b[15], v2.b[0]
+line	mov w0, v1.s[3]	203c1c0e	umov w0, v1.s[3]
+line	mov x0, v1.d[1]	203c184e	umov x0, v1.d[1]
+line	crc32b w0, w1, w2	error	arm64 "crc32b w0, w1, w2": unknown instruction "crc32b"
+line	crc32h w0, w1, w2	error	arm64 "crc32h w0, w1, w2": unknown instruction "crc32h"
+line	crc32w w0, w1, w2	error	arm64 "crc32w w0, w1, w2": unknown instruction "crc32w"
+line	crc32x w0, w1, x2	error	arm64 "crc32x w0, w1, x2": unknown instruction "crc32x"
+line	crc32cb w0, w1, w2	error	arm64 "crc32cb w0, w1, w2": unknown instruction "crc32cb"
+line	crc32ch w0, w1, w2	error	arm64 "crc32ch w0, w1, w2": unknown instruction "crc32ch"
+line	crc32cw w0, w1, w2	error	arm64 "crc32cw w0, w1, w2": unknown instruction "crc32cw"
+line	crc32cx w0, w1, x2	error	arm64 "crc32cx w0, w1, x2": unknown instruction "crc32cx"
+line	bfc x0, #4, #8	error	arm64 "bfc x0, #4, #8": unknown instruction "bfc"
+line	rev64 x0, x1	error	arm64 "rev64 x0, x1": unknown instruction "rev64"
+line	udf #0	error	arm64 "udf #0": unknown instruction "udf"
+line	cfinv	error	arm64 "cfinv": unknown instruction "cfinv"
+line	pacia x0, x1	error	arm64 "pacia x0, x1": unknown instruction "pacia"
+line	autia x0, x1	error	arm64 "autia x0, x1": unknown instruction "autia"
+line	xpaci x0	error	arm64 "xpaci x0": unknown instruction "xpaci"
+line	addg x0, x1, #16, #1	error	arm64 "addg x0, x1, #16, #1": unknown instruction "addg"
+line	ldxr x0, [x1]	error	arm64 "ldxr x0, [x1]": unknown instruction "ldxr"
+line	ldxrb w0, [x1]	error	arm64 "ldxrb w0, [x1]": unknown instruction "ldxrb"
+line	ldxrh w0, [x1]	error	arm64 "ldxrh w0, [x1]": unknown instruction "ldxrh"
+line	ldaxr x0, [x1]	error	arm64 "ldaxr x0, [x1]": unknown instruction "ldaxr"
+line	ldxp x0, x1, [x2]	error	arm64 "ldxp x0, x1, [x2]": unknown instruction "ldxp"
+line	ldaxp w0, w1, [x2]	error	arm64 "ldaxp w0, w1, [x2]": unknown instruction "ldaxp"
+line	stxr w0, x1, [x2]	error	arm64 "stxr w0, x1, [x2]": unknown instruction "stxr"
+line	stxrb w0, w1, [x2]	error	arm64 "stxrb w0, w1, [x2]": unknown instruction "stxrb"
+line	stlxr w0, x1, [x2]	error	arm64 "stlxr w0, x1, [x2]": unknown instruction "stlxr"
+line	stxp w0, x1, x2, [x3]	error	arm64 "stxp w0, x1, x2, [x3]": unknown instruction "stxp"
+line	stlxp w0, w1, w2, [x3]	error	arm64 "stlxp w0, w1, w2, [x3]": unknown instruction "stlxp"
+line	ldar x0, [x1]	error	arm64 "ldar x0, [x1]": unknown instruction "ldar"
+line	ldarb w0, [x1]	error	arm64 "ldarb w0, [x1]": unknown instruction "ldarb"
+line	ldarh w0, [x1]	error	arm64 "ldarh w0, [x1]": unknown instruction "ldarh"
+line	stlr x0, [x1]	error	arm64 "stlr x0, [x1]": unknown instruction "stlr"
+line	stlrb w0, [x1]	error	arm64 "stlrb w0, [x1]": unknown instruction "stlrb"
+line	stlrh w0, [x1]	error	arm64 "stlrh w0, [x1]": unknown instruction "stlrh"
+line	ldapr x0, [x1]	error	arm64 "ldapr x0, [x1]": unknown instruction "ldapr"
+line	ldaprb w0, [x1]	error	arm64 "ldaprb w0, [x1]": unknown instruction "ldaprb"
+line	ldapur x0, [x1, #8]	error	arm64 "ldapur x0, [x1, #8]": unknown instruction "ldapur"
+line	stlur w0, [x1, #-4]	error	arm64 "stlur w0, [x1, #-4]": unknown instruction "stlur"
+line	ldnp x0, x1, [x2, #16]	error	arm64 "ldnp x0, x1, [x2, #16]": unknown instruction "ldnp"
+line	stnp w0, w1, [x2]	error	arm64 "stnp w0, w1, [x2]": unknown instruction "stnp"
+line	ldnp q0, q1, [x2]	error	arm64 "ldnp q0, q1, [x2]": unknown instruction "ldnp"
+line	ldtr x0, [x1, #8]	error	arm64 "ldtr x0, [x1, #8]": unknown instruction "ldtr"
+line	sttrb w0, [x1]	error	arm64 "sttrb w0, [x1]": unknown instruction "sttrb"
+line	prfm pldl1keep, [x0]	error	arm64 "prfm pldl1keep, [x0]": unknown instruction "prfm"
+line	prfm pstl2strm, [x0, x1, lsl #3]	error	arm64 "prfm pstl2strm, [x0, x1, lsl #3]": unknown instruction "prfm"
+line	prfm plil3keep, #8	error	arm64 "prfm plil3keep, #8": unknown instruction "prfm"
+line	prfum pldl1keep, [x0, #-1]	error	arm64 "prfum pldl1keep, [x0, #-1]": unknown instruction "prfum"
+line	ldadd x0, x1, [x2]	error	arm64 "ldadd x0, x1, [x2]": unknown instruction "ldadd"
+line	ldaddal w0, w1, [x2]	error	arm64 "ldaddal w0, w1, [x2]": unknown instruction "ldaddal"
+line	ldclr x0, x1, [x2]	error	arm64 "ldclr x0, x1, [x2]": unknown instruction "ldclr"
+line	ldeor x0, x1, [x2]	error	arm64 "ldeor x0, x1, [x2]": unknown instruction "ldeor"
+line	ldset x0, x1, [x2]	error	arm64 "ldset x0, x1, [x2]": unknown instruction "ldset"
+line	ldsmax x0, x1, [x2]	error	arm64 "ldsmax x0, x1, [x2]": unknown instruction "ldsmax"
+line	ldumin w0, w1, [x2]	error	arm64 "ldumin w0, w1, [x2]": unknown instruction "ldumin"
+line	swp x0, x1, [x2]	error	arm64 "swp x0, x1, [x2]": unknown instruction "swp"
+line	swpal w0, w1, [x2]	error	arm64 "swpal w0, w1, [x2]": unknown instruction "swpal"
+line	cas x0, x1, [x2]	error	arm64 "cas x0, x1, [x2]": unknown instruction "cas"
+line	casal w0, w1, [x2]	error	arm64 "casal w0, w1, [x2]": unknown instruction "casal"
+line	casp x0, x1, x2, x3, [x4]	error	arm64 "casp x0, x1, x2, x3, [x4]": unknown instruction "casp"
+line	stadd x0, [x1]	error	arm64 "stadd x0, [x1]": unknown instruction "stadd"
+line	ldaddb w0, w1, [x2]	error	arm64 "ldaddb w0, w1, [x2]": unknown instruction "ldaddb"
+line	ldraa x0, [x1]	error	arm64 "ldraa x0, [x1]": unknown instruction "ldraa"
+line	ldg x0, [x1]	error	arm64 "ldg x0, [x1]": unknown instruction "ldg"
+line	ld2 {v0.4s, v1.4s}, [x0]	error	arm64 "ld2 {v0.4s, v1.4s}, [x0]": unknown instruction "ld2"
+line	ld3 {v0.8h, v1.8h, v2.8h}, [x0], #48	error	arm64 "ld3 {v0.8h, v1.8h, v2.8h}, [x0], #48": unknown instruction "ld3"
+line	ld4 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0]	error	arm64 "ld4 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0]": unknown instruction "ld4"
+line	st2 {v0.2d, v1.2d}, [x0]	error	arm64 "st2 {v0.2d, v1.2d}, [x0]": unknown instruction "st2"
+line	st4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x0], x1	error	arm64 "st4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x0], x1": unknown instruction "st4"
+line	ld1r {v0.4s}, [x0]	error	arm64 "ld1r {v0.4s}, [x0]": unknown instruction "ld1r"
+line	ld2r {v0.8b, v1.8b}, [x0], #2	error	arm64 "ld2r {v0.8b, v1.8b}, [x0], #2": unknown instruction "ld2r"
+line	ld1 {v0.s}[1], [x0]	error	arm64 "ld1 {v0.s}[1], [x0]": bad register list "{v0.s}[1]"
+line	st1 {v0.d}[1], [x0], #8	error	arm64 "st1 {v0.d}[1], [x0], #8": bad register list "{v0.d}[1]"
+line	ld4 {v0.s, v1.s, v2.s, v3.s}[3], [x0]	error	arm64 "ld4 {v0.s, v1.s, v2.s, v3.s}[3], [x0]": unknown instruction "ld4"
+line	braa x0, x1	error	arm64 "braa x0, x1": unknown instruction "braa"
+line	blraa x0, x1	error	arm64 "blraa x0, x1": unknown instruction "blraa"
+line	braaz x0	error	arm64 "braaz x0": unknown instruction "braaz"
+line	retaa	error	arm64 "retaa": unknown instruction "retaa"
+line	eretaa	error	arm64 "eretaa": unknown instruction "eretaa"
+line	blraaz x0	error	arm64 "blraaz x0": unknown instruction "blraaz"
+line	retab	error	arm64 "retab": unknown instruction "retab"
+line	clrex	error	arm64 "clrex": unknown instruction "clrex"
+line	clrex #5	error	arm64 "clrex #5": unknown instruction "clrex"
+line	dc zva, x0	error	arm64 "dc zva, x0": unknown instruction "dc"
+line	dc civac, x1	error	arm64 "dc civac, x1": unknown instruction "dc"
+line	ic ivau, x2	error	arm64 "ic ivau, x2": unknown instruction "ic"
+line	ic iallu	error	arm64 "ic iallu": unknown instruction "ic"
+line	at s1e1r, x3	error	arm64 "at s1e1r, x3": unknown instruction "at"
+line	sysl x0, #3, c7, c5, #1	error	arm64 "sysl x0, #3, c7, c5, #1": unknown instruction "sysl"
+line	esb	error	arm64 "esb": unknown instruction "esb"
+line	csdb	error	arm64 "csdb": unknown instruction "csdb"
+line	ssbb	error	arm64 "ssbb": unknown instruction "ssbb"
+line	pssbb	error	arm64 "pssbb": unknown instruction "pssbb"
+line	sb	error	arm64 "sb": unknown instruction "sb"
+line	bti c	error	arm64 "bti c": unknown instruction "bti"
+line	paciasp	error	arm64 "paciasp": unknown instruction "paciasp"
+line	autiasp	error	arm64 "autiasp": unknown instruction "autiasp"
+line	xpaclri	error	arm64 "xpaclri": unknown instruction "xpaclri"
+line	dcps1	error	arm64 "dcps1": unknown instruction "dcps1"
+line	drps	error	arm64 "drps": unknown instruction "drps"
+line	tsb csync	error	arm64 "tsb csync": unknown instruction "tsb"
+line	dgh	error	arm64 "dgh": unknown instruction "dgh"
+line	wfet x0	error	arm64 "wfet x0": unknown instruction "wfet"
+line	fmov d0, #1.0	error	arm64 "fmov d0, #1.0": bad GPR operand
+line	fmov s1, #-2.5	error	arm64 "fmov s1, #-2.5": bad GPR operand
+line	fmov h2, #0.5	error	arm64 "fmov h2, #0.5": bad GPR operand
+line	fcvtns w0, s1	error	arm64 "fcvtns w0, s1": unknown instruction "fcvtns"
+line	fcvtnu x0, d1	error	arm64 "fcvtnu x0, d1": unknown instruction "fcvtnu"
+line	fcvtas w0, d1	error	arm64 "fcvtas w0, d1": unknown instruction "fcvtas"
+line	fcvtau x0, s1	error	arm64 "fcvtau x0, s1": unknown instruction "fcvtau"
+line	fcvtps w0, s1	error	arm64 "fcvtps w0, s1": unknown instruction "fcvtps"
+line	fcvtpu x0, d1	error	arm64 "fcvtpu x0, d1": unknown instruction "fcvtpu"
+line	fcvtms w0, s1	error	arm64 "fcvtms w0, s1": unknown instruction "fcvtms"
+line	fcvtmu x0, d1	error	arm64 "fcvtmu x0, d1": unknown instruction "fcvtmu"
+line	fmov x0, v1.d[1]	error	arm64 "fmov x0, v1.d[1]": fmov immediate not yet supported
+line	fmov v0.d[1], x1	error	arm64 "fmov v0.d[1], x1": unsupported SIMD op "fmov"
+line	scvtf d0, x1, #3	error	arm64 "scvtf d0, x1, #3": scvtf expects two operands
+line	fcvtzs x0, d1, #3	error	arm64 "fcvtzs x0, d1, #3": fcvtzs expects two operands
+line	fjcvtzs w0, d1	error	arm64 "fjcvtzs w0, d1": unknown instruction "fjcvtzs"
+line	frint32x s0, s1	error	arm64 "frint32x s0, s1": unknown instruction "frint32x"
+line	frint64z d0, d1	error	arm64 "frint64z d0, d1": unknown instruction "frint64z"
+line	mla v0.4s, v1.4s, v2.4s	error	arm64 "mla v0.4s, v1.4s, v2.4s": unsupported SIMD op "mla"
+line	mls v0.8h, v1.8h, v2.8h	error	arm64 "mls v0.8h, v1.8h, v2.8h": unsupported SIMD op "mls"
+line	sqadd v0.16b, v1.16b, v2.16b	error	arm64 "sqadd v0.16b, v1.16b, v2.16b": unsupported SIMD op "sqadd"
+line	uqsub v0.4s, v1.4s, v2.4s	error	arm64 "uqsub v0.4s, v1.4s, v2.4s": unsupported SIMD op "uqsub"
+line	shadd v0.8b, v1.8b, v2.8b	error	arm64 "shadd v0.8b, v1.8b, v2.8b": unsupported SIMD op "shadd"
+line	urhadd v0.4h, v1.4h, v2.4h	error	arm64 "urhadd v0.4h, v1.4h, v2.4h": unsupported SIMD op "urhadd"
+line	sshl v0.2d, v1.2d, v2.2d	error	arm64 "sshl v0.2d, v1.2d, v2.2d": unsupported SIMD op "sshl"
+line	ushl v0.4s, v1.4s, v2.4s	error	arm64 "ushl v0.4s, v1.4s, v2.4s": unsupported SIMD op "ushl"
+line	sabd v0.16b, v1.16b, v2.16b	error	arm64 "sabd v0.16b, v1.16b, v2.16b": unsupported SIMD op "sabd"
+line	uaba v0.4s, v1.4s, v2.4s	error	arm64 "uaba v0.4s, v1.4s, v2.4s": unsupported SIMD op "uaba"
+line	bsl v0.16b, v1.16b, v2.16b	error	arm64 "bsl v0.16b, v1.16b, v2.16b": unsupported SIMD op "bsl"
+line	bit v0.8b, v1.8b, v2.8b	error	arm64 "bit v0.8b, v1.8b, v2.8b": unsupported SIMD op "bit"
+line	bif v0.16b, v1.16b, v2.16b	error	arm64 "bif v0.16b, v1.16b, v2.16b": unsupported SIMD op "bif"
+line	pmul v0.16b, v1.16b, v2.16b	error	arm64 "pmul v0.16b, v1.16b, v2.16b": unsupported SIMD op "pmul"
+line	sqdmulh v0.4s, v1.4s, v2.4s	error	arm64 "sqdmulh v0.4s, v1.4s, v2.4s": unsupported SIMD op "sqdmulh"
+line	fmla v0.4s, v1.4s, v2.4s	error	arm64 "fmla v0.4s, v1.4s, v2.4s": unsupported SIMD op "fmla"
+line	fmls v0.2d, v1.2d, v2.2d	error	arm64 "fmls v0.2d, v1.2d, v2.2d": unsupported SIMD op "fmls"
+line	fabd v0.4s, v1.4s, v2.4s	error	arm64 "fabd v0.4s, v1.4s, v2.4s": unsupported SIMD op "fabd"
+line	fmulx v0.2s, v1.2s, v2.2s	error	arm64 "fmulx v0.2s, v1.2s, v2.2s": unsupported SIMD op "fmulx"
+line	facge v0.4s, v1.4s, v2.4s	error	arm64 "facge v0.4s, v1.4s, v2.4s": unsupported SIMD op "facge"
+line	fneg v0.4s, v1.4s	error	arm64 "fneg v0.4s, v1.4s": unsupported SIMD op "fneg"
+line	fabs v0.2d, v1.2d	error	arm64 "fabs v0.2d, v1.2d": unsupported SIMD op "fabs"
+line	fsqrt v0.4s, v1.4s	error	arm64 "fsqrt v0.4s, v1.4s": unsupported SIMD op "fsqrt"
+line	frintn v0.2d, v1.2d	error	arm64 "frintn v0.2d, v1.2d": unsupported SIMD op "frintn"
+line	frecpe v0.4s, v1.4s	error	arm64 "frecpe v0.4s, v1.4s": unsupported SIMD op "frecpe"
+line	fcvtl v0.2d, v1.2s	error	arm64 "fcvtl v0.2d, v1.2s": unsupported SIMD op "fcvtl"
+line	fcvtn v0.2s, v1.2d	error	arm64 "fcvtn v0.2s, v1.2d": unsupported SIMD op "fcvtn"
+line	rev64 v0.16b, v1.16b	error	arm64 "rev64 v0.16b, v1.16b": unsupported SIMD op "rev64"
+line	rev32 v0.8h, v1.8h	error	arm64 "rev32 v0.8h, v1.8h": unsupported SIMD op "rev32"
+line	rev16 v0.16b, v1.16b	error	arm64 "rev16 v0.16b, v1.16b": unsupported SIMD op "rev16"
+line	rbit v0.8b, v1.8b	error	arm64 "rbit v0.8b, v1.8b": unsupported SIMD op "rbit"
+line	clz v0.4s, v1.4s	error	arm64 "clz v0.4s, v1.4s": unsupported SIMD op "clz"
+line	cls v0.8h, v1.8h	error	arm64 "cls v0.8h, v1.8h": unsupported SIMD op "cls"
+line	cmeq v0.4s, v1.4s, #0	error	arm64 "cmeq v0.4s, v1.4s, #0": bad SIMD register
+line	cmlt v0.16b, v1.16b, #0	error	arm64 "cmlt v0.16b, v1.16b, #0": unsupported SIMD op "cmlt"
+line	fcmeq v0.2d, v1.2d, #0.0	error	arm64 "fcmeq v0.2d, v1.2d, #0.0": bad SIMD register
+line	xtn v0.8b, v1.8h	error	arm64 "xtn v0.8b, v1.8h": unsupported SIMD op "xtn"
+line	xtn2 v0.16b, v1.8h	error	arm64 "xtn2 v0.16b, v1.8h": unsupported SIMD op "xtn2"
+line	sqxtn v0.4h, v1.4s	error	arm64 "sqxtn v0.4h, v1.4s": unsupported SIMD op "sqxtn"
+line	uxtl v0.8h, v1.8b	error	arm64 "uxtl v0.8h, v1.8b": unsupported SIMD op "uxtl"
+line	sxtl2 v0.4s, v1.8h	error	arm64 "sxtl2 v0.4s, v1.8h": unsupported SIMD op "sxtl2"
+line	ushll v0.2d, v1.2s, #3	error	arm64 "ushll v0.2d, v1.2s, #3": unsupported SIMD op "ushll"
+line	shrn v0.8b, v1.8h, #4	error	arm64 "shrn v0.8b, v1.8h, #4": unsupported SIMD op "shrn"
+line	rshrn2 v0.16b, v1.8h, #1	error	arm64 "rshrn2 v0.16b, v1.8h, #1": unsupported SIMD op "rshrn2"
+line	sli v0.4s, v1.4s, #5	error	arm64 "sli v0.4s, v1.4s, #5": unsupported SIMD op "sli"
+line	sri v0.2d, v1.2d, #7	error	arm64 "sri v0.2d, v1.2d, #7": unsupported SIMD op "sri"
+line	srshr v0.4s, v1.4s, #3	error	arm64 "srshr v0.4s, v1.4s, #3": unsupported SIMD op "srshr"
+line	sqshl v0.4s, v1.4s, #3	error	arm64 "sqshl v0.4s, v1.4s, #3": unsupported SIMD op "sqshl"
+line	tbl v0.16b, {v1.16b}, v2.16b	error	arm64 "tbl v0.16b, {v1.16b}, v2.16b": unsupported SIMD op "tbl"
+line	tbx v0.8b, {v1.16b, v2.16b}, v3.8b	error	arm64 "tbx v0.8b, {v1.16b, v2.16b}, v3.8b": unsupported SIMD op "tbx"
+line	saddl v0.8h, v1.8b, v2.8b	error	arm64 "saddl v0.8h, v1.8b, v2.8b": unsupported SIMD op "saddl"
+line	umull v0.2d, v1.2s, v2.2s	error	arm64 "umull v0.2d, v1.2s, v2.2s": unsupported SIMD op "umull"
+line	umlal2 v0.4s, v1.8h, v2.8h	error	arm64 "umlal2 v0.4s, v1.8h, v2.8h": unsupported SIMD op "umlal2"
+line	smull v0.4s, v1.4h, v2.h[3]	error	arm64 "smull v0.4s, v1.4h, v2.h[3]": unsupported SIMD op "smull"
+line	pmull v0.1q, v1.1d, v2.1d	error	arm64 "pmull v0.1q, v1.1d, v2.1d": unknown instruction "pmull"
+line	pmull2 v0.8h, v1.16b, v2.16b	error	arm64 "pmull2 v0.8h, v1.16b, v2.16b": unsupported SIMD op "pmull2"
+line	addhn v0.8b, v1.8h, v2.8h	error	arm64 "addhn v0.8b, v1.8h, v2.8h": unsupported SIMD op "addhn"
+line	uaddlv h0, v1.16b	error	arm64 "uaddlv h0, v1.16b": unknown instruction "uaddlv"
+line	fmaxv s0, v1.4s	error	arm64 "fmaxv s0, v1.4s": unknown instruction "fmaxv"
+line	addp d0, v1.2d	error	arm64 "addp d0, v1.2d": unknown instruction "addp"
+line	faddp s0, v1.2s	error	arm64 "faddp s0, v1.2s": unknown instruction "faddp"
+line	movi v0.4s, #0xff, msl #8	error	arm64 "movi v0.4s, #0xff, msl #8": bad movi shift
+line	fmov v0.4s, #1.0	error	arm64 "fmov v0.4s, #1.0": unsupported SIMD op "fmov"
+line	orr v0.4s, #0xff, lsl #8	error	arm64 "orr v0.4s, #0xff, lsl #8": bad SIMD register
+line	bic v0.8h, #0x1	error	arm64 "bic v0.8h, #0x1": expected Vd, Vn, Vm
+line	sdot v0.4s, v1.16b, v2.16b	error	arm64 "sdot v0.4s, v1.16b, v2.16b": unsupported SIMD op "sdot"
+line	udot v0.4s, v1.16b, v2.4b[1]	error	arm64 "udot v0.4s, v1.16b, v2.4b[1]": unsupported SIMD op "udot"
+line	add d0, d1, d2	error	arm64 "add d0, d1, d2": bad register operand
+line	shl d0, d1, #3	error	arm64 "shl d0, d1, #3": unknown instruction "shl"
+line	ushr d0, d1, #63	error	arm64 "ushr d0, d1, #63": unknown instruction "ushr"
+line	cmeq d0, d1, d2	error	arm64 "cmeq d0, d1, d2": unknown instruction "cmeq"
+line	neg d0, d1	error	arm64 "neg d0, d1": unknown instruction "neg"
+line	mov s0, v1.s[1]	error	arm64 "mov s0, v1.s[1]": bad umov operands
+line	dup b0, v1.b[15]	error	arm64 "dup b0, v1.b[15]": dup needs a vector destination
+line	sqrdmulh v0.8h, v1.8h, v2.h[7]	error	arm64 "sqrdmulh v0.8h, v1.8h, v2.h[7]": unsupported SIMD op "sqrdmulh"
+line	fmla v0.8h, v1.8h, v2.8h	error	arm64 "fmla v0.8h, v1.8h, v2.8h": unsupported SIMD op "fmla"
+line	aese v0.16b, v1.16b	error	arm64 "aese v0.16b, v1.16b": unsupported SIMD op "aese"
+line	aesd v0.16b, v1.16b	error	arm64 "aesd v0.16b, v1.16b": unsupported SIMD op "aesd"
+line	aesmc v0.16b, v1.16b	error	arm64 "aesmc v0.16b, v1.16b": unsupported SIMD op "aesmc"
+line	aesimc v0.16b, v1.16b	error	arm64 "aesimc v0.16b, v1.16b": unsupported SIMD op "aesimc"
+line	sha1c q0, s1, v2.4s	error	arm64 "sha1c q0, s1, v2.4s": unknown instruction "sha1c"
+line	sha1p q0, s1, v2.4s	error	arm64 "sha1p q0, s1, v2.4s": unknown instruction "sha1p"
+line	sha1m q0, s1, v2.4s	error	arm64 "sha1m q0, s1, v2.4s": unknown instruction "sha1m"
+line	sha1h s0, s1	error	arm64 "sha1h s0, s1": unknown instruction "sha1h"
+line	sha1su0 v0.4s, v1.4s, v2.4s	error	arm64 "sha1su0 v0.4s, v1.4s, v2.4s": unsupported SIMD op "sha1su0"
+line	sha1su1 v0.4s, v1.4s	error	arm64 "sha1su1 v0.4s, v1.4s": unsupported SIMD op "sha1su1"
+line	sha256h q0, q1, v2.4s	error	arm64 "sha256h q0, q1, v2.4s": unknown instruction "sha256h"
+line	sha256h2 q0, q1, v2.4s	error	arm64 "sha256h2 q0, q1, v2.4s": unknown instruction "sha256h2"
+line	sha256su0 v0.4s, v1.4s	error	arm64 "sha256su0 v0.4s, v1.4s": unsupported SIMD op "sha256su0"
+line	sha256su1 v0.4s, v1.4s, v2.4s	error	arm64 "sha256su1 v0.4s, v1.4s, v2.4s": unsupported SIMD op "sha256su1"
+line	sha512h q0, q1, v2.2d	error	arm64 "sha512h q0, q1, v2.2d": unknown instruction "sha512h"
+line	sha512h2 q0, q1, v2.2d	error	arm64 "sha512h2 q0, q1, v2.2d": unknown instruction "sha512h2"
+line	sha512su0 v0.2d, v1.2d	error	arm64 "sha512su0 v0.2d, v1.2d": unsupported SIMD op "sha512su0"
+line	sha512su1 v0.2d, v1.2d, v2.2d	error	arm64 "sha512su1 v0.2d, v1.2d, v2.2d": unsupported SIMD op "sha512su1"
+line	eor3 v0.16b, v1.16b, v2.16b, v3.16b	error	arm64 "eor3 v0.16b, v1.16b, v2.16b, v3.16b": unsupported SIMD op "eor3"
+line	bcax v0.16b, v1.16b, v2.16b, v3.16b	error	arm64 "bcax v0.16b, v1.16b, v2.16b, v3.16b": unsupported SIMD op "bcax"
+line	rax1 v0.2d, v1.2d, v2.2d	error	arm64 "rax1 v0.2d, v1.2d, v2.2d": unsupported SIMD op "rax1"
+line	xar v0.2d, v1.2d, v2.2d, #10	error	arm64 "xar v0.2d, v1.2d, v2.2d, #10": unsupported SIMD op "xar"
+line	add x0, xzr, #1	error	arm64 "add x0, xzr, #1": bad register operand
+line	add x0, w1, x2	error	arm64 "add x0, w1, x2": mismatched register widths
+line	add sp, x1, x2, asr #1	error	arm64 "add sp, x1, x2, asr #1": add/sub with sp allows only lsl #0..#4
+line	adds sp, x1, #1	error	arm64 "adds sp, x1, #1": bad register operand
+line	and x0, sp, #1	error	arm64 "and x0, sp, #1": bad register operand
+line	orr x0, x1, #0	error	arm64 "orr x0, x1, #0": 0x0 is not a valid logical immediate
+line	and w0, w1, #0x100000000	error	arm64 "and w0, w1, #0x100000000": 0x100000000 is not a valid logical immediate
+line	orr xzr, sp, x1	error	arm64 "orr xzr, sp, x1": bad register operand
+line	mov x0, #0x123456789	error	arm64 "mov x0, #0x123456789": unknown instruction "mov"
+line	movz w0, #1, lsl #32	error	arm64 "movz w0, #1, lsl #32": 32-bit move-wide shift must be lsl #0 or #16
+line	movz x0, #0x10000	error	arm64 "movz x0, #0x10000": move-wide immediate must be 0..0xFFFF (use the hw shift for high halves)
+line	madd x0, x1, x2, sp	error	arm64 "madd x0, x1, x2, sp": bad register operand
+line	smaddl x0, x1, w2, x3	error	arm64 "smaddl x0, x1, w2, x3": mismatched register widths
+line	udiv w0, x1, w2	error	arm64 "udiv w0, x1, w2": mismatched register widths
+line	rev32 w0, w1	error	arm64 "rev32 w0, w1": rev32 is 64-bit only
+line	ubfm w0, w1, #32, #0	error	arm64 "ubfm w0, w1, #32, #0": bitfield immediate out of range
+line	extr x0, x1, x2, #64	error	arm64 "extr x0, x1, x2, #64": bad extract lsb
+line	csel x0, x1, x2, xx	error	arm64 "csel x0, x1, x2, xx": unknown condition "xx"
+line	ccmp x0, #32, #0, eq	error	arm64 "ccmp x0, #32, #0, eq": ccmp immediate must be 0..31
+line	ccmp x0, x1, #16, eq	error	arm64 "ccmp x0, x1, #16, eq": nzcv must be 0..15
+line	adr x0, #1048576	error	arm64 "adr x0, #1048576": adr offset out of range
+line	tbz w0, #32, #8	error	arm64 "tbz w0, #32, #8": bit position must be 0..31 for a W register
+line	tbz x0, #3, #2	error	arm64 "tbz x0, #3, #2": branch offset out of range or unaligned
+line	b #2	error	arm64 "b #2": branch offset must be 4-byte aligned
+line	b.eq #1048576	error	arm64 "b.eq #1048576": branch out of range
+line	cbz sp, #8	error	arm64 "cbz sp, #8": bad register operand
+line	ldr x0, [xzr]	error	arm64 "ldr x0, [xzr]": bad base register in "[xzr]"
+line	ldrb x0, [x1]	error	arm64 "ldrb x0, [x1]": bad register operand
+line	ldr x0, [x1, #32768]	error	arm64 "ldr x0, [x1, #32768]": offset 32768 out of signed 9-bit range
+line	ldr x0, [x1, #-257]!	error	arm64 "ldr x0, [x1, #-257]!": offset -257 out of signed 9-bit range
+line	ldr x0, [x1, w2]	error	arm64 "ldr x0, [x1, w2]": a W index register needs uxtw or sxtw
+line	ldr x0, [x1, x2, lsl #2]	error	arm64 "ldr x0, [x1, x2, lsl #2]": index shift must be 0 or 3
+line	ldp x0, w1, [x2]	error	arm64 "ldp x0, w1, [x2]": mismatched register widths
+line	ldp x0, x1, [x2, #4]	error	arm64 "ldp x0, x1, [x2, #4]": pair offset 4 not a multiple of 8
+line	ldpsw w0, w1, [x2]	error	arm64 "ldpsw w0, w1, [x2]": bad register operand
+line	ld1 {v0.16b, v2.16b}, [x0]	error	arm64 "ld1 {v0.16b, v2.16b}, [x0]": bad register list "{v0.16b, v2.16b}"
+line	ld1 {v0.16b}, [x0], #8	error	arm64 "ld1 {v0.16b}, [x0], #8": ld1 post-index immediate must be 16
+line	svc #65536	error	arm64 "svc #65536": svc immediate must be 0..0xFFFF
+line	msr pan, #2	error	arm64 "msr pan, #2": msr pan expects #imm in 0..1
+line	dmb #16	error	arm64 "dmb #16": bad barrier option "#16"
+line	add v0.4s, v1.4s, v2.2s	error	arm64 "add v0.4s, v1.4s, v2.2s": SIMD arrangement mismatch
+line	add v0.1d, v1.1d, v2.1d	error	arm64 "add v0.1d, v1.1d, v2.1d": invalid .1d arrangement
+line	mul v0.2d, v1.2d, v2.2d	error	arm64 "mul v0.2d, v1.2d, v2.2d": element size not allowed for this op
+line	and v0.4s, v1.4s, v2.4s	error	arm64 "and v0.4s, v1.4s, v2.4s": element size not allowed for this op
+line	fadd v0.8b, v1.8b, v2.8b	error	arm64 "fadd v0.8b, v1.8b, v2.8b": invalid FP vector arrangement
+line	shl v0.4s, v1.4s, #32	error	arm64 "shl v0.4s, v1.4s, #32": left shift 32 out of range [0,32)
+line	sshr v0.4s, v1.4s, #0	error	arm64 "sshr v0.4s, v1.4s, #0": right shift 0 out of range [1,32]
+line	addv s0, v1.2s	error	arm64 "addv s0, v1.2s": invalid arrangement for reduction
+line	dup v0.2d, w0	error	arm64 "dup v0.2d, w0": dup source width mismatch
+line	umov x0, v1.s[1]	error	arm64 "umov x0, v1.s[1]": invalid umov width
+line	smov w0, v1.s[1]	error	arm64 "smov w0, v1.s[1]": invalid smov width
+line	ins v0.s[1], x0	error	arm64 "ins v0.s[1], x0": ins source width mismatch
+line	ext v0.16b, v1.16b, v2.16b, #16	error	arm64 "ext v0.16b, v1.16b, v2.16b, #16": ext index 16 out of range [0,16)
+line	movi v0.2d, #0x1234	error	arm64 "movi v0.2d, #0x1234": movi .2d immediate 0x1234: each byte must be 0x00 or 0xff
+line	fmov d0, w1	error	arm64 "fmov d0, w1": fmov GPR/FP width mismatch
+line	fcvt s0, s1	error	arm64 "fcvt s0, s1": bad fcvt operands
+object	hello	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000f8020000000000000000000040000000000040000a000900fd7bbfa9fd0300910000009000000091000000940700009401000090220040b90100001400008052fd7bc1a8c0035fd6c0035fd6000000000700000000000000000000000000000068656c6c6f0000000000000000000000000000000000000000000000000000000000000003000100000000000000000000000000000000000000000003000300000000000000000000000000000000000000000003000500000000000000000000000000000000000100000000000100000000000000000000000000000000000400000000000600000000000000000000000000000000000800000000000100300000000000000000000000000000000f00000000000300000000000000000000000000000000000000000003000600000000000000000000000000000000001700000000000300000000000000000000000000000000001a00000000000300040000000000000000000000000000001e000000000003000c000000000000000000000000000000220000001200010000000000000000003000000000000000270000001000000000000000000000000000000000000000002478006d73670068656c70657200636f756e746572002464007074720072656c006d61696e007075747300000000000800000000000000130100000800000000000000000000000c000000000000001501000008000000000000000000000010000000000000001b0100000d00000000000000000000001800000000000000130100000200000000000000000000001c000000000000001d0100000200000000000000000000000400000000000000010100000800000000000000000000000c0000000000000005010000080000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e72656c612e64617461002e627373002e726f6461746100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000100000006000000000000000000000000000000400000000000000034000000000000000000000000000000040000000000000000000000000000001b0000000400000040000000000000000000000000000000100200000000000078000000000000000700000001000000080000000000000018000000000000002b00000001000000030000000000000000000000000000007800000000000000100000000000000000000000000000000800000000000000000000000000000026000000040000004000000000000000000000000000000088020000000000003000000000000000070000000300000008000000000000001800000000000000310000000800000003000000000000000000000000000000880000000000000000000000000000000000000000000000010000000000000000000000000000003600000001000000020000000000000000000000000000008800000000000000060000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000090000000000000005001000000000000080000000c00000008000000000000001800000000000000090000000300000000000000000000000000000000000000e0010000000000002c00000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000b8020000000000003e00000000000000000000000000000001000000000000000000000000000000
+object	byte-then-code	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000a00100000000000000000000400000000000400007000600010000001f2003d51f2003d5030000001f2003d50000000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000001000800000000000000000000000000000008000000000001000c00000000000000000000000000000001000000000001000c0000000000000000000000000000000c00000000000100100000000000000000000000000000000100000000000100010000000000000000000000000000000c000000000001000400000000000000000000000000000000246400666f6f0062617200247800002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000001400000000000000000000000000000004000000000000000000000000000000210000000100000003000000000000000000000000000000540000000000000000000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000005400000000000000000000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000058000000000000000801000000000000050000000b0000000800000000000000180000000000000009000000030000000000000000000000000000000000000060010000000000000f000000000000000000000000000000010000000000000000000000000000001100000003000000000000000000000000000000000000006f010000000000002c00000000000000000000000000000001000000000000000000000000000000
+object	data-word-zero	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000003001000000000000000000004000000000004000070006001f2003d501000000000000000200000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000002000400000000000000000000000000000005000000000002000800000000000000000000000000000004000000000001000000000000000000000000000000000000246400247800002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000000400000000000000000000000000000004000000000000000000000000000000210000000100000003000000000000000000000000000000440000000000000009000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000004d0000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005000000000000000a800000000000000050000000700000008000000000000001800000000000000090000000300000000000000000000000000000000000000f8000000000000000700000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000ff000000000000002c00000000000000000000000000000001000000000000000000000000000000
+object	trailing-align	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000001001000000000000000000004000000000004000070006001f2003d50100000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000001000400000000000000000000000000000000247800246400002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000000800000000000000000000000000000008000000000000000000000000000000210000000100000003000000000000000000000000000000480000000000000000000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000004800000000000000000000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000048000000000000009000000000000000050000000600000008000000000000001800000000000000090000000300000000000000000000000000000000000000d8000000000000000700000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000df000000000000002c00000000000000000000000000000001000000000000000000000000000000
+object	sections	7f454c460201010000000000000000000100b700010000000000000000000000000000000000000088010000000000000000000040000000000040000a000900010000001f2003d500000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000000000000030004000000000000000000000000000000000001000000000004000000000000000000000000000000000004000000000004000400000000000000000000000000000000000000030005000000000000000000000000000000000001000000000005000000000000000000000000000000000000000000030006000000000000000000000000000000000000246400247800002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373002e666f6f002e626172002e6e6f74652e474e552d737461636b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000000000000000000000000000000000000100000000000000000000000000000021000000010000000300000000000000000000000000000040000000000000000000000000000000000000000000000001000000000000000000000000000000270000000800000003000000000000000000000000000000400000000000000000000000000000000000000000000000010000000000000000000000000000002c00000001000000060000000000000000000000000000004000000000000000080000000000000000000000000000000400000000000000000000000000000031000000080000000300000000000000000000000000000048000000000000000400000000000000000000000000000001000000000000000000000000000000360000000100000000000000000000000000000000000000480000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000004800000000000000f000000000000000080000000a00000008000000000000001800000000000000090000000300000000000000000000000000000000000000380100000000000007000000000000000000000000000000010000000000000000000000000000001100000003000000000000000000000000000000000000003f010000000000004600000000000000000000000000000001000000000000000000000000000000
+object	constants-and-bindings	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000880100000000000000000000400000000000400008000700a00080d2c0035fd60000009400000000000000000000000000000000000000000000000000000000000000000300010000000000000000000000000000000000000000000300030000000000000000000000000000000000000000000300040000000000000000000000000000000000010000000000f1ff05000000000000000000000000000000030000000000f1ff060000000000000000000000000000000500000000000100000000000000000000000000000000000800000010020100040000000000000000000000000000000a0000002000000000000000000000000000000000000000004b004c00247800670077000000000008000000000000001b010000080000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e64617461002e62737300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000010000000600000000000000000000000000000040000000000000000c000000000000000000000000000000040000000000000000000000000000001b0000000400000040000000000000000000000000000000380100000000000018000000000000000500000001000000080000000000000018000000000000002600000001000000030000000000000000000000000000004c0000000000000000000000000000000000000000000000010000000000000000000000000000002c00000008000000030000000000000000000000000000004c0000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005000000000000000d80000000000000006000000070000000800000000000000180000000000000009000000030000000000000000000000000000000000000028010000000000000c0000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000050010000000000003100000000000000000000000000000001000000000000000000000000000000
+object	code-align-and-data-relocs	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000e8010000000000000000000040000000000040000a0009001f2003d51f2003d51f2003d51f2003d51f2003d5c0035fd6000000000000000000000000000000006162630000000000000000000000000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030004000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000002000000000000000000000000000000000007000000000001001400000000000000000000000000000000000000030005000000000000000000000000000000000004000000000005000400000000000000000000000000000000247800246400660000000000000000000000000000000001010000010000001400000000000000080000000000000005010000010000001400000000000000080000000000000001010000010000001c00000000000000002e73796d746162002e737472746162002e7368737472746162002e74657874002e72656c612e64617461002e627373002e72656c612e726f64617461000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000180000000000000000000000000000001000000000000000000000000000000026000000010000000300000000000000000000000000000058000000000000000c00000000000000000000000000000008000000000000000000000000000000210000000400000040000000000000000000000000000000600100000000000030000000000000000700000002000000080000000000000018000000000000002c00000008000000030000000000000000000000000000006400000000000000000000000000000000000000000000000100000000000000000000000000000036000000010000000200000000000000000000000000000068000000000000001000000000000000000000000000000008000000000000000000000000000000310000000400000040000000000000000000000000000000900100000000000018000000000000000700000005000000080000000000000018000000000000000100000002000000000000000000000000000000000000007800000000000000d80000000000000008000000090000000800000000000000180000000000000009000000030000000000000000000000000000000000000050010000000000000900000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000a8010000000000003e00000000000000000000000000000001000000000000000000000000000000
+object	suffix-names	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000004801000000000000000000004000000000004000070006001f2003d51f2003d5c0035fd600000000000000000000000000000000000000000000000000000000000000000300010000000000000000000000000000000000000000000300020000000000000000000000000000000000000000000300030000000000000000000000000000000000010000000000010000000000000000000000000000000000060000000000010008000000000000000000000000000000050000001000010000000000000000000000000000000000040000001000010004000000000000000000000000000000002478007861626300002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e62737300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000000c000000000000000000000000000000040000000000000000000000000000002100000001000000030000000000000000000000000000004c0000000000000000000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000004c0000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005000000000000000c0000000000000000500000006000000080000000000000018000000000000000900000003000000000000000000000000000000000000001001000000000000090000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000019010000000000002c00000000000000000000000000000001000000000000000000000000000000
+object	got-and-movw	7f454c460201010000000000000000000100b700010000000000000000000000000000000000000038020000000000000000000040000000000040000800070000000090000040f901000090210040f900000094000000140200a0d2020080f200000000000000000000000000000000000000000000000000000000000000000000000003000100000000000000000000000000000000000000000003000300000000000000000000000000000000000000000003000400000000000000000000000000000000000100000000000100000000000000000000000000000000000400000000000300000000000000000000000000000000000800000010000000000000000000000000000000000000000c0000001000000000000000000000000000000000000000002478006c6f6300657874006578743200000000000000000000000000000000370100000600000000000000000000000400000000000000380100000600000000000000000000000800000000000000130100000200000000000000000000000c000000000000003801000005000000000000000000000010000000000000001b01000006000000000000000000000014000000000000001a0100000700000000000000000000001800000000000000090100000600000000000000000000001c0000000000000008010000060000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000100000006000000000000000000000000000000400000000000000020000000000000000000000000000000040000000000000000000000000000001b00000004000000400000000000000000000000000000004001000000000000c000000000000000050000000100000008000000000000001800000000000000260000000100000003000000000000000000000000000000600000000000000004000000000000000000000000000000010000000000000000000000000000002c0000000800000003000000000000000000000000000000640000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000006800000000000000c0000000000000000600000006000000080000000000000018000000000000000900000003000000000000000000000000000000000000002801000000000000110000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000000020000000000003100000000000000000000000000000001000000000000000000000000000000
+object	branches-to-another-section	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000d8010000000000000000000040000000000040000900080000000836010000b4000000540200001003000058c0035fd600000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030003000000000000000000000000000000000000000000030004000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000005000000000000000000000000000000000000000000030005000000000000000000000000000000000001000000000005000000000000000000000000000000000000247800666172000000000000000000170100000600000000000000000000000400000000000000180100000600000000000000000000000800000000000000180100000600000000000000000000000c0000000000000012010000060000000000000000000000100000000000000011010000060000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e64617461002e627373002e746578742e6f746865720000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000100000006000000000000000000000000000000400000000000000014000000000000000000000000000000040000000000000000000000000000001b000000040000004000000000000000000000000000000020010000000000007800000000000000060000000100000008000000000000001800000000000000260000000100000003000000000000000000000000000000540000000000000000000000000000000000000000000000010000000000000000000000000000002c000000080000000300000000000000000000000000000054000000000000000000000000000000000000000000000001000000000000000000000000000000310000000100000006000000000000000000000000000000540000000000000004000000000000000000000000000000040000000000000000000000000000000100000002000000000000000000000000000000000000005800000000000000c0000000000000000700000008000000080000000000000018000000000000000900000003000000000000000000000000000000000000001801000000000000080000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000098010000000000003d00000000000000000000000000000001000000000000000000000000000000
+object	alignments	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000780100000000000000000000400000000000400008000700c0035fd60000000001000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000002000100000000000000000000000000000004000000000003000000000000000000000000000000000000000000030004000000000000000000000000000000000004000000000004000000000000000000000000000000000000247800246400002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373002e726f64617461000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000040000000000000000000000000000000400000000000000000000000000000021000000010000000300000000000000000000000000000048000000000000001000000000000000000000000000000010000000000000000000000000000000270000000800000003000000000000000000000000000000580000000000000010000000000000000000000000000000100000000000000000000000000000002c0000000100000002000000000000000000000000000000580000000000000004000000000000000000000000000000080000000000000000000000000000000100000002000000000000000000000000000000000000006000000000000000d800000000000000060000000900000008000000000000001800000000000000090000000300000000000000000000000000000000000000380100000000000007000000000000000000000000000000010000000000000000000000000000001100000003000000000000000000000000000000000000003f010000000000003400000000000000000000000000000001000000000000000000000000000000
+object	calls-libc	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000e8010000000000000000000040000000000040000a000900fd7bbfa9fd03009100000090000000910000009400008052fd7bc1a8c0035fd668656c6c6f000000000000000000000000000000000000000000000000000000000000000300010000000000000000000000000000000000000000000300030000000000000000000000000000000000000000000300040000000000000000000000000000000000010000000000010000000000000000000000000000000000000000000300050000000000000000000000000000000000000000000300060000000000000000000000000000000000040000001200010000000000000000002000000000000000090000001000000000000000000000000000000000000000002478006d61696e00707574730000000800000000000000130100000500000000000000000000000c000000000000001501000005000000000000000000000010000000000000001b010000080000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e64617461002e627373002e726f646174612e737472312e31002e6e6f74652e474e552d737461636b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000100000006000000000000000000000000000000400000000000000020000000000000000000000000000000040000000000000000000000000000001b000000040000004000000000000000000000000000000050010000000000004800000000000000070000000100000008000000000000001800000000000000260000000100000003000000000000000000000000000000600000000000000000000000000000000000000000000000010000000000000000000000000000002c00000008000000030000000000000000000000000000006000000000000000000000000000000000000000000000000100000000000000000000000000000031000000010000000200000000000000000000000000000060000000000000000600000000000000000000000000000001000000000000000000000000000000400000000100000000000000000000000000000000000000660000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000006800000000000000d80000000000000008000000070000000800000000000000180000000000000009000000030000000000000000000000000000000000000040010000000000000e0000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000098010000000000005000000000000000000000000000000001000000000000000000000000000000
+object	local-labels-and-halfwords	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000004801000000000000000000004000000000004000080007001f2003d5ffffff1701000014c0035fd6010002000300000000000000000000000000000000000000000000000000000000000000000000000000000003000100000000000000000000000000000000000000000003000200000000000000000000000000000000000000000003000400000000000000000000000000000000000100000000000100000000000000000000000000000000000400000000000200000000000000000000000000000000000024780076000000050000000000000002010000020000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e74657874002e72656c612e64617461002e6273730000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000100000000000000000000000000000000400000000000000000000000000000026000000010000000300000000000000000000000000000050000000000000000900000000000000000000000000000001000000000000000000000000000000210000000400000040000000000000000000000000000000f80000000000000018000000000000000500000002000000080000000000000018000000000000002c00000008000000030000000000000000000000000000005900000000000000000000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000060000000000000009000000000000000060000000600000008000000000000001800000000000000090000000300000000000000000000000000000000000000f000000000000000060000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000010010000000000003100000000000000000000000000000001000000000000000000000000000000
+object	loads-of-every-size	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000880200000000000000000000400000000000400008000700080000900001403901014079020140b9030140f90401c03d050140bd060140fd070180b9030100f9c0035fd60000000001020300040000000500000000000000060000000000000007000000000000000000000000000000000000000000000000000000000000000000000003000100000000000000000000000000000000000000000003000300000000000000000000000000000000000000000003000400000000000000000000000000000000000100000000000100000000000000000000000000000000000400000001000300000000000000000020000000000000000800000000000300000000000000000000000000000000000b0000001200010000000000000000002c000000000000000024780074616200246400676574000000000000000000001301000002000000000000000000000004000000000000001601000002000000000000000000000008000000000000001c0100000200000002000000000000000c000000000000001d01000002000000040000000000000010000000000000001e01000002000000080000000000000014000000000000002b01000002000000100000000000000018000000000000001d0100000200000004000000000000001c000000000000001e01000002000000080000000000000020000000000000001d01000002000000040000000000000024000000000000001e010000020000000800000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e64617461002e62737300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000010000000600000000000000000000000000000040000000000000002c000000000000000000000000000000040000000000000000000000000000001b00000004000000400000000000000000000000000000006001000000000000f000000000000000050000000100000008000000000000001800000000000000260000000100000003000000000000000000000000000000700000000000000020000000000000000000000000000000100000000000000000000000000000002c0000000800000003000000000000000000000000000000900000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000009000000000000000c00000000000000006000000070000000800000000000000180000000000000009000000030000000000000000000000000000000000000050010000000000000f0000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000050020000000000003100000000000000000000000000000001000000000000000000000000000000
+object	called-from-c	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000b801000000000000000000004000000000004000080007000000010b0000020bc0035fd6e20300aa000080d2a10000b4438440f80000038b210400f1a1ffff54c0035fd62a000000000000000000000000000000000000000000000000000000000000000300010000000000000000000000000000000000000000000300020000000000000000000000000000000000000000000300030000000000000000000000000000000000010000000000010000000000000000000000000000000000040000000000020000000000000000000000000000000000000000000300040000000000000000000000000000000000070000001200010000000000000000000c000000000000000c000000120001000c00000000000000200000000000000010000000110002000000000000000000040000000000000000247800246400616464330073756d00636f756e74657200002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373002e6e6f74652e474e552d737461636b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000002c000000000000000000000000000000040000000000000000000000000000002100000001000000030000000000000000000000000000006c000000000000000400000000000000000000000000000004000000000000000000000000000000270000000800000003000000000000000000000000000000700000000000000000000000000000000000000000000000010000000000000000000000000000002c0000000100000000000000000000000000000000000000700000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000007000000000000000f0000000000000000600000007000000080000000000000018000000000000000900000003000000000000000000000000000000000000006001000000000000180000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000078010000000000003c00000000000000000000000000000001000000000000000000000000000000
+object	tls-free-pic	7f454c460201010000000000000000000100b700010000000000000000000000000000000000000008020000000000000000000040000000000040000b000a0000000090000040f9000040f9c0035fd60000000000000000000000000000000000000000000000000000000000000000000000000300010000000000000000000000000000000000000000000300030000000000000000000000000000000000000000000300040000000000000000000000000000000000010000000000010000000000000000000000000000000000000000000300050000000000000000000000000000000000040000000000050000000000000000000000000000000000000000000300070000000000000000000000000000000000070000001200010000000000000000001000000000000000150000001000000000000000000000000000000000000000002478002464006765745f6572726e6f5f70747200656e7669726f6e00000000000000000000000037010000090000000000000000000000040000000000000038010000090000000000000000000000000000000000000001010000080000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e64617461002e627373002e72656c612e696e69745f6172726179002e6e6f74652e474e552d737461636b0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000100000006000000000000000000000000000000400000000000000010000000000000000000000000000000040000000000000000000000000000001b000000040000004000000000000000000000000000000068010000000000003000000000000000080000000100000008000000000000001800000000000000260000000100000003000000000000000000000000000000500000000000000000000000000000000000000000000000010000000000000000000000000000002c000000080000000300000000000000000000000000000050000000000000000000000000000000000000000000000001000000000000000000000000000000360000000e000000030000000000000000000000000000005000000000000000080000000000000000000000000000000800000000000000080000000000000031000000040000004000000000000000000000000000000098010000000000001800000000000000080000000500000008000000000000001800000000000000420000000100000000000000000000000000000000000000580000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005800000000000000f00000000000000009000000080000000800000000000000180000000000000009000000030000000000000000000000000000000000000048010000000000001d00000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000b0010000000000005200000000000000000000000000000001000000000000000000000000000000
+object	abs-and-prel-data	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000100200000000000000000000400000000000400009000800010000000000000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000300010000000000000000000000000000000000000000000300020000000000000000000000000000000000000000000300040000000000000000000000000000000000010000000000020000000000000000000000000000000000030000000000050000000000000000000000000000000000000000000300050000000000000000000000000000000000050000001000000000000000000000000000000000000000006100620065787400000000000000000400000000000000060100000600000000000000000000000600000000000000010100000600000004000000000000000e0000000000000005010000060000000e000000000000001200000000000000010100000700000000000000000000001a00000000000000050100000700000000000000000000001e0000000000000004010000070000000800000000000000002e73796d746162002e737472746162002e7368737472746162002e74657874002e72656c612e64617461002e627373002e726f646174610000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000000000000000000000000000000000000100000000000000000000000000000026000000010000000300000000000000000000000000000040000000000000002600000000000000000000000000000001000000000000000000000000000000210000000400000040000000000000000000000000000000400100000000000090000000000000000600000002000000080000000000000018000000000000002c000000080000000300000000000000000000000000000066000000000000000000000000000000000000000000000001000000000000000000000000000000310000000100000002000000000000000000000000000000660000000000000004000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000007000000000000000c00000000000000007000000070000000800000000000000180000000000000009000000030000000000000000000000000000000000000030010000000000000900000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000d0010000000000003900000000000000000000000000000001000000000000000000000000000000
+object	push-pop-sections	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000005801000000000000000000004000000000004000080007001f2003d5c0035fd61f2003d50100000001000000000000000000000000000000000000000000000000000000000000000000000003000100000000000000000000000000000000000000000003000200000000000000000000000000000000000000000003000300000000000000000000000000000000000100000000000100000000000000000000000000000000000400000000000200000000000000000000000000000000000000000003000400000000000000000000000000000000000600000000000400000000000000000000000000000000000024780064007200002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373002e726f646174610000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000000c000000000000000000000000000000040000000000000000000000000000002100000001000000030000000000000000000000000000004c000000000000000400000000000000000000000000000001000000000000000000000000000000270000000800000003000000000000000000000000000000500000000000000000000000000000000000000000000000010000000000000000000000000000002c0000000100000002000000000000000000000000000000500000000000000001000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005800000000000000c0000000000000000600000008000000080000000000000018000000000000000900000003000000000000000000000000000000000000001801000000000000080000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000020010000000000003400000000000000000000000000000001000000000000000000000000000000
+object	visibility	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000006001000000000000000000004000000000004000070006001f2003d51f2003d51f2003d5c0035fd600000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000001000c0000000000000000000000000000000600000010020100000000000000000000000000000000000800000010030100040000000000000000000000000000000a0000001001010008000000000000000000000000000000002478006400610062006300002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e62737300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000100000000000000000000000000000000400000000000000000000000000000021000000010000000300000000000000000000000000000050000000000000000000000000000000000000000000000001000000000000000000000000000000270000000800000003000000000000000000000000000000500000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005000000000000000d80000000000000005000000060000000800000000000000180000000000000009000000030000000000000000000000000000000000000028010000000000000c0000000000000000000000000000000100000000000000000000000000000011000000030000000000000000000000000000000000000034010000000000002c00000000000000000000000000000001000000000000000000000000000000
+object	fill-and-strings	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000002001000000000000000000004000000000004000070006001f2003d5c0035fd642414241424161620a092241427a000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000002000000000000000000000000000000000004000000000001000000000000000000000000000000000000246400247800002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b00000001000000060000000000000000000000000000004000000000000000080000000000000000000000000000000400000000000000000000000000000021000000010000000300000000000000000000000000000048000000000000000f000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000005700000000000000000000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000058000000000000009000000000000000050000000600000008000000000000001800000000000000090000000300000000000000000000000000000000000000e8000000000000000700000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000ef000000000000002c00000000000000000000000000000001000000000000000000000000000000
