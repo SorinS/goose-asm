@@ -473,19 +473,19 @@ fn test_go_lists() {
     programs("RepPrefixProgram", ["BITS 64\nstart:\n  mov rcx, 4\n  xor eax, eax\n  rep stosb\n  dec rbx\n  jnz start\n  ret\n"], false);
     // What 0.2.0's README listed as differences from nasm, each now nasm's
     // bytes.
-    strict("README differences", ["push 0x80", "push 0xffff", "push 0x100", "push byte 0x80", "jmp [rax]", "call [rax]",
+    simd_strict("README differences", ["push 0x80", "push 0xffff", "push 0x100", "push byte 0x80", "jmp [rax]", "call [rax]",
         "push [rax]", "mov rax, [rel 0x1000]", "enter 0x100", "clzero eax", "invlpga eax, ecx", "monitor eax, ecx, edx",
         "monitorx eax, ecx, edx", "umonitor eax", "jmpe 0x100", "shl ecx, cx", "shr eax, ecx", "rol rax, rcx",
         "lea rax, 0x100", "hint_nop5 eax", "nop 0x1f, eax, ecx", "monitor", "jmp 0x10", "call 0x100", "mov eax, [rcx*2]",
         "mov eax, [rcx*3]", "xchg eax, ebx", "xchg ebx, eax", "rep rep stosb", "repne finit", "{rex} add eax, ebx",
         "mov eax, -7/2", "mov eax, -8 % 3", "mov rax, -8 >> 1", "mov rax, 1 << 65", "mov eax, -7 // 2", "mov eax, -7 %% 3",
         "mov rax, -1 >>> 4", "mov eax, [0x1000]", "mov rax, [0x1000]"], 64);
-    strict("README differences 32", ["monitor ax, ecx, edx", "jmp 0x100", "mov eax, [0x1000]",
+    simd_strict("README differences 32", ["monitor ax, ecx, edx", "jmp 0x100", "mov eax, [0x1000]",
         "push 0x80", "push word 0x80"], 32);
     // The language: TIMES, data that is an expression, align with a fill,
     // default rel, struc, floating-point constants, local labels, org,
     // EQU, expressions.
-    programs("Language", [
+    programs3("Language", [
         "nop", "mov eax, 1", "mov rax, -1", "mov rax, 0x123456789", "add [rax], 5", "push 0x80", "push 0x100",
         "push byte 0x80", "jmp [rax]", "call [rax]", "push [rax]", "mov eax, [rax+0]", "mov eax, [rcx*2]",
         "mov eax, [rcx*3]", "mov rax, [rel 0x1000]", "enter 0x100", "enter 16, 3", "clzero eax",
@@ -508,12 +508,12 @@ fn test_go_lists() {
         "bits 32\npush msg\nmsg: db 1", "{rex} add eax, ebx", "{rex} add rax, rbx", "{rex} nop", "{rex} push rax",
         "{rex} addps xmm0, xmm1", "{rex} fadd st0, st1",
         "{rex} mov al, 1"
-    ], false);
+    ]);
     // The preprocessor: %define with and without parameters, %xdefine,
     // %idefine, %undef, %assign, %if and its family, %rep, %macro with
     // counts, defaults, greedy parameters, %%labels, %rotate, contexts,
     // string functions.
-    programs("Preprocessor", [
+    programs3("Preprocessor", [
         "%if 1 == 1 && 2 > 1\ndb 1\n%elif 1\ndb 2\n%else\ndb 3\n%endif",
         "%assign x 3\n%rep x\ndb x\n%assign x x-1\n%endrep", "%macro m 2\ndb %1, %2, %0\n%endmacro\nm 1, 2",
         "%macro m 1-3 7, 8\ndb %1, %2, %3\n%endmacro\nm 1\nm 1, 2", "%macro m 1+\ndb %1\n%endmacro\nm 1, 2, 3",
@@ -542,7 +542,7 @@ fn test_go_lists() {
         "struc s1\n.a: resb 1\n.b: resw 1\nendstruc\ndb s1.b, s1_size",
         "%define EMPTY\n%ifempty EMPTY\ndb 1\n%endif",
         "%macro m 1\n%define %$x %1\n%endmacro\n%push\nm 5\ndb %$x\n%pop"
-    ], false);
+    ]);
     // What nasm refuses, goose-asm refuses too.
     program_rejects("Refused", ["{rex} mov al, ah", "{rex} vaddps xmm0, xmm1, xmm2", "%define a b\n%define b a\ndb a",
         "%macro m 0\ndb %?\n%endmacro\nm", "%define f(x) x*2\n%define g f\ndb g(3)", "mov eax, -8%3", "mov eax, 7%-3",
@@ -567,16 +567,43 @@ fn test_go_lists() {
     test_relaxation();
 }
 
+// newer is a failure with nasm 3 or later, whose table and preprocessor
+// goose-asm follows; with an older nasm it is recorded in the report (as
+// what that nasm does) and the count of such is returned.
+fn newer(msg: const u8[:]) -> i64 {
+    if nasm_major >= 3 {
+        fail(msg);
+        return 0;
+    }
+    format(report, "OLD ", msg, "\n");
+    return 1;
+}
+
+// programs3 checks programs against nasm 3 (newer).
+fn programs3(name: const u8[:], progs: const u8[:][:]) {
+    var pass = 0;
+    var old = 0;
+    for src, i in progs {
+        let want, ok = run_nasm(str("BITS 64\n", src, "\n"));
+        if !ok { old += newer(str(name, ": nasm refuses ", asm::quoted(src))); continue; }
+        let got, err = asm::assemble_program(src);
+        if err.len > 0 { fail(str(name, " ", asm::quoted(src), ": ", err)); continue; }
+        if got != want { old += newer(str(name, " ", asm::quoted(src), ": got ", hexs(got), ", nasm ", hexs(want))); continue; }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", progs.len, " programs match nasm", if old > 0 { str("; ", old, " this nasm does otherwise (in the report)") } else { str("") });
+}
+
 // programs16 checks 16-bit programs against nasm.
 fn programs16(name: const u8[:], progs: const u8[:][:]) {
     var pass = 0;
     for src, i in progs {
         let text = str("BITS 16\n", src, "\n");
         let want, ok = run_nasm(text);
-        if !ok { fail(str(name, " prog ", i, ": nasm rejected it")); continue; }
+        if !ok { newer(str(name, ": nasm refuses ", asm::quoted(src))); continue; }
         let got, err = asm::assemble_program(text);
         if err.len > 0 { fail(str(name, " prog ", i, ": ", err)); continue; }
-        if got != want { fail(str(name, " prog ", i, ":\n       mine ", hexs(got), "\n       nasm ", hexs(want))); continue; }
+        if got != want { newer(str(name, " ", asm::quoted(src), ": got ", hexs(got), ", nasm ", hexs(want))); continue; }
         pass++;
     }
     print("ok   ", name, ": ", pass, " of ", progs.len, " programs match nasm");
@@ -704,7 +731,7 @@ fn test_mode16_sweep() {
     print("     16-bit sweep: ", same + differ + miss, " lines nasm takes: ", same, " identical, ", differ, " differ, ", miss,
           " refused; ", extra, " goose-asm takes that nasm refuses; ", both, " both refuse");
     format(report, "16-bit sweep: ", same, " identical, ", differ, " differ, ", miss, " refused, ", extra, " extra, ", both, " both refuse\n");
-    if differ + miss + extra > 0 { fail(str("16-bit sweep: ", differ, " differ, ", miss, " refused, ", extra, " taken that nasm refuses")); }
+    if differ + miss + extra > 0 { newer(str("16-bit sweep: ", differ, " differ, ", miss, " refused, ", extra, " taken that nasm refuses")); }
 }
 
 // sample16 is a 16-bit mode operand for an operand type, false for none.
@@ -736,7 +763,7 @@ fn program_rejects(name: const u8[:], progs: const u8[:][:]) {
     for src in progs {
         let want, ok = run_nasm(str("BITS 64\n", src, "\n"));
         if ok {
-            fail(str(name, ": nasm takes ", asm::quoted(src), " (", hexs(want), ")"));
+            newer(str(name, ": nasm takes ", asm::quoted(src), " (", hexs(want), ")"));
             continue;
         }
         let got, err = asm::assemble_program(src);
