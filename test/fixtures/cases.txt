@@ -2269,3 +2269,21 @@ h: resz 1
 @obj elf64+dwarf
 BITS 64
 @end
+
+@obj elf64+dwarf
+section .text
+global gg_function_3
+extern gg_function_4
+gg_function_3:
+%line 12+0 main.goose
+	push	rbx
+	mov	ebx, edi
+%line 13+0 main.goose
+	call	gg_function_4
+.L1:
+%line 7+0 lib/util.goose
+	add	eax, ebx
+%line 14+0 main.goose
+	pop	rbx
+	ret
+@end

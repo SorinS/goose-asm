@@ -63,7 +63,21 @@ struct SourceLine {
     // written, but in a .nolist macro, whose lines are the call's.
     dbg_file: i64 = 0,
     dbg_line: i64 = 0,
+    // Where nasm's errors and warnings put it (the top of nasm's location
+    // stack): a file's line as %line left it, or the line of the file that
+    // called the macro it came from (a %rep's line outside a macro is its
+    // own); and the "... from macro" lines nasm writes after one, a macro
+    // level each (PreprocessResult.chains[chain_at..chain_at + chain_n]).
+    top_file: i64 = 0,
+    top_line: i64 = 0,
+    chain_at: i64 = 0,
+    chain_n:  i64 = 0,
 }
+
+// A MacChain is a "... from macro" line nasm writes after an error or a
+// warning in a macro's expansion: the macro's name (in chain_names) and
+// where in its body the expansion is (a debug file and line).
+struct MacChain { name_at: i64 = 0, name_end: i64 = 0, file: i64 = 0, line: i64 = 0 }
 
 // A ListEvent is a line a listing shows, as nasm lists them: every line
 // read from a file (skipped ones and directives too), and every line of a
@@ -92,6 +106,28 @@ root struct PreprocessResult {
     // each include by the path it was read from, each name a %line gave.
     dbg_names:  u8[>..]         = [],
     dbg_ends:   i64[>..]        = [],
+    chains:     MacChain[>..]   = [],
+    chain_names: u8[>..]        = [],
+    // An error's place as nasm writes it ("x.asm:12"), and its "... from
+    // macro" lines, each ended by a newline (empty where it has none).
+    err_at:     u8[>..]         = [],
+    err_chain:  u8[>..]         = [],
+}
+
+// where_nasm writes a place as nasm writes it: the debug file's name, ':'
+// and the line.
+fn where_nasm(out: u8[>..]&, r: const PreprocessResult&, file: i64, line: i64) {
+    format(out, debug_file_name(r, file), ":", line);
+}
+
+// chain_text writes a line's "... from macro" lines, as nasm writes them
+// after an error or a warning.
+fn chain_text(out: u8[>..]&, r: const PreprocessResult&, at: i64, n: i64) {
+    for k in n {
+        let c = r.chains[at + k];
+        where_nasm(out, r, c.file, c.line);
+        format(out, ": ... from macro `", r.chain_names[c.name_at..c.name_end], "' defined here\n");
+    }
 }
 
 // debug_file_name is debug file k of a result (SourceLine.dbg_file).
@@ -115,7 +151,8 @@ fn debug_file_id(r: PreprocessResult&, name: const u8[:]) -> i64 {
 // follows, the line of the text it comes before (where the assembler's
 // warnings of that line follow it), its file and line (from 1), and its
 // text (in warn_text).
-struct PreWarn { event: i64 = 0, line: i64 = 0, file: i64 = 0, lineno: i64 = 0, at: i64 = 0, end: i64 = 0 }
+struct PreWarn { event: i64 = 0, line: i64 = 0, file: i64 = 0, lineno: i64 = 0, at: i64 = 0, end: i64 = 0,
+                 top_file: i64 = 0, top_line: i64 = 0, chain_at: i64 = 0, chain_n: i64 = 0 }
 
 // source_file is the name of file number k of a result: "" for the buffer
 // itself.
@@ -279,6 +316,8 @@ root struct Pre {
     cur_lineno: i64                           = 0,     // its number, as a listing shows it (1-based)
     cur_vfile:  i64                           = 0,     // its debug file (SourceLine.dbg_file)
     main_vfile: i64                           = 0,     // the input's debug file: the predefinitions' lines are at its line 0
+    err_at:     u8[>..]                       = [],    // an error's place, nasm's way, and its "... from macro" lines
+    err_chain:  u8[>..]                       = [],
     event:      i64                           = -1,    // the listed line the emitted lines belong to
     cur_line:   i64                           = 0,     // the line being read's number, for __?LINE?__
     err:        u8[>..]                       = [],
@@ -318,7 +357,8 @@ fn pp_warn(p: const Pre&, r: PreprocessResult&, org: const SourceLine&, text: co
     }
     let a = r.warn_text.len;
     r.warn_text.append(text);
-    r.warns.push(PreWarn { event: p.event, line: r.lines.len, file: org.file, lineno: org.line + 1, at: a, end: r.warn_text.len });
+    r.warns.push(PreWarn { event: p.event, line: r.lines.len, file: org.file, lineno: org.line + 1, at: a, end: r.warn_text.len,
+                           top_file: org.top_file, top_line: org.top_line, chain_at: org.chain_at, chain_n: org.chain_n });
 }
 
 // pragma_line is the assembler's directive a %pragma stands for: the
@@ -367,6 +407,10 @@ fn pp_fail(p: Pre&, r: const PreprocessResult&, org: const SourceLine&, msg: con
     format(m, where_text(r, org.file, org.line), ": ", msg);
     p.err.clear();
     p.err.append(m);
+    p.err_at.clear();
+    where_nasm(p.err_at, r, org.top_file, org.top_line);
+    p.err_chain.clear();
+    chain_text(p.err_chain, r, org.chain_at, org.chain_n);
     return false;
 }
 
@@ -1139,7 +1183,7 @@ var line_class_ready: bool = false;
 
 // next_line reads the next line into line, and where it came from into
 // org: false when every source is done.
-fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
+fn next_line(p: Pre&, r: PreprocessResult&, line: u8[>..]&, org: SourceLine&) -> bool {
     loop {
         if p.src.len == 0 { return false; }
         let k = p.src.len - 1;
@@ -1172,6 +1216,8 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
                 org.dbg_file = p.main_vfile;
                 org.dbg_line = 0;
             }
+            org.top_file = org.dbg_file;
+            org.top_line = org.dbg_line;
             p.cur_file = true;
             p.cur_lineno = s.vline;
             p.cur_vfile = s.vname;
@@ -1243,6 +1289,33 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
             org.dbg_line = 0;
         }
         p.cur_vfile = org.dbg_file;
+        // nasm's errors put the line where the line of a file that called
+        // its macro is (the call's, inherited), or, outside any macro and
+        // .nolist, where it is itself (a %rep's body line); and write a
+        // "... from macro" line for each macro level, outermost first, at
+        // the line of its body the next level (or the line) came from.
+        var macros = 0;
+        var noline = false;
+        for &q in p.src {
+            if q.kind == SRC_MACRO && !q.noline { macros++; }
+            if q.kind != SRC_FILE && q.noline { noline = true; }
+        }
+        if macros == 0 && !noline {
+            org.top_file = org.dbg_file;
+            org.top_line = org.dbg_line;
+        }
+        org.chain_at = r.chains.len;
+        org.chain_n = 0;
+        if macros > 0 {
+            var last = -1;
+            for &q, qi in p.src {
+                if q.kind != SRC_MACRO || q.noline { continue; }
+                if last >= 0 { pp_chain_push(r, p.src[last].mname, q.org.dbg_file, q.org.dbg_line); }
+                last = qi;
+            }
+            pp_chain_push(r, p.src[last].mname, org.dbg_file, org.dbg_line);
+            org.chain_n = r.chains.len - org.chain_at;
+        }
         line.clear();
         line.append(body);
         // The macro whose parameters the line may name: the innermost.
@@ -1251,6 +1324,13 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
         if m >= 0 && p.src[m].kind == SRC_MACRO { p.cur_mac = m; }
         return true;
     }
+}
+
+// pp_chain_push adds a "... from macro" line to a result.
+fn pp_chain_push(r: PreprocessResult&, name: const u8[:], file: i64, line: i64) {
+    let a = r.chain_names.len;
+    r.chain_names.append(name);
+    r.chains.push(MacChain { name_at: a, name_end: r.chain_names.len, file: file, line: line });
 }
 
 // pop_src ends the expansion on top: the conditionals it left open end
@@ -1271,7 +1351,7 @@ fn expansion_level(p: const Pre&) -> i64 {
 fn run<R>(p: Pre&, r: PreprocessResult&) -> bool {
     var line: u8[>..] = [];
     var org = SourceLine { .. };
-    while next_line(p, line, org) {
+    while next_line(p, r, line, org) {
         if !process_line(p, r, line, org, R) { return false; }
     }
     return true;
@@ -2590,6 +2670,8 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
         p.src.push(Src { kind: SRC_FILE, text: predefs, file: 0, pre: true, .. });
         if !run(p, r, R) {
             clear_result(r);
+            r.err_at.append(p.err_at);
+            r.err_chain.append(p.err_chain);
             return copy(p.err);
         }
         p.silent = false;
@@ -2597,11 +2679,16 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
     p.src.push(Src { kind: SRC_FILE, text: src, file: 0, vname: p.main_vfile, .. });
     if !run(p, r, R) {
         clear_result(r);
+        r.err_at.append(p.err_at);
+        r.err_chain.append(p.err_chain);
         return copy(p.err);
     }
     if p.def_kind != DEF_NONE {
         let at = where_text(r, p.def_org.file, p.def_org.line);
+        var nat: u8[>..] = [];
+        where_nasm(nat, r, p.def_org.top_file, p.def_org.top_line);
         clear_result(r);
+        r.err_at.append(nat);
         return str(at, ": unterminated ", p.def_kw);
     }
     if p.cond.len > 0 {
@@ -2622,6 +2709,10 @@ fn clear_result(r: PreprocessResult&) {
     r.event_text.clear();
     r.dbg_names.clear();
     r.dbg_ends.clear();
+    r.chains.clear();
+    r.chain_names.clear();
+    r.err_at.clear();
+    r.err_chain.clear();
 }
 
 // preprocess runs the preprocessor over a whole program: the text, and an

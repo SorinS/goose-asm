@@ -1432,7 +1432,7 @@ fn run_nasm_dwarf(text: const u8[:], name: const u8[:]) -> u8[>..], bool {
 // name, line markers, data in an executable section, sections taken up
 // again, lines far apart, a label's data typed as nasm's debug formats
 // type it.
-let dwarf_cases: const u8[:][12] = [
+let dwarf_cases: const u8[:][14] = [
     "section .text\nf:\n    push rbx\n    mov eax, 1\n    pop rbx\n    ret\nsection .data\nx: dd 5\n",
     "section .text\n%macro m 0\n    inc eax\n    inc ebx\n%endmacro\n    m\n    nop\n    m\n%rep 3\n    dec eax\n%endrep\n    ret\n",
     "%macro q 0.nolist\n  inc eax\n  inc ebx\n%endmacro\nsection .text\n  q\n  q\n  ret\n",
@@ -1445,6 +1445,10 @@ let dwarf_cases: const u8[:][12] = [
     "global g:function\nglobal h:data 4\nextern e\nsection .text\ng: ret\nsection .data\nh: dd 1\nk: equ 5\n  dd 2\nm: dq e\n",
     "section .text\nstart:\n%rep 2\n  nop\n%line 9 x.asm\n  nop\n%endrep\n  jmp start\n",
     "section .data\n  dd 1\nsection .text\n  ret\n",
+    // goose-goose's: %line N+0 FILE.goose before each run of a Goose line's
+    // instructions, files switching, a local label between.
+    "section .text\nglobal gg_function_3\nextern gg_function_4\ngg_function_3:\n%line 12+0 main.goose\n\tpush\trbx\n\tmov\tebx, edi\n%line 13+0 main.goose\n\tcall\tgg_function_4\n.L1:\n%line 7+0 lib/util.goose\n\tadd\teax, ebx\n%line 14+0 main.goose\n\tpop\trbx\n\tret\n",
+    "section .text\nf:\n%line 3+0 a.goose\n  nop\n  nop\n%line 3+0 a.goose\n  nop\n%line 2+0 a.goose\n  nop\n%line 900+0 a.goose\n  nop\n%line 1+0 b.goose\n  ret\n",
 ];
 
 // test_dwarf assembles each program of the corpus that goose-asm takes as

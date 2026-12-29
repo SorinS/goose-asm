@@ -294,13 +294,17 @@ fn main() {
     var l = asm::Listing { .. };
     let err = asm::assemble_file(l, src, opts, resolve);
     if err.len > 0 {
-        write_stderr(str(input, ": error: ", err, "\n"));
+        // At the line nasm names (FILE:LINE, as %line left it), where the
+        // error has one.
+        write_stderr(str(if l.err_at.len > 0 { l.err_at[..] } else { input[..] }, ": error: ", err, "\n", l.err_chain));
         exit(1);
     }
-    // The warnings, as nasm writes them: FILE:LINE: warning: TEXT.
+    // The warnings, as nasm writes them: FILE:LINE: warning: TEXT, with
+    // nasm's "... from macro" lines.
     for &w in l.warns {
-        let file: const u8[:] = if w.file > 0 { asm::listing_file(l, w.file) } else { input };
-        write_stderr(str(file, ":", w.lineno, ": warning: ", l.warn_text[w.at..w.end], "\n"));
+        var text: u8[>..] = [];
+        asm::warning_text(text, l, w);
+        write_stderr(text);
     }
     if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else if ofmt == "elf64" { ".o" } else { ".obj" })); }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }

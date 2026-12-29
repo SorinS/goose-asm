@@ -5593,6 +5593,12 @@ h 1280 269bca543ca60b2c
 LST elf64+dwarf BITS 64
 t      1                                  BITS 64\n
 .
+O elf64+dwarf section .text\nglobal gg_function_3\nextern gg_function_4\ngg_function_3:\n%line 12+0 main.goose\n\tpush\trbx\n\tmov\tebx, edi\n%line 13+0 main.goose\n\tcall\tgg_function_4\n.L1:\n%line 7+0 lib/util.goose\n\tadd\teax, ebx\n%line 14+0 main.goose\n\tpop\trbx\n\tret
+h 2080 e74ebcc508dcbd4f
+.
+LST elf64+dwarf section .text\nglobal gg_function_3\nextern gg_function_4\ngg_function_3:\n%line 12+0 main.goose\n\tpush\trbx\n\tmov\tebx, edi\n%line 13+0 main.goose\n\tcall\tgg_function_4\n.L1:\n%line 7+0 lib/util.goose\n\tadd\teax, ebx\n%line 14+0 main.goose\n\tpop\trbx\n\tret
+t      1                                  section .text\n     2                                  global gg_function_3\n     3                                  extern gg_function_4\n     4                                  gg_function_3:\n     5                                  %line 12+0 main.goose\n    12 00000000 53                      \tpush\trbx\n    12 00000001 89FB                    \tmov\tebx, edi\n    12                                  %line 13+0 main.goose\n    13 00000003 E8(00000000)            \tcall\tgg_function_4\n    13                                  .L1:\n    13                                  %line 7+0 lib/util.goose\n     7 00000008 01D8                    \tadd\teax, ebx\n     7                                  %line 14+0 main.goose\n    14 0000000A 5B                      \tpop\trbx\n    14 0000000B C3                      \tret\n
+.
 S NOP
 = 90
 .

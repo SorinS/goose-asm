@@ -296,6 +296,31 @@ fn test_before() {
     check(ea.len == 0 && eb.len == 0 && a.bytes == b.bytes, str("before: a section line is the source's first ", ea, eb));
 }
 
+// test_places: warnings and errors where nasm puts them: %line's file and
+// line (a step of 0 too), an include's, a macro's caller's with nasm's
+// "... from macro" lines, a %rep's own line (nasm 3.02's output).
+fn test_places() {
+    fn files(name: const u8[:], text: u8[>..]&) -> u8[>..] {
+        if name == "w1.inc" { text.append("    db 301\n%line 5+0 c.goose\n    db 302\n"); return ""; }
+        return "no file";
+    }
+    let src = str("section .text\n%macro m 0\n    db 300\n%endmacro\n%line 10+0 a.goose\n    mov eax, 1\n    db 256\n    m\n",
+                  "%line 20+1 b.goose\n    db 257\n    mov eax, ebx\n    m\n%include \"w1.inc\"\n    db 258\n%rep 2\n    db 400\n%endrep\n");
+    var l = asm::Listing { .. };
+    let opts = asm::Options { file_name: "w1.asm", format: "elf64", .. };
+    let err = asm::assemble_file(l, src, opts, files);
+    var got: u8[>..] = [];
+    for &w in l.warns { asm::warning_text(got, l, w); }
+    let o = " warning: byte exceeds bounds [-w+number-overflow]\n";
+    let want = str("a.goose:10:", o, "a.goose:10:", o, "w1.asm:3: ... from macro `m' defined here\n", "b.goose:21:", o,
+                   "b.goose:23:", o, "w1.asm:3: ... from macro `m' defined here\n", "w1.inc:1:", o, "c.goose:5:", o,
+                   "b.goose:25:", o, "b.goose:27:", o, "b.goose:27:", o);
+    check(err.len == 0 && got == want, str("places: warnings at nasm's places ", err, "\n", got));
+    var e = asm::Listing { .. };
+    let eerr = asm::assemble_file(e, "section .text\n%line 50+0 x.goose\n  mov eax, foo\n", opts, files);
+    check(eerr.len > 0 && e.err_at == "x.goose:50", str("places: an error at nasm's place ", e.err_at));
+}
+
 // test_elf_mangle: Options.mangle (the command's --gprefix and the rest)
 // comes before the source's directives, which cannot change it.
 fn test_elf_mangle() {
@@ -367,6 +392,7 @@ fn test_listing() {
 }
 
 fn main() {
+    test_places();
     test_vector_operands();
     test_system_operands();
     test_simd_encodings();

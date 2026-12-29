@@ -77,6 +77,40 @@ root struct Listing {
     warns:      ListWarn[>..]  = [],
     warn_text:  u8[>..]        = [],
     event_text: u8[>..]        = [],
+    // Where nasm's errors and warnings put a line (SourceLine.top_file,
+    // top_line, chain_at, chain_n): the files by name, as debug
+    // information names them, and the "... from macro" lines; and an
+    // error's place, nasm's way ("x.asm:12"), and its "... from macro"
+    // lines (empty where the error has no line).
+    dbg_names:   u8[>..]       = [],
+    dbg_ends:    i64[>..]      = [],
+    chains:      MacChain[>..] = [],
+    chain_names: u8[>..]       = [],
+    err_at:      u8[>..]       = [],
+    err_chain:   u8[>..]       = [],
+}
+
+// warning_text writes a warning of a listing as nasm writes it: FILE:LINE:
+// warning: TEXT, the place nasm's (%line's file and line, a macro's
+// caller's), and a "... from macro" line for each macro level the line was
+// made in.
+fn warning_text(out: u8[>..]&, l: const Listing&, w: const ListWarn&) {
+    listing_where(out, l, w.top_file, w.top_line);
+    format(out, ": warning: ", l.warn_text[w.at..w.end], "\n");
+    for k in w.chain_n {
+        let c = l.chains[w.chain_at + k];
+        listing_where(out, l, c.file, c.line);
+        format(out, ": ... from macro `", l.chain_names[c.name_at..c.name_end], "' defined here\n");
+    }
+}
+
+// listing_where writes a place of a listing as nasm writes it.
+fn listing_where(out: u8[>..]&, l: const Listing&, file: i64, line: i64) {
+    if file > 0 && file <= l.dbg_ends.len {
+        let start = if file == 1 { 0 } else { l.dbg_ends[file - 2] };
+        out.append(l.dbg_names[start..l.dbg_ends[file - 1]]);
+    }
+    format(out, ":", line);
 }
 
 // A ListItem is a statement as a listing shows it: its line of the
@@ -94,7 +128,8 @@ fn image_at(p: const Prog&, seg: i64, off: i64) -> i64 {
 // A ListWarn is a warning: its line of the preprocessed text, the listing
 // line it follows, its place in that line's bytes (Warn's), its file (0 the
 // input) and line (from 1), and its text (in Listing.warn_text).
-struct ListWarn { line: i64 = 0, event: i64 = 0, pos: i64 = 0, file: i64 = 0, lineno: i64 = 0, at: i64 = 0, end: i64 = 0 }
+struct ListWarn { line: i64 = 0, event: i64 = 0, pos: i64 = 0, file: i64 = 0, lineno: i64 = 0, at: i64 = 0, end: i64 = 0,
+                  top_file: i64 = 0, top_line: i64 = 0, chain_at: i64 = 0, chain_n: i64 = 0 }
 
 // A ListFix is a field holding an address: its offset in the image, its
 // size, the address's offset in its section (with the addend), and whether
@@ -174,7 +209,11 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     if fmt < 0 { return str("asm: output format ", quoted(opts.format), " is not supported"); }
     var pre = PreprocessResult { .. };
     let perr = preprocess_opts(pre, src, opts.predefs, opts.file_name, opts.format, R);
-    if perr.len > 0 { return str("asm: ", perr); }
+    if perr.len > 0 {
+        l.err_at.append(pre.err_at);
+        l.err_chain.append(pre.err_chain);
+        return str("asm: ", perr);
+    }
     var p = Prog { format: fmt, wrt_names: if fmt == FMT_ELF64 { 1 } else if fmt == FMT_WIN64 { 64 } else if fmt == FMT_WIN32 { 32 } else { 0 }, .. };
     for m, k in opts.mangle {
         if m.len > 0 { set_mangle(p, k, m); }
@@ -182,7 +221,15 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     var o = Out { .. };
     var syms = SymTab { .. };
     let err = assemble_prog(p, o, syms, pre.text, 0, if fmt == FMT_WIN32 { BITS32 } else { BITS64 }, R);
-    if err.len > 0 { return err; }
+    if err.len > 0 {
+        // The line the error is on, where nasm puts it.
+        if p.err_line >= 0 && p.err_line < pre.lines.len {
+            let org = pre.lines[p.err_line];
+            where_nasm(l.err_at, pre, org.top_file, org.top_line);
+            chain_text(l.err_chain, pre, org.chain_at, org.chain_n);
+        }
+        return err;
+    }
     if opts.debug.len > 0 && !(opts.debug == "dwarf" && fmt == FMT_ELF64) {
         return str("asm: debug format ", quoted(opts.debug), " is not supported for output format ", quoted(opts.format));
     }
@@ -1964,12 +2011,17 @@ fn image_bytes(out: u8[>..]&, o: const Out&) { out.append(o.image); }
 fn take_pre_warn(l: Listing&, pre: const PreprocessResult&, k: i64) {
     let w = pre.warns[k];
     l.warns.push(ListWarn { line: w.line, event: w.event, pos: -1, file: w.file, lineno: w.lineno,
-                            at: l.warn_text.len, end: l.warn_text.len + (w.end - w.at) });
+                            at: l.warn_text.len, end: l.warn_text.len + (w.end - w.at), top_file: w.top_file,
+                            top_line: w.top_line, chain_at: w.chain_at, chain_n: w.chain_n });
     l.warn_text.append(pre.warn_text[w.at..w.end]);
 }
 
 fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: const PreprocessResult&, listing: bool) {
     l.bytes.append(o.image);
+    l.dbg_names.append(pre.dbg_names);
+    l.dbg_ends.append(pre.dbg_ends);
+    l.chains.append(pre.chains);
+    l.chain_names.append(pre.chain_names);
     if listing { fill_listing_text(l, p, o, pre); }
     // The warnings, the preprocessor's and the assembler's, in the order of
     // the lines they follow (the preprocessor's first for one line).
@@ -1982,7 +2034,8 @@ fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: 
             pw++;
         }
         l.warns.push(ListWarn { line: line, event: o.event, pos: w.pos, file: o.file, lineno: o.line + 1,
-                                at: l.warn_text.len, end: l.warn_text.len + (w.end - w.at) });
+                                at: l.warn_text.len, end: l.warn_text.len + (w.end - w.at), top_file: o.top_file,
+                                top_line: o.top_line, chain_at: o.chain_at, chain_n: o.chain_n });
         l.warn_text.append(p.warn_text[w.at..w.end]);
     }
     while pw < pre.warns.len {
