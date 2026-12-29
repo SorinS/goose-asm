@@ -209,3 +209,15 @@ baseline-arm64: ## Rewrite test/fixtures/arm64-expected.txt from goose-asm's res
 example-arm64: build-arm64 ## Assemble, link (CC) and run examples/arm64: Linux on AArch64
 	$(call echo,"examples/arm64 with $(CC) $(LINKFLAGS)")
 	@sh $(ROOT)/examples/arm64/run.sh $(BIN)/goose-asm-arm64 $(CC) $(LINKFLAGS)
+
+# The words goose-asm writes for the sweep, decoded by DeepMind's AArch64
+# model (in Graken, GRAKEN: a checkout lake may build in) and compared with
+# goose-asm's text. Needs elan.
+GRAKEN ?= ../goose-graken.git
+
+.PHONY: deepmind-arm64
+deepmind-arm64: ## Decode the sweep's words with DeepMind's AArch64 model (GRAKEN=checkout; REPORT=file)
+	$(call echo,"The sweep through DeepMind's decoder")
+	@mkdir -p $(ROOT)/build
+	sh $(ROOT)/tools/arm64-decode/build.sh $(GRAKEN) $(ROOT)/build/arm64_decode
+	cd $(ROOT) && $(GOOSE) run test/arm64_deepmind.goose -- --decoder $(ROOT)/build/arm64_decode $(if $(REPORT),--report $(REPORT))
