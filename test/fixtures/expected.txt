@@ -5230,6 +5230,16 @@ s 12 33 5
 s 13 38 2
 n 0 
 .
+P 0   dw __utf16__('UEFI '), 0\n  dd __utf32__('a€'), __utf32be__("b")\n  mov eax, __utf16be__('ab')
+= 55004500460049002000000061000000ac20000000000062b800610062
+s 0 0 12
+s 1 12 12
+s 2 24 5
+n 0 
+.
+P 0   dw __utf16__(`\\xff`)
+E asm "dw __utf16__(`\\\\xff`)": invalid input string to __utf16__
+.
 R %macro pushall 1-*\n%rep %0\n  push %1\n%rotate 1\n%endrep\n%endmacro\nstart: pushall rax, rbx, rcx
 t \n\n\n\n\n\nstart:\n\n\n\n\n  push rax\n\n  push rbx\n\n  push rcx\n
 o  0 -1

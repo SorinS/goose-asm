@@ -506,7 +506,9 @@ fn test_go_lists() {
         "mov eax, -7/2", "mov rax, 1 << 64", "mov rax, -8 >> 1", "mov eax, 10 // 3", "mov eax, -7 // 2",
         "mov eax, -7 %% 3", "mov rax, -1 >>> 4", "bits 32\nmov eax, [0x1000]", "bits 32\nlea eax, [eax*2]",
         "bits 32\npush msg\nmsg: db 1", "{rex} add eax, ebx", "{rex} add rax, rbx", "{rex} nop", "{rex} push rax",
-        "{rex} addps xmm0, xmm1", "{rex} fadd st0, st1",
+        "{rex} addps xmm0, xmm1", "{rex} fadd st0, st1", "dw __utf16__('UEFI '), 0", "dd __utf32__('a€')",
+        "dw __utf16be__('x')", "dd __utf32be__('y')", "db __?utf16?__('z')", "mov eax, __utf16__('ab')",
+        "dw __utf16__('😀')", "dq __utf16le__('abcd')", "%define u(x) __utf16__(x)\ndw u('Hi'), 0",
         "{rex} mov al, 1"
     ]);
     // The preprocessor: %define with and without parameters, %xdefine,

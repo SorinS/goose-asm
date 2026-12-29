@@ -572,6 +572,66 @@ fn read_number(s0: const u8[:]) -> i64, bool {
 
 // char_constant is the number a string stands for in an expression: its
 // bytes, the first lowest, at most eight of them (nasm warns past that).
+// strfunc_kind is the string function a name is (nasm's __?utf16?__ and
+// the rest, with or without the question marks): 1 UTF-16LE, 2 UTF-16BE, 3
+// UTF-32LE, 4 UTF-32BE; 0 for none.
+fn strfunc_kind(name: const u8[:]) -> i64 {
+    if name.len < 9 || name.len > 15 || name[0] != '_' || name[1] != '_' { return 0; }
+    var low: u8[..16] = [];
+    for c in name {
+        if c != '?' { low.push(lower_byte(c)); }
+    }
+    let l: const u8[:] = low;
+    if l == "__utf16__" || l == "__utf16le__" { return 1; }
+    if l == "__utf16be__" { return 2; }
+    if l == "__utf32__" || l == "__utf32le__" { return 3; }
+    if l == "__utf32be__" { return 4; }
+    return 0;
+}
+
+// utf_transform appends a UTF-8 string's code points in the encoding of a
+// string function: false for a string that is not UTF-8.
+fn utf_transform(out: u8[>..]&, s: const u8[:], kind: i64) -> bool {
+    var i = 0;
+    while i < s.len {
+        let c = s[i] as i64;
+        var v = 0;
+        var n = 0;
+        var vmin = 0;
+        if c < 0x80 { v = c; n = 0; }
+        else if c < 0xC0 || c >= 0xF8 { return false; }
+        else if c < 0xE0 { v = c & 0x1F; n = 1; vmin = 0x80; }
+        else if c < 0xF0 { v = c & 0x0F; n = 2; vmin = 0x800; }
+        else { v = c & 0x07; n = 3; vmin = 0x10000; }
+        i++;
+        for k in n {
+            if i >= s.len || s[i] & 0xC0 != 0x80 { return false; }
+            v = (v << 6) | ((s[i] as i64) & 0x3F);
+            i++;
+        }
+        if n > 0 && (v < vmin || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF)) { return false; }
+        fn put16(x: i64) {
+            if kind == 1 { out.push(x as! u8); out.push((x >> 8) as! u8); }
+            else { out.push((x >> 8) as! u8); out.push(x as! u8); }
+        }
+        if kind <= 2 {
+            if v > 0xFFFF {
+                let w = v - 0x10000;
+                put16(0xD800 | (w >> 10));
+                put16(0xDC00 | (w & 0x3FF));
+            } else {
+                put16(v);
+            }
+        } else if kind == 3 {
+            for b in 4 { out.push((v >> (8 * b)) as! u8); }
+        } else {
+            var b = 3;
+            while b >= 0 { out.push((v >> (8 * b)) as! u8); b--; }
+        }
+    }
+    return true;
+}
+
 fn char_constant(lit: const u8[:]) -> i64 {
     var b: u8[>..] = [];
     unquote(b, lit);
@@ -1244,6 +1304,30 @@ fn evaluate(sc: Scanner&, ctx: const EvalCtx&, hint: Hint&) -> ExprVal, bool, u8
             var e = ExprVal { num: if t.kind == TK_HERE { ctx.here_off } else { 0 }, has_num: true, .. };
             if ctx.here_seg != NO_SEG { e.segs.push(SegTerm { ctx.here_seg, 1 }); }
             return e;
+        }
+        if t.kind == TK_ID && strfunc_kind(t.text) != 0 {
+            // A string function: the string it makes, as a character
+            // constant.
+            scan(sc);
+            let parens = tok_is(sc, '(');
+            if parens { scan(sc); }
+            if sc.tok.kind != TK_STR { fail(str("expecting string as argument to ", t.text)); }
+            var raw: u8[>..] = [];
+            unquote(raw, sc.tok.text);
+            var conv: u8[>..] = [];
+            if !utf_transform(conv, raw, strfunc_kind(t.text)) { fail(str("invalid input string to ", t.text)); }
+            scan(sc);
+            if parens {
+                if !tok_is(sc, ')') { fail("expecting `)'"); }
+                scan(sc);
+            }
+            var v: u64 = 0;
+            var k = min(conv.len, 8) - 1;
+            while k >= 0 {
+                v = v << 8 | conv[k];
+                k--;
+            }
+            return val_num(v as! i64);
         }
         if t.kind == TK_ID {
             scan(sc);

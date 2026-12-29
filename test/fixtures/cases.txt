@@ -1524,6 +1524,16 @@ pm: mov eax, 0x10
   mov ds, ax
 @end
 
+@prog 0
+  dw __utf16__('UEFI '), 0
+  dd __utf32__('a€'), __utf32be__("b")
+  mov eax, __utf16be__('ab')
+@end
+
+@prog 0
+  dw __utf16__(`\xff`)
+@end
+
 # ---------------------------------------------------------------------------
 # Macros, %rep and the conditionals (nasm's preprocessor)
 # ---------------------------------------------------------------------------

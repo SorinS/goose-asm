@@ -114,13 +114,13 @@ fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListIte
         if fix_at < l.fixes.len && l.fixes[fix_at].at == i {
             let f = l.fixes[fix_at];
             var q: u8[..20] = [];
-            q.push('[');
+            q.push(if f.rel { '(' } else { '[' });
             for b in f.size {
                 let v = (f.value >> (8 * b)) & 0xFF;
                 q.push(hex_digits[v >> 4]);
                 q.push(hex_digits[v & 15]);
             }
-            q.push(']');
+            q.push(if f.rel { ')' } else { ']' });
             list_out(out, w, i, q);
             i += f.size;
             fix_at++;

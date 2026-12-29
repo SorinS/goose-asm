@@ -79,8 +79,10 @@ root struct Listing {
 struct ListItem { line: i64, addr: i64, len: i64, times: i64, unit: i64, res: i64, bin: i64 }
 
 // A ListFix is a field holding an address: its offset in the image, its
-// size, and the address's offset in its section (with the addend).
-struct ListFix { at: i64, size: i64, value: i64 }
+// size, the address's offset in its section (with the addend), and whether
+// it is relative (to another section, or to a number: nasm lists those in
+// parentheses).
+struct ListFix { at: i64, size: i64, value: i64, rel: bool }
 
 // A SymMap is a table of names and their values. Its keys are views of text
 // that outlives it.
@@ -1174,7 +1176,33 @@ recursive fn data_items(p: Prog&, o: Out&, st: Stmt&, sc: Scanner&, width: i64, 
             scan(sc);
         }
         let item_at = sc.tok.at;
-        if tok_is(sc, '?') {
+        let sf = if sc.tok.kind == TK_ID { strfunc_kind(sc.tok.text) } else { 0 };
+        if sf != 0 {
+            // __?utf16?__('text') and the rest: the string they make.
+            let fname = sc.tok.text;
+            scan(sc);
+            let parens = tok_is(sc, '(');
+            if parens { scan(sc); }
+            if sc.tok.kind != TK_STR { return fail_stmt(p, o, st, str(fname, " must be followed by a string constant")); }
+            var raw: u8[>..] = [];
+            unquote(raw, sc.tok.text);
+            scan(sc);
+            if parens {
+                if !tok_is(sc, ')') { return fail_stmt(p, o, st, str("unterminated ", fname, " function")); }
+                scan(sc);
+            }
+            let dstart = o.out.len;
+            {
+                var conv: u8[>..] = [];
+                if !utf_transform(conv, raw, sf) { return fail_stmt(p, o, st, str("invalid input string to ", fname)); }
+                o.out.append(conv);
+            }
+            let len = o.out.len - dstart;
+            let npad = if len % elem == 0 { 0 } else { elem - len % elem };
+            for i in npad { o.out.push(0); }
+            let one = o.out.len - dstart;
+            for r in 1..dup { o.out.append(o.out[dstart..dstart + one]); }
+        } else if tok_is(sc, '?') {
             scan(sc);
             for i in wrap_mul(elem, dup) { o.out.push(0); }
         } else if sc.tok.kind == TK_STR && end_of_item(sc) {
@@ -1386,7 +1414,10 @@ fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: 
         }
     }
     for &f in o.fx {
-        if !f.rel && f.seg != NO_SEG && f.wrt == NO_SEG { l.fixes.push(ListFix { at: f.at, size: f.size, value: f.off }); }
+        if !f.rel && f.seg != NO_SEG && f.wrt == NO_SEG { l.fixes.push(ListFix { at: f.at, size: f.size, value: f.off, rel: false }); }
+        else if f.rel && f.wrt == NO_SEG && (f.seg == NO_SEG || f.seg != f.fseg) {
+            l.fixes.push(ListFix { at: f.at, size: f.size, value: f.off, rel: true });
+        }
     }
     for &st in p.stmts {
         if st.size <= 0 || st.kind == ST_NONE || st.kind == ST_EQU { continue; }
