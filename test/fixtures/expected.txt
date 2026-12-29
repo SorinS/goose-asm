@@ -1705,17 +1705,13 @@ L64 mov eax, -7%3
 = b800000000
 .
 P 0 mov eax, -7%3
-= b800000000
-s 0 0 5
-n 0 
+E asm: line 1: `%3': not in a macro call
 .
 L64 mov eax, 7%-3
 = b807000000
 .
 P 0 mov eax, 7%-3
-= b807000000
-s 0 0 5
-n 0 
+E asm: line 1: `%-3': not in a macro call
 .
 L64 mov eax, 1/0
 E asm "mov eax, 1/0": division by zero
@@ -1727,7 +1723,7 @@ L64 mov eax, 1%0
 E asm "mov eax, 1%0": division by zero
 .
 P 0 mov eax, 1%0
-E asm "mov eax, 1%0": division by zero
+E asm: line 1: `%0': not in a macro call
 .
 L64 mov eax, ~0
 = b8ffffffff
@@ -4979,7 +4975,7 @@ P 0   bogus eax
 E asm "eax": instruction expected, found "eax"
 .
 P 0   %macro m 0
-E asm "%macro m 0": instruction expected, found "%macro m 0"
+E asm: line 1: unterminated %macro
 .
 P 0 
 = 
@@ -5005,10 +5001,12 @@ s 3 5 5
 n 0 
 .
 P 0 %define A B\n%define B A\n  mov eax, A
-E asm "mov eax, B": undefined symbol "B"
+E asm "mov eax, A": undefined symbol "A"
 .
 P 0 %define f(x) x+1\n  mov eax, f(2)
-E asm "%define f(x) x+1": instruction expected, found "%define f(x) x+1"
+= b803000000
+s 1 0 5
+n 0 
 .
 P 0 %define EMPTY\n  mov eax, 1 EMPTY
 = b801000000
@@ -5051,19 +5049,19 @@ P 0 %ifdef X\n  nop
 E asm: line 1: unterminated %ifdef
 .
 P 0   nop\n%ifdef X\n%endif\n%ifndef Y\n  nop
-E asm: line 4: unterminated %ifdef
+E asm: line 4: unterminated %ifndef
 .
 P 0 %else
-E asm: line 1: %else without %ifdef
+E asm: line 1: `%else': no matching `%if'
 .
 P 0 %endif
-E asm: line 1: %endif without %ifdef
+E asm: line 1: `%endif': no matching `%if'
 .
 P 0 %elifdef X
-E asm: line 1: %elifdef without %ifdef
+E asm: line 1: `%elifdef': no matching `%if'
 .
 P 0 %ELIFNDEF X
-E asm: line 1: %elifndef without %ifdef
+E asm: line 1: `%elifndef': no matching `%if'
 .
 P 0 %ifdef\n  nop\n%endif
 = 
@@ -5073,7 +5071,7 @@ P 0 %include "x.inc"
 E asm: line 1: %include is not available here
 .
 P 0 %if 1
-E asm "%if 1": instruction expected, found "%if 1"
+E asm: line 1: unterminated %if
 .
 F defs.inc %define COUNT 3\nWIDTH equ 8
 .
@@ -5123,27 +5121,25 @@ s 1 0 1
 n 0 
 .
 I 0 %include "missing.inc"
-E asm: line 1: %include "missing.inc": no such file
+E asm: line 1: unable to open include file "missing.inc": no such file
 .
 I 0 %include "cycle_a.inc"
-E asm: cycle_b.inc line 1: %include cycle through "cycle_a.inc"
+E asm: cycle_b.inc line 1: %include nested more than 32 deep
 .
 I 0 %include "self.inc"
-E asm: self.inc line 1: %include cycle through "self.inc"
+E asm: self.inc line 1: %include nested more than 32 deep
 .
 I 0 %include
-E asm: line 1: %include needs a file name
+E asm: line 1: `%include' expects a file name
 .
 I 0 %include "noname.inc"
-E asm: noname.inc line 1: %include needs a file name
+E asm: noname.inc line 1: `%include' expects a file name
 .
 I 0 %include "open.inc"\n  nop
 E asm: open.inc line 1: unterminated %ifdef
 .
 I 0 %include defs.inc\n  mov eax, COUNT
-= b803000000
-s 1 0 5
-n 0 
+E asm: line 1: `%include' expects a file name
 .
 I 0 %INCLUDE "defs.inc" ; the comment\n  mov eax, WIDTH
 = b808000000
@@ -5151,7 +5147,7 @@ s 1 0 5
 n 0 
 .
 I 0 %include "unterminated
-E asm: line 1: %include needs a file name
+E asm: line 1: `%include' expects a file name
 .
 I 0 %ifdef NOPE\n%include "missing.inc"\n%endif\n  nop
 = 90
@@ -5159,12 +5155,15 @@ s 3 0 1
 n 0 
 .
 R %define A 1\n  mov eax, A\n%include "defs.inc"\n  mov eax, COUNT\n%include "nested.inc"
-t \n  mov eax, 1\n\nWIDTH equ 8\n  mov eax, 3\n  mov eax, 3\n  mov ebx, WIDTH\n  nop
+t \n  mov eax, 1\n\n\nWIDTH equ 8\n  mov eax, 3\n\n\n  mov eax, 3\n  mov ebx, WIDTH\n  nop
 o  0 -1
 o  1 -1
+o  2 -1
 o defs.inc 0 2
 o defs.inc 1 2
 o  3 -1
+o  4 -1
+o nested.inc 0 4
 o code.inc 0 4
 o code.inc 1 4
 o nested.inc 1 4
@@ -5178,7 +5177,7 @@ o  3 -1
 o  4 -1
 .
 R %include "missing.inc"
-E line 1: %include "missing.inc": no such file
+E line 1: unable to open include file "missing.inc": no such file
 .
 R0 %define A 1\n  mov eax, A
 t \n  mov eax, 1
@@ -5191,6 +5190,105 @@ E line 1: unterminated %ifdef
 .
 R0 
 t 
+.
+R %macro pushall 1-*\n%rep %0\n  push %1\n%rotate 1\n%endrep\n%endmacro\nstart: pushall rax, rbx, rcx
+t \n\n\n\n\n\nstart:\n\n\n\n\n  push rax\n\n  push rbx\n\n  push rcx\n
+o  0 -1
+o  1 -1
+o  2 -1
+o  3 -1
+o  4 -1
+o  5 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+o  6 -1
+.
+P 0 %macro m 1-3 7, 8\n  db %1, %2, %3\n%endmacro\n  m 1\n  m 1, 2\n  m 1, 2, 3
+= 010708010208010203
+s 3 0 3
+s 4 3 3
+s 5 6 3
+n 0 
+.
+P 0 %macro loopit 1\n%%top:\n  dec %1\n  jnz %%top\n%endmacro\n  loopit ecx\n  loopit edx
+= ffc975fcffca75fc
+s 5 0 2
+s 5 2 2
+s 6 4 2
+s 6 6 2
+n 0 
+.
+P 0 %define f(a, b) ((a) * (b))\n%xdefine W f(3, 4)\n%undef f\n  mov eax, W
+= b80c000000
+s 3 0 5
+n 0 
+.
+P 0 %assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep
+= 0001020304
+s 1 0 1
+s 1 1 1
+s 1 2 1
+s 1 3 1
+s 1 4 1
+n 0 
+.
+P 0 %idefine Size 4\n%ifidni size, SIZE\n  dd 1\n%elif 1\n  dd 2\n%endif\n%ifnum Size\n  dd Size\n%endif
+= 0100000004000000
+s 2 0 4
+s 7 4 4
+n 0 
+.
+P 0 %push outer\n%$here: jmp %$here\n%push inner\n%$here: jmp %$$here\n%pop\n%pop
+= ebfeebfc
+s 1 0 2
+s 3 2 2
+n 0 
+.
+P 0 %strlen n 'hello'\n%substr s 'hello', 2, 3\n%strcat c 'ab', "cd"\n%defstr d 1 + 2\n  db n, s, c, d
+= 05656c6c6162636431202b2032
+s 4 0 13
+n 0 
+.
+P 0 %macro j 1\n  j%+1 %%skip\n  nop\n%%skip:\n  j%-1 %%back\n%%back:\n%endmacro\n  j z
+= 7401907500
+s 7 0 2
+s 7 2 1
+s 7 3 2
+n 0 
+.
+P 0   db __?NASM_MAJOR?__, __NASM_MINOR__, __BITS__\nBITS 32\n  db __BITS__
+= 03024020
+s 0 0 3
+s 2 3 1
+n 0 
+.
+P 0 %if 0\n%error not taken\n%else\n  nop\n%endif
+= 90
+s 3 0 1
+n 0 
+.
+P 0 %error stop: %[1+1]
+E asm: line 1: stop: 1+1
+.
+P 0   mov eax, %1
+E asm: line 1: `%1': not in a macro call
+.
+P 0 %macro m 0\n  m\n%endmacro\n  m
+= 
+n 0 
+.
+P 0   db 1, \\\n     2
+= 0102
+s 0 0 2
+n 0 
 .
 D mov rax, rbx
 b 64
@@ -125331,7 +125429,7 @@ L64 DW\t7%-3,ptr [rsi*2]
 E asm "DW\\t7%-3,ptr [rsi*2]": comma expected after operand, got "[rsi*2]"
 .
 P 0 DW\t7%-3,ptr [rsi*2]
-E asm "DW\\t7%-3,ptr [rsi*2]": comma expected after operand, got "[rsi*2]"
+E asm: line 1: `%-3': not in a macro call
 .
 L32 lock vpermilps ; comment
 E asm "lock vpermilps": no matching encoding form
@@ -125499,7 +125597,7 @@ L64 pavgb  7%-3
 E asm "pavgb  7%-3": no matching encoding form
 .
 P 0 pavgb  7%-3
-E asm "pavgb  7%-3": no matching encoding form
+E asm: line 1: `%-3': not in a macro call
 .
 L32 VHADDPD rcx
 E asm "VHADDPD rcx": no matching encoding form
@@ -125699,9 +125797,7 @@ L64 LOOPZ -7%3
 = e1fe
 .
 P 0 LOOPZ -7%3
-= e1fe
-s 0 0 2
-n 0 
+E asm: line 1: `%3': not in a macro call
 .
 L32 LDTILECFG  0x7fffffffffffffff , [abs rip-sil]
 E asm "LDTILECFG  0x7fffffffffffffff , [abs rip-sil]": undefined symbol "rip"
@@ -126313,7 +126409,7 @@ L64 SAHF\t5%0, 'ABCDEFGH'
 E asm "SAHF\\t5%0, 'ABCDEFGH'": division by zero
 .
 P 0 SAHF\t5%0, 'ABCDEFGH'
-E asm "SAHF\\t5%0, 'ABCDEFGH'": division by zero
+E asm: line 1: `%0': not in a macro call
 .
 L32 VPSHAW\tdx, 0xg
 E asm "VPSHAW\\tdx, 0xg": invalid number "0xg"
@@ -126977,7 +127073,7 @@ L64 VFMSUB231BF16 sym0 , -7%3, 1|2^3&4 # y
 E asm "VFMSUB231BF16 sym0 , -7%3, 1|2^3&4 # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
 .
 P 0 VFMSUB231BF16 sym0 , -7%3, 1|2^3&4 # y
-E asm "VFMSUB231BF16 sym0 , -7%3, 1|2^3&4 # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
+E asm: line 1: `%3': not in a macro call
 .
 L32 vpcmpleuw  rcx, esp
 E asm "vpcmpleuw  rcx, esp": no matching encoding form
@@ -127605,7 +127701,7 @@ L32 xsave64 5%0,qword [ecx + bp*8 + +5]
 E asm "xsave64 5%0,qword [ecx + bp*8 + +5]": division by zero
 .
 P 0 BITS 32\nxsave64 5%0,qword [ecx + bp*8 + +5]
-E asm "xsave64 5%0,qword [ecx + bp*8 + +5]": division by zero
+E asm: line 2: `%0': not in a macro call
 .
 L64 BNDSTX
 E asm "BNDSTX": no matching encoding form
@@ -127837,7 +127933,7 @@ L32 vpcmpnleq\trdx , dh,7%-3 # y
 E asm "vpcmpnleq\\trdx , dh,7%-3 # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
 .
 P 0 BITS 32\nvpcmpnleq\trdx , dh,7%-3 # y
-E asm "vpcmpnleq\\trdx , dh,7%-3 # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
+E asm: line 2: `%-3': not in a macro call
 .
 L64 rep vinsertps\t0x100
 E asm "rep vinsertps\\t0x100": no matching encoding form
@@ -128403,7 +128499,7 @@ L32 PMAXUD 5%0,0x100
 E asm "PMAXUD 5%0,0x100": division by zero
 .
 P 0 BITS 32\nPMAXUD 5%0,0x100
-E asm "PMAXUD 5%0,0x100": division by zero
+E asm: line 2: `%0': not in a macro call
 .
 L64 psubusw sym0, $$
 E asm "psubusw sym0, $$": undefined symbol "sym0"
@@ -129865,7 +129961,7 @@ L32 VFMADD231PD\t-7%3
 E asm "VFMADD231PD\\t-7%3": no matching encoding form
 .
 P 0 BITS 32\nVFMADD231PD\t-7%3
-E asm "VFMADD231PD\\t-7%3": no matching encoding form
+E asm: line 2: `%3': not in a macro call
 .
 L64 VFNMSUB132PS
 E asm "VFNMSUB132PS": no matching encoding form
@@ -130057,7 +130153,7 @@ L64 VPTERNLOGQ 0y11, 5%0 // x
 E asm "VPTERNLOGQ 0y11, 5%0 // x": "//" starts a comment in GNU as/C, not in nasm — use ';'
 .
 P 0 VPTERNLOGQ 0y11, 5%0 // x
-E asm "VPTERNLOGQ 0y11, 5%0 // x": "//" starts a comment in GNU as/C, not in nasm — use ';'
+E asm: line 1: `%0': not in a macro call
 .
 L32 JS
 E asm "JS": no matching encoding form
@@ -130455,7 +130551,7 @@ L64 COMISD  ecx , 5%0
 E asm "COMISD  ecx , 5%0": division by zero
 .
 P 0 COMISD  ecx , 5%0
-E asm "COMISD  ecx , 5%0": division by zero
+E asm: line 1: `%0': not in a macro call
 .
 L32 VPDPWUUDS  rax, word [bl + 1fh]
 E asm "VPDPWUUDS  rax, word [bl + 1fh]": impossible combination of address sizes
@@ -130487,7 +130583,7 @@ L32 repne VSCATTERPF1QPD  5%0,qword [rel rip+bx*8]
 E asm "repne VSCATTERPF1QPD  5%0,qword [rel rip+bx*8]": division by zero
 .
 P 0 BITS 32\nrepne VSCATTERPF1QPD  5%0,qword [rel rip+bx*8]
-E asm "repne VSCATTERPF1QPD  5%0,qword [rel rip+bx*8]": division by zero
+E asm: line 2: `%0': not in a macro call
 .
 L64 VANDNPD\t0xffff , [rsp-$$] ; comment
 E asm "VANDNPD\\t0xffff , [rsp-$$]": no matching encoding form
@@ -130685,7 +130781,7 @@ L32 PCLMULLQHQDQ  7%-3, 0,''
 E asm "PCLMULLQHQDQ  7%-3, 0,''": no matching encoding form
 .
 P 0 BITS 32\nPCLMULLQHQDQ  7%-3, 0,''
-E asm "PCLMULLQHQDQ  7%-3, 0,''": no matching encoding form
+E asm: line 2: `%-3': not in a macro call
 .
 L64 CMOVE\t127, sym0, [REL sym0+sil]
 E asm "CMOVE\\t127, sym0, [REL sym0+sil]": undefined symbol "sym0"
@@ -132321,7 +132417,7 @@ L64 VBROADCASTI32X2 7%-3, dword [REL rip + -128], byte [esp + '']
 E asm "VBROADCASTI32X2 7%-3, dword [REL rip + -128], byte [esp + '']": undefined symbol "rip"
 .
 P 0 VBROADCASTI32X2 7%-3, dword [REL rip + -128], byte [esp + '']
-E asm "VBROADCASTI32X2 7%-3, dword [REL rip + -128], byte [esp + '']": undefined symbol "rip"
+E asm: line 1: `%-3': not in a macro call
 .
 L32 CMPNLEPD  esp , edi,al
 E asm "CMPNLEPD  esp , edi,al": no matching encoding form
@@ -132387,7 +132483,7 @@ L32 VPTESTNMD  word [bl],-7%3
 E asm "VPTESTNMD  word [bl],-7%3": impossible combination of address sizes
 .
 P 0 BITS 32\nVPTESTNMD  word [bl],-7%3
-E asm "VPTESTNMD  word [bl],-7%3": impossible combination of address sizes
+E asm: line 2: `%3': not in a macro call
 .
 L64 SHR\t128 , -0x80000000, BYTE [sil - edi*3]
 E asm "SHR\\t128 , -0x80000000, BYTE [sil - edi*3]": impossible combination of address sizes
@@ -132951,7 +133047,7 @@ L32 VLDMXCSR  7%-3
 E asm "VLDMXCSR  7%-3": no matching encoding form
 .
 P 0 BITS 32\nVLDMXCSR  7%-3
-E asm "VLDMXCSR  7%-3": no matching encoding form
+E asm: line 2: `%-3': not in a macro call
 .
 L64 VSUBBF16\t1/0, $$ , tword [rdx]
 E asm "VSUBBF16\\t1/0, $$ , tword [rdx]": division by zero
@@ -133185,7 +133281,7 @@ L64 lock PFSUB -7%3, 0x100
 E asm "lock PFSUB -7%3, 0x100": no matching encoding form
 .
 P 0 lock PFSUB -7%3, 0x100
-E asm "lock PFSUB -7%3, 0x100": no matching encoding form
+E asm: line 1: `%3': not in a macro call
 .
 L32 VCVTSI2SD\t12t
 E asm "VCVTSI2SD\\t12t": no matching encoding form
@@ -133221,7 +133317,7 @@ L64 vsqrtsd  -7%3, 0x7fff
 E asm "vsqrtsd  -7%3, 0x7fff": no matching encoding form
 .
 P 0 vsqrtsd  -7%3, 0x7fff
-E asm "vsqrtsd  -7%3, 0x7fff": no matching encoding form
+E asm: line 1: `%3': not in a macro call
 .
 L32 DIV\tqword [rel sym0 - dh - 0x100],-0x80000000
 E asm "DIV\\tqword [rel sym0 - dh - 0x100],-0x80000000": undefined symbol "sym0"
@@ -133331,7 +133427,7 @@ L64 ptwrite rsp,-7%3 , 0x7fff
 E asm "ptwrite rsp,-7%3 , 0x7fff": no matching encoding form
 .
 P 0 ptwrite rsp,-7%3 , 0x7fff
-E asm "ptwrite rsp,-7%3 , 0x7fff": no matching encoding form
+E asm: line 1: `%3': not in a macro call
 .
 L32 PBLENDVB dword [si+0xg],bp # y
 E asm "PBLENDVB dword [si+0xg],bp # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
@@ -133391,7 +133487,7 @@ L64 VPCMPESTRI 0x10000 , 7%-3 , 0x100
 E asm "VPCMPESTRI 0x10000 , 7%-3 , 0x100": no matching encoding form
 .
 P 0 VPCMPESTRI 0x10000 , 7%-3 , 0x100
-E asm "VPCMPESTRI 0x10000 , 7%-3 , 0x100": no matching encoding form
+E asm: line 1: `%-3': not in a macro call
 .
 L32 dd ', 1fh, 'ABCDEFGH'
 E asm "dd ', 1fh, 'ABCDEFGH'": comma expected after operand, got "ABCDEFGH'"
@@ -133535,7 +133631,7 @@ L64 XSAVEC64 sym1, 7%-3, sym1
 E asm "XSAVEC64 sym1, 7%-3, sym1": undefined symbol "sym1"
 .
 P 0 XSAVEC64 sym1, 7%-3, sym1
-E asm "XSAVEC64 sym1, 7%-3, sym1": undefined symbol "sym1"
+E asm: line 1: `%-3': not in a macro call
 .
 L32 lock WRMSR # y
 E asm "lock WRMSR # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
@@ -134071,7 +134167,7 @@ L32 VPABSD\tBYTE [r9 - 'ABCDEFGH'], +5, -7%3
 E asm "VPABSD\\tBYTE [r9 - 'ABCDEFGH'], +5, -7%3": impossible combination of address sizes
 .
 P 0 BITS 32\nVPABSD\tBYTE [r9 - 'ABCDEFGH'], +5, -7%3
-E asm "VPABSD\\tBYTE [r9 - 'ABCDEFGH'], +5, -7%3": impossible combination of address sizes
+E asm: line 2: `%3': not in a macro call
 .
 L64 CMPNEQPD\tbx,rbx , rax
 E asm "CMPNEQPD\\tbx,rbx , rax": no matching encoding form
@@ -135011,7 +135107,7 @@ L32 vdivph\t5%0, [ecx]
 E asm "vdivph\\t5%0, [ecx]": division by zero
 .
 P 0 BITS 32\nvdivph\t5%0, [ecx]
-E asm "vdivph\\t5%0, [ecx]": division by zero
+E asm: line 2: `%0': not in a macro call
 .
 L64 PCONFIG  99d,edi,bx
 E asm "PCONFIG  99d,edi,bx": no matching encoding form
@@ -136227,7 +136323,7 @@ L64 VFMADD231SS\tdl,5%0
 E asm "VFMADD231SS\\tdl,5%0": division by zero
 .
 P 0 VFMADD231SS\tdl,5%0
-E asm "VFMADD231SS\\tdl,5%0": division by zero
+E asm: line 1: `%0': not in a macro call
 .
 L32 VCVTNEEPH2PS
 E asm "VCVTNEEPH2PS": no matching encoding form
@@ -137261,7 +137357,7 @@ L32 tconjtcmmimfp16ps sym1,7%-3, r11b # y
 E asm "tconjtcmmimfp16ps sym1,7%-3, r11b # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
 .
 P 0 BITS 32\ntconjtcmmimfp16ps sym1,7%-3, r11b # y
-E asm "tconjtcmmimfp16ps sym1,7%-3, r11b # y": "#" starts a comment in GNU as/C, not in nasm — use ';'
+E asm: line 2: `%-3': not in a macro call
 .
 L64 dw -0x80000000, 0x7fff
 = 0000ff7f

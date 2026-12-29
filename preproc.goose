@@ -1,15 +1,27 @@
-// asm.preproc: NASM's preprocessor, so far as object-like %define,
-// conditionals and %include.
+// asm.preproc: nasm's preprocessor.
 //
-// A define is plain textual substitution, so it is applied here — before
-// parsing — rather than being modelled as a symbol. That keeps it out of the
-// label table, which matters: labels are addresses and get relocated by
-// assemble_listing_at's origin, while a %define is just text and must not
-// be.
+// Single-line macros (%define, %xdefine, %idefine, %ixdefine, with or
+// without parameters, %undef, %assign, %iassign, %defstr, %deftok,
+// %strlen, %substr, %strcat), multi-line macros (%macro, %imacro, %rmacro,
+// %irmacro ... %endmacro: parameter counts, ranges, greedy last
+// parameters, defaults, overloads by count, %0 %00 %1 ... %{n} %+n %-n
+// %? %??, %%local labels, %rotate, %exitmacro, %unmacro), %rep ...
+// %endrep with %exitrep, the conditionals (%if with nasm's expressions,
+// %ifdef, %ifmacro, %ifctx, %ifidn, %ifidni, %ifid, %ifnum, %ifstr,
+// %iftoken, %ifempty, %ifenv, their n forms and their %elif forms, %else,
+// %endif), contexts (%push, %pop, %repl and %$local names), %include,
+// %error, %fatal and %warning, nasm's predefined macros, and lines joined
+// by a backslash at their end.
 //
-// Function-like defines ("%define f(a) …") are not expanded; recording them
-// would substitute the name and leave a stray argument list behind, which is
-// worse than reporting the line as unassemblable.
+// Each line is read from the source on top of a stack (a file, or a macro
+// or %rep expansion), as nasm's istk; a directive acts, and any other line
+// has its single-line macros expanded (as nasm does: a macro is not
+// expanded inside its own expansion, and a function-like macro takes its
+// arguments from the text it is named in), and is then a multi-line
+// macro's call or a line for the assembler. Each line the assembler gets
+// says where it came from (SourceLine): a directive, or a line a false
+// conditional skips, gives an empty line, so that a program with no
+// expansions keeps its line numbers.
 //
 // %include is resolved by the caller: a function value passed down the
 // calls, a named function or a block, as preprocess_with(r, src) { name,
@@ -21,142 +33,6 @@ namespace asm;
 import std;
 import dictionary;
 import text;
-
-let MAX_DEFINE_PASSES = 8; // a define may reference another; bail on a cycle
-
-// is_ident_char reports whether c can appear inside a nasm identifier. Used
-// for whole-word matching, so a define named N does not rewrite the N in
-// COUNT.
-fn is_ident_char(c: u8) -> bool {
-    return c == '_' || c == '.' || c == '$' || c == '@' ||
-        (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
-}
-
-// split_define parses "%define NAME body". It returns ok=false for anything
-// else, including the function-like form, whose name carries a parameter
-// list.
-fn split_define(line0: const u8[:]) -> const u8[:], const u8[:], bool {
-    let line = trim_space(line0);
-    // nasm's preprocessor directives are case-insensitive ("%DEFINE" works);
-    // the macro name that follows is not.
-    if line.len < 7 || !equal_fold(line[..7], "%define") { return "", "", false; }
-    let rest0 = line[7..];
-    if rest0.len == 0 || (rest0[0] != ' ' && rest0[0] != '\t') { return "", "", false; }
-    let rest = trim_space(rest0);
-    var i = 0;
-    while i < rest.len && is_ident_char(rest[i]) { i++; }
-    if i == 0 || (i < rest.len && rest[i] == '(') {
-        return "", "", false; // no name, or the function-like form
-    }
-    return rest[..i], trim_space(rest[i..]), true;
-}
-
-// DefMap holds the defines: name to body, both views of the preprocessor's
-// own text.
-type DefMap = dictionary<const u8[:], const u8[:]>;
-
-// substitute_defines replaces whole-word occurrences of each define in one
-// line, leaving string literals alone — "db 'N'" is data, not a macro use.
-fn substitute_defines(line: const u8[:], defs: DefMap&) -> u8[>..] {
-    var b: u8[>..] = [];
-    if defs.count == 0 {
-        b.append(line);
-        return b;
-    }
-    var quote: u8 = 0;
-    var i = 0;
-    while i < line.len {
-        let c = line[i];
-        if quote != 0 {
-            if c == quote { quote = 0; }
-            b.push(c);
-            i++;
-            continue;
-        }
-        if c == '\'' || c == '"' {
-            quote = c;
-            b.push(c);
-            i++;
-            continue;
-        }
-        if !is_ident_char(c) || (i > 0 && is_ident_char(line[i - 1])) {
-            b.push(c);
-            i++;
-            continue;
-        }
-        var j = i;
-        while j < line.len && is_ident_char(line[j]) { j++; }
-        let word = line[i..j];
-        let body = defs.get(word);
-        if body { b.append(body); } else { b.append(word); }
-        i = j;
-    }
-    return b;
-}
-
-// Conditional keywords, as split_conditional finds them.
-let KW_IFDEF = 1;
-let KW_IFNDEF = 2;
-let KW_ELIFDEF = 3;
-let KW_ELIFNDEF = 4;
-let KW_ELSE = 5;
-let KW_ENDIF = 6;
-
-// split_conditional recognises a conditional directive, returning its
-// keyword (one of the KW_ constants, 0 for none), the keyword as written,
-// and its argument. nasm's preprocessor directives are case-insensitive; the
-// macro names they test are not.
-fn split_conditional(line: const u8[:]) -> i64, const u8[:], const u8[:] {
-    let f = fields(trim_space(strip_comment(line)));
-    if f.len == 0 || !has_prefix(f[0], "%") { return 0, "", ""; }
-    let w = f[0];
-    var kw = 0;
-    if equal_fold(w, "%ifdef") { kw = KW_IFDEF; }
-    else if equal_fold(w, "%ifndef") { kw = KW_IFNDEF; }
-    else if equal_fold(w, "%elifdef") { kw = KW_ELIFDEF; }
-    else if equal_fold(w, "%elifndef") { kw = KW_ELIFNDEF; }
-    else if equal_fold(w, "%else") { kw = KW_ELSE; }
-    else if equal_fold(w, "%endif") { kw = KW_ENDIF; }
-    else { return 0, "", ""; }
-    if kw <= KW_ELIFNDEF {
-        if f.len < 2 { return kw, w, ""; } // malformed; treated as never-defined
-        return kw, w, f[1];
-    }
-    return kw, w, "";
-}
-
-// A condFrame is one level of %ifdef nesting.
-//
-// `taken` records whether any branch at this level has already been used, so
-// a later %else or %elifdef cannot re-enable the block — without it, a false
-// %ifdef followed by %else followed by %elifdef would emit twice.
-struct condFrame {
-    active: bool, // is this branch emitting?
-    taken:  bool, // has some branch here already been emitted?
-    parent: bool, // was the enclosing level emitting?
-}
-
-// emitting reports whether the innermost frame is producing output.
-fn emitting(stack: const condFrame[:]) -> bool {
-    if stack.len == 0 { return true; }
-    return stack[stack.len - 1].active;
-}
-
-// split_include recognises %include "file". The quoted form is what nasm
-// uses; the bare form is accepted too, since it appears in older sources.
-fn split_include(line0: const u8[:]) -> const u8[:], bool {
-    let line = trim_space(strip_comment(line0));
-    if line.len < 8 || !equal_fold(line[..8], "%include") { return "", false; }
-    let rest = trim_space(line[8..]);
-    if rest.len == 0 { return "", true; } // malformed; reported by the caller
-    let c = rest[0];
-    if c == '"' || c == '\'' {
-        let end = index_byte(rest[1..], c);
-        if end >= 0 { return rest[1..1 + end], true; }
-        return "", true;
-    }
-    return fields(rest)[0], true;
-}
 
 // A SourceLine says where a line of preprocessed text came from. file is 0
 // for the buffer being assembled, else the include's name's number
@@ -175,6 +51,22 @@ struct SourceLine {
     // diagnostic inside an include has no line in the buffer being edited,
     // so it is reported here instead of being dropped.
     included_at: i64 = -1,
+
+    depth: i64 = 0, // how deep the file is included: 0 for the buffer itself
+    level: i64 = 0, // how deep in macro and %rep expansions the line was made: 0 for a line of a file
+    event: i64 = -1, // the listed line (PreprocessResult.events) whose data the line's bytes are, -1 for none
+}
+
+// A ListEvent is a line a listing shows, as nasm lists them: every line
+// read from a file (skipped ones and directives too), and every line of a
+// macro's or a %rep's expansion that is not skipped or .nolist, with its
+// number (in its file, or in the file where the macro's body was written),
+// its level (includes and expansions deep) and its text (in event_text).
+struct ListEvent {
+    lineno:   i64 = 0,
+    level:    i64 = 0,
+    text_at:  i64 = 0,
+    text_end: i64 = 0,
 }
 
 // A PreprocessResult is preprocessed text together with the origin of each
@@ -184,6 +76,8 @@ root struct PreprocessResult {
     lines:      SourceLine[>..] = [], // one per line of text
     file_names: u8[>..]         = [], // every include's name, back to back
     file_ends:  i64[>..]        = [], // where each ends in file_names: file k is k-1 here
+    events:     ListEvent[>..]  = [], // the lines a listing shows, in order
+    event_text: u8[>..]         = [],
 }
 
 // source_file is the name of file number k of a result: "" for the buffer
@@ -195,28 +89,162 @@ fn source_file(r: const PreprocessResult&, k: i64) -> const u8[:] {
 }
 
 let MAX_INCLUDE_DEPTH = 32;
+let MAX_MACRO_DEPTH = 1000;      // macro and %rep expansions inside each other
+let MAX_EXPANDED = 1 << 26;      // bytes of text the lines may make in all
+let MAX_SMACRO_STEPS = 100000;   // single-line macro expansions in one line
 
-// The preprocessor carries the state shared across included files. Defines
-// and conditionals span includes — a constant defined in one file is visible
-// in the next, which is why this is one object rather than a call per file.
-// It owns the text the defines and the included files are views of.
-root struct preprocessor {
-    included_at: i64             = -1, // buffer line of the outermost %include currently open, or -1
-    defs:        DefMap          = DefMap {},
-    def_text:    u8[>..]         = [], // the defines' names and bodies
-    stack:       condFrame[>..<] = [],
-    has_resolve: bool            = false, // whether %include has a resolver
-    active:      i64[>..<]       = [],    // include stack, for cycle detection: file numbers
-    texts:       u8[>..]         = [],    // the included files, back to back
-    open_line:   i64             = 0,     // 1-based line of the outermost unterminated conditional
-    open_file:   i64             = 0,     // and the file it is in
-    err:         u8[>..]         = [],    // the error that stopped run
+// ---------------------------------------------------------------------------
+// The preprocessor's state
+// ---------------------------------------------------------------------------
+
+// An SMac is a single-line macro: its name, its parameters' names
+// (comma-separated, nparams of them, -1 for none: an object-like macro),
+// whether its last parameter takes the rest of the arguments, its body,
+// whether its name is matched in any case, and the next macro of its name
+// (another count of parameters), or -1.
+struct SMac {
+    name:    const u8[:] = "",
+    params:  const u8[:] = "",
+    nparams: i64         = -1,
+    greedy:  bool        = false,
+    body:    const u8[:] = "",
+    icase:   bool        = false,
+    next:    i64         = -1,
+    live:    bool        = true,
 }
 
-fn emit(r: PreprocessResult&, text: const u8[:], file: i64, line: i64, included_at: i64) {
+// An MMac is a multi-line macro: its name, whether its name is matched in
+// any case, its count of parameters (min to max, max -1 for no limit),
+// whether the last parameter takes the rest of the line, whether it may
+// call itself (%rmacro), its defaults and body lines (in Pre.views), the
+// next macro of its name, and how many expansions of it are running.
+struct MMac {
+    name:        const u8[:] = "",
+    icase:       bool        = false,
+    min:         i64         = 0,
+    max:         i64         = 0,
+    greedy:      bool        = false,
+    may_recurse: bool        = false,
+    nolist:      bool        = false,
+    defaults_at: i64         = 0,
+    ndefaults:   i64         = 0,
+    body_at:     i64         = 0,
+    nbody:       i64         = 0,
+    uses_label:  bool        = false, // the body has %00: the call's label is its
+    next:        i64         = -1,
+    live:        bool        = true,
+    running:     i64         = 0,
+}
+
+// The kinds of source a line comes from.
+let SRC_FILE = 1;
+let SRC_MACRO = 2;
+let SRC_REP = 3;
+
+// A Src is a source of lines: a file's text, or a macro's or a %rep's
+// expansion (its lines in Pre.views). A macro's expansion carries its
+// call: the parameters (in Pre.views), their rotation, the number its
+// %%local labels get, its label (%00) and names (%? and %??).
+struct Src {
+    kind:        i64         = SRC_FILE,
+    text:        const u8[:] = "",
+    pos:         i64         = 0,     // a file: where the next line starts; an expansion: the next line's index
+    line:        i64         = 0,     // a file: the next line's number
+    file:        i64         = 0,
+    included_at: i64         = -1,
+    depth:       i64         = 0,
+    first:       i64         = 0,     // an expansion: its lines
+    count:       i64         = 0,
+    reps:        i64         = 0,     // a %rep: the passes left after this one
+    params_at:   i64         = 0,
+    nparams:     i64         = 0,
+    rotate:      i64         = 0,
+    unique:      i64         = 0,
+    label:       const u8[:] = "",
+    mname:       const u8[:] = "",
+    mac:         i64         = -1,
+    org:         SourceLine  = SourceLine { .. }, // an expansion: the line it was called from
+    level:       i64         = 0,
+    cond_base:   i64         = 0,     // an expansion: the conditionals open when it began
+    nolist:      bool        = false, // an expansion a listing does not show
+}
+
+// A Ctx is a context of the context stack (%push): its name and number.
+struct Ctx { name: const u8[:] = "", number: i64 = 0 }
+
+// A Cond is an open conditional: its state, and where it opened.
+struct Cond { state: i64 = 0, file: i64 = 0, line: i64 = 0, kw: const u8[:] = "" }
+
+// The states of a conditional, as nasm's: taking this branch; not yet,
+// another may; after the %else, taking it or not; a branch was taken; and
+// inside a conditional that is skipped altogether.
+let COND_IF_TRUE = 1;
+let COND_IF_FALSE = 2;
+let COND_ELSE_TRUE = 3;
+let COND_ELSE_FALSE = 4;
+let COND_DONE = 5;
+let COND_NEVER = 6;
+
+// What the preprocessor is collecting the lines of: nothing, a macro's
+// body, a %rep's.
+let DEF_NONE = 0;
+let DEF_MACRO = 1;
+let DEF_REP = 2;
+
+// The preprocessor carries the state shared across included files and
+// expansions. It owns the text its macros and included files are views of.
+root struct Pre {
+    store:      u8[>..]                       = [], // names, bodies, parameters and included files
+    views:      const u8[:][>..]              = [], // macro bodies' lines, defaults, call parameters
+    view_line:  i64[>..]                      = [], // per view, the number of the line it was written on (-1 for none)
+    sm:         SMac[>..]                     = [],
+    sm_index:   dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    sm_iindex:  dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {}, // lower-case names of %idefines
+    sm_first:   i64[>..]                      = [], // per first byte, how many names start with it
+    mm:         MMac[>..]                     = [],
+    mm_index:   dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    mm_iindex:  dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    src:        Src[>..<]                     = [],
+    ctx:        Ctx[>..<]                     = [],
+    cond:       Cond[>..<]                    = [],
+    unique:     i64                           = 0,
+    // A body being collected: its kind, how deep in nested definitions,
+    // the macro, the first line, the count of a %rep and where it opened.
+    def_kind:   i64                           = DEF_NONE,
+    def_depth:  i64                           = 0,
+    def_mac:    i64                           = -1,
+    def_first:  i64                           = 0,
+    def_reps:   i64                           = 0,
+    def_nolist: bool                          = false,
+    def_org:    SourceLine                    = SourceLine { .. },
+    def_kw:     const u8[:]                   = "",
+    has_resolve: bool                         = false,
+    silent:     bool                          = false, // the predefinitions: nothing is emitted
+    bits:       i64                           = 64,
+    expanded:   i64                           = 0,     // bytes the lines made
+    scratch:    u8[>..]                       = [],    // the current line's expansion work
+    cur_mac:    i64                           = -1,    // the innermost macro expansion of the line being read (an index of src)
+    cur_file:   bool                          = true,  // whether the line being read is a file's
+    cur_lineno: i64                           = 0,     // its number, as a listing shows it (1-based)
+    event:      i64                           = -1,    // the listed line the emitted lines belong to
+    cur_line:   i64                           = 0,     // the line being read's number, for __?LINE?__
+    err:        u8[>..]                       = [],
+    file_name:  const u8[:]                   = "",
+    format:     const u8[:]                   = "bin",
+}
+
+// keep copies text into the store: a view of the copy.
+fn keep(p: Pre&, s: const u8[:]) -> const u8[:] {
+    let n0 = p.store.len;
+    p.store.append(s);
+    return p.store[n0..];
+}
+
+// emit adds a line to the result.
+fn emit(r: PreprocessResult&, text: const u8[:], org: const SourceLine&) {
     if r.lines.len > 0 { r.text.push('\n'); }
     r.text.append(text);
-    r.lines.push(SourceLine { file: file, line: line, included_at: included_at });
+    r.lines.push(org);
 }
 
 // where_text names a line of a file in an error: "line N" or "FILE line N".
@@ -225,157 +253,1786 @@ fn where_text(r: const PreprocessResult&, file: i64, i: i64) -> u8[>..] {
     return str(source_file(r, file), " line ", i + 1);
 }
 
-// run processes one file's text, recursing into its includes. It returns
-// false, with the error in p.err, when it stops.
-recursive fn run<R>(p: preprocessor&, r: PreprocessResult&, src: const u8[:], file: i64, depth: i64) -> bool {
-    if depth > MAX_INCLUDE_DEPTH {
-        format(p.err, "%include nested more than ", MAX_INCLUDE_DEPTH, " deep");
-        return false;
+// pp_fail records an error at a line and reports false.
+fn pp_fail(p: Pre&, r: const PreprocessResult&, org: const SourceLine&, msg: const u8[:]) -> bool {
+    var m: u8[>..] = [];
+    format(m, where_text(r, org.file, org.line), ": ", msg);
+    p.err.clear();
+    p.err.append(m);
+    return false;
+}
+
+// ---------------------------------------------------------------------------
+// Tokens
+// ---------------------------------------------------------------------------
+
+// The kinds of preprocessor token: the end, blanks, a name, a number, a
+// string (to the end of the line if unterminated), a comment (to the end
+// of the line), a %-token, and anything else (a byte).
+let PT_END = 0;
+let PT_SPACE = 1;
+let PT_ID = 2;
+let PT_NUM = 3;
+let PT_STR = 4;
+let PT_COMMENT = 5;
+let PT_PCT = 6;
+let PT_OTHER = 7;
+
+fn pp_blank(c: u8) -> bool { c == ' ' || c == '\t' || c == '\r' || c == 12 || c == 11 }
+
+// pp_token is the kind and end of the token at s[i].
+fn pp_token(s: const u8[:], i: i64) -> i64, i64 {
+    if i >= s.len { return PT_END, i; }
+    let c = s[i];
+    if pp_blank(c) {
+        var j = i + 1;
+        while j < s.len && pp_blank(s[j]) { j++; }
+        return PT_SPACE, j;
     }
+    if c == ';' { return PT_COMMENT, s.len; }
+    if c == '\'' || c == '"' || c == '`' {
+        let e = quote_end(s, i);
+        return PT_STR, if e >= s.len { s.len } else { e + 1 };
+    }
+    if c == '%' { return PT_PCT, pct_end(s, i); }
+    if c == '$' && i + 1 < s.len && is_id_char(s[i + 1]) && !(s[i + 1] >= '0' && s[i + 1] <= '9') {
+        // $name: a name, even a keyword's.
+        var j = i + 1;
+        while j < s.len && is_id_char(s[j]) { j++; }
+        return PT_ID, j;
+    }
+    if is_id_start(c) {
+        var j = i + 1;
+        while j < s.len && is_id_char(s[j]) { j++; }
+        return PT_ID, j;
+    }
+    if (c >= '0' && c <= '9') || (c == '$' && i + 1 < s.len && s[i + 1] >= '0' && s[i + 1] <= '9') {
+        var j = i + 1;
+        while j < s.len && (is_num_char(s[j]) || s[j] == '.' ||
+              ((s[j] == '+' || s[j] == '-') && (s[j - 1] == 'e' || s[j - 1] == 'E' || s[j - 1] == 'p' || s[j - 1] == 'P'))) {
+            j++;
+        }
+        return PT_NUM, j;
+    }
+    return PT_OTHER, i + 1;
+}
+
+// pct_end is the end of the %-token at s[i]: %name, %%name, %$name,
+// %$$name, %1, %+1, %-1, %00, %{...}, %[...], %?, %??, %+, %% or %.
+fn pct_end(s: const u8[:], i: i64) -> i64 {
+    var j = i + 1;
+    if j >= s.len { return j; }
+    let c = s[j];
+    if c == '{' || c == '[' {
+        let close: u8 = if c == '{' { '}' } else { ']' };
+        var depth = 0;
+        while j < s.len {
+            if s[j] == c { depth++; }
+            else if s[j] == close {
+                depth--;
+                if depth == 0 { return j + 1; }
+            } else if s[j] == '\'' || s[j] == '"' || s[j] == '`' {
+                j = quote_end(s, j);
+            }
+            j++;
+        }
+        return s.len;
+    }
+    if c >= '0' && c <= '9' {
+        while j < s.len && s[j] >= '0' && s[j] <= '9' { j++; }
+        return j;
+    }
+    if (c == '+' || c == '-') && j + 1 < s.len && s[j + 1] >= '0' && s[j + 1] <= '9' {
+        j++;
+        while j < s.len && s[j] >= '0' && s[j] <= '9' { j++; }
+        return j;
+    }
+    if c == '+' { return j + 1; }
+    if c == '?' {
+        if j + 1 < s.len && s[j + 1] == '?' { return j + 2; }
+        return j + 1;
+    }
+    if c == '%' {
+        // %%name: a macro's local label; %% alone: the operator.
+        if j + 1 < s.len && is_id_char(s[j + 1]) {
+            j += 2;
+            while j < s.len && is_id_char(s[j]) { j++; }
+        } else {
+            j++;
+        }
+        return j;
+    }
+    if c == '$' {
+        while j < s.len && s[j] == '$' { j++; }
+        while j < s.len && is_id_char(s[j]) { j++; }
+        return j;
+    }
+    if c == '!' || c == '*' || is_id_start(c) {
+        j++;
+        while j < s.len && is_id_char(s[j]) { j++; }
+        return j;
+    }
+    return j;
+}
+
+// strip_pp_comment is a line without its comment, and without trailing
+// blanks.
+fn strip_pp_comment(s: const u8[:]) -> const u8[:] {
+    var i = 0;
+    while i < s.len {
+        let k, e = pp_token(s, i);
+        if k == PT_COMMENT { return trim_right_set(s[..i], " \t\r"); }
+        i = e;
+    }
+    return trim_right_set(s, " \t\r");
+}
+
+// ---------------------------------------------------------------------------
+// Directives
+// ---------------------------------------------------------------------------
+
+let PD_NONE = 0;
+let PD_DEFINE = 1;
+let PD_XDEFINE = 2;
+let PD_UNDEF = 3;
+let PD_ASSIGN = 4;
+let PD_DEFSTR = 5;
+let PD_STRLEN = 6;
+let PD_SUBSTR = 7;
+let PD_STRCAT = 8;
+let PD_MACRO = 9;
+let PD_ENDMACRO = 10;
+let PD_UNMACRO = 11;
+let PD_ROTATE = 12;
+let PD_EXITMACRO = 13;
+let PD_REP = 14;
+let PD_ENDREP = 15;
+let PD_EXITREP = 16;
+let PD_INCLUDE = 17;
+let PD_PUSH = 18;
+let PD_POP = 19;
+let PD_REPL = 20;
+let PD_ERROR = 21;
+let PD_FATAL = 22;
+let PD_WARNING = 23;
+let PD_IF = 24;      // the %if family: num holds the test
+let PD_ELIF = 25;    // the %elif family
+let PD_ELSE = 26;
+let PD_ENDIF = 27;
+let PD_IGNORED = 28; // %line, %pragma: nothing to do
+let PD_UNSUPPORTED = 29;
+let PD_DEFTOK = 30;
+
+// The tests of the %if family.
+let IF_EXPR = 1;
+let IF_DEF = 2;
+let IF_MACRO = 3;
+let IF_CTX = 4;
+let IF_IDN = 5;
+let IF_IDNI = 6;
+let IF_ID = 7;
+let IF_NUM = 8;
+let IF_STR = 9;
+let IF_TOKEN = 10;
+let IF_EMPTY = 11;
+let IF_ENV = 12;
+
+struct PpDir { word: const u8[:], d: i64, num: i64 }
+
+// The directives (without their %), each with its kind and a number: for a
+// define, whether it is case-insensitive (1); for a macro, 1
+// case-insensitive, 2 recursive.
+let pp_dirs: const PpDir[45] = [
+    PpDir { "define", PD_DEFINE, 0 }, PpDir { "idefine", PD_DEFINE, 1 }, PpDir { "xdefine", PD_XDEFINE, 0 },
+    PpDir { "ixdefine", PD_XDEFINE, 1 }, PpDir { "undef", PD_UNDEF, 0 }, PpDir { "assign", PD_ASSIGN, 0 },
+    PpDir { "iassign", PD_ASSIGN, 1 }, PpDir { "defstr", PD_DEFSTR, 0 }, PpDir { "idefstr", PD_DEFSTR, 1 },
+    PpDir { "deftok", PD_DEFTOK, 0 }, PpDir { "ideftok", PD_DEFTOK, 1 },
+    PpDir { "strlen", PD_STRLEN, 0 }, PpDir { "substr", PD_SUBSTR, 0 }, PpDir { "strcat", PD_STRCAT, 0 },
+    PpDir { "macro", PD_MACRO, 0 }, PpDir { "imacro", PD_MACRO, 1 }, PpDir { "rmacro", PD_MACRO, 2 },
+    PpDir { "irmacro", PD_MACRO, 3 }, PpDir { "endmacro", PD_ENDMACRO, 0 }, PpDir { "endm", PD_ENDMACRO, 0 },
+    PpDir { "unmacro", PD_UNMACRO, 0 }, PpDir { "unimacro", PD_UNMACRO, 1 }, PpDir { "rotate", PD_ROTATE, 0 },
+    PpDir { "exitmacro", PD_EXITMACRO, 0 }, PpDir { "rep", PD_REP, 0 }, PpDir { "endrep", PD_ENDREP, 0 },
+    PpDir { "exitrep", PD_EXITREP, 0 }, PpDir { "include", PD_INCLUDE, 0 }, PpDir { "push", PD_PUSH, 0 },
+    PpDir { "pop", PD_POP, 0 }, PpDir { "repl", PD_REPL, 0 }, PpDir { "error", PD_ERROR, 0 },
+    PpDir { "fatal", PD_FATAL, 0 }, PpDir { "warning", PD_WARNING, 0 }, PpDir { "else", PD_ELSE, 0 },
+    PpDir { "endif", PD_ENDIF, 0 }, PpDir { "line", PD_IGNORED, 0 }, PpDir { "pragma", PD_IGNORED, 0 },
+    PpDir { "use", PD_UNSUPPORTED, 0 }, PpDir { "local", PD_UNSUPPORTED, 0 }, PpDir { "arg", PD_UNSUPPORTED, 0 },
+    PpDir { "stacksize", PD_UNSUPPORTED, 0 }, PpDir { "clear", PD_UNSUPPORTED, 0 },
+    PpDir { "defalias", PD_UNSUPPORTED, 0 }, PpDir { "undefalias", PD_UNSUPPORTED, 0 },
+];
+
+// The %if family's tests by name (after "if", "ifn", "elif" or "elifn").
+struct PpIf { word: const u8[:], test: i64 }
+
+let pp_ifs: const PpIf[12] = [
+    PpIf { "", IF_EXPR }, PpIf { "def", IF_DEF }, PpIf { "macro", IF_MACRO }, PpIf { "ctx", IF_CTX },
+    PpIf { "idn", IF_IDN }, PpIf { "idni", IF_IDNI }, PpIf { "id", IF_ID }, PpIf { "num", IF_NUM },
+    PpIf { "str", IF_STR }, PpIf { "token", IF_TOKEN }, PpIf { "empty", IF_EMPTY }, PpIf { "env", IF_ENV },
+];
+
+// if_test is the test an %if or %elif names ("def", "ndef", "num", "nnum",
+// ""): positive, negative for an n form, 0 for none.
+fn if_test(t: const u8[:]) -> i64 {
+    for &f in pp_ifs {
+        if f.word == t { return f.test; }
+    }
+    if t.len > 0 && t[0] == 'n' {
+        for &f in pp_ifs {
+            if f.word == t[1..] { return -f.test; }
+        }
+    }
+    return 0;
+}
+
+// directive_word finds a line's directive: its kind and number (for the %if
+// family the test, negated for an n form), the directive as written, and
+// the text after it. PD_NONE for a line that is not one.
+fn directive_word(line: const u8[:]) -> i64, i64, const u8[:], const u8[:] {
+    var i = 0;
+    while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
+    if i + 1 >= line.len || line[i] != '%' || !is_id_start(line[i + 1]) || line[i + 1] == '?' { return PD_NONE, 0, "", ""; }
+    var j = i + 1;
+    while j < line.len && is_id_char(line[j]) { j++; }
+    let w = line[i + 1..j];
+    let kw = line[i..j];
+    let rest = line[j..];
+    if w.len > 12 { return PD_NONE, 0, "", ""; }
+    var low: u8[..12] = [];
+    for c in w { low.push(lower_byte(c)); }
+    let lw: const u8[:] = low;
+    if has_prefix(lw, "elif") {
+        let t = if_test(lw[4..]);
+        if t != 0 { return PD_ELIF, t, kw, rest; }
+        return PD_NONE, 0, "", "";
+    }
+    if has_prefix(lw, "if") {
+        let t = if_test(lw[2..]);
+        if t != 0 { return PD_IF, t, kw, rest; }
+        return PD_NONE, 0, "", "";
+    }
+    for &d in pp_dirs {
+        if d.word == lw { return d.d, d.num, kw, rest; }
+    }
+    return PD_NONE, 0, "", "";
+}
+
+// ---------------------------------------------------------------------------
+// Single-line macros
+// ---------------------------------------------------------------------------
+
+// find_smac is the first live definition of a name (exact, then any case),
+// or -1.
+fn find_smac(p: const Pre&, name: const u8[:]) -> i64 {
+    if name.len == 0 || p.sm_first.len == 0 || p.sm_first[name[0] as i64] == 0 { return -1; }
+    let k = p.sm_index.get(name);
+    if k {
+        var i = k;
+        while i >= 0 {
+            if p.sm[i].live { return i; }
+            i = p.sm[i].next;
+        }
+    }
+    if p.sm_iindex.count > 0 && name.len <= 64 {
+        var low: u8[..64] = [];
+        for c in name { low.push(lower_byte(c)); }
+        let k2 = p.sm_iindex.get(low);
+        if k2 {
+            var i = k2;
+            while i >= 0 {
+                if p.sm[i].live { return i; }
+                i = p.sm[i].next;
+            }
+        }
+    }
+    return -1;
+}
+
+// define_smac defines a single-line macro, replacing a definition of the
+// name with the same count of parameters.
+fn define_smac(p: Pre&, name0: const u8[:], params0: const u8[:], nparams: i64, greedy: bool, body0: const u8[:], icase: bool) {
+    let name = keep(p, name0);
+    let params = keep(p, params0);
+    let body = keep(p, body0);
+    if p.sm_first.len == 0 { p.sm_first.push_n(0, 256); }
+    var key: const u8[:] = name;
+    if icase {
+        var low: u8[>..] = [];
+        for c in name { low.push(lower_byte(c)); }
+        key = keep(p, low);
+    }
+    let head = if icase { p.sm_iindex.get(key) } else { p.sm_index.get(key) };
+    var next = -1;
+    if head {
+        var i = head;
+        while i >= 0 {
+            let e .= p.sm[i];
+            if e.live && e.nparams == nparams {
+                e.params = params;
+                e.greedy = greedy;
+                e.body = body;
+                return;
+            }
+            i = e.next;
+        }
+        // Another count of parameters: first in the chain.
+        next = head;
+    }
+    p.sm.push(SMac { name: name, params: params, nparams: nparams, greedy: greedy, body: body, icase: icase, next: next, .. });
+    let k = p.sm.len - 1;
+    if icase { p.sm_iindex.insert(key, k); } else { p.sm_index.insert(key, k); }
+    p.sm_first[name[0] as i64] += 1;
+    if icase {
+        p.sm_first[lower_byte(name[0]) as i64] += 1;
+        p.sm_first[upper_byte(name[0]) as i64] += 1;
+    }
+}
+
+// undef_smac removes every definition of a name.
+fn undef_smac(p: Pre&, name: const u8[:]) {
+    let k = p.sm_index.get(name);
+    if k {
+        var i = k;
+        while i >= 0 {
+            p.sm[i].live = false;
+            i = p.sm[i].next;
+        }
+    }
+    if p.sm_iindex.count > 0 && name.len <= 64 {
+        var low: u8[..64] = [];
+        for c in name { low.push(lower_byte(c)); }
+        let k2 = p.sm_iindex.get(low);
+        if k2 {
+            var i = k2;
+            while i >= 0 {
+                p.sm[i].live = false;
+                i = p.sm[i].next;
+            }
+        }
+    }
+}
+
+// smac_defined reports whether a name has a live definition.
+fn smac_defined(p: const Pre&, name: const u8[:]) -> bool { find_smac(p, name) >= 0 }
+
+// A Frame is a text being expanded: the line, or a macro's body, and the
+// macro whose body it is (not expanded again inside it).
+struct Frame { text: const u8[:] = "", pos: i64 = 0, mac: i64 = -1 }
+
+// ctx_name writes the name a %$name (or %$$name ...) stands for in the
+// context stack: ..@N.name; false when the stack is not that deep.
+fn ctx_name(p: const Pre&, out: u8[>..]&, tok: const u8[:]) -> bool {
+    var d = 0;
+    var i = 1;
+    while i < tok.len && tok[i] == '$' { d++; i++; }
+    if d == 0 || d > p.ctx.len { return false; }
+    format(out, "..@", p.ctx[p.ctx.len - d].number, ".", tok[i..]);
+    return true;
+}
+
+// expand_smacs expands the single-line macros of a line into out (which it
+// clears), with the context-local names, %+ pastes and %[...] of the line:
+// false with p.err on an error (the message only).
+fn expand_smacs(p: Pre&, line: const u8[:], out: u8[>..]&) -> bool {
+    out.clear();
+    p.scratch.clear();
+    var frames: Frame[>..<] = [];
+    frames.push(Frame { text: line, .. });
+    var steps = 0;
+    var paste = false;   // after %+: blanks are dropped
+    while frames.len > 0 {
+        let top = frames.len - 1;
+        let f = frames[top];
+        if f.pos >= f.text.len {
+            frames.pop();
+            continue;
+        }
+        let k, e = pp_token(f.text, f.pos);
+        let t = f.text[f.pos..e];
+        if k == PT_SPACE {
+            frames[top].pos = e;
+            if !paste { out.append(t); }
+            continue;
+        }
+        paste = false;
+        if k == PT_COMMENT {
+            frames[top].pos = e;
+            out.append(t);
+            continue;
+        }
+        if k == PT_PCT && t == "%+" {
+            // Paste: the blanks on either side go.
+            frames[top].pos = e;
+            while out.len > 0 && (out[out.len - 1] == ' ' || out[out.len - 1] == '\t') { out.pop(); }
+            paste = true;
+            continue;
+        }
+        if k == PT_PCT && t.len > 2 && t[1] == '[' {
+            // %[...]: its text expanded, pasted where it stands.
+            frames[top].pos = e;
+            var sub: u8[>..] = [];
+            expand_simple(p, t[2..t.len - 1], sub);
+            out.append(trim_space(sub));
+            continue;
+        }
+        var mangled: u8[>..] = [];
+        let is_ctx = k == PT_PCT && t.len > 2 && t[1] == '$';
+        if is_ctx {
+            // A context-local name: ..@N.name, which may be a macro's.
+            if !ctx_name(p, mangled, t) {
+                p.err.clear();
+                format(p.err, quoted(t), ": context stack is ", if p.ctx.len == 0 { "empty" } else { "not that deep" });
+                return false;
+            }
+        } else if k != PT_ID {
+            frames[top].pos = e;
+            out.append(t);
+            continue;
+        }
+        let name: const u8[:] = if is_ctx { mangled[..] } else { t };
+        frames[top].pos = e;
+        let m = find_smac(p, name);
+        if m < 0 && (name == "__LINE__" || name == "__?LINE?__") {
+            format(out, p.cur_line + 1);
+            continue;
+        }
+        var disabled = false;
+        if m >= 0 {
+            for &fr in frames {
+                if fr.mac >= 0 && p.sm[fr.mac].name == p.sm[m].name { disabled = true; }
+            }
+        }
+        if m < 0 || disabled {
+            out.append(name);
+            continue;
+        }
+        steps++;
+        if steps > MAX_SMACRO_STEPS {
+            p.err.clear();
+            p.err.append("interminable macro recursion");
+            return false;
+        }
+        // A function-like macro takes the arguments that follow its name in
+        // this text; without them, the object-like definition (if any).
+        var j = e;
+        while j < f.text.len && (f.text[j] == ' ' || f.text[j] == '\t') { j++; }
+        var chosen = -1;
+        if j < f.text.len && f.text[j] == '(' {
+            var args: const u8[:][>..] = [];
+            let close = smac_args(f.text, j, args);
+            if close >= 0 {
+                var i = m;
+                while i >= 0 {
+                    let d = p.sm[i];
+                    if d.live && d.nparams >= 0 && (d.nparams == args.len || (d.greedy && args.len >= d.nparams) ||
+                       (d.nparams == 0 && args.len == 1 && args[0].len == 0)) {
+                        chosen = i;
+                        break;
+                    }
+                    i = d.next;
+                }
+                if chosen >= 0 {
+                    frames[top].pos = close + 1;
+                    let body = subst_params(p, chosen, args);
+                    frames.push(Frame { text: body, mac: chosen, .. });
+                    continue;
+                }
+            }
+        }
+        var i = m;
+        while i >= 0 {
+            if p.sm[i].live && p.sm[i].nparams < 0 {
+                chosen = i;
+                break;
+            }
+            i = p.sm[i].next;
+        }
+        if chosen < 0 {
+            out.append(name);
+            continue;
+        }
+        frames.push(Frame { text: p.sm[chosen].body, mac: chosen, .. });
+    }
+    return true;
+}
+
+// expand_simple expands a text's single-line macros, for %[...]: one level
+// of it.
+fn expand_simple(p: const Pre&, line: const u8[:], out: u8[>..]&) {
+    out.clear();
+    var i = 0;
+    while i < line.len {
+        let k, e = pp_token(line, i);
+        let t = line[i..e];
+        i = e;
+        var mangled: u8[>..] = [];
+        let is_ctx = k == PT_PCT && t.len > 2 && t[1] == '$';
+        if is_ctx {
+            if !ctx_name(p, mangled, t) { out.append(t); continue; }
+        } else if k != PT_ID {
+            out.append(t);
+            continue;
+        }
+        let name: const u8[:] = if is_ctx { mangled[..] } else { t };
+        let m = find_smac(p, name);
+        if m >= 0 && p.sm[m].nparams < 0 { out.append(p.sm[m].body); } else { out.append(name); }
+    }
+}
+
+// smac_args reads the arguments of a function-like macro's call, from the
+// '(' at s[open]: the index of its ')' (-1 for none), the arguments in
+// args (trimmed; braces around one stripped).
+fn smac_args(s: const u8[:], open: i64, args: const u8[:][>..]&) -> i64 {
+    var depth = 0;
+    var start = open + 1;
+    var i = open;
+    while i < s.len {
+        let c = s[i];
+        if c == '\'' || c == '"' || c == '`' {
+            i = quote_end(s, i) + 1;
+            continue;
+        }
+        if c == '{' && depth == 1 {
+            // A braced argument: its commas are its own.
+            var bd = 0;
+            while i < s.len {
+                if s[i] == '{' { bd++; } else if s[i] == '}' { bd--; if bd == 0 { break; } }
+                i++;
+            }
+            i++;
+            continue;
+        }
+        if c == '(' { depth++; }
+        else if c == ')' {
+            depth--;
+            if depth == 0 {
+                args.push(unbrace(trim_space(s[start..i])));
+                return i;
+            }
+        } else if c == ',' && depth == 1 {
+            args.push(unbrace(trim_space(s[start..i])));
+            start = i + 1;
+        }
+        i++;
+    }
+    return -1;
+}
+
+// unbrace is an argument without the braces around it.
+fn unbrace(s: const u8[:]) -> const u8[:] {
+    if s.len >= 2 && s[0] == '{' && s[s.len - 1] == '}' { return trim_space(s[1..s.len - 1]); }
+    return s;
+}
+
+// subst_params is function-like macro m's body with its parameters
+// replaced by the arguments, in the line's scratch store.
+fn subst_params(p: Pre&, m: i64, args: const u8[:][:]) -> const u8[:] {
+    let d = p.sm[m];
+    var out: u8[>..] = [];
+    var names: const u8[:][>..] = [];
+    for part in split(d.params, ',') { names.push(trim_space(part)); }
+    var i = 0;
+    while i < d.body.len {
+        let k, e = pp_token(d.body, i);
+        let t = d.body[i..e];
+        i = e;
+        if k == PT_ID {
+            var found = -1;
+            for n, x in names { if n == t { found = x; } }
+            if found >= 0 {
+                if d.greedy && found == names.len - 1 {
+                    // The rest of the arguments, with their commas.
+                    for a, x in args[min(found, args.len)..] {
+                        if x > 0 { out.push(','); }
+                        out.append(a);
+                    }
+                } else if found < args.len {
+                    out.append(args[found]);
+                }
+                continue;
+            }
+        }
+        out.append(t);
+    }
+    let n0 = p.scratch.len;
+    p.scratch.append(out);
+    return p.scratch[n0..];
+}
+
+// ---------------------------------------------------------------------------
+// Multi-line macros
+// ---------------------------------------------------------------------------
+
+// find_mmac is the definition of a name that takes n parameters, or -1;
+// any count when n is -1.
+fn find_mmac(p: const Pre&, name: const u8[:], n: i64) -> i64 {
+    if p.mm.len == 0 { return -1; }
+    let k = p.mm_index.get(name);
+    if k {
+        let f = mmac_for(p, k, n);
+        if f >= 0 { return f; }
+    }
+    if p.mm_iindex.count > 0 && name.len <= 64 {
+        var low: u8[..64] = [];
+        for c in name { low.push(lower_byte(c)); }
+        let k2 = p.mm_iindex.get(low);
+        if k2 { return mmac_for(p, k2, n); }
+    }
+    return -1;
+}
+
+fn mmac_for(p: const Pre&, head: i64, n: i64) -> i64 {
+    var i = head;
+    while i >= 0 {
+        let m = p.mm[i];
+        if m.live && (n < 0 || (n >= m.min && (m.max < 0 || n <= m.max)) || (m.greedy && n >= m.min)) {
+            return i;
+        }
+        i = m.next;
+    }
+    return -1;
+}
+
+// mmac_params splits a macro call's operands into parameters: commas
+// separate them, a braced one keeps its commas, and from parameter
+// greedy_at on (-1 for none) one parameter takes the rest of the line.
+fn mmac_params(s: const u8[:], params: const u8[:][>..]&, greedy_at: i64) {
+    let t = trim_space(s);
+    if t.len == 0 { return; }
     var start = 0;
     var i = 0;
-    while start <= src.len {
-        var end = start;
-        while end < src.len && src[end] != '\n' { end++; }
-        let line = src[start..end];
-        start = end + 1;
-        let ln = i;
-        i++;
-
-        let kw, kw_text, arg = split_conditional(line);
-        if kw != 0 {
-            if !conditional(p, r, kw, kw_text, arg, file, ln) { return false; }
-            if p.stack.len == 1 && (kw == KW_IFDEF || kw == KW_IFNDEF) {
-                p.open_line = ln + 1;
-                p.open_file = file;
+    loop {
+        if greedy_at >= 0 && params.len == greedy_at {
+            params.push(trim_space(t[start..]));
+            return;
+        }
+        // A braced parameter.
+        var j = start;
+        while j < t.len && (t[j] == ' ' || t[j] == '\t') { j++; }
+        if j < t.len && t[j] == '{' {
+            var bd = 0;
+            var k = j;
+            while k < t.len {
+                if t[k] == '{' { bd++; } else if t[k] == '}' { bd--; if bd == 0 { break; } }
+                k++;
             }
-            emit(r, "", file, ln, p.included_at);
+            params.push(t[j + 1..min(k, t.len)]);
+            k++;
+            while k < t.len && t[k] != ',' { k++; }
+            if k >= t.len { return; }
+            start = k + 1;
             continue;
         }
-        if !emitting(p.stack) {
-            emit(r, "", file, ln, p.included_at);
+        // To the next comma outside strings and parentheses.
+        i = start;
+        var depth = 0;
+        while i < t.len {
+            let c = t[i];
+            if c == '\'' || c == '"' || c == '`' {
+                i = quote_end(t, i) + 1;
+                continue;
+            }
+            if c == '(' { depth++; } else if c == ')' { depth--; }
+            else if c == ',' && depth <= 0 { break; }
+            i++;
+        }
+        params.push(trim_space(t[start..min(i, t.len)]));
+        if i >= t.len { return; }
+        start = i + 1;
+    }
+}
+
+// The condition codes and their inverses, for %+n and %-n.
+let cc_names: const u8[:][30] = ["o", "no", "b", "c", "nae", "nb", "nc", "ae", "e", "z", "ne", "nz", "be", "na", "nbe",
+    "a", "s", "ns", "p", "pe", "np", "po", "l", "nge", "nl", "ge", "le", "ng", "nle", "g"];
+let cc_inverse: const u8[:][30] = ["no", "o", "nb", "nc", "ae", "b", "c", "nae", "ne", "nz", "e", "z", "nbe", "a", "be",
+    "na", "ns", "s", "np", "po", "p", "pe", "nl", "ge", "l", "nge", "nle", "g", "le", "ng"];
+
+// mac_param is parameter n (1-based, rotated) of a macro call, "" past the
+// last.
+fn mac_param(p: const Pre&, s: const Src&, n: i64) -> const u8[:] {
+    if n < 1 || n > s.nparams { return ""; }
+    let i = (n - 1 + s.rotate) % s.nparams;
+    return p.views[s.params_at + i];
+}
+
+// expand_mparams writes a macro body's line with the call's parameters in
+// it: %1 %{1} %+1 %-1 %0 %00 %%name %? %??.
+fn expand_mparams(p: const Pre&, s: const Src&, line: const u8[:], out: u8[>..]&) {
+    out.clear();
+    var i = 0;
+    while i < line.len {
+        let k, e = pp_token(line, i);
+        let t = line[i..e];
+        i = e;
+        if k != PT_PCT || t.len < 2 {
+            out.append(t);
             continue;
         }
-        let name, is_inc = split_include(line);
-        if is_inc {
-            // Remember the buffer line only for the outermost include, so
-            // everything spliced in — however deeply — points at the one line
-            // the user can actually see.
-            let outer = p.included_at;
-            if depth == 0 { p.included_at = ln; }
-            let ok = include(p, r, name, file, ln, depth, R);
-            p.included_at = outer;
-            if !ok { return false; }
+        let c = t[1];
+        if c >= '0' && c <= '9' {
+            if t == "%00" { out.append(s.label); continue; }
+            let n, ok = parse_int(t[1..], 10, 64);
+            if !ok { out.append(t); continue; }
+            if n == 0 { format(out, s.nparams); continue; }
+            out.append(mac_param(p, s, n));
             continue;
         }
-        let dname, body, is_def = split_define(strip_comment(line));
-        if is_def {
-            define(p, dname, body);
-            emit(r, "", file, ln, p.included_at);
+        if (c == '+' || c == '-') && t.len > 2 {
+            let n, ok = parse_int(t[2..], 10, 64);
+            if !ok { out.append(t); continue; }
+            let v = mac_param(p, s, n);
+            if c == '+' { out.append(v); continue; }
+            var found = -1;
+            for cn, x in cc_names { if equal_fold(cn, v) { found = x; } }
+            if found >= 0 { out.append(cc_inverse[found]); } else { out.append(v); }
             continue;
         }
-        substitute_emit(p, r, line, file, ln);
+        if c == '{' && t.len > 3 {
+            let inner = trim_space(t[2..t.len - 1]);
+            let n, ok = parse_int(inner, 10, 64);
+            if ok {
+                if n == 0 { format(out, s.nparams); } else if n > 0 { out.append(mac_param(p, s, n)); }
+                else { out.append(mac_param(p, s, s.nparams + 1 + n)); }
+                continue;
+            }
+            out.append(t);
+            continue;
+        }
+        if c == '%' && t.len > 2 {
+            format(out, "..@", s.unique, ".", t[2..]);
+            continue;
+        }
+        if t == "%?" { out.append(s.mname); continue; }
+        if t == "%??" { out.append(if s.mac >= 0 { p.mm[s.mac].name } else { s.mname }); continue; }
+        out.append(t);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The lines
+// ---------------------------------------------------------------------------
+
+// emitting reports whether the open conditionals take this line.
+fn emitting(p: const Pre&) -> bool {
+    for &c in p.cond {
+        if c.state != COND_IF_TRUE && c.state != COND_ELSE_TRUE { return false; }
     }
     return true;
 }
 
-// define records %define name body, the body with the defines so far
-// substituted, both copied into the preprocessor's own text.
-fn define(p: preprocessor&, name: const u8[:], body: const u8[:]) {
-    let sub = substitute_defines(body, p.defs);
-    let n0 = p.def_text.len;
-    p.def_text.append(name);
-    let b0 = p.def_text.len;
-    p.def_text.append(sub);
-    p.defs.insert(p.def_text[n0..b0], p.def_text[b0..]);
+// next_line reads the next line into line, and where it came from into
+// org: false when every source is done.
+fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
+    loop {
+        if p.src.len == 0 { return false; }
+        let k = p.src.len - 1;
+        let kind = p.src[k].kind;
+        p.cur_mac = -1;
+        if kind == SRC_FILE {
+            // The end: past the last line, or at the end of a text whose last
+            // line ends in a newline (nothing follows it).
+            if p.src[k].pos >= p.src[k].text.len && (p.src[k].pos > p.src[k].text.len || p.src[k].text.len == 0 ||
+               p.src[k].text[p.src[k].text.len - 1] == '\n') {
+                p.src.pop();
+                continue;
+            }
+            let s .= p.src[k];
+            line.clear();
+            org = SourceLine { file: s.file, line: s.line, included_at: s.included_at, depth: s.depth, level: 0 };
+            p.cur_file = true;
+            p.cur_lineno = s.line + 1;
+            // A line, and the lines a backslash at its end joins to it.
+            loop {
+                var end = s.pos;
+                while end < s.text.len && s.text[end] != '\n' { end++; }
+                var l = s.text[s.pos..end];
+                if l.len > 0 && l[l.len - 1] == '\r' { l = l[..l.len - 1]; }
+                s.pos = end + 1;
+                s.line++;
+                if l.len > 0 && l[l.len - 1] == '\\' && s.pos <= s.text.len {
+                    line.append(l[..l.len - 1]);
+                    continue;
+                }
+                line.append(l);
+                break;
+            }
+            return true;
+        }
+        let s = p.src[k];
+        if s.pos >= s.count {
+            if kind == SRC_REP && s.reps > 0 {
+                p.src[k].reps = s.reps - 1;
+                p.src[k].pos = 0;
+                continue;
+            }
+            if kind == SRC_MACRO && s.mac >= 0 { p.mm[s.mac].running--; }
+            pop_src(p);
+            continue;
+        }
+        let body = p.views[s.first + s.pos];
+        p.cur_file = false;
+        p.cur_lineno = p.view_line[s.first + s.pos];
+        p.src[k].pos = s.pos + 1;
+        org = s.org;
+        org.level = s.level;
+        line.clear();
+        line.append(body);
+        // The macro whose parameters the line may name: the innermost.
+        var m = k;
+        while m >= 0 && p.src[m].kind == SRC_REP { m--; }
+        if m >= 0 && p.src[m].kind == SRC_MACRO { p.cur_mac = m; }
+        return true;
+    }
 }
 
-// substitute_emit emits a line with its defines substituted, to a fixed
-// point or MAX_DEFINE_PASSES rounds.
-fn substitute_emit(p: preprocessor&, r: PreprocessResult&, line: const u8[:], file: i64, ln: i64) {
-    if p.defs.count == 0 {
-        emit(r, line, file, ln, p.included_at);
+// pop_src ends the expansion on top: the conditionals it left open end
+// with it.
+fn pop_src(p: Pre&) {
+    let s = p.src.pop();
+    if s.kind != SRC_FILE && p.cond.len > s.cond_base { p.cond.resize(s.cond_base); }
+}
+
+// expansion_level is how deep in expansions the next line is made.
+fn expansion_level(p: const Pre&) -> i64 {
+    var n = 0;
+    for &s in p.src { if s.kind != SRC_FILE { n++; } }
+    return n;
+}
+
+// run processes every line of the sources: false with p.err on an error.
+fn run<R>(p: Pre&, r: PreprocessResult&) -> bool {
+    var line: u8[>..] = [];
+    var org = SourceLine { .. };
+    while next_line(p, line, org) {
+        if !process_line(p, r, line, org, R) { return false; }
+    }
+    return true;
+}
+
+// put emits a line unless the preprocessor is silent.
+fn put(p: Pre&, r: PreprocessResult&, text: const u8[:], org: const SourceLine&) {
+    if p.silent { return; }
+    var o = org;
+    o.event = p.event;
+    emit(r, text, o);
+}
+
+// list_event records the line being read as a listing shows it, when one
+// does.
+fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) {
+    if p.silent { return; }
+    var level = org.depth;
+    var listed = true;
+    for &s in p.src {
+        if s.kind == SRC_FILE { continue; }
+        if s.nolist { listed = false; }
+        level++;
+    }
+    if !p.cur_file && (!listed || !emitting(p)) {
+        // Not shown: its bytes go with the last line shown, as nasm's do.
         return;
     }
-    var cur: u8[>..] = [];
-    cur.append(line);
-    for pass in MAX_DEFINE_PASSES {
-        let next = substitute_defines(cur, p.defs);
-        if next == cur { break; }
-        cur.clear();
-        cur.append(next);
-    }
-    emit(r, cur, file, ln, p.included_at);
+    let at = r.event_text.len;
+    r.event_text.append(raw);
+    r.events.push(ListEvent { lineno: p.cur_lineno, level: level, text_at: at, text_end: r.event_text.len });
+    p.event = r.events.len - 1;
 }
 
-// include splices a file in place of its directive. The %include line
-// itself emits nothing, so a file that includes an empty file adds no lines
-// at all.
-fn include<R>(p: preprocessor&, r: PreprocessResult&, name: const u8[:], file: i64, ln: i64, depth: i64) -> bool {
-    if name.len == 0 {
-        format(p.err, where_text(r, file, ln), ": %include needs a file name");
-        return false;
-    }
-    if !p.has_resolve {
-        format(p.err, where_text(r, file, ln), ": %include is not available here");
-        return false;
-    }
-    for open in p.active {
-        if source_file(r, open) == name {
-            format(p.err, where_text(r, file, ln), ": %include cycle through ", quoted(name));
-            return false;
+// process_line deals with one line.
+fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) -> bool {
+    p.cur_line = org.line;
+    list_event(p, r, raw, org);
+    // A body being collected takes the lines up to its end, as they are.
+    if p.def_kind != DEF_NONE { return collect_line(p, r, raw, org); }
+    // A line of a macro's expansion (or of a %rep inside it) names the
+    // macro's parameters: in a skipped branch only a conditional's do.
+    var mline: u8[>..] = [];
+    if p.cur_mac >= 0 {
+        let d0, n0, k0, r0 = directive_word(raw);
+        if emitting(p) || d0 == PD_IF || d0 == PD_ELIF || d0 == PD_ELSE || d0 == PD_ENDIF {
+            let ms = p.src[p.cur_mac];
+            expand_mparams(p, ms, raw, mline);
+        } else {
+            mline.append(raw);
         }
+    } else {
+        mline.append(raw);
     }
-    let t0 = p.texts.len;
+    let line: const u8[:] = mline;
+    let d, num, kw, rest = directive_word(line);
+    if d == PD_IF || d == PD_ELIF || d == PD_ELSE || d == PD_ENDIF {
+        let ok = conditional(p, r, d, num, kw, rest, org);
+        put(p, r, "", org);
+        return ok;
+    }
+    if !emitting(p) {
+        put(p, r, "", org);
+        return true;
+    }
+    if d != PD_NONE { return directive(p, r, d, num, kw, rest, org, R); }
+    // An ordinary line: its single-line macros, then a macro's call or a
+    // line for the assembler. Outside a macro, a macro's parameter or local
+    // label is an error.
+    if p.cur_mac < 0 && index_byte(line, '%') >= 0 {
+        let bad = macro_token(line);
+        if bad.len > 0 { return pp_fail(p, r, org, str("`", bad, "': not in a macro call")); }
+    }
+    var out: u8[>..] = [];
+    if p.sm.len > 0 || index_byte(line, '%') >= 0 {
+        if !expand_smacs(p, line, out) {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+    } else {
+        out.append(line);
+    }
+    p.expanded += out.len;
+    if p.expanded > MAX_EXPANDED { return pp_fail(p, r, org, "the lines make more text than the limit"); }
+    if p.mm.len > 0 {
+        let called, ok = try_call(p, r, out, org);
+        if !ok { return false; }
+        if called { return true; }
+    }
+    track_bits(p, out);
+    put(p, r, out, org);
+    return true;
+}
+
+// collect_line adds a line to the body being collected, or ends it.
+fn collect_line(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceLine&) -> bool {
+    let d, num, kw, rest = directive_word(line);
     {
-        let rerr = R(name, p.texts);
-        if rerr.len > 0 {
-            format(p.err, where_text(r, file, ln), ": %include ", quoted(name), ": ", rerr);
-            return false;
+        if p.def_kind == DEF_MACRO {
+            if d == PD_MACRO { p.def_depth++; }
+            else if d == PD_ENDMACRO {
+                if p.def_depth == 0 {
+                    end_macro(p);
+                    put(p, r, "", org);
+                    return true;
+                }
+                p.def_depth--;
+            }
+        } else {
+            if d == PD_REP { p.def_depth++; }
+            else if d == PD_ENDREP {
+                if p.def_depth == 0 {
+                    put(p, r, "", org);
+                    return end_rep(p, r, org);
+                }
+                p.def_depth--;
+            }
+        }
+        let kept = keep(p, strip_pp_comment(line));
+        p.views.push(kept);
+        p.view_line.push(p.cur_lineno);
+        put(p, r, "", org);
+        return true;
+    }
+}
+
+// macro_token is the first token of a line that only a macro's expansion
+// gives a meaning (%1, %+1, %-1, %00, %{1}, %%name, %?), "" for none.
+fn macro_token(line: const u8[:]) -> const u8[:] {
+    var i = 0;
+    while i < line.len {
+        let k, e = pp_token(line, i);
+        if k == PT_COMMENT { return line[line.len..]; }
+        if k == PT_PCT && e - i >= 2 {
+            let c = line[i + 1];
+            if (c >= '0' && c <= '9') || ((c == '+' || c == '-') && e - i > 2) || c == '{' || c == '?' ||
+               (c == '%' && e - i > 2) {
+                return line[i..e];
+            }
+        }
+        i = e;
+    }
+    return line[line.len..];
+}
+
+// track_bits follows the BITS directives, for __?BITS?__.
+fn track_bits(p: Pre&, line: const u8[:]) {
+    var s = trim_space(line);
+    if s.len > 0 && s[0] == '[' { s = trim_space(s[1..]); }
+    if s.len < 5 { return; }
+    let c = lower_byte(s[0]);
+    if c != 'b' && c != 'u' { return; }
+    var bits = 0;
+    if has_prefix_fold(s, "bits") && (s[4] == ' ' || s[4] == '\t') {
+        let n = trim_space(s[4..]);
+        if has_prefix(n, "16") { bits = 16; } else if has_prefix(n, "32") { bits = 32; } else if has_prefix(n, "64") { bits = 64; }
+    } else if has_prefix_fold(s, "use16") { bits = 16; }
+    else if has_prefix_fold(s, "use32") { bits = 32; }
+    else if has_prefix_fold(s, "use64") { bits = 64; }
+    if bits == 0 || bits == p.bits { return; }
+    p.bits = bits;
+    let v = str(bits);
+    define_smac(p, "__?BITS?__", "", -1, false, v, false);
+    define_smac(p, "__BITS__", "", -1, false, v, false);
+}
+
+// try_call starts a multi-line macro's expansion when the line calls one
+// ("name args", or "label: name args"): whether it did, and false (second)
+// on an error.
+fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceLine&) -> bool, bool {
+    if expansion_level(p) >= MAX_MACRO_DEPTH { return false, pp_fail(p, r, org, "macro calls nested too deeply"); }
+    var i = 0;
+    while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
+    let k1, e1 = pp_token(line, i);
+    if k1 != PT_ID { return false, true; }
+    var label = line[0..0];
+    var label_text = line[0..0];
+    var name_at = i;
+    var name_end = e1;
+    var m = find_mmac(p, line[i..e1], -1);
+    if m < 0 {
+        // "label: name args" or "label name args".
+        var j = e1;
+        while j < line.len && (line[j] == ' ' || line[j] == '\t') { j++; }
+        var colon = false;
+        if j < line.len && line[j] == ':' {
+            colon = true;
+            j++;
+            while j < line.len && (line[j] == ' ' || line[j] == '\t') { j++; }
+        }
+        if !colon && j == e1 { return false, true; }
+        let k2, e2 = pp_token(line, j);
+        if k2 != PT_ID { return false, true; }
+        m = find_mmac(p, line[j..e2], -1);
+        if m < 0 { return false, true; }
+        label = line[i..e1];
+        label_text = trim_space(line[i..j]);
+        name_at = j;
+        name_end = e2;
+    }
+    let name = line[name_at..name_end];
+    // The parameters, then the definition for their count; a greedy one
+    // takes its last parameter to the end of the line.
+    let args_text = strip_pp_comment(line[name_end..]);
+    var params: const u8[:][>..] = [];
+    mmac_params(args_text, params, -1);
+    var d = find_mmac(p, name, params.len);
+    if d < 0 {
+        // nasm: a macro of that name but not that count is no call at all:
+        // the line goes to the assembler.
+        return false, true;
+    }
+    if p.mm[d].greedy && p.mm[d].max >= 0 && params.len > p.mm[d].max {
+        params.clear();
+        mmac_params(args_text, params, p.mm[d].max - 1);
+    }
+    let mac = p.mm[d];
+    if mac.running > 0 && !mac.may_recurse { return false, true; }
+    // The call's label, as a line of its own unless the body takes it (%00).
+    if label.len > 0 && !mac.uses_label { put(p, r, label_text, org); } else { put(p, r, "", org); }
+    // The parameters, defaults filling those not given.
+    let at = p.views.len;
+    for v in params {
+        let kv = keep(p, v);
+        p.views.push(kv);
+        p.view_line.push(-1);
+    }
+    var n = params.len;
+    while mac.max >= 0 && n < mac.max && n >= mac.min && n - mac.min < mac.ndefaults {
+        let dv = p.views[mac.defaults_at + (n - mac.min)];
+        p.views.push(dv);
+        p.view_line.push(-1);
+        n++;
+    }
+    p.mm[d].running += 1;
+    let level = expansion_level(p) + 1;
+    let kl = keep(p, label);
+    let kn = keep(p, name);
+    p.src.push(Src {
+        kind: SRC_MACRO, first: mac.body_at, count: mac.nbody, params_at: at, nparams: n, unique: p.unique,
+        label: kl, mname: kn, mac: d, org: org, level: level, cond_base: p.cond.len, nolist: mac.nolist, ..
+    });
+    p.unique++;
+    return true, true;
+}
+
+// end_macro finishes the definition of a macro.
+fn end_macro(p: Pre&) {
+    let m .= p.mm[p.def_mac];
+    m.body_at = p.def_first;
+    m.nbody = p.views.len - p.def_first;
+    for i in m.nbody {
+        if str_contains(p.views[m.body_at + i], "%00") { m.uses_label = true; }
+    }
+    p.def_kind = DEF_NONE;
+    p.def_mac = -1;
+}
+
+// end_rep finishes a %rep's body and starts its expansion.
+fn end_rep(p: Pre&, r: const PreprocessResult&, org: const SourceLine&) -> bool {
+    p.def_kind = DEF_NONE;
+    let count = p.views.len - p.def_first;
+    if p.def_reps <= 0 || count == 0 { return true; }
+    if expansion_level(p) >= MAX_MACRO_DEPTH { return pp_fail(p, r, org, "%rep nested too deeply"); }
+    let level = expansion_level(p) + 1;
+    p.src.push(Src { kind: SRC_REP, first: p.def_first, count: count, reps: p.def_reps - 1, org: p.def_org,
+                     level: level, cond_base: p.cond.len, nolist: p.def_nolist, .. });
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Directives
+// ---------------------------------------------------------------------------
+
+// pp_expr evaluates a preprocessor expression (its macros expanded): its
+// value, false with p.err on an error.
+fn pp_expr(p: Pre&, text: const u8[:]) -> i64, bool {
+    var ex: u8[>..] = [];
+    if !expand_smacs(p, text, ex) { return 0, false; }
+    let s = trim_space(strip_pp_comment(ex));
+    if s.len == 0 {
+        p.err.clear();
+        p.err.append("expression expected");
+        return 0, false;
+    }
+    let ctx = EvalCtx { critical: true, .. };
+    let v, fwd, err = eval_text(s, ctx);
+    if err.len > 0 {
+        p.err.clear();
+        p.err.append(err);
+        return 0, false;
+    }
+    if !is_simple(v) {
+        p.err.clear();
+        p.err.append("non-constant value in a preprocessor expression");
+        return 0, false;
+    }
+    return v.num, true;
+}
+
+// tokens_of lists a text's tokens without its blanks and comment.
+fn tokens_of(s: const u8[:], out: const u8[:][>..]&) {
+    var i = 0;
+    while i < s.len {
+        let k, e = pp_token(s, i);
+        if k == PT_COMMENT { return; }
+        if k != PT_SPACE { out.push(s[i..e]); }
+        i = e;
+    }
+}
+
+// cond_test evaluates the test of an %if or %elif: its truth, false
+// (second) with p.err on an error.
+fn cond_test(p: Pre&, test: i64, arg: const u8[:]) -> bool, bool {
+    let t = if test < 0 { -test } else { test };
+    var v = false;
+    if t == IF_EXPR {
+        let n, ok = pp_expr(p, arg);
+        if !ok { return false, false; }
+        v = n != 0;
+    } else if t == IF_DEF || t == IF_MACRO {
+        var toks: const u8[:][>..] = [];
+        tokens_of(arg, toks);
+        if toks.len == 0 && t == IF_MACRO {
+            p.err.clear();
+            p.err.append("`%ifmacro' expects a macro name");
+            return false, false;
+        }
+        if t == IF_DEF {
+            // Names, any of them defined; none is false, as nasm has it.
+            for tk in toks {
+                let k0, e0 = pp_token(tk, 0);
+                if k0 != PT_ID && !(tk.len > 2 && tk[0] == '%' && tk[1] == '$') {
+                    p.err.clear();
+                    p.err.append("`%ifdef' expects macro identifiers");
+                    return false, false;
+                }
+            }
+            for tk in toks {
+                var mangled: u8[>..] = [];
+                if tk.len > 2 && tk[0] == '%' && tk[1] == '$' {
+                    if ctx_name(p, mangled, tk) && smac_defined(p, mangled) { v = true; }
+                } else if smac_defined(p, tk) {
+                    v = true;
+                }
+            }
+        } else {
+            var n = -1;
+            if toks.len > 1 {
+                let x, ok = parse_int(toks[1], 10, 64);
+                if ok { n = x; }
+            }
+            v = find_mmac(p, toks[0], n) >= 0;
+        }
+    } else if t == IF_CTX {
+        var toks: const u8[:][>..] = [];
+        tokens_of(arg, toks);
+        if p.ctx.len > 0 {
+            for tk in toks { if equal_fold(tk, p.ctx[p.ctx.len - 1].name) { v = true; } }
+        }
+    } else if t == IF_ENV {
+        v = false;
+    } else {
+        var ex: u8[>..] = [];
+        if !expand_smacs(p, arg, ex) { return false, false; }
+        let s = strip_pp_comment(ex);
+        if t == IF_IDN || t == IF_IDNI {
+            // Two texts, a comma between them, the same tokens.
+            var comma = -1;
+            var i = 0;
+            while i < s.len {
+                let k, e = pp_token(s, i);
+                if k == PT_OTHER && s[i] == ',' && comma < 0 { comma = i; }
+                i = e;
+            }
+            if comma < 0 {
+                p.err.clear();
+                p.err.append("`%ifidn' expects two comma-separated arguments");
+                return false, false;
+            }
+            var a: const u8[:][>..] = [];
+            var b: const u8[:][>..] = [];
+            tokens_of(s[..comma], a);
+            tokens_of(s[comma + 1..], b);
+            v = a.len == b.len;
+            if v {
+                for x, j in a {
+                    if t == IF_IDN { if x != b[j] { v = false; } }
+                    else if !equal_fold(x, b[j]) { v = false; }
+                }
+            }
+        } else {
+            var kinds: i64[>..] = [];
+            var n = 0;
+            var i = 0;
+            while i < s.len {
+                let k, e = pp_token(s, i);
+                if k == PT_COMMENT { break; }
+                if k != PT_SPACE { kinds.push(k); n++; }
+                i = e;
+            }
+            if t == IF_EMPTY { v = n == 0; }
+            else if t == IF_TOKEN { v = n == 1; }
+            else if t == IF_ID { v = n == 1 && kinds[0] == PT_ID; }
+            else if t == IF_NUM { v = n == 1 && kinds[0] == PT_NUM; }
+            else if t == IF_STR { v = n == 1 && kinds[0] == PT_STR; }
         }
     }
-    // The name joins the result's file list, and this include's number goes
-    // on the include stack while its text runs.
+    return if test < 0 { !v } else { v }, true;
+}
+
+// conditional deals with the %if family, %elif, %else and %endif.
+fn conditional(p: Pre&, r: const PreprocessResult&, d: i64, test: i64, kw: const u8[:], arg: const u8[:], org: const SourceLine&) -> bool {
+    if d == PD_IF {
+        let lk = keep(p, str_lower(kw));
+        if !emitting(p) {
+            p.cond.push(Cond { state: COND_NEVER, file: org.file, line: org.line, kw: lk });
+            return true;
+        }
+        let v, ok = cond_test(p, test, arg);
+        if !ok {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        p.cond.push(Cond { state: if v { COND_IF_TRUE } else { COND_IF_FALSE }, file: org.file, line: org.line, kw: lk });
+        return true;
+    }
+    if p.cond.len == 0 { return pp_fail(p, r, org, str("`", str_lower(kw), "': no matching `%if'")); }
+    let top = p.cond.len - 1;
+    let state = p.cond[top].state;
+    if d == PD_ELIF {
+        if state == COND_ELSE_TRUE || state == COND_ELSE_FALSE {
+            // nasm warns, and skips to the %endif.
+            p.cond[top].state = COND_NEVER;
+            return true;
+        }
+        if state == COND_IF_TRUE { p.cond[top].state = COND_DONE; }
+        else if state == COND_IF_FALSE {
+            let v, ok = cond_test(p, test, arg);
+            if !ok {
+                let msg = copy(p.err);
+                return pp_fail(p, r, org, msg);
+            }
+            if v { p.cond[top].state = COND_IF_TRUE; }
+        }
+        return true;
+    }
+    if d == PD_ELSE {
+        if state == COND_ELSE_TRUE || state == COND_ELSE_FALSE {
+            p.cond[top].state = COND_NEVER;
+            return true;
+        }
+        if state == COND_IF_FALSE { p.cond[top].state = COND_ELSE_TRUE; }
+        else if state != COND_NEVER { p.cond[top].state = COND_ELSE_FALSE; }
+        return true;
+    }
+    p.cond.pop();
+    return true;
+}
+
+// def_name reads the name a directive defines into out (a name, or a
+// %$name, which becomes its context-local name; empty for none): the rest
+// of the line.
+fn def_name(p: const Pre&, s: const u8[:], out: u8[>..]&) -> const u8[:] {
+    var i = 0;
+    while i < s.len && (s[i] == ' ' || s[i] == '\t') { i++; }
+    let k, e = pp_token(s, i);
+    out.clear();
+    if k == PT_ID {
+        out.append(s[i..e]);
+        return s[e..];
+    }
+    if k == PT_PCT && e - i > 2 && s[i + 1] == '$' {
+        if !ctx_name(p, out, s[i..e]) { out.clear(); }
+        return s[e..];
+    }
+    if k == PT_PCT && e - i > 2 && s[i + 1] == '[' {
+        var sub: u8[>..] = [];
+        expand_simple(p, s[i + 2..e - 1], sub);
+        out.append(trim_space(sub));
+        return s[e..];
+    }
+    return s[s.len..];
+}
+
+// nasm_quote writes bytes as a nasm string: in single quotes, or in double
+// ones if it holds a single quote, or as a backquoted one with escapes.
+fn nasm_quote(out: u8[>..]&, b: const u8[:]) {
+    var sq = false;
+    var dq = false;
+    var ctl = false;
+    for c in b {
+        if c == '\'' { sq = true; }
+        if c == '"' { dq = true; }
+        if c < 32 || c == 127 { ctl = true; }
+    }
+    if !sq && !ctl { out.push('\''); out.append(b); out.push('\''); return; }
+    if !dq && !ctl { out.push('"'); out.append(b); out.push('"'); return; }
+    out.push('`');
+    for c in b {
+        if c == '`' || c == '\\' { out.push('\\'); out.push(c); }
+        else if c < 32 || c == 127 { out.append("\\x"); push_hex(out, c, 2); }
+        else { out.push(c); }
+    }
+    out.push('`');
+}
+
+// directive deals with every other directive.
+fn directive<R>(p: Pre&, r: PreprocessResult&, d: i64, num: i64, kw: const u8[:], rest0: const u8[:], org: const SourceLine&) -> bool {
+    let rest = strip_pp_comment(rest0);
+    let lkw = str_lower(kw);
+    put(p, r, "", org);
+    if d == PD_INCLUDE { return include(p, r, rest, org, R); }
+    if d == PD_DEFINE || d == PD_XDEFINE {
+        var name: u8[>..] = [];
+        let after = def_name(p, rest, name);
+        if name.len == 0 { return pp_fail(p, r, org, str("`", lkw, "' expects a macro identifier")); }
+        var params: u8[>..] = [];
+        var nparams = -1;
+        var greedy = false;
+        var body = after;
+        if after.len > 0 && after[0] == '(' {
+            let close = index_byte(after, ')');
+            if close < 0 { return pp_fail(p, r, org, "parameter list does not end with `)'"); }
+            nparams = 0;
+            for part0 in split(after[1..close], ',') {
+                var part = trim_space(part0);
+                if part.len == 0 { continue; }
+                if part[part.len - 1] == '+' { greedy = true; part = trim_space(part[..part.len - 1]); }
+                if params.len > 0 { params.push(','); }
+                params.append(part);
+                nparams++;
+            }
+            body = after[close + 1..];
+        }
+        var xb: u8[>..] = [];
+        if d == PD_XDEFINE {
+            if !expand_smacs(p, trim_space(body), xb) {
+                let msg = copy(p.err);
+                return pp_fail(p, r, org, msg);
+            }
+        } else {
+            xb.append(trim_space(body));
+        }
+        define_smac(p, name, params, nparams, greedy, trim_space(xb), num == 1);
+        return true;
+    }
+    if d == PD_UNDEF {
+        var name: u8[>..] = [];
+        let after = def_name(p, rest, name);
+        if name.len == 0 { return pp_fail(p, r, org, "`%undef' expects a macro identifier"); }
+        undef_smac(p, name);
+        return true;
+    }
+    if d == PD_ASSIGN {
+        var name: u8[>..] = [];
+        let after = def_name(p, rest, name);
+        if name.len == 0 { return pp_fail(p, r, org, str("`", lkw, "' expects a macro identifier")); }
+        let v, ok = pp_expr(p, after);
+        if !ok {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        define_smac(p, name, "", -1, false, str(v), num == 1);
+        return true;
+    }
+    if d == PD_DEFSTR || d == PD_DEFTOK {
+        var name: u8[>..] = [];
+        let after = def_name(p, rest, name);
+        if name.len == 0 { return pp_fail(p, r, org, str("`", lkw, "' expects a macro identifier")); }
+        var ex: u8[>..] = [];
+        if !expand_smacs(p, trim_space(after), ex) {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        var body: u8[>..] = [];
+        if d == PD_DEFSTR {
+            nasm_quote(body, trim_space(ex));
+        } else {
+            let t = trim_space(ex);
+            let k, e = pp_token(t, 0);
+            if k != PT_STR || e != t.len { return pp_fail(p, r, org, "`%deftok' requires a string as parameter"); }
+            unquote(body, t);
+        }
+        define_smac(p, name, "", -1, false, body, num == 1);
+        return true;
+    }
+    if d == PD_STRLEN || d == PD_SUBSTR || d == PD_STRCAT { return string_directive(p, r, d, lkw, rest, org); }
+    if d == PD_MACRO { return start_macro(p, r, num, lkw, rest, org); }
+    if d == PD_ENDMACRO { return pp_fail(p, r, org, str("`", lkw, "': not defining a macro")); }
+    if d == PD_UNMACRO {
+        var toks: const u8[:][>..] = [];
+        tokens_of(rest, toks);
+        if toks.len == 0 { return pp_fail(p, r, org, "`%unmacro' expects a macro name"); }
+        var lo = 0;
+        var hi = 0;
+        var greedy = false;
+        if toks.len > 1 {
+            var spec: u8[>..] = [];
+            for t in toks[1..] { spec.append(t); }
+            if !macro_count(spec, lo, hi, greedy) { return pp_fail(p, r, org, "`%unmacro' expects a parameter count"); }
+        }
+        let k = p.mm_index.get(toks[0]);
+        if k {
+            var i = k;
+            while i >= 0 {
+                if p.mm[i].live && p.mm[i].min == lo && p.mm[i].max == hi { p.mm[i].live = false; }
+                i = p.mm[i].next;
+            }
+        }
+        return true;
+    }
+    if d == PD_ROTATE {
+        var i = p.src.len - 1;
+        while i >= 0 && p.src[i].kind != SRC_MACRO { i--; }
+        if i < 0 { return pp_fail(p, r, org, "`%rotate' invoked outside a macro call"); }
+        let v, ok = pp_expr(p, rest);
+        if !ok {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        let n = p.src[i].nparams;
+        if n > 0 {
+            p.src[i].rotate = ((p.src[i].rotate + v) % n + n) % n;
+        }
+        return true;
+    }
+    if d == PD_EXITMACRO {
+        var i = p.src.len - 1;
+        while i >= 0 && p.src[i].kind != SRC_MACRO { i--; }
+        if i < 0 { return pp_fail(p, r, org, "`%exitmacro' not within `%macro' block"); }
+        while p.src.len > i {
+            let top = p.src[p.src.len - 1];
+            if top.kind == SRC_MACRO && top.mac >= 0 { p.mm[top.mac].running--; }
+            pop_src(p);
+        }
+        return true;
+    }
+    if d == PD_REP {
+        var t = trim_space(rest);
+        var nolist = false;
+        if has_prefix_fold(t, ".nolist") { t = trim_space(t[7..]); nolist = true; }
+        let v, ok = pp_expr(p, t);
+        if !ok {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        if v > 1000000 { return pp_fail(p, r, org, "`%rep' count exceeds the limit of 1000000"); }
+        p.def_kind = DEF_REP;
+        p.def_depth = 0;
+        p.def_first = p.views.len;
+        p.def_reps = v;
+        p.def_nolist = nolist;
+        p.def_org = org;
+        p.def_kw = keep(p, lkw);
+        return true;
+    }
+    if d == PD_ENDREP { return pp_fail(p, r, org, "`%endrep': no matching `%rep'"); }
+    if d == PD_EXITREP {
+        var i = p.src.len - 1;
+        while i >= 0 && p.src[i].kind != SRC_REP { i--; }
+        if i < 0 { return pp_fail(p, r, org, "`%exitrep' not within `%rep' block"); }
+        while p.src.len > i {
+            let top = p.src[p.src.len - 1];
+            if top.kind == SRC_MACRO && top.mac >= 0 { p.mm[top.mac].running--; }
+            pop_src(p);
+        }
+        return true;
+    }
+    if d == PD_PUSH || d == PD_REPL {
+        var toks: const u8[:][>..] = [];
+        tokens_of(rest, toks);
+        let name = keep(p, if toks.len > 0 { toks[0] } else { "" });
+        if d == PD_REPL {
+            if p.ctx.len == 0 { return pp_fail(p, r, org, "`%repl': context stack is empty"); }
+            p.ctx[p.ctx.len - 1].name = name;
+            return true;
+        }
+        p.ctx.push(Ctx { name: name, number: p.unique });
+        p.unique++;
+        return true;
+    }
+    if d == PD_POP {
+        if p.ctx.len == 0 { return pp_fail(p, r, org, "`%pop': context stack is already empty"); }
+        p.ctx.pop();
+        return true;
+    }
+    if d == PD_ERROR || d == PD_FATAL {
+        var ex: u8[>..] = [];
+        if !expand_smacs(p, trim_space(rest), ex) {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        var msg: u8[>..] = [];
+        let t = trim_space(ex);
+        let k, e = pp_token(t, 0);
+        if k == PT_STR && e == t.len { unquote(msg, t); } else { msg.append(t); }
+        return pp_fail(p, r, org, msg);
+    }
+    if d == PD_WARNING || d == PD_IGNORED { return true; }
+    return pp_fail(p, r, org, str("`", lkw, "' is not supported"));
+}
+
+// string_directive deals with %strlen, %substr and %strcat.
+fn string_directive(p: Pre&, r: const PreprocessResult&, d: i64, lkw: const u8[:], rest: const u8[:], org: const SourceLine&) -> bool {
+    var name: u8[>..] = [];
+    let after = def_name(p, rest, name);
+    if name.len == 0 { return pp_fail(p, r, org, str("`", lkw, "' expects a macro identifier")); }
+    var ex: u8[>..] = [];
+    if !expand_smacs(p, after, ex) {
+        let msg = copy(p.err);
+        return pp_fail(p, r, org, msg);
+    }
+    let s = trim_space(ex);
+    var result: u8[>..] = [];
+    if d == PD_STRLEN {
+        var bytes: u8[>..] = [];
+        let k, e = pp_token(s, 0);
+        if k != PT_STR || e != s.len { return pp_fail(p, r, org, "`%strlen' requires a string as parameter"); }
+        unquote(bytes, s);
+        format(result, bytes.len);
+    } else if d == PD_STRCAT {
+        var bytes: u8[>..] = [];
+        var i = 0;
+        while i < s.len {
+            let k, e = pp_token(s, i);
+            if k == PT_STR { unquote(bytes, s[i..e]); }
+            else if k != PT_SPACE && !(k == PT_OTHER && s[i] == ',') { return pp_fail(p, r, org, "non-string passed to `%strcat'"); }
+            i = e;
+        }
+        nasm_quote(result, bytes);
+    } else {
+        // %substr NAME string, start[, length]
+        let k, e = pp_token(s, 0);
+        if k != PT_STR { return pp_fail(p, r, org, "`%substr' requires a string as its first parameter"); }
+        var bytes: u8[>..] = [];
+        unquote(bytes, s[..e]);
+        var tail = trim_space(s[e..]);
+        if tail.len > 0 && tail[0] == ',' { tail = trim_space(tail[1..]); }
+        var start = 1;
+        var len = 1;
+        var parts: const u8[:][>..] = [];
+        for x in split(tail, ',') { parts.push(trim_space(x)); }
+        if parts.len >= 1 && parts[0].len > 0 {
+            let v, ok = pp_expr(p, parts[0]);
+            if !ok {
+                let msg = copy(p.err);
+                return pp_fail(p, r, org, msg);
+            }
+            start = v;
+        }
+        if parts.len >= 2 {
+            let v, ok = pp_expr(p, parts[1]);
+            if !ok {
+                let msg = copy(p.err);
+                return pp_fail(p, r, org, msg);
+            }
+            len = v;
+        }
+        var a = start - 1;
+        if a < 0 { a = 0; }
+        if a > bytes.len { a = bytes.len; }
+        var b = if len < 0 { bytes.len + len + 1 } else { a + len };
+        if b > bytes.len { b = bytes.len; }
+        if b < a { b = a; }
+        nasm_quote(result, bytes[a..b]);
+    }
+    define_smac(p, name, "", -1, false, result, false);
+    return true;
+}
+
+// macro_count reads a macro's count of parameters ("2", "1-3", "1-*",
+// "0+", "1-2+"): min, max (-1 for *), greedy; false when it is not one.
+fn macro_count(s: const u8[:], lo: i64&, hi: i64&, greedy: bool&) -> bool {
+    var i = 0;
+    var a = 0;
+    var digits = 0;
+    while i < s.len && s[i] >= '0' && s[i] <= '9' { a = a * 10 + (s[i] as i64 - '0'); i++; digits++; }
+    if digits == 0 { return false; }
+    lo = a;
+    hi = a;
+    if i < s.len && s[i] == '-' {
+        i++;
+        if i < s.len && s[i] == '*' {
+            hi = -1;
+            i++;
+        } else {
+            var b = 0;
+            var nd = 0;
+            while i < s.len && s[i] >= '0' && s[i] <= '9' { b = b * 10 + (s[i] as i64 - '0'); i++; nd++; }
+            if nd == 0 { return false; }
+            hi = b;
+        }
+    }
+    if i < s.len && s[i] == '+' { greedy = true; }
+    return true;
+}
+
+// start_macro opens the definition of a multi-line macro: "%macro name
+// count[+][.nolist] [defaults]".
+fn start_macro(p: Pre&, r: const PreprocessResult&, num: i64, lkw: const u8[:], rest: const u8[:], org: const SourceLine&) -> bool {
+    var i = 0;
+    while i < rest.len && (rest[i] == ' ' || rest[i] == '\t') { i++; }
+    let k, e = pp_token(rest, i);
+    if k != PT_ID { return pp_fail(p, r, org, str("`", lkw, "' expects a macro name")); }
+    let name = keep(p, rest[i..e]);
+    // The count: up to a blank, a comma or the end.
+    var j = e;
+    while j < rest.len && (rest[j] == ' ' || rest[j] == '\t') { j++; }
+    let c0 = j;
+    while j < rest.len && rest[j] != ' ' && rest[j] != '\t' && rest[j] != ',' { j++; }
+    var spec = rest[c0..j];
+    var nolist = false;
+    let dot = index_of(spec, ".nolist");
+    if dot >= 0 {
+        nolist = true;
+        spec = spec[..dot];
+    }
+    var lo = 0;
+    var hi = 0;
+    var greedy = false;
+    if spec.len > 0 && !macro_count(spec, lo, hi, greedy) { return pp_fail(p, r, org, str("`", lkw, "' expects a parameter count")); }
+    // The defaults: the rest, comma-separated.
+    let defaults_at = p.views.len;
+    var params: const u8[:][>..] = [];
+    let drest = trim_space(rest[j..]);
+    if drest.len > 0 {
+        mmac_params(drest, params, if greedy && hi >= 0 { hi - lo - 1 } else { -1 });
+        for v in params {
+            let kv = keep(p, v);
+            p.views.push(kv);
+            p.view_line.push(-1);
+        }
+    }
+    let ndefaults = p.views.len - defaults_at;
+    let icase = num & 1 != 0;
+    var key: const u8[:] = name;
+    if icase { key = keep(p, str_lower(name)); }
+    let head = if icase { p.mm_iindex.get(key) } else { p.mm_index.get(key) };
+    var next = -1;
+    if head {
+        // A definition with the same count is replaced.
+        var x = head;
+        while x >= 0 {
+            if p.mm[x].live && p.mm[x].min == lo && p.mm[x].max == hi { p.mm[x].live = false; }
+            x = p.mm[x].next;
+        }
+        next = head;
+    }
+    p.mm.push(MMac { name: name, icase: icase, min: lo, max: hi, greedy: greedy, may_recurse: num & 2 != 0, nolist: nolist,
+                     defaults_at: defaults_at, ndefaults: ndefaults, next: next, .. });
+    let mk = p.mm.len - 1;
+    if icase { p.mm_iindex.insert(key, mk); } else { p.mm_index.insert(key, mk); }
+    p.def_kind = DEF_MACRO;
+    p.def_depth = 0;
+    p.def_mac = mk;
+    p.def_first = p.views.len;
+    p.def_org = org;
+    p.def_kw = keep(p, lkw);
+    return true;
+}
+
+// include splices a file in at its directive (whose own line is empty).
+fn include<R>(p: Pre&, r: PreprocessResult&, arg: const u8[:], org: const SourceLine&) -> bool {
+    var ex: u8[>..] = [];
+    if !expand_smacs(p, arg, ex) {
+        let msg = copy(p.err);
+        return pp_fail(p, r, org, msg);
+    }
+    let t = trim_space(ex);
+    var name: u8[>..] = [];
+    let k, e = pp_token(t, 0);
+    if k == PT_STR && e == t.len && t.len >= 2 && t[t.len - 1] == t[0] {
+        unquote(name, t);
+    } else if t.len >= 2 && t[0] == '<' && t[t.len - 1] == '>' {
+        name.append(t[1..t.len - 1]);
+    } else {
+        return pp_fail(p, r, org, "`%include' expects a file name");
+    }
+    if name.len == 0 { return pp_fail(p, r, org, "`%include' expects a file name"); }
+    if !p.has_resolve { return pp_fail(p, r, org, "%include is not available here"); }
+    let depth = org.depth + 1;
+    if depth > MAX_INCLUDE_DEPTH { return pp_fail(p, r, org, str("%include nested more than ", MAX_INCLUDE_DEPTH, " deep")); }
+    let t0 = p.store.len;
+    {
+        let rerr = R(name, p.store);
+        if rerr.len > 0 { return pp_fail(p, r, org, str("unable to open include file ", quoted(name), ": ", rerr)); }
+    }
     r.file_names.append(name);
     r.file_ends.push(r.file_names.len);
-    let k = r.file_ends.len;
-    p.active.push(k);
-    defer p.active.pop();
-    return run(p, r, p.texts[t0..], k, depth + 1, R);
+    let fk = r.file_ends.len;
+    // Every line of an include is reported at the outermost %include.
+    let at = if org.depth == 0 { org.line } else { org.included_at };
+    p.src.push(Src { kind: SRC_FILE, text: p.store[t0..], file: fk, included_at: at, depth: depth, .. });
+    return true;
 }
 
-fn conditional(p: preprocessor&, r: const PreprocessResult&, kw: i64, kw_text: const u8[:], arg: const u8[:], file: i64, ln: i64) -> bool {
-    if kw == KW_IFDEF || kw == KW_IFNDEF {
-        let parent = emitting(p.stack);
-        var defined = p.defs.contains(arg);
-        if kw == KW_IFNDEF { defined = !defined; }
-        p.stack.push(condFrame { active: parent && defined, taken: parent && defined, parent: parent });
-    } else if kw == KW_ELIFDEF || kw == KW_ELIFNDEF {
-        if p.stack.len == 0 {
-            format(p.err, where_text(r, file, ln), ": ", str_lower(kw_text), " without %ifdef");
-            return false;
-        }
-        let f .= p.stack[p.stack.len - 1];
-        var defined = p.defs.contains(arg);
-        if kw == KW_ELIFNDEF { defined = !defined; }
-        f.active = f.parent && !f.taken && defined;
-        f.taken = f.taken || f.active;
-    } else if kw == KW_ELSE {
-        if p.stack.len == 0 {
-            format(p.err, where_text(r, file, ln), ": %else without %ifdef");
-            return false;
-        }
-        let f .= p.stack[p.stack.len - 1];
-        f.active = f.parent && !f.taken;
-        f.taken = true;
-    } else if kw == KW_ENDIF {
-        if p.stack.len == 0 {
-            format(p.err, where_text(r, file, ln), ": %endif without %ifdef");
-            return false;
-        }
-        p.stack.pop();
+// ---------------------------------------------------------------------------
+// Entry points
+// ---------------------------------------------------------------------------
+
+// predefine defines nasm's predefined macros.
+fn predefine(p: Pre&) {
+    let pairs: const u8[:][18] = [
+        "__?NASM_MAJOR?__", "3", "__?NASM_MINOR?__", "2", "__?NASM_SUBMINOR?__", "0", "__?NASM_PATCHLEVEL?__", "0",
+        "__?NASM_VERSION_ID?__", "0x03020000", "__?NASM_VER?__", "\"3.02\"", "__?SECT?__", "",
+        "__?SECTALIGN_ALIGN_UPDATES_SECTION?__", "1", "__?FLOAT_DAZ?__", "nodaz",
+    ];
+    var i = 0;
+    while i < pairs.len {
+        define_smac(p, pairs[i], "", -1, false, pairs[i + 1], false);
+        // And the name without the question marks (nasm's aliases).
+        var alias: u8[>..] = [];
+        alias.append("__");
+        alias.append(pairs[i][3..pairs[i].len - 3]);
+        alias.append("__");
+        define_smac(p, alias, "", -1, false, pairs[i + 1], false);
+        i += 2;
     }
-    return true;
+    define_smac(p, "__?FLOAT_ROUND?__", "", -1, false, "near", false);
+    define_smac(p, "__?FLOAT?__", "", -1, false, "__?FLOAT_DAZ?__,__?FLOAT_ROUND?__", false);
+    define_smac(p, "__?OUTPUT_FORMAT?__", "", -1, false, p.format, false);
+    define_smac(p, "__OUTPUT_FORMAT__", "", -1, false, p.format, false);
+    define_smac(p, "__?BITS?__", "", -1, false, "64", false);
+    define_smac(p, "__BITS__", "", -1, false, "64", false);
+    var fname: u8[>..] = [];
+    nasm_quote(fname, p.file_name);
+    define_smac(p, "__?FILE?__", "", -1, false, fname, false);
+    define_smac(p, "__FILE__", "", -1, false, fname, false);
 }
 
 // no_resolver stands in for no resolver at all: with has_resolve false it
@@ -386,31 +2043,53 @@ fn no_resolver(name: const u8[:], text: u8[>..]&) -> u8[>..] { return ""; }
 // resolving %include through the function value it is given, and returns an
 // error or "". On an error r is left empty.
 fn preprocess_with<R>(r: PreprocessResult&, src: const u8[:]) -> u8[>..] {
-    var p = preprocessor { has_resolve: true, .. };
-    return preprocess_run(p, r, src, R);
+    var p = Pre { has_resolve: true, .. };
+    return preprocess_run(p, r, src, "", R);
+}
+
+// preprocess_opts is preprocess_with with predefinitions: lines of
+// directives ("%define NAME VALUE", "%undef NAME", as nasm's -d and -u
+// make them) run before the source, emitting nothing; the input's name (for
+// __?FILE?__) and the output format's (for __?OUTPUT_FORMAT?__).
+fn preprocess_opts<R>(r: PreprocessResult&, src: const u8[:], predefs: const u8[:], file_name: const u8[:],
+                      format: const u8[:]) -> u8[>..] {
+    var p = Pre { has_resolve: true, file_name: file_name, format: if format.len > 0 { format } else { "bin" }, .. };
+    return preprocess_run(p, r, src, predefs, R);
 }
 
 // preprocess_into is preprocess_with without a resolver, which rejects
 // %include rather than ignoring it.
 fn preprocess_into(r: PreprocessResult&, src: const u8[:]) -> u8[>..] {
-    var p = preprocessor { has_resolve: false, .. };
-    return preprocess_run(p, r, src, no_resolver);
+    var p = Pre { has_resolve: false, .. };
+    return preprocess_run(p, r, src, "", no_resolver);
 }
 
-fn preprocess_run<R>(p: preprocessor&, r: PreprocessResult&, src: const u8[:]) -> u8[>..] {
-    if !run(p, r, src, 0, 0, R) {
+fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: const u8[:]) -> u8[>..] {
+    predefine(p);
+    if predefs.len > 0 {
+        p.silent = true;
+        p.src.push(Src { kind: SRC_FILE, text: predefs, file: 0, .. });
+        if !run(p, r, R) {
+            clear_result(r);
+            return copy(p.err);
+        }
+        p.silent = false;
+    }
+    p.src.push(Src { kind: SRC_FILE, text: src, file: 0, .. });
+    if !run(p, r, R) {
         clear_result(r);
         return copy(p.err);
     }
-    if p.stack.len > 0 {
-        var at: u8[>..] = [];
-        if p.open_file != 0 {
-            format(at, source_file(r, p.open_file), " line ", p.open_line);
-        } else {
-            format(at, "line ", p.open_line);
-        }
+    if p.def_kind != DEF_NONE {
+        let at = where_text(r, p.def_org.file, p.def_org.line);
         clear_result(r);
-        return str(at, ": unterminated %ifdef");
+        return str(at, ": unterminated ", p.def_kw);
+    }
+    if p.cond.len > 0 {
+        let c = p.cond[0];
+        let at = where_text(r, c.file, c.line);
+        clear_result(r);
+        return str(at, ": unterminated ", c.kw);
     }
     return "";
 }
@@ -420,13 +2099,16 @@ fn clear_result(r: PreprocessResult&) {
     r.lines.clear();
     r.file_names.clear();
     r.file_ends.clear();
+    r.events.clear();
+    r.event_text.clear();
 }
 
-// preprocess applies object-like %define substitution to a whole program:
-// the text, and an error or "".
+// preprocess runs the preprocessor over a whole program: the text, and an
+// error or "".
 //
-// Definition lines are replaced with empty lines rather than removed, so line
-// numbers are preserved — editor diagnostics are reported per line, and a
+// A directive's line, and a line a false conditional skips, is replaced
+// with an empty line rather than removed, so line numbers are preserved
+// where nothing expands: editor diagnostics are reported per line, and a
 // shifted buffer would attach every message to the wrong one.
 fn preprocess(src: const u8[:]) -> u8[>..], u8[>..] {
     var r = PreprocessResult { .. };

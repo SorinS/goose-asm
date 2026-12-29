@@ -157,7 +157,7 @@ fn test_entry_points() {
     let b2, e2 = asm::assemble_mode("lock add qword [rax], 1", asm::BITS64);
     check(e1.len == 0 && e2.len == 0 && b1 == b2 && hexs(b1) == "f0 48 83 00 01", str("assemble == assemble_mode(BITS64): ", hexs(b1)));
     let pt, perr = asm::preprocess("%define N 2\nmov eax, N\n");
-    check(perr.len == 0 && pt == "\nmov eax, 2\n", str("preprocess: ", asm::quoted(pt)));
+    check(perr.len == 0 && pt == "\nmov eax, 2", str("preprocess: ", asm::quoted(pt)));
 }
 
 // The vector, mask and tile registers, the decorations nasm writes after

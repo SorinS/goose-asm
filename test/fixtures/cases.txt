@@ -1482,6 +1482,131 @@ y
 @end
 
 # ---------------------------------------------------------------------------
+# Macros, %rep and the conditionals (nasm's preprocessor)
+# ---------------------------------------------------------------------------
+
+@pre
+%macro pushall 1-*
+%rep %0
+  push %1
+%rotate 1
+%endrep
+%endmacro
+start: pushall rax, rbx, rcx
+@end
+
+@prog 0
+%macro m 1-3 7, 8
+  db %1, %2, %3
+%endmacro
+  m 1
+  m 1, 2
+  m 1, 2, 3
+@end
+
+@prog 0
+%macro loopit 1
+%%top:
+  dec %1
+  jnz %%top
+%endmacro
+  loopit ecx
+  loopit edx
+@end
+
+@prog 0
+%define f(a, b) ((a) * (b))
+%xdefine W f(3, 4)
+%undef f
+  mov eax, W
+@end
+
+@prog 0
+%assign i 0
+%rep 8
+%if i == 5
+%exitrep
+%endif
+  db i
+%assign i i + 1
+%endrep
+@end
+
+@prog 0
+%idefine Size 4
+%ifidni size, SIZE
+  dd 1
+%elif 1
+  dd 2
+%endif
+%ifnum Size
+  dd Size
+%endif
+@end
+
+@prog 0
+%push outer
+%$here: jmp %$here
+%push inner
+%$here: jmp %$$here
+%pop
+%pop
+@end
+
+@prog 0
+%strlen n 'hello'
+%substr s 'hello', 2, 3
+%strcat c 'ab', "cd"
+%defstr d 1 + 2
+  db n, s, c, d
+@end
+
+@prog 0
+%macro j 1
+  j%+1 %%skip
+  nop
+%%skip:
+  j%-1 %%back
+%%back:
+%endmacro
+  j z
+@end
+
+@prog 0
+  db __?NASM_MAJOR?__, __NASM_MINOR__, __BITS__
+BITS 32
+  db __BITS__
+@end
+
+@prog 0
+%if 0
+%error not taken
+%else
+  nop
+%endif
+@end
+
+@prog 0
+%error stop: %[1+1]
+@end
+
+@prog 0
+  mov eax, %1
+@end
+
+@prog 0
+%macro m 0
+  m
+%endmacro
+  m
+@end
+
+@prog 0
+  db 1, \
+     2
+@end
+
+# ---------------------------------------------------------------------------
 # DetectBits
 # ---------------------------------------------------------------------------
 
