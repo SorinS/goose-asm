@@ -151,6 +151,9 @@ struct Options {
     file_name: const u8[:] = "",
     format:    const u8[:] = "bin",
     listing:   bool        = false, // keep what listing_text needs
+    // The symbols' prefixes and suffixes (--gprefix and the rest, MG_
+    // order), set before the source's directives, which cannot change them.
+    mangle:    const u8[:][4] = ["", "", "", ""],
 }
 
 // assemble_file assembles a source file as the command does: %include and
@@ -162,6 +165,9 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     let perr = preprocess_opts(pre, src, opts.predefs, opts.file_name, opts.format, R);
     if perr.len > 0 { return str("asm: ", perr); }
     var p = Prog { format: fmt, .. };
+    for m, k in opts.mangle {
+        if m.len > 0 { set_mangle(p, k, m); }
+    }
     var o = Out { .. };
     var syms = SymTab { .. };
     let err = assemble_prog(p, o, syms, pre.text, 0, BITS64, R);
@@ -256,11 +262,11 @@ let D_ALIGNB = 25;
 let D_USE16 = 26;
 let D_USE32 = 27;
 let D_USE64 = 28;
-let D_GPREFIX = 29;
+let D_MANGLE = 29;     // gprefix and the rest (mangle_kind)
 
 struct DirName { word: const u8[:], d: i64 }
 
-let directive_names: const DirName[30] = [
+let directive_names: const DirName[38] = [
     DirName { "section", D_SECTION }, DirName { "segment", D_SECTION }, DirName { "absolute", D_ABSOLUTE },
     DirName { "bits", D_BITS }, DirName { "default", D_DEFAULT }, DirName { "global", D_GLOBAL },
     DirName { "extern", D_EXTERN }, DirName { "common", D_COMMON }, DirName { "required", D_REQUIRED },
@@ -270,8 +276,27 @@ let directive_names: const DirName[30] = [
     DirName { "struc", D_STRUC }, DirName { "endstruc", D_ENDSTRUC }, DirName { "istruc", D_ISTRUC },
     DirName { "iend", D_IEND }, DirName { "at", D_AT }, DirName { "align", D_ALIGN }, DirName { "alignb", D_ALIGNB },
     DirName { "use16", D_USE16 }, DirName { "use32", D_USE32 }, DirName { "use64", D_USE64 },
-    DirName { "gprefix", D_GPREFIX },
+    DirName { "prefix", D_MANGLE }, DirName { "gprefix", D_MANGLE }, DirName { "suffix", D_MANGLE },
+    DirName { "gsuffix", D_MANGLE }, DirName { "postfix", D_MANGLE }, DirName { "gpostfix", D_MANGLE },
+    DirName { "lprefix", D_MANGLE }, DirName { "lsuffix", D_MANGLE }, DirName { "lpostfix", D_MANGLE },
 ];
+
+// The names an object's symbols get around them (nasm's mangle_strings):
+// a local's prefix and suffix, a global's (an extern's) prefix and suffix.
+let MG_LPREFIX = 0;
+let MG_LSUFFIX = 1;
+let MG_GPREFIX = 2;
+let MG_GSUFFIX = 3;
+
+// mangle_kind is the MG_ a mangling directive (or option, without its
+// dashes) sets, -1 for none.
+fn mangle_kind(w: const u8[:]) -> i64 {
+    if equal_fold(w, "prefix") || equal_fold(w, "gprefix") { return MG_GPREFIX; }
+    if equal_fold(w, "suffix") || equal_fold(w, "gsuffix") || equal_fold(w, "postfix") || equal_fold(w, "gpostfix") { return MG_GSUFFIX; }
+    if equal_fold(w, "lprefix") { return MG_LPREFIX; }
+    if equal_fold(w, "lsuffix") || equal_fold(w, "lpostfix") { return MG_LSUFFIX; }
+    return -1;
+}
 
 // A Stmt is one line of the program: its label as written, and what follows
 // it, classified; and where the last pass assembled it.
@@ -337,6 +362,10 @@ root struct Prog {
     warns:     Warn[>..]   = [],    // the pass's warnings
     warn_text: u8[>..]     = [],
     sectalign_off: bool    = false, // "sectalign off": align no longer raises the section's alignment
+    mangle:    const u8[:][4] = ["", "", "", ""], // the symbols' prefixes and suffixes (MG_), in names
+    mangle_set: i64        = 0,     // which of them are set (bit MG_), once each, as nasm's
+    osabi:     i64         = 0,     // an object's OS ABI and its version (the osabi directive)
+    abiver:    i64         = 0,
     in_abs:    bool        = false, // in [absolute] space (a struc)
     abs_seg:   i64         = NO_SEG,
     abs_off:   i64         = 0,
@@ -880,6 +909,15 @@ fn warn_zeroing(p: Prog&, pos: i64) {
     else { note_warn(str("uninitialised space declared in non-BSS section `", name, "': zeroing [-w+zeroing]"), pos); }
 }
 
+// set_mangle sets a symbol prefix or suffix, unless one is set already.
+fn set_mangle(p: Prog&, k: i64, v: const u8[:]) {
+    if p.mangle_set & (1 << k) != 0 { return; }
+    p.mangle_set |= 1 << k;
+    let a = p.names.len;
+    p.names.append(v);
+    p.mangle[k] = p.names[a..];
+}
+
 // end_in_section finishes a statement that made or reserved bytes: the
 // default .text is used then; in a nobits section (.bss) nothing is kept
 // but the length (nasm ignores data there, with a warning).
@@ -989,9 +1027,36 @@ fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         if err.len > 0 { return str("asm ", quoted(st.text), ": ", err); }
         return "";
     }
+    if d == D_MANGLE {
+        // [gprefix _]: once set, a prefix or suffix stays (the command's
+        // first).
+        var w = trim_space(st.text);
+        if w.len > 0 && w[0] == '[' { w = trim_space(w[1..]); }
+        var e = 0;
+        while e < w.len && is_wordc(w[e]) { e++; }
+        let k = mangle_kind(w[..e]);
+        if k >= 0 { set_mangle(p, k, trim_space(arg)); }
+        return "";
+    }
+    if d == D_OSABI {
+        if p.format == FMT_BIN { return str("asm ", quoted(st.text), ": unrecognized directive [osabi]"); }
+        let a = trim_space(arg);
+        if a.len == 0 { return ""; }
+        var c = index_byte(a, ',');
+        let n1, ok1 = read_number(trim_space(if c >= 0 { a[..c] } else { a }));
+        if !ok1 { return str("asm ", quoted(st.text), ": `osabi' directive requires a parameter"); }
+        if n1 < 0 || n1 > 255 { return str("asm ", quoted(st.text), ": valid osabi numbers are 0 to 255"); }
+        p.osabi = n1;
+        p.abiver = 0;
+        if c >= 0 {
+            let n2, ok2 = read_number(trim_space(a[c + 1..]));
+            if !ok2 || n2 < 0 || n2 > 255 { return str("asm ", quoted(st.text), ": invalid ABI version number (valid: 0 to 255)"); }
+            p.abiver = n2;
+        }
+        return "";
+    }
     if d == D_GLOBAL || d == D_EXTERN || d == D_REQUIRED || d == D_STATIC || d == D_CPU ||
-       d == D_FLOAT || d == D_WARNING || d == D_LIST || d == D_DEBUG || d == D_MAP || d == D_OSABI ||
-       d == D_GPREFIX || d == D_COMMON {
+       d == D_FLOAT || d == D_WARNING || d == D_LIST || d == D_DEBUG || d == D_MAP || d == D_COMMON {
         // Read before the passes (declare_names); nothing to do here.
         return "";
     }

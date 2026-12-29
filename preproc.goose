@@ -280,6 +280,26 @@ fn pp_warn(p: const Pre&, r: PreprocessResult&, org: const SourceLine&, text: co
     r.warns.push(PreWarn { event: p.event, line: r.lines.len, file: org.file, lineno: org.line + 1, at: a, end: r.warn_text.len });
 }
 
+// pragma_line is the assembler's directive a %pragma stands for: the
+// symbol prefixes and suffixes, for the output (or its format by name),
+// "[gprefix _]"; else "" (nothing).
+fn pragma_line(p: const Pre&, rest0: const u8[:]) -> u8[>..] {
+    let rest = trim_space(rest0);
+    var i = 0;
+    while i < rest.len && rest[i] != ' ' && rest[i] != '\t' { i++; }
+    let fac = rest[..i];
+    let after = trim_space(rest[i..]);
+    var j = 0;
+    while j < after.len && after[j] != ' ' && after[j] != '\t' { j++; }
+    let dir = after[..j];
+    let ok_fac = equal_fold(fac, "output") || equal_fold(fac, p.format) || (p.format == "elf64" && equal_fold(fac, "elf"));
+    let mangle = equal_fold(dir, "prefix") || equal_fold(dir, "gprefix") || equal_fold(dir, "suffix") ||
+                 equal_fold(dir, "gsuffix") || equal_fold(dir, "postfix") || equal_fold(dir, "gpostfix") ||
+                 equal_fold(dir, "lprefix") || equal_fold(dir, "lsuffix") || equal_fold(dir, "lpostfix");
+    if !ok_fac || !mangle { return str(""); }
+    return str("[", dir, " ", trim_space(after[j..]), "]");
+}
+
 // check_open_quote warns of a string a line does not close, as nasm's
 // tokenizer does.
 fn check_open_quote(p: const Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) {
@@ -466,7 +486,8 @@ let PD_IF = 24;      // the %if family: num holds the test
 let PD_ELIF = 25;    // the %elif family
 let PD_ELSE = 26;
 let PD_ENDIF = 27;
-let PD_IGNORED = 28; // %line, %pragma: nothing to do
+let PD_IGNORED = 28; // %line: nothing to do
+let PD_PRAGMA = 31;  // %pragma
 let PD_UNSUPPORTED = 29;
 let PD_DEFTOK = 30;
 
@@ -502,7 +523,7 @@ let pp_dirs: const PpDir[45] = [
     PpDir { "exitrep", PD_EXITREP, 0 }, PpDir { "include", PD_INCLUDE, 0 }, PpDir { "push", PD_PUSH, 0 },
     PpDir { "pop", PD_POP, 0 }, PpDir { "repl", PD_REPL, 0 }, PpDir { "error", PD_ERROR, 0 },
     PpDir { "fatal", PD_FATAL, 0 }, PpDir { "warning", PD_WARNING, 0 }, PpDir { "else", PD_ELSE, 0 },
-    PpDir { "endif", PD_ENDIF, 0 }, PpDir { "line", PD_IGNORED, 0 }, PpDir { "pragma", PD_IGNORED, 0 },
+    PpDir { "endif", PD_ENDIF, 0 }, PpDir { "line", PD_IGNORED, 0 }, PpDir { "pragma", PD_PRAGMA, 0 },
     PpDir { "use", PD_UNSUPPORTED, 0 }, PpDir { "local", PD_UNSUPPORTED, 0 }, PpDir { "arg", PD_UNSUPPORTED, 0 },
     PpDir { "stacksize", PD_UNSUPPORTED, 0 }, PpDir { "clear", PD_UNSUPPORTED, 0 },
     PpDir { "defalias", PD_UNSUPPORTED, 0 }, PpDir { "undefalias", PD_UNSUPPORTED, 0 },
@@ -1303,6 +1324,7 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
         if called { return true; }
     }
     track_bits(p, out);
+    track_sect(p, out);
     put(p, r, out, org);
     return true;
 }
@@ -1504,6 +1526,28 @@ fn macro_token(line: const u8[:]) -> const u8[:] {
         i = e;
     }
     return line[line.len..];
+}
+
+// track_sect follows nasm's section, segment and absolute macros, which
+// define __?SECT?__ as the directive they make ("[section .data]"), the
+// line that returns to the section (a bracketed directive leaves it).
+fn track_sect(p: Pre&, line: const u8[:]) {
+    var i = 0;
+    while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
+    if i >= line.len { return; }
+    let c = lower_byte(line[i]);
+    if c != 's' && c != 'a' { return; }
+    var e = i + 1;
+    while e < line.len && is_id_char(line[e]) { e++; }
+    let w = line[i..e];
+    let kw: const u8[:] = if equal_fold(w, "section") { "section" } else if equal_fold(w, "segment") { "segment" }
+                          else if equal_fold(w, "absolute") { "absolute" } else { "" };
+    if kw.len == 0 { return; }
+    let args = trim_space(strip_pp_comment(line[e..]));
+    if args.len == 0 { return; }
+    let v = str("[", kw, " ", args, "]");
+    define_smac(p, "__?SECT?__", "", -1, false, v, false);
+    define_smac(p, "__SECT__", "", -1, false, v, false);
 }
 
 // track_bits follows the BITS directives, for __?BITS?__.
@@ -1878,6 +1922,12 @@ fn nasm_quote(out: u8[>..]&, b: const u8[:]) {
 fn directive<R>(p: Pre&, r: PreprocessResult&, d: i64, num: i64, kw: const u8[:], rest0: const u8[:], org: const SourceLine&) -> bool {
     let rest = strip_pp_comment(rest0);
     let lkw = str_lower(kw);
+    if d == PD_PRAGMA {
+        // %pragma output gprefix _ (or the format's name for output): the
+        // assembler's [gprefix _]; any other pragma changes nothing here.
+        put(p, r, pragma_line(p, rest), org);
+        return true;
+    }
     put(p, r, "", org);
     if d == PD_INCLUDE { return include(p, r, rest, org, R); }
     if d == PD_DEFINE || d == PD_XDEFINE {
@@ -2067,7 +2117,22 @@ fn directive<R>(p: Pre&, r: PreprocessResult&, d: i64, num: i64, kw: const u8[:]
         if k == PT_STR && e == t.len { unquote(msg, t); } else { msg.append(t); }
         return pp_fail(p, r, org, msg);
     }
-    if d == PD_WARNING || d == PD_IGNORED { return true; }
+    if d == PD_WARNING {
+        // nasm's user warning: the text, its macros expanded, a string's
+        // quotes taken off.
+        var ex: u8[>..] = [];
+        if !expand_smacs(p, trim_space(rest), ex) {
+            let msg = copy(p.err);
+            return pp_fail(p, r, org, msg);
+        }
+        var msg: u8[>..] = [];
+        let t = trim_space(ex);
+        let k, e = pp_token(t, 0);
+        if k == PT_STR && e == t.len { unquote(msg, t); } else { msg.append(t); }
+        pp_warn(p, r, org, str(msg, " [-w+user]"), false);
+        return true;
+    }
+    if d == PD_IGNORED { return true; }
     return pp_fail(p, r, org, str("`", lkw, "' is not supported"));
 }
 
@@ -2273,7 +2338,7 @@ fn include<R>(p: Pre&, r: PreprocessResult&, arg: const u8[:], org: const Source
 fn predefine(p: Pre&) {
     let pairs: const u8[:][18] = [
         "__?NASM_MAJOR?__", "3", "__?NASM_MINOR?__", "2", "__?NASM_SUBMINOR?__", "0", "__?NASM_PATCHLEVEL?__", "0",
-        "__?NASM_VERSION_ID?__", "0x03020000", "__?NASM_VER?__", "\"3.02\"", "__?SECT?__", "",
+        "__?NASM_VERSION_ID?__", "0x03020000", "__?NASM_VER?__", "\"3.02\"", "__?SECT?__", "[section .text]",
         "__?SECTALIGN_ALIGN_UPDATES_SECTION?__", "1", "__?FLOAT_DAZ?__", "nodaz",
     ];
     var i = 0;

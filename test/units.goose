@@ -273,6 +273,19 @@ fn test_preinclude() {
     check(got == "     0 00000000 0190               \n     1 00000002 07                      db X\n", str("pre-include: listed as nasm's\n", got));
 }
 
+// test_elf_mangle: Options.mangle (the command's --gprefix and the rest)
+// comes before the source's directives, which cannot change it.
+fn test_elf_mangle() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
+    var a = asm::Listing { .. };
+    var b = asm::Listing { .. };
+    let oa = asm::Options { file_name: "t.asm", format: "elf64", mangle: ["L", "", "_", ""], .. };
+    let ob = asm::Options { file_name: "t.asm", format: "elf64", .. };
+    let ea = asm::assemble_file(a, "[gprefix X]\nglobal f\nf: ret\nl: ret\n", oa, no_files);
+    let eb = asm::assemble_file(b, "[gprefix _]\n[lprefix L]\nglobal f\nf: ret\nl: ret\n", ob, no_files);
+    check(ea.len == 0 && eb.len == 0 && a.bytes == b.bytes, str("elf mangle: the command's prefixes first ", ea, eb));
+}
+
 fn test_listing() {
     let src = "BITS 64\n%macro m 1\n  mov eax, %1\n  nop\n%endmacro\nstart:\n  m 5\n%rep 2\n  db 1\n%endrep\n  dd start\n  times 3 db 0\n  db \"a very long string of bytes here\"\n  align 16\n  alignb 32\n  jmp start\nlast: dq last\n";
     var want: u8[>..] = [];
@@ -325,6 +338,7 @@ fn main() {
     test_listing();
     test_preinclude();
     test_elf_gotpcrel();
+    test_elf_mangle();
     if failed > 0 {
         print(failed, " FAILED");
         exit(1);

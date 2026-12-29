@@ -1674,6 +1674,36 @@ tv: resd 1
 section .note.GNU-stack noalloc noexec nowrite progbits
 @end
 
+# Symbol prefixes and suffixes ([gprefix], %pragma output), the OS ABI,
+# and __SECT__ (the section the last section, segment or absolute macro
+# made; a bracketed directive leaves it).
+@obj elf64
+[gprefix _]
+%pragma output lpostfix $l
+%pragma bin lprefix nothing
+[osabi 3, 1]
+global main
+extern puts
+common cbuf 16
+main: call puts wrt ..plt
+loc: ret
+k equ 5
+%macro wr 1
+[section .data]
+%%s: db %1
+__SECT__
+  mov eax, %%s
+%endmacro
+  wr 5
+section .bss
+b: resb 4
+__SECT__
+resb 2
+section .text
+  wr 6
+%warning "made it"
+@end
+
 # nasm's warnings, in the listing where nasm writes them (a warning before
 # the line its bytes start, a later repetition's after "<rep Nh>").
 @obj elf64

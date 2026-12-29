@@ -33,6 +33,9 @@ fn usage() {
           -i dir      a directory %include and incbin look in after the current one (also -I, -idir)
           -E          preprocess only: write the preprocessed text (to -o, else standard output)
           -Ox         nasm's default optimization, the only one goose-asm has
+          --gprefix STR, --gpostfix STR, --lprefix STR, --lpostfix STR (also --prefix, --postfix,
+                      --suffix, --gsuffix, --lsuffix): put STR before or after the names of an
+                      object's global and extern symbols (g) or its other ones (l)
           -v          print the version
           -h          print this
 
@@ -72,6 +75,7 @@ fn main() {
     var dirs:    u8[>..] = [];    // the -i directories, each ending in '/' and a NUL
     var predefs: u8[>..] = [];    // the -d and -u directives, a line each
     var ofmt:    u8[>..] = [];    // -f's
+    var mangle: const u8[:][4] = ["", "", "", ""]; // --gprefix and the rest, in asm's MG_ order
     ofmt.append("bin");
     var preprocess_only = false;
     var no_more_options = false;
@@ -86,6 +90,26 @@ fn main() {
             continue;
         }
         if a == "--" { no_more_options = true; continue; }
+        if a.len > 2 && a[..2] == "--" {
+            // --gprefix STR and the rest (or --gprefix=STR): nasm's symbol
+            // prefixes and suffixes.
+            var name: const u8[:] = a[2..];
+            var v: const u8[:] = "";
+            var has_v = false;
+            let eq = asm::index_byte(name, '=');
+            if eq >= 0 { v = name[eq + 1..]; name = name[..eq]; has_v = true; }
+            let m = asm::mangle_kind(name);
+            if m >= 0 {
+                if !has_v {
+                    if k >= args.len { fatal(str("option `--", name, "' requires an argument")); }
+                    v = args[k];
+                    k++;
+                }
+                // (The first one given stays, as nasm's.)
+                if mangle[m].len == 0 { mangle[m] = v; }
+                continue;
+            }
+        }
         if a == "-h" || a == "--help" { usage(); exit(0); }
         if a == "-v" || a == "--version" {
             print("goose-asm version ", asm::VERSION, " (the asm package of goose-asm; instruction table from NASM's insns.dat)");
@@ -158,7 +182,7 @@ fn main() {
         return "not found in the current directory or an -i directory";
     }
 
-    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0 };
+    let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0, mangle: mangle };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);

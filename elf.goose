@@ -160,10 +160,15 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
     for &em in emits {
         let e = syms.entries[em.entry];
         let pos = strtab.len;
-        strtab.append(e.name);
-        strtab.push(0);
         let is_global = e.kind == SYM_EXTERN || e.kind == SYM_COMMON || e.global == GL_GLOBAL || e.global == GL_EXTERN ||
                         e.global == GL_REQUIRED;
+        // The name with its prefix and suffix (nasm's mangle_label_name: a
+        // global's or an extern's; a common takes a local's).
+        let g = is_global && e.kind != SYM_COMMON;
+        strtab.append(p.mangle[if g { MG_GPREFIX } else { MG_LPREFIX }]);
+        strtab.append(e.name);
+        strtab.append(p.mangle[if g { MG_GSUFFIX } else { MG_LSUFFIX }]);
+        strtab.push(0);
         var sym = ElfSym { strpos: pos, entry: em.entry, .. };
         var stype = STT_NOTYPE;
         var bind = if is_global { STB_GLOBAL } else { STB_LOCAL };
@@ -439,7 +444,9 @@ fn elf_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:]) -> u8[>.
     o.image.clear();
     fn out_bytes(b: const u8[:]) { o.image.append(b); }
     // ELF, 64-bit, little-endian, version 1, System V.
-    let ident: const u8[16] = [0x7F, 'E', 'L', 'F', 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    var ident: u8[16] = [0x7F, 'E', 'L', 'F', 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    ident[7] = p.osabi as! u8;  // the osabi directive's
+    ident[8] = p.abiver as! u8;
     var out: u8[>..] = [];
     out.append(ident);
     put16(out, 1);           // ET_REL
