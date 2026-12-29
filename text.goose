@@ -112,6 +112,31 @@ fn trim_space(s: const u8[:]) -> const u8[:] {
     return s[a..b];
 }
 
+// field_spans appends the start and the end of each of fields(s)'s runs
+// to out, a byte each (s is shorter than 256 bytes).
+fn field_spans(out: u8[>..]&, s: const u8[:]) {
+    var i = 0;
+    var start = -1;
+    while i < s.len {
+        let sw = space_at(s, i);
+        if sw > 0 {
+            if start >= 0 {
+                out.push(start as! u8);
+                out.push(i as! u8);
+                start = -1;
+            }
+            i += sw;
+            continue;
+        }
+        if start < 0 { start = i; }
+        i += utf8_width(s, i);
+    }
+    if start >= 0 {
+        out.push(start as! u8);
+        out.push(s.len as! u8);
+    }
+}
+
 // fields: the runs between whitespace, none empty.
 fn fields(s: const u8[:]) -> const u8[:][>..] {
     var out: const u8[:][>..] = [];

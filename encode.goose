@@ -153,7 +153,7 @@ fn find_form(ins: const Insn&, mctx: const MatchCtx&) -> i64, u8[>..] {
         if bits & FB_SIMD != 0 {
             let f = &table[kk];
             if f.operands.len != ins.nops { continue; }
-            if match_form_simd(f, ops, mctx.bits, mctx.force, bits) { m = MOK_GOOD; }
+            if match_form_simd(kk, f, ops, mctx.bits, mctx.force, bits) { m = MOK_GOOD; }
         } else {
             if form_info[form_info_at[kk]].nops != ins.nops { continue; }
             if mctx.force == ENC_REX {
@@ -185,9 +185,9 @@ fn find_form(ins: const Insn&, mctx: const MatchCtx&) -> i64, u8[>..] {
     return -1, str(match_error(best));
 }
 
-// match_form_simd reports whether a SIMD form takes the operands; bits are
-// the form's form_bits.
-fn match_form_simd(f: const Form&, ops: const operand[:], mode: Mode, force: i64, bits: u8) -> bool {
+// match_form_simd reports whether SIMD form k (f) takes the operands; bits
+// are its form_bits.
+fn match_form_simd(k: i64, f: const Form&, ops: const operand[:], mode: Mode, force: i64, bits: u8) -> bool {
     // nasm takes an NF! form only with APX's {nf} prefix ("ror ecx, edx, 7"
     // as RORX), which goose-asm does not take.
     if bits & FB_NF != 0 { return false; }
@@ -196,13 +196,13 @@ fn match_form_simd(f: const Form&, ops: const operand[:], mode: Mode, force: i64
     if force == ENC_REX {
         // {rex} takes a legacy form (SSE, MMX, x87 …), not a VEX or EVEX one.
         if bits & (FB_EVEX | FB_VEX) != 0 || has_flag(f, "NOREX") { return false; }
-        return match_simd(f, ops, ENC_NONE);
+        return match_simd(simd_infos[form_simd_at[k]], ops, ENC_NONE);
     }
     if force != ENC_NONE {
         // {vex}, {vex2}, {vex3} take a VEX or XOP form, {evex} an EVEX one.
         if bits & (if force == ENC_EVEX { FB_EVEX } else { FB_VEX }) == 0 { return false; }
     }
-    return match_simd(f, ops, force);
+    return match_simd(simd_infos[form_simd_at[k]], ops, force);
 }
 
 // encode_insn encodes an instruction at ctx's location: its bytes appended
@@ -220,9 +220,9 @@ fn encode_insn(out: u8[>..]&, fx: Fixup[>..]&, ins: Insn&, ctx: const EncCtx&) -
     if err.len > 0 { return err; }
     // nasm would take an APX form here (REX2, or EVEX for the new data
     // destination, {nf}, {zu} or a register r16-r31): not encoded.
-    if is_apx_form(table[k]) { return "APX encodings are not supported"; }
+    if form_apx[k] { return "APX encodings are not supported"; }
     if form_bits[k] & FB_OBSOLETE != 0 { warn_obsolete(k); }
-    return encode_form(out, fx, table[k], ins, mctx);
+    return encode_form(out, fx, k, table[k], ins, mctx);
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +285,7 @@ struct FieldRec { part: i64 = 0, pos: i64 = 0, size: i64 = 0, op: i64 = 0, rel: 
 // enc_order ("mr", "rm", "mi", "rvm", …; a '+' gives the operand before it
 // a second role, as in "r+vm"; n is an immediate encoded as a memory
 // address, w a v).
-fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx: const MatchCtx&) -> u8[>..] {
+fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, fk: i64, f: const Form&, ins: Insn&, mctx: const MatchCtx&) -> u8[>..] {
     let bits = mctx.bits;
     // An immediate's warning is noted with -(its place in imm + 1) until the
     // instruction's layout is known (imm_warned says there may be one).
@@ -393,7 +393,12 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
         for b in size { imm.push(0); }
     }
 
-    for tok in fields(f.code) {
+    // (The code's tokens, fields(f.code), as read with the form.)
+    let code: const u8[:] = f.code;
+    for ti in form_tok_lo[fk]..form_tok_hi[fk] {
+        let ta = form_toks[2 * ti] as i64;
+        let tb = form_toks[2 * ti + 1] as i64;
+        let tok = code[ta..tb];
         let t0 = tok[0];
         if prefix_ok && (tok == "66" || tok == "f2" || tok == "f3") {
             // A prefix used as an opcode extension.
@@ -410,8 +415,8 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
             // A byte after the ModRM or an immediate (the predicate of
             // CMPEQPS, "0f c2 /r 00"; ENTER's "iw 00") follows it, as nasm
             // writes the code in order.
-            let b, _ = parse_uint(tok, 16, 8);
-            if have_modrm || imm.len > 0 { imm.push(b as! u8); } else { opcode.push(b as! u8); }
+            let b = hex_byte(tok);
+            if have_modrm || imm.len > 0 { imm.push(b); } else { opcode.push(b); }
             prefix_ok = false;
         } else if t0 == 'v' && has_prefix(tok, "vex.") || t0 == 'x' && has_prefix(tok, "xop.") ||
                   t0 == 'e' && has_prefix(tok, "evex.") || t0 == 'v' && has_prefix(tok, "vex+.") {
@@ -420,7 +425,7 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, f: const Form&, ins: Insn&, mctx:
             vx = v;
             prefix_ok = false;
         } else if tok.len == 4 && tok[2..] == "+r" && is_hex_byte(tok[..2]) {
-            let b, _ = parse_uint(tok[..2], 16, 8);
+            let b = hex_byte(tok[..2]) as u64;
             let r = if has(ri) { ops[ri] } else if has(mi) { ops[mi] } else { operand { .. } };
             if r.kind != OP_REG { return "+r needs a register operand"; }
             opcode.push((b + (r.reg & 7) as u64) as! u8);
@@ -1222,6 +1227,10 @@ fn append_le(b: u8[>..]&, v: i64, n: i64) {
         b.push((v >> (8 * i)) as! u8);
     }
 }
+
+// hex_byte is the value of two hex digits (an is_hex_byte token), as
+// parse_uint(tok, 16, 8) reads them.
+fn hex_byte(tok: const u8[:]) -> u8 { (digit_value(tok[0]) * 16 + digit_value(tok[1])) as! u8 }
 
 fn is_hex_byte(tok: const u8[:]) -> bool {
     if tok.len != 2 { return false; }

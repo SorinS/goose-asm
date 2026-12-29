@@ -87,14 +87,48 @@ fn build_reg_table() {
 }
 
 // lookup_reg is the id of the register a name (of any case) names, or 0.
+// (The scanner asks it of every word: reg_by_name's entries are kept in
+// reg_keys and reg_vals too, an open-addressed table keyed by reg_key.)
 fn lookup_reg(name: const u8[:]) -> i64 {
     if name.len < 2 || name.len > 5 { return 0; }
+    if reg_keys.len == 0 { build_reg_keys(); }
+    let key = reg_key(name);
+    var s = reg_hash(key);
+    loop {
+        let k = reg_keys[s];
+        if k == key { return reg_vals[s]; }
+        if k == 0 { return 0; }
+        s = (s + 1) & (REG_SLOTS - 1);
+    }
+}
+
+let REG_SLOTS = 1024; // (reg_hash's mask is REG_SLOTS - 1)
+var reg_keys: u64[>..];
+var reg_vals: i64[>..];
+
+// reg_key is a name of 2 to 5 bytes as a number: its bytes in lower case,
+// and its length in the top byte.
+fn reg_key(name: const u8[:]) -> u64 {
+    var key = (name.len as u64) << 56;
+    for c, i in name { key |= (lower_byte(c) as u64) << ((8 * i) as u64); }
+    return key;
+}
+
+fn reg_hash(key: u64) -> i64 { ((key ^ (key >> 13) ^ (key >> 27) ^ (key >> 41) ^ (key >> 56)) & 1023) as i64 }
+
+fn build_reg_keys() {
     if reg_by_name.count == 0 { build_reg_table(); }
-    var low: u8[..5] = [];
-    for c in name { low.push(lower_byte(c)); }
-    let id = reg_by_name.get(low);
-    if id { return id; }
-    return 0;
+    reg_keys.push_n(0, REG_SLOTS);
+    reg_vals.push_n(0, REG_SLOTS);
+    reg_by_name.each() { n, id =>
+        if n.len >= 2 && n.len <= 5 {
+            let key = reg_key(n);
+            var s = reg_hash(key);
+            while reg_keys[s] != 0 { s = (s + 1) & (REG_SLOTS - 1); }
+            reg_keys[s] = key;
+            reg_vals[s] = id;
+        }
+    };
 }
 
 // ---------------------------------------------------------------------------

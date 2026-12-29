@@ -234,6 +234,10 @@ fn assemble_mode(src: const u8[:], mode: Mode) -> u8[>..], u8[>..] {
     return out, "";
 }
 
+// insn0 is an Insn as it starts (Insn { .. }), copied whole: cheaper than
+// building one field by field.
+let insn0: Insn = Insn { .. };
+
 // ---------------------------------------------------------------------------
 // Statements
 // ---------------------------------------------------------------------------
@@ -1318,7 +1322,7 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
     st.res = 0;
     st.bin = 0;
     var sc = scanner(st.body);
-    var ins = Insn { .. };
+    var ins = insn0;
     var times = 1;
     // TIMES, and the prefixes.
     loop {

@@ -244,38 +244,74 @@ fn spec_takes(sp: const OpSpec&, op: const operand&, l16: bool) -> bool {
     return false;
 }
 
-// match_simd reports whether a SIMD form takes these operands (the count
-// and the mode are checked already).
-fn match_simd(f: const Form&, ops: const operand[:], force: i64) -> bool {
-    // A LATEVEX form is nasm's only when EVEX is not to be used, which by
-    // default means with {vex}.
-    if has_flag(f, "NF!") || (has_flag(f, "LATEVEX") && force == 0) { return false; }
-    let n = ops.len;
-    let l16 = !is_evex_form(f);
+// A SimdInfo is what match_simd reads of a SIMD form, read once with the
+// form (fill_form_bits; form_simd_at[k] is form k's in simd_infos): its NF!
+// and LATEVEX flags, whether it is not EVEX encoded (l16), the size an
+// unsized operand is taken to have (SB … SZ) and the operands that applies
+// to (AR, or all of them with a size flag, SX or ANYSIZE), SX and ANYSIZE,
+// the operands whose sizes must agree (SM), and its operands' specs.
+struct SimdInfo {
+    nf:      bool       = false,
+    latevex: bool       = false,
+    l16:     bool       = false,
+    arsize:  i64        = 0,
+    sx:      bool       = false,
+    anysize: bool       = false,
+    armask:  i64        = 0,
+    smmask:  i64        = 0,
+    specs:   OpSpec[5]  = [OpSpec { .. }; 5],
+}
 
+var simd_infos: SimdInfo[>..];
+var form_simd_at: i64[>..];
+
+// simd_info_of reads a SIMD form's SimdInfo (for its own count of
+// operands, the only count match_simd is asked about).
+fn simd_info_of(f: const Form&) -> SimdInfo {
+    var si = SimdInfo { .. };
+    si.nf = has_flag(f, "NF!");
+    si.latevex = has_flag(f, "LATEVEX");
+    si.l16 = !is_evex_form(f);
+    let n = f.operands.len;
     // The size flags: the size an unsized operand is taken to have, and
     // the operands that applies to (all of them unless ARn says).
-    var arsize = 0;
     var sized = false;
     let sflags: const u8[:][8] = ["SB", "SW", "SD", "SQ", "ST", "SO", "SY", "SZ"];
     let sbits: const i64[8] = [8, 16, 32, 64, 80, 128, 256, 512];
     for sf, k in sflags {
-        if has_flag(f, sf) { arsize = sbits[k]; sized = true; }
+        if has_flag(f, sf) { si.arsize = sbits[k]; sized = true; }
     }
-    let sx = has_flag(f, "SX");
-    let anysize = has_flag(f, "ANYSIZE");
-    if sx || anysize { sized = true; }
-    var armask = operand_flags(f.flags, "AR");
-    if armask == 0 && sized { armask = (1 << n) - 1; }
-    var smmask = operand_flags(f.flags, "SM");
-    if has_flag(f, "SM") { smmask = (1 << n) - 1; }
+    si.sx = has_flag(f, "SX");
+    si.anysize = has_flag(f, "ANYSIZE");
+    if si.sx || si.anysize { sized = true; }
+    si.armask = operand_flags(f.flags, "AR");
+    if si.armask == 0 && sized { si.armask = (1 << n) - 1; }
+    si.smmask = operand_flags(f.flags, "SM");
+    if has_flag(f, "SM") { si.smmask = (1 << n) - 1; }
+    for i in n { si.specs[i] = parse_spec(f.operands[i]); }
+    return si;
+}
+
+// match_simd reports whether a SIMD form (its SimdInfo) takes these
+// operands (the count, the form's own, and the mode are checked already).
+fn match_simd(si: const SimdInfo&, ops: const operand[:], force: i64) -> bool {
+    // A LATEVEX form is nasm's only when EVEX is not to be used, which by
+    // default means with {vex}.
+    if si.nf || (si.latevex && force == 0) { return false; }
+    let n = ops.len;
+    let l16 = si.l16;
+    let arsize = si.arsize;
+    let sx = si.sx;
+    let anysize = si.anysize;
+    let armask = si.armask;
+    let smmask = si.smmask;
 
     var isize: i64[5] = [0; 5];
     var tsize: i64[5] = [0; 5];
     var isreg: bool[5] = [false; 5];
     var specs: OpSpec[5] = [OpSpec { .. }; 5];
     for i in n {
-        let sp = parse_spec(f.operands[i]);
+        let sp = si.specs[i];
         if !spec_takes(sp, ops[i], l16) { return false; }
         specs[i] = sp;
         let op = ops[i];

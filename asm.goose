@@ -77,6 +77,16 @@ var mn_slot: i64[>..];
 // SIMD form, an NF! form (never taken), 32-bit only (NOLONG) or 64-bit only
 // (LONG), and VEX/XOP or EVEX encoded.
 var form_bits: u8[>..];
+
+// form_apx says whether form k is APX's (is_apx_form), filled with
+// form_bits. form_toks holds the forms' code tokens, the runs fields()
+// gives, as a start and an end byte of the code each; form k's are
+// form_tok_lo[k] to form_tok_hi[k] (encode_form reads them for every
+// instruction).
+var form_apx: bool[>..];
+var form_toks: u8[>..];
+var form_tok_lo: i64[>..];
+var form_tok_hi: i64[>..];
 let FB_KNOWN = 1;
 let FB_SIMD = 2;
 let FB_NF = 4;
@@ -250,8 +260,13 @@ fn read_forms(m: i64) -> i64 {
         table.push(Form { .. });
         form_next.push(-1);
         form_bits.push(0);
+        form_apx.push(false);
         form_info_at.push(-1);
+        form_simd_at.push(-1);
         parse_exp_line(table[k], exp_line(i));
+        form_tok_lo.push(form_toks.len / 2);
+        field_spans(form_toks, table[k].code);
+        form_tok_hi.push(form_toks.len / 2);
         if prev >= 0 { form_next[prev] = k; } else { first = k; }
         prev = k;
         i = exp_next[i];
@@ -295,6 +310,7 @@ fn fill_form_bits(k0: i64) {
     while k >= 0 {
         let f = &table[k];
         var b = FB_KNOWN;
+        form_apx[k] = is_apx_form(f);
         if is_simd_form(f) { b |= FB_SIMD; }
         if has_flag(f, "NF!") { b |= FB_NF; }
         if has_flag(f, "NOLONG") { b |= FB_NOLONG; }
@@ -302,7 +318,12 @@ fn fill_form_bits(k0: i64) {
         if is_vex_code(f.code) { b |= if is_evex_form(f) { FB_EVEX } else { FB_VEX }; }
         if has_flag(f, "OBSOLETE") || has_flag(f, "NEVER") { b |= FB_OBSOLETE; }
         form_bits[k] = b as! u8;
-        if b & FB_SIMD == 0 { fill_form_info(k); }
+        if b & FB_SIMD == 0 {
+            fill_form_info(k);
+        } else {
+            form_simd_at[k] = simd_infos.len;
+            simd_infos.push(simd_info_of(f));
+        }
         k = next_form(k);
     }
 }
