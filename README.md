@@ -873,8 +873,8 @@ objdump 2.47:
 
 Each implemented form is identical to both assemblers on every line they
 take: 1,615 of the 1,834 lines llvm-mc takes, and 1,614 of the 1,831 GNU as
-takes, the rest being lines of the forms not implemented. Where they
-differ in what they take:
+takes, the rest being lines of the forms not implemented (and for llvm-mc,
+two of the invalid lines, below). Where they differ in what they take:
 
 - `adrp x0, #4096`: a numeric page offset, as llvm-mc takes it; GNU as wants
   an expression (`adrp x0, sym`).

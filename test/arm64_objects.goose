@@ -142,7 +142,7 @@ fn build(c: Cases&) {
         	.word	42
         	.section .note.GNU-stack,"",@progbits
         """);
-    add(c, "tls-free-pic", """
+    add(c, "got-and-init-array", """
         	.text
         	.globl	get_errno_ptr
         	.type	get_errno_ptr, %function
