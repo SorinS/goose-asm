@@ -248,12 +248,44 @@ fn test_sweep16() {
     print("ok   disasm: 16-bit sweep: ", pass, " of ", n, " lines assembled, disassembled and assembled again to the same bytes");
 }
 
+// test_whole disassembles the 64-bit sweep's lines as one program (their
+// bytes back to back: branches between them become labels, others go
+// from $) and assembles it again: the same bytes.
+fn test_whole() {
+    var sw = Sweep { .. };
+    build_sweep(sw);
+    var all: u8[>..] = [];
+    var n = 0;
+    for &e in sw.entries {
+        if e.prog { continue; }
+        let text = sweep_text(sw, e);
+        let b, err = asm::assemble_mode(text, 64);
+        if err.len > 0 || b.len == 0 || nasm_other(text, b).len > 0 { continue; }
+        all.append(b);
+        n++;
+    }
+    var src: u8[>..] = [];
+    asm::disassembly_text(src, all, 64, 0x401000, asm::DIS_SOURCE);
+    let got, err = asm::assemble_program(src);
+    if err.len > 0 || got != all {
+        var at = 0;
+        while at < got.len && at < all.len && got[at] == all[at] { at++; }
+        fail(str("whole: the sweep's ", n, " lines as one program assemble again to other bytes (from byte ", at, ") ", err));
+        return;
+    }
+    var data = 0;
+    for ln in split(src, '\n') { if asm::has_prefix(ln, "    db ") { data++; if verbose { print(ln); } } }
+    print("ok   disasm: the 64-bit sweep's ", n, " lines as one program (", all.len, " bytes) disassembled and assembled again to the same bytes; ",
+          data, " as data");
+}
+
 fn main() {
     for a in args() { if a == "-v" { verbose = true; } }
     test_cases();
     test_sweep(64);
     test_sweep(32);
     test_sweep16();
+    test_whole();
     let nf, sk = asm::dis_form_count();
     print("ok   disasm: ", others, " lines are nasm's encodings of other instructions (nasm_other)");
     if failed > 0 {

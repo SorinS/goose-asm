@@ -148,6 +148,39 @@ example-win: build ## Assemble and link examples/win into PE executables (lld-li
 	@sh $(ROOT)/examples/win/build.sh $(BIN)/goose-asm $(ROOT)/build/examples-win
 
 # ------------------------------------------------------------------------------
+# The disassembler
+# ------------------------------------------------------------------------------
+
+# Its test runs with the others (test/disasm.goose: the sweep assembled,
+# disassembled and assembled again); goose-ndisasm is built with goose-asm.
+TESTS += disasm
+
+build: $(BIN)/goose-ndisasm
+
+$(BIN)/goose-ndisasm: tools/goose-ndisasm.goose $(wildcard $(ROOT)/*.goose)
+	$(call echo,"Building goose-ndisasm")
+	@mkdir -p $(BIN)
+	$(GOOSE) build -o $@ $(ROOT)/tools/goose-ndisasm.goose
+
+# Against nasm's ndisasm (test/ndisasm.goose: each difference classed),
+# and llvm-mc's and GNU objdump's names (test/identity.goose, a sample).
+.PHONY: difftest-disasm
+difftest-disasm: ## The disassembler against ndisasm (NDISASM=path; REPORT=file); with LLVM_MC or OBJDUMP=path, their names too
+	$(call echo,"The disassembler against ndisasm")
+	cd $(ROOT) && $(GOOSE) run -O2 test/ndisasm.goose -- $(if $(NDISASM),--ndisasm $(NDISASM)) $(if $(REPORT),--report $(REPORT))
+	$(if $(or $(LLVM_MC),$(OBJDUMP)),cd $(ROOT) && $(GOOSE) run -O2 test/identity.goose -- $(if $(LLVM_MC),--llvm-mc $(LLVM_MC)) $(if $(OBJDUMP),--objdump $(OBJDUMP)))
+
+# goose-ndisasm against ndisasm, as commands, on a file of code
+# (DISASM_FILE; by default bench.goose's program of everyday x86-64
+# instructions, assembled), and the library's disassembly_text.
+.PHONY: bench-disasm
+bench-disasm: build ## The disassembler's speed against ndisasm (NDISASM=path, DISASM_FILE=file)
+	$(call echo,"The disassembler against ndisasm")
+	@mkdir -p $(ROOT)/build/bench
+	@cd $(ROOT) && $(GOOSE) build -O2 -o build/bench/disasm scripts/bench/disasm.goose >/dev/null
+	@cd $(ROOT) && build/bench/disasm --goose-ndisasm $(BIN)/goose-ndisasm --runs $(BENCH_RUNS) $(if $(NDISASM),--ndisasm $(NDISASM)) $(if $(DISASM_FILE),--file $(DISASM_FILE))
+
+# ------------------------------------------------------------------------------
 # The regression baseline
 # ------------------------------------------------------------------------------
 

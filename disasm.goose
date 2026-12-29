@@ -344,8 +344,10 @@ fn dis_compile(df: DForm&, f: const Form&, enc: i64&, map: i64&, op0: i64&) -> b
     df.nolong = has_flag(f, "NOLONG");
     df.obsolete = has_flag(f, "OBSOLETE") || has_flag(f, "UNDOC");
     // (Cyrix's MMX extensions share their opcodes with SSE's, which ndisasm
-    // writes: theirs only where nothing else decodes the bytes.)
-    if has_flag(f, "CYRIX") { df.late = true; }
+    // writes: theirs only where nothing else decodes the bytes; and so do
+    // the names insns.dat gives VMOVDQA, VMOVDQU and VMOVNTDQ of 256 bits,
+    // which no other tool writes.)
+    if has_flag(f, "CYRIX") || f.mnemonic == "VMOVQQA" || f.mnemonic == "VMOVQQU" || f.mnemonic == "VMOVNTQQ" { df.late = true; }
     if is_apx_form(f) { return false; }
     if index_byte(f.enc_order, '+') >= 0 { return false; }
     if dis_alias_cc(f.mnemonic) { return false; }
@@ -868,8 +870,17 @@ fn dis_prefixes(pf: DPre&, code: const u8[:], at: i64, bits: i64) -> bool {
         if pf.osp || pf.rep != 0 { return false; }
     } else {
         if pf.rtype == RT_REX {
-            // (Redundant REX prefixes are skipped, as ndisasm skips them.)
+            // Of several REX prefixes the last is the one the processor
+            // takes (ndisasm takes the first).
             while p < code.len && code[p] & 0xF0 == 0x40 {
+                let b = code[p];
+                pf.rflags = RF_P | (b & 15);
+                pf.rreg = if b & 4 != 0 { 8 } else { 0 };
+                pf.xreg = if b & 2 != 0 { 8 } else { 0 };
+                pf.breg = if b & 1 != 0 { 8 } else { 0 };
+                pf.bregbv = pf.breg;
+                pf.xregxv = pf.xreg;
+                pf.w = (b >> 3) & 1;
                 p++;
                 if p > maxp { return false; }
             }
@@ -1633,8 +1644,11 @@ fn dis_text(out: u8[>..]&, ins: const DInsn&, pf: const DPre&, addr: i64, total:
                 // not assemble back: a listing is for reading.)
                 if v.isize > 8 && bits != 64 && v.asize != bits { out.append(if v.asize == 16 { "word " } else { "dword " }); }
                 if source && v.isize > 8 && dis_has_short(f.mnemonic) {
-                    let d = t - dis_mask(addr + pf.at + 2, v.asize);
-                    if d >= -128 && d <= 127 { out.append("near "); }
+                    // A short jump backward reaches from its own end; one
+                    // forward reaches its target's place after the jump got
+                    // shorter, which is the near one's displacement now.
+                    let back = t - dis_mask(addr + pf.at + 2, v.asize);
+                    if (back >= -128 && back <= 127) || (v.imm >= -128 && v.imm <= 127) { out.append("near "); }
                 }
                 if !dis_label(out, t, labels) {
                     if source { dis_self(out, v.imm + total); } else { dis_hex(out, t); }
@@ -1822,6 +1836,10 @@ struct Dis {
     tkind:  i64       = DT_NONE,
     target: i64       = 0,
     text:   u8[..240] = "",
+    // For a program (disassemble_source): false where the instruction is
+    // written as data (its text a comment), its text not assembling to
+    // its bytes.
+    exact:  bool      = true,
 }
 
 // dis_nprefix is how many prefixes a decoded instruction is written with
@@ -1983,6 +2001,23 @@ fn dis_decode(code: const u8[:], mode: Mode, addr: i64, labels: const i64[:], so
         let total = pf.at + best.len;
         var s: u8[>..] = [];
         dis_text(s, best, pf, addr, total, mode, labels, source);
+        // For a program, the text must be these bytes: where it is not
+        // (an encoding nasm writes otherwise: 8B for a move between
+        // registers, prefixes in another order or repeated, FF /6 for a
+        // push), the bytes as data, the instruction as a comment.
+        if source && !dis_verify(best, pf, code[..total], mode) {
+            var d: u8[>..] = [];
+            d.append("db ");
+            for i in total {
+                if i > 0 { d.push(','); }
+                d.append("0x");
+                push_hex(d, code[i], 2);
+            }
+            format(d, " ; ", s);
+            s.clear();
+            s.append(d);
+            r.exact = false;
+        }
         r.len = total;
         r.ok = true;
         r.text.append(s[..if s.len > r.text.cap { r.text.cap } else { s.len }]);

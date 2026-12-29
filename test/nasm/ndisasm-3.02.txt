@@ -1,57 +1,60 @@
 # goose-asm's disassembler against NDISASM version 3.02 compiled on Jun 29 2026 (test/ndisasm.goose)
-64-bit mode: 39384 instructions, 32098 the same text, 7286 different
-32-bit mode: 9694 instructions, 9545 the same text, 149 different
+64-bit mode: 39384 instructions, 32056 the same text, 7328 different
+32-bit mode: 9694 instructions, 9541 the same text, 153 different
 16-bit mode: 1262 instructions, 1236 the same text, 26 different
 
 The differences, by class (examples below):
 4113	ndisasm's text assembles to other bytes: an EVEX compressed displacement (disp8*N) scaled otherwise
-2499	ndisasm decodes nothing: EVEX.b set (a broadcast, rounding or SAE)
+2500	ndisasm decodes nothing: EVEX.b set (a broadcast, rounding or SAE)
+27	ndisasm's text assembles to other bytes: vpcmpgtw for vpcmpnlew
 27	ndisasm's text assembles to other bytes: vpcmpgtb for vpcmpnleb
 27	ndisasm's text assembles to other bytes: vpcmpgtd for vpcmpnled
 27	ndisasm's text assembles to other bytes: vpcmpgtq for vpcmpnleq
-27	ndisasm's text assembles to other bytes: vpcmpgtw for vpcmpnlew
 21	ndisasm decodes nothing: vp2intersectq
 21	ndisasm decodes nothing: vp2intersectd
 18	another spelling (both assemble to the bytes): operands
-12	ndisasm's text assembles to other bytes: mov for movzx
+14	another spelling (both assemble to the bytes): vmovqqu for vmovdqu
+14	another spelling (both assemble to the bytes): vmovqqa for vmovdqa
+12	ndisasm decodes nothing: vfmsubps
+12	ndisasm decodes nothing: vfmsubaddps
+12	ndisasm decodes nothing: kunpckbw
+12	ndisasm decodes nothing: vfnmaddpd
+12	ndisasm decodes nothing: vfnmaddps
+12	ndisasm decodes nothing: vfmsubpd
+12	ndisasm decodes nothing: vfnmsubps
 12	ndisasm decodes nothing: vpcmov
 12	ndisasm decodes nothing: vfmaddpd
 12	ndisasm decodes nothing: vfmaddps
 12	ndisasm decodes nothing: vfmaddsubpd
 12	ndisasm decodes nothing: vfmaddsubps
 12	ndisasm decodes nothing: vfmsubaddpd
-12	ndisasm decodes nothing: vfmsubaddps
-12	ndisasm decodes nothing: vfmsubpd
-12	ndisasm decodes nothing: vfmsubps
-12	ndisasm decodes nothing: vfnmaddpd
-12	ndisasm decodes nothing: vfnmaddps
+12	ndisasm's text assembles to other bytes: mov for movzx
 12	ndisasm decodes nothing: vfnmsubpd
-12	ndisasm decodes nothing: vfnmsubps
-12	ndisasm decodes nothing: kunpckbw
-9	ndisasm decodes nothing: vpgatherqq
-9	ndisasm decodes nothing: vscatterdps
+9	ndisasm decodes nothing: vpgatherqd
+9	ndisasm decodes nothing: vscatterqpd
 9	ndisasm decodes nothing: vgatherdpd
 9	ndisasm decodes nothing: vgatherdps
 9	ndisasm decodes nothing: vgatherqpd
-9	ndisasm decodes nothing: vscatterqpd
+9	ndisasm decodes nothing: vscatterqps
 9	ndisasm decodes nothing: vpgatherdd
 9	ndisasm decodes nothing: vpgatherdq
-9	ndisasm decodes nothing: vpgatherqd
-9	ndisasm decodes nothing: vscatterqps
+9	ndisasm decodes nothing: vpgatherqq
 9	ndisasm decodes nothing: vpscatterdd
 9	ndisasm decodes nothing: vpscatterdq
 9	ndisasm decodes nothing: vpscatterqd
 9	ndisasm decodes nothing: vpscatterqq
 9	ndisasm decodes nothing: vscatterdpd
+9	ndisasm decodes nothing: vscatterdps
 9	ndisasm decodes nothing: vgatherqps
-8	ndisasm decodes nothing: kandnb
+8	ndisasm decodes nothing: kandb
 8	ndisasm decodes nothing: kxnorb
-8	ndisasm decodes nothing: vblendvps
+8	another spelling (both assemble to the bytes): vmovntqq for vmovntdq
 8	ndisasm decodes nothing: vpblendvb
 8	ndisasm decodes nothing: vblendvpd
+8	ndisasm decodes nothing: vblendvps
 8	ndisasm decodes nothing: ibts
 8	ndisasm decodes nothing: kaddb
-8	ndisasm decodes nothing: kandb
+8	ndisasm decodes nothing: kandnb
 8	ndisasm decodes nothing: korb
 8	ndisasm decodes nothing: kunpckwd
 8	ndisasm decodes nothing: kxorb
@@ -61,74 +64,76 @@ The differences, by class (examples below):
 7	ndisasm decodes nothing: v4fmaddss
 7	ndisasm decodes nothing: v4fnmaddss
 7	ndisasm decodes nothing: vp4dpwssds
-6	ndisasm decodes nothing: vfnmaddsd
+6	ndisasm decodes nothing: vfmaddss
 6	ndisasm decodes nothing: vfnmaddss
-6	ndisasm decodes nothing: vfnmsubsd
 6	ndisasm decodes nothing: vfnmsubss
+6	ndisasm's text assembles to other bytes: movq for movd
 6	ndisasm decodes nothing: vfmsubsd
 6	ndisasm decodes nothing: vpperm
-6	ndisasm decodes nothing: vfmaddss
-6	ndisasm decodes nothing: xbts
-6	ndisasm decodes nothing: vfmsubss
-6	ndisasm's text assembles to other bytes: movq for movd
 6	ndisasm decodes nothing: vfmaddsd
-5	ndisasm's text does not assemble: undefined symbol "bnd1"
+6	ndisasm decodes nothing: xbts
+6	ndisasm decodes nothing: vfnmsubsd
+6	ndisasm decodes nothing: vfnmaddsd
+6	ndisasm decodes nothing: vfmsubss
 5	ndisasm's text does not assemble: expecting ] at end of memory operand
-4	ndisasm decodes nothing: kaddw
-4	ndisasm decodes nothing: vpmacsdd
-4	ndisasm decodes nothing: vpmacsdqh
-4	ndisasm decodes nothing: vpmacsdql
-4	ndisasm decodes nothing: vpmacssdd
-4	ndisasm decodes nothing: vpmacssdqh
-4	ndisasm decodes nothing: vpmacssdql
+5	ndisasm's text does not assemble: undefined symbol "bnd1"
+4	ndisasm decodes nothing: kandnw
+4	ndisasm decodes nothing: vpmacswd
+4	ndisasm's text assembles to other bytes: vmovqqu for vmovdqu
 4	ndisasm decodes nothing: vpmacsww
 4	ndisasm decodes nothing: vpmadcsswd
-4	ndisasm decodes nothing: kxorw
-4	ndisasm decodes nothing: kandnw
 4	ndisasm decodes nothing: vpmadcswd
+4	ndisasm decodes nothing: vpmacssdd
+4	ndisasm decodes nothing: vpmacssdqh
+4	ndisasm's text assembles to other bytes: vmovqqa for vmovdqa
+4	ndisasm decodes nothing: kxorw
+4	ndisasm decodes nothing: kaddw
+4	ndisasm decodes nothing: kandw
+4	ndisasm decodes nothing: vpmacsdqh
+4	ndisasm decodes nothing: vpmacsdql
+4	ndisasm decodes nothing: vpmacssdql
 4	ndisasm decodes nothing: korw
 4	ndisasm decodes nothing: vpmacsswd
 4	ndisasm decodes nothing: vpmacssww
-4	ndisasm decodes nothing: vpmacswd
 4	ndisasm decodes nothing: kxnorw
-4	ndisasm decodes nothing: kandw
-3	ndisasm decodes nothing: vscatterpf1dps
+4	ndisasm decodes nothing: vpmacsdd
+3	ndisasm decodes nothing: vscatterpf0dps
+3	ndisasm decodes nothing: vgatherpf0dpd
 3	ndisasm decodes nothing: vgatherpf0qpd
 3	ndisasm decodes nothing: vgatherpf0qps
 3	ndisasm decodes nothing: vgatherpf1dpd
-3	ndisasm decodes nothing: vgatherpf1dps
 3	ndisasm decodes nothing: vgatherpf0dps
+3	ndisasm decodes nothing: vgatherpf1qpd
 3	ndisasm decodes nothing: vgatherpf1qps
 3	ndisasm decodes nothing: vscatterpf0dpd
-3	ndisasm decodes nothing: vscatterpf0dps
 3	ndisasm decodes nothing: vscatterpf0qpd
 3	ndisasm decodes nothing: vscatterpf0qps
 3	ndisasm decodes nothing: vscatterpf1dpd
+3	ndisasm decodes nothing: vscatterpf1dps
 3	ndisasm decodes nothing: vscatterpf1qpd
 3	ndisasm decodes nothing: vscatterpf1qps
-3	ndisasm decodes nothing: vgatherpf0dpd
-3	ndisasm decodes nothing: vgatherpf1qpd
-2	ndisasm's text assembles to other bytes: movmskpd
-2	ndisasm's text assembles to other bytes: extractps
+3	ndisasm decodes nothing: vgatherpf1dps
 2	another spelling (both assemble to the bytes): xstore for ibts
+2	ndisasm decodes nothing: rdshr
+2	ndisasm's text assembles to other bytes: extractps
 2	ndisasm decodes nothing: urdmsr
-2	ndisasm decodes nothing: uwrmsr
+2	ndisasm's text assembles to other bytes: vmovntqq for vmovntdq
 2	ndisasm's text assembles to other bytes: vextractps
+2	ndisasm's text assembles to other bytes: monitorx
 2	ndisasm decodes nothing: mov
 2	ndisasm decodes nothing: dmint
-2	ndisasm decodes nothing: rdshr
-2	ndisasm's text assembles to other bytes: monitorx
-1	ndisasm's text does not assemble: undefined symbol "bnd3"
-1	ndisasm decodes nothing: cpu_write
+2	ndisasm's text assembles to other bytes: movmskpd
+2	ndisasm decodes nothing: uwrmsr
+1	ndisasm decodes nothing: movdiri
 1	ndisasm's text does not assemble: undefined symbol "bnd2"
 1	ndisasm decodes nothing: wrussd
-1	nasm's bytes are another instruction's (insns.dat has a second VMAXSH, with opcode 57 (map 5's 57 is no instruction))
-1	ndisasm decodes nothing: movdiri
 1	ndisasm decodes nothing: aand
 1	ndisasm's text does not assemble: undefined symbol "bnd0"
+1	ndisasm's text does not assemble: undefined symbol "bnd3"
 1	ndisasm's text does not assemble: mismatch in operand sizes
 1	ndisasm decodes nothing: bb1_reset
 1	ndisasm decodes nothing: cpu_read
+1	ndisasm decodes nothing: cpu_write
 
 Examples (up to three of each class):
 ndisasm's text assembles to other bytes: mov for movzx	bits 64 "MOVZX cx, ecx" 668bc9: goose-asm "movzx cx,ecx", ndisasm "mov cx,cx"
@@ -156,6 +161,23 @@ ndisasm decodes nothing: vblendvpd	bits 64 "VBLENDVPD xmm9, xmm10, xmm11" c44331
 ndisasm decodes nothing: vblendvps	bits 64 "VBLENDVPS xmm9, xmm10, xmm11, xmm12" c443294acbc0: goose-asm "vblendvps xmm9,xmm10,xmm11,xmm12", ndisasm "db 0xc4"
 ndisasm decodes nothing: vblendvps	bits 64 "VBLENDVPS xmm9, xmm10, oword [r13+74565], xmm12" c443294a8d45230100c0: goose-asm "vblendvps xmm9,xmm10,oword [r13+0x12345],xmm12", ndisasm "db 0xc4"
 ndisasm decodes nothing: vblendvps	bits 64 "VBLENDVPS xmm9, xmm10, xmm11" c443314acab0: goose-asm "vblendvps xmm9,xmm9,xmm10,xmm11", ndisasm "db 0xc4"
+another spelling (both assemble to the bytes): vmovqqa for vmovdqa	bits 64 "VMOVQQA ymm1, ymm2" c5fd6fca: goose-asm "vmovdqa ymm1,ymm2", ndisasm "vmovqqa ymm1,ymm2"
+another spelling (both assemble to the bytes): vmovqqa for vmovdqa	bits 64 "VMOVQQA ymm9, ymm10" c4417d6fca: goose-asm "vmovdqa ymm9,ymm10", ndisasm "vmovqqa ymm9,ymm10"
+another spelling (both assemble to the bytes): vmovqqa for vmovdqa	bits 64 "VMOVQQA ymm1, yword [rax+rcx*4+64]" c5fd6f4c8840: goose-asm "vmovdqa ymm1,yword [rax+rcx*4+0x40]", ndisasm "vmovqqa ymm1,yword [rax+rcx*4+0x40]"
+ndisasm's text assembles to other bytes: vmovqqa for vmovdqa	bits 64 "rip_l: VMOVQQA ymm1, yword [rel rip_l]" c5fd6f0df8ffffff: goose-asm "vmovdqa ymm1,yword [rel 0x469e0]", ndisasm "vmovqqa ymm1,yword [rel 0x469e0]"
+ndisasm's text assembles to other bytes: vmovqqa for vmovdqa	bits 64 "rip_l: VMOVQQA yword [rel rip_l], ymm2" c5fd7f15f8ffffff: goose-asm "vmovdqa yword [rel 0x46a40],ymm2", ndisasm "vmovqqa yword [rel 0x46a40],ymm2"
+ndisasm's text assembles to other bytes: vmovqqa for vmovdqa	bits 64 "rip_l: VMOVDQA ymm1, yword [rel rip_l]" c5fd6f0df8ffffff: goose-asm "vmovdqa ymm1,yword [rel 0x46ae0]", ndisasm "vmovqqa ymm1,yword [rel 0x46ae0]"
+another spelling (both assemble to the bytes): vmovqqu for vmovdqu	bits 64 "VMOVQQU ymm1, ymm2" c5fe6fca: goose-asm "vmovdqu ymm1,ymm2", ndisasm "vmovqqu ymm1,ymm2"
+another spelling (both assemble to the bytes): vmovqqu for vmovdqu	bits 64 "VMOVQQU ymm9, ymm10" c4417e6fca: goose-asm "vmovdqu ymm9,ymm10", ndisasm "vmovqqu ymm9,ymm10"
+another spelling (both assemble to the bytes): vmovqqu for vmovdqu	bits 64 "VMOVQQU ymm1, yword [rax+rcx*4+64]" c5fe6f4c8840: goose-asm "vmovdqu ymm1,yword [rax+rcx*4+0x40]", ndisasm "vmovqqu ymm1,yword [rax+rcx*4+0x40]"
+ndisasm's text assembles to other bytes: vmovqqu for vmovdqu	bits 64 "rip_l: VMOVQQU ymm1, yword [rel rip_l]" c5fe6f0df8ffffff: goose-asm "vmovdqu ymm1,yword [rel 0x46ce0]", ndisasm "vmovqqu ymm1,yword [rel 0x46ce0]"
+ndisasm's text assembles to other bytes: vmovqqu for vmovdqu	bits 64 "rip_l: VMOVQQU yword [rel rip_l], ymm2" c5fe7f15f8ffffff: goose-asm "vmovdqu yword [rel 0x46d40],ymm2", ndisasm "vmovqqu yword [rel 0x46d40],ymm2"
+ndisasm's text assembles to other bytes: vmovqqu for vmovdqu	bits 64 "rip_l: VMOVDQU ymm1, yword [rel rip_l]" c5fe6f0df8ffffff: goose-asm "vmovdqu ymm1,yword [rel 0x46de0]", ndisasm "vmovqqu ymm1,yword [rel 0x46de0]"
+another spelling (both assemble to the bytes): vmovntqq for vmovntdq	bits 64 "VMOVNTQQ yword [rax+64], ymm2" c5fde75040: goose-asm "vmovntdq yword [rax+0x40],ymm2", ndisasm "vmovntqq yword [rax+0x40],ymm2"
+another spelling (both assemble to the bytes): vmovntqq for vmovntdq	bits 64 "VMOVNTQQ yword [r9+64], ymm10" c4417de75140: goose-asm "vmovntdq yword [r9+0x40],ymm10", ndisasm "vmovntqq yword [r9+0x40],ymm10"
+another spelling (both assemble to the bytes): vmovntqq for vmovntdq	bits 64 "VMOVNTQQ yword [rax+rcx*4+64], ymm2" c5fde7548840: goose-asm "vmovntdq yword [rax+rcx*4+0x40],ymm2", ndisasm "vmovntqq yword [rax+rcx*4+0x40],ymm2"
+ndisasm's text assembles to other bytes: vmovntqq for vmovntdq	bits 64 "rip_l: VMOVNTQQ yword [rel rip_l], ymm2" c5fde715f8ffffff: goose-asm "vmovntdq yword [rel 0x47a00],ymm2", ndisasm "vmovntqq yword [rel 0x47a00],ymm2"
+ndisasm's text assembles to other bytes: vmovntqq for vmovntdq	bits 64 "rip_l: VMOVNTDQ yword [rel rip_l], ymm2" c5fde715f8ffffff: goose-asm "vmovntdq yword [rel 0x47aa0],ymm2", ndisasm "vmovntqq yword [rel 0x47aa0],ymm2"
 ndisasm decodes nothing: vpblendvb	bits 64 "VPBLENDVB xmm9, xmm10, xmm11, xmm12" c443294ccbc0: goose-asm "vpblendvb xmm9,xmm10,xmm11,xmm12", ndisasm "db 0xc4"
 ndisasm decodes nothing: vpblendvb	bits 64 "VPBLENDVB xmm9, xmm10, oword [r13+74565], xmm12" c443294c8d45230100c0: goose-asm "vpblendvb xmm9,xmm10,oword [r13+0x12345],xmm12", ndisasm "db 0xc4"
 ndisasm decodes nothing: vpblendvb	bits 64 "VPBLENDVB xmm9, xmm10, xmm11" c443314ccab0: goose-asm "vpblendvb xmm9,xmm9,xmm10,xmm11", ndisasm "db 0xc4"
@@ -401,7 +423,6 @@ ndisasm decodes nothing: vp2intersectq	bits 64 "VP2INTERSECTQ k2, xmm18, oword [
 ndisasm's text does not assemble: expecting ] at end of memory operand	bits 64 "TILELOADD tmm1, [rax+rcx*4+64]" c4e27b4b4c8840: goose-asm "tileloadd tmm1,[rax+rcx*4+0x40]", ndisasm "tileloadd tmm1,[rax+0x40,rcx*4]"
 ndisasm's text does not assemble: expecting ] at end of memory operand	bits 64 "TILELOADDT1 tmm1, [rax+rcx*4+64]" c4e2794b4c8840: goose-asm "tileloaddt1 tmm1,[rax+rcx*4+0x40]", ndisasm "tileloaddt1 tmm1,[rax+0x40,rcx*4]"
 ndisasm's text does not assemble: expecting ] at end of memory operand	bits 64 "TILESTORED [rax+rcx*4+64], tmm2" c4e27a4b548840: goose-asm "tilestored [rax+rcx*4+0x40],tmm2", ndisasm "tilestored [rax+0x40,rcx*4],tmm2"
-nasm's bytes are another instruction's (insns.dat has a second VMAXSH, with opcode 57 (map 5's 57 is no instruction))	bits 64 "VMAXSH xmm25, xmm18, {sae}" 6225361057ca: goose-asm "vmaxsh xmm25,xmm25,xmm18,{sae}", ndisasm "db 0x62"
 ndisasm decodes nothing: aand	bits 64 "AAND dword [rax], ecx" 660f38fc08: goose-asm "aand dword [rax],ecx", ndisasm "o16"
 ndisasm decodes nothing: ibts	bits 32 "IBTS cx, cx" 660fa7c9: goose-asm "ibts cx,cx", ndisasm "o16"
 ndisasm decodes nothing: ibts	bits 32 "IBTS ecx, ecx" 0fa7c9: goose-asm "ibts ecx,ecx", ndisasm "db 0x0f"
