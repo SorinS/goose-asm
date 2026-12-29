@@ -30,18 +30,53 @@ fn fail(what: const u8[:]) {
     failed += 1;
 }
 
+// hexs is bytes in hex, the first 256 of them and their count after that.
 fn hexs(b: const u8[:]) -> u8[>..] {
     var out: u8[>..] = [];
     for c, i in b {
+        if i == 256 {
+            format(out, " … (", b.len, " bytes)");
+            break;
+        }
         if i > 0 { out.push(' '); }
         format_int(out, c, 16, 2, '0');
     }
     return out;
 }
 
+// NasmCache keeps nasm's results by input: the corpus asks for many inputs
+// twice (a line alone and as a program of that line).
+root struct NasmCache {
+    keys:  u8[>..]                       = [],
+    outs:  u8[>..]                       = [],
+    index: dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
+    meta:  i64[>..]                      = [], // per entry: ok, where its bytes start, their length
+}
+
+var nasm_cache = NasmCache { .. };
+
 // run_nasm assembles text (a whole file) with nasm -f bin: the bytes, and
 // false when nasm rejected it.
 fn run_nasm(text: const u8[:]) -> u8[>..], bool {
+    let hit = nasm_cache.index.get(text);
+    if hit {
+        let m = hit * 3;
+        var cached: u8[>..] = [];
+        cached.append(nasm_cache.outs[nasm_cache.meta[m + 1]..nasm_cache.meta[m + 1] + nasm_cache.meta[m + 2]]);
+        return cached, nasm_cache.meta[m] == 1;
+    }
+    let out, ok = run_nasm_uncached(text);
+    let k0 = nasm_cache.keys.len;
+    nasm_cache.keys.append(text);
+    nasm_cache.index.insert(nasm_cache.keys[k0..], nasm_cache.meta.len / 3);
+    nasm_cache.meta.push(if ok { 1 } else { 0 });
+    nasm_cache.meta.push(nasm_cache.outs.len);
+    nasm_cache.meta.push(out.len);
+    nasm_cache.outs.append(out);
+    return out, ok;
+}
+
+fn run_nasm_uncached(text: const u8[:]) -> u8[>..], bool {
     var out: u8[>..] = [];
     let in_path = str(tmp, "/in.asm");
     let out_path = str(tmp, "/out.bin");
@@ -436,6 +471,333 @@ fn test_go_lists() {
         64);
     // A prefixed instruction before a branch, which must count its prefix.
     programs("RepPrefixProgram", ["BITS 64\nstart:\n  mov rcx, 4\n  xor eax, eax\n  rep stosb\n  dec rbx\n  jnz start\n  ret\n"], false);
+    // What 0.2.0's README listed as differences from nasm, each now nasm's
+    // bytes.
+    strict("README differences", ["push 0x80", "push 0xffff", "push 0x100", "push byte 0x80", "jmp [rax]", "call [rax]",
+        "push [rax]", "mov rax, [rel 0x1000]", "enter 0x100", "clzero eax", "invlpga eax, ecx", "monitor eax, ecx, edx",
+        "monitorx eax, ecx, edx", "umonitor eax", "jmpe 0x100", "shl ecx, cx", "shr eax, ecx", "rol rax, rcx",
+        "lea rax, 0x100", "hint_nop5 eax", "nop 0x1f, eax, ecx", "monitor", "jmp 0x10", "call 0x100", "mov eax, [rcx*2]",
+        "mov eax, [rcx*3]", "xchg eax, ebx", "xchg ebx, eax", "rep rep stosb", "repne finit", "{rex} add eax, ebx",
+        "mov eax, -7/2", "mov eax, -8 % 3", "mov rax, -8 >> 1", "mov rax, 1 << 65", "mov eax, -7 // 2", "mov eax, -7 %% 3",
+        "mov rax, -1 >>> 4", "mov eax, [0x1000]", "mov rax, [0x1000]"], 64);
+    strict("README differences 32", ["monitor ax, ecx, edx", "jmp 0x100", "mov eax, [0x1000]",
+        "push 0x80", "push word 0x80"], 32);
+    // The language: TIMES, data that is an expression, align with a fill,
+    // default rel, struc, floating-point constants, local labels, org,
+    // EQU, expressions.
+    programs("Language", [
+        "nop", "mov eax, 1", "mov rax, -1", "mov rax, 0x123456789", "add [rax], 5", "push 0x80", "push 0x100",
+        "push byte 0x80", "jmp [rax]", "call [rax]", "push [rax]", "mov eax, [rax+0]", "mov eax, [rcx*2]",
+        "mov eax, [rcx*3]", "mov rax, [rel 0x1000]", "enter 0x100", "enter 16, 3", "clzero eax",
+        "monitor eax, ecx, edx", "jmpe 0x100", "shl ecx, cx", "lea rax, 0x100", "rep rep stosb", "repne fninit",
+        "repne finit", "repz saveprevssp", "repne xcryptctr", "xchg eax, ebx", "lock add qword [eax], 1",
+        "imul eax, 10", "vaddps zmm0{k1}{z}, zmm1, [rax+0x40]", "mov ax, cs", "jmp $", "l: jmp l\nnop",
+        "jmp fwd\ntimes 200 nop\nfwd: ret", "mov rax, [fs:rax]", "mov eax, [eax*1+ecx]", "mov eax, [ecx+eax]",
+        "hint_nop5 eax", "nop 0x1f, eax, ecx", "default rel\nlea rax, msg\nmsg: db 1", "lea rax, msg\nmsg: db 1",
+        "mov eax, [msg]\nmsg: dd 1", "default rel\nmov eax, [msg]\nmsg: dd 1", "push msg\nmsg: db 1",
+        "mov rax, msg\nmsg: db 1", "mov eax, msg\nmsg: db 1", "add eax, msg\nmsg: db 1",
+        "add eax, end-start\nstart: nop\nend:", "dq handler, 5\nhandler: ret", "dd label - $\nlabel: nop",
+        "db 2*3, 'ab', \"cd\", `\\n`", "dw 'abc'", "dd 1.5, -2.0", "dq 3.14159265358979", "dt 1.5", "dw 1.5",
+        "times 3 db 1", "times 2 nop", "align 8\nnop", "align 8, db 0xCC\nnop", "db 1\nalign 4\ndb 2",
+        "x: equ 5\nmov eax, x", "mov eax, y\ny equ 7",
+        "struc pt\n.x: resd 1\n.y: resd 1\nendstruc\nmov eax, pt.y\nmov ecx, pt_size",
+        "mov eax, [rbx + pt.y]\nstruc pt\n.x: resd 1\n.y: resd 1\nendstruc",
+        "f: nop\n.loop: jmp .loop\ng: nop\n.loop: jmp .loop", "jmp 0x10", "jmp 0x100\njmp -1\ncall 0",
+        "mov eax, -7/2", "mov rax, 1 << 64", "mov rax, -8 >> 1", "mov eax, 10 // 3", "mov eax, -7 // 2",
+        "mov eax, -7 %% 3", "mov rax, -1 >>> 4", "bits 32\nmov eax, [0x1000]", "bits 32\nlea eax, [eax*2]",
+        "bits 32\npush msg\nmsg: db 1", "{rex} add eax, ebx", "{rex} add rax, rbx", "{rex} nop", "{rex} push rax",
+        "{rex} addps xmm0, xmm1", "{rex} fadd st0, st1",
+        "{rex} mov al, 1"
+    ], false);
+    // The preprocessor: %define with and without parameters, %xdefine,
+    // %idefine, %undef, %assign, %if and its family, %rep, %macro with
+    // counts, defaults, greedy parameters, %%labels, %rotate, contexts,
+    // string functions.
+    programs("Preprocessor", [
+        "%if 1 == 1 && 2 > 1\ndb 1\n%elif 1\ndb 2\n%else\ndb 3\n%endif",
+        "%assign x 3\n%rep x\ndb x\n%assign x x-1\n%endrep", "%macro m 2\ndb %1, %2, %0\n%endmacro\nm 1, 2",
+        "%macro m 1-3 7, 8\ndb %1, %2, %3\n%endmacro\nm 1\nm 1, 2", "%macro m 1+\ndb %1\n%endmacro\nm 1, 2, 3",
+        "%macro m 0\n%%l: jmp %%l\n%endmacro\nm\nm", "%define f(a,b) a+b\ndb f(1,2)",
+        "%define x 1\n%define x 2\ndb x", "%xdefine a 1\n%xdefine b a\n%undef a\n%define a 5\ndb b",
+        "%define a 1\n%define b a\n%undef a\n%define a 5\ndb b", "%idefine Foo 3\ndb FOO, foo",
+        "%macro m 0\nnop\n%endmacro\nlbl: m\njmp lbl", "%macro m 0\n%00: nop\n%endmacro\nlbl: m\njmp lbl",
+        "%define s 'abc'\n%strlen n s\ndb n", "%rep 3\ndb 1\n%exitrep\n%endrep",
+        "%ifidn a, a\ndb 1\n%endif\n%ifidni A, a\ndb 2\n%endif",
+        "%ifnum 5\ndb 1\n%endif\n%ifstr 'x'\ndb 2\n%endif\n%ifid x\ndb 3\n%endif", "%push ctx\n%$x: jmp %$x\n%pop",
+        "%define y 2\n%ifdef y\ndb 1\n%endif\n%ifndef z\ndb 2\n%endif",
+        "%macro m 1\n%rotate 1\ndb %1\n%endmacro\nm 5", "%define A 1\n%define B A %+ 2\ndb B",
+        "%assign x 0x10\ndb x\n%assign y x*2+1\ndb y",
+        "%define a a+1\n%assign x 1\ndb x", "%ifdef A B\ndb 1\n%endif\n%define B\n%ifdef A B\ndb 2\n%endif",
+        "%macro m 1\n%if %0 > 0\ndb %1\n%endif\n%endmacro\nm 4", "%macro m 2\ndb %2\n%endmacro\nm {1, 2}, 3",
+        "%define f(a) a\ndb f({1,2})", "%macro m 0\nm2\n%endmacro\n%macro m2 0\ndb 7\n%endmacro\nm",
+        "%assign x -1\ndb x", "%substr s 'abcd' 2,2\ndb s\n%strcat c 'ab', 'cd'\ndb c",
+        "%defstr s hello world\ndb s", "%macro m 1-*\ndb %0\n%rotate 1\ndb %1\n%endmacro\nm 1,2,3",
+        "%macro m 1\ndb %{1}\n%endmacro\nm 9", "%macro m 1\nj%+1 %%x\nnop\n%%x:\n%endmacro\nm z",
+        "%macro m 1\nj%-1 %%x\nnop\n%%x:\n%endmacro\nm z", "%rep 2\n%rep 2\ndb 1\n%endrep\ndb 2\n%endrep",
+        "%if 0\n%error bad\n%endif\ndb 1", "%warning careful\ndb 1", "%define NUMS 1, 2, 'ab', 3\ndb NUMS",
+        "%ifndef NO_X\ndb 1\n%else\ndb 2\n%endif", "%DEFINE V 'v1', 13, 0\ndb V",
+        "%macro m 2\n%ifidni %1, a\ndb 1\n%else\ndb %2\n%endif\n%endmacro\nm a, 5\nm b, 6",
+        "%macro pushall 1-*\n%rep %0\npush %1\n%rotate 1\n%endrep\n%endmacro\npushall rax, rbx, rcx",
+        "%assign i 0\n%rep 4\n%if i == 2\n%exitrep\n%endif\ndb i\n%assign i i+1\n%endrep",
+        "struc s1\n.a: resb 1\n.b: resw 1\nendstruc\ndb s1.b, s1_size",
+        "%define EMPTY\n%ifempty EMPTY\ndb 1\n%endif",
+        "%macro m 1\n%define %$x %1\n%endmacro\n%push\nm 5\ndb %$x\n%pop"
+    ], false);
+    // What nasm refuses, goose-asm refuses too.
+    program_rejects("Refused", ["{rex} mov al, ah", "{rex} vaddps xmm0, xmm1, xmm2", "%define a b\n%define b a\ndb a",
+        "%macro m 0\ndb %?\n%endmacro\nm", "%define f(x) x*2\n%define g f\ndb g(3)", "mov eax, -8%3", "mov eax, 7%-3",
+        "%include defs.inc", "%if 1", "%macro m 0", "%else", "times -1 nop", "jmp short $+200",
+        "%error stop here", "%ifdef 1\n%endif", "dw ', 'x"]);
+    // 16-bit code: a boot sector, far jumps and calls, segment registers,
+    // 16-bit addressing, a switch to 32-bit code.
+    programs16("Mode16", [
+
+        "org 0x7c00\nstart: cli\nxor ax, ax\nmov ds, ax\nmov ss, ax\nmov sp, 0x7c00\nsti\njmp short main\nmain: mov si, msg\ncall print\nhlt\njmp $\nprint: lodsb\nor al, al\njz .done\nmov ah, 0x0e\nint 0x10\njmp print\n.done: ret\nmsg: db \"hi\", 0\ntimes 510-($-$$) db 0\ndw 0xaa55",
+        "jmp 0x1234:0x5678", "call 0x10:0x20", "jmp far [bx]", "call far [si+4]", "push cs\npop ds\npush es\npop es",
+        "mov ax, [es:di]", "mov eax, [ebx+ecx*4]", "lgdt [gdtr]\ngdtr: dw 0\ndd 0",
+        "mov eax, cr0\nor al, 1\nmov cr0, eax\njmp 0x08:pm\npm: nop", "start: jmp start\ntimes 300 nop\njmp start",
+        "jcxz l\nl: nop", "loop l\nl: nop", "rep movsb\nrep movsw\nrep movsd", "in al, dx\nout 0x80, al",
+        "pushf\npopf\npusha\npopa\npushad\npopad", "retf\nretf 4\niret\niretd",
+        "mov word [bx], 0x1234\nmov dword [bx], 0x12345678", "db 0x66\nbits 32\nmov eax, 1\nbits 16\nmov ax, 1",
+        "bits 32\njmp 0x08:0x1000\nbits 16\njmp 0x08:0x1000", "lea ax, [bx+si+0x10]", "movzx eax, byte [bx]",
+        "enter 4, 0\nleave", "xchg ax, bx\nxchg eax, ebx", "call l\nl: ret",
+        "push 0x80\npush 0x1234\npush dword 0x12345678"
+    ]);
+    test_mode16_sweep();
+    test_relaxation();
+}
+
+// programs16 checks 16-bit programs against nasm.
+fn programs16(name: const u8[:], progs: const u8[:][:]) {
+    var pass = 0;
+    for src, i in progs {
+        let text = str("BITS 16\n", src, "\n");
+        let want, ok = run_nasm(text);
+        if !ok { fail(str(name, " prog ", i, ": nasm rejected it")); continue; }
+        let got, err = asm::assemble_program(text);
+        if err.len > 0 { fail(str(name, " prog ", i, ": ", err)); continue; }
+        if got != want { fail(str(name, " prog ", i, ":\n       mine ", hexs(got), "\n       nasm ", hexs(want))); continue; }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", progs.len, " programs match nasm");
+}
+
+// test_mode16_sweep assembles a line for each integer form of the table
+// whose operands have a 16-bit sample (16-bit registers and addressing), in
+// BITS 16, with nasm (in one run) and with goose-asm.
+fn test_mode16_sweep() {
+    var lines: u8[>..] = [];
+    var starts: i64[>..] = [];
+    for &f in asm::table() {
+        if f.operands.len > 3 || asm::flags_have(f.flags, "PSEUDO") { continue; }
+        var line: u8[>..] = [];
+        line.append(f.mnemonic);
+        var ok = true;
+        for o0, i in f.operands {
+            let s, good = sample16(asm::strip_mods(o0));
+            if !good { ok = false; break; }
+            line.append(if i == 0 { " " } else { ", " });
+            line.append(s);
+        }
+        if !ok { continue; }
+        // A line once: the table repeats some (cc forms, relaxed forms).
+        var dup = false;
+        for k in starts.len {
+            let e = if k + 1 < starts.len { starts[k + 1] } else { lines.len };
+            if lines[starts[k]..e] == line { dup = true; break; }
+        }
+        if dup { continue; }
+        starts.push(lines.len);
+        lines.append(line);
+    }
+    starts.push(lines.len);
+    // One nasm run for them all: each line between two labels and a table
+    // of their differences at the end, as the coverage sweep does; a line
+    // nasm refuses is taken out and the rest assembled again.
+    let n = starts.len - 1;
+    var ok: bool[>..] = [];
+    var at: i64[>..] = [];
+    var len: i64[>..] = [];
+    var loc: i64[>..] = [];
+    var buf: u8[>..] = [];
+    for i in n { ok.push(false); at.push(0); len.push(0); loc.push(0); }
+    var active: i64[>..] = [];
+    for i in n { active.push(i); }
+    let in_path = str(tmp, "/batch16.asm");
+    let out_path = str(tmp, "/batch16.bin");
+    for attempt in 50 {
+        if active.len == 0 { break; }
+        var text: u8[>..] = [];
+        text.append("BITS 16\n");
+        for i in active { format(text, "ls", i, ": ", lines[starts[i]..starts[i + 1]], "\nle", i, ":\n"); }
+        text.append("dd ");
+        for i, j in active {
+            if j > 0 { text.push(','); }
+            format(text, "le", i, "-ls", i);
+        }
+        text.push('\n');
+        delete_file(out_path);
+        if !write_file(in_path, text) { abort(str("cannot write ", in_path)); }
+        var c = process::Cmd { .. };
+        c.path.append(nasm);
+        process::args(c, ["nasm", "-f", "bin", "-o", out_path, in_path]);
+        c.stderr = process::STDOUT;
+        var msgs: u8[>..] = [];
+        var e: i64 = 0;
+        let code = process::output(c, msgs, e);
+        if e != 0 { abort(str("cannot run ", nasm, ": ", sys::error_text(e))); }
+        if code == 0 {
+            var out: u8[>..] = [];
+            if !read_file(out_path, out) { abort(str("cannot read ", out_path)); }
+            let tab = out.len - 4 * active.len;
+            var pos = 0;
+            for i, j in active {
+                let q = tab + 4 * j;
+                var m: i64 = 0;
+                for x in 4 { m |= (out[q + x] as i64) << (8 * x); }
+                ok[i] = true;
+                at[i] = buf.len;
+                len[i] = m;
+                loc[i] = pos;
+                buf.append(out[pos..pos + m]);
+                pos += m;
+            }
+            break;
+        }
+        // The lines nasm refused: line 2 + 2j is active entry j.
+        var bad = dictionary<i64, bool> {};
+        for m in split(msgs, '\n') {
+            let k = find(m, ".asm:");
+            if k < 0 { continue; }
+            var q = k + 5;
+            var ln = 0;
+            while q < m.len && m[q] >= '0' && m[q] <= '9' { ln = ln * 10 + (m[q] as i64 - '0'); q++; }
+            if !has_prefix_s(m[q..], ": error:") && !has_prefix_s(m[q..], ": fatal:") { continue; }
+            if ln >= 2 && (ln - 2) % 2 == 0 && (ln - 2) / 2 < active.len { bad.insert((ln - 2) / 2, true); }
+        }
+        if bad.count == 0 { abort(str("16-bit sweep: nasm failed and named no line:\n", msgs)); }
+        var kept: i64[>..] = [];
+        for i, j in active {
+            if !bad.contains(j) { kept.push(i); }
+        }
+        active.clear();
+        active.append(kept);
+    }
+    var same = 0;
+    var differ = 0;
+    var miss = 0;
+    var both = 0;
+    var extra = 0;
+    for i in n {
+        let src = lines[starts[i]..starts[i + 1]];
+        // At the address nasm's file had it, for a line whose bytes depend
+        // on it.
+        var l = asm::Listing { .. };
+        let err = asm::assemble_listing_at(l, str("BITS 16\n", src), loc[i]);
+        if !ok[i] && err.len > 0 { both++; continue; }
+        if !ok[i] { extra++; format(report, "EXTRA mode16  ", src, "  goose-asm ", hexs(l.bytes), "\n"); continue; }
+        let want = buf[at[i]..at[i] + len[i]];
+        if err.len > 0 { miss++; format(report, "MISS mode16  ", src, "  nasm ", hexs(want), "  goose-asm: ", err, "\n"); continue; }
+        if l.bytes != want { differ++; format(report, "DIFF mode16  ", src, "  got ", hexs(l.bytes), "  nasm ", hexs(want), "\n"); continue; }
+        same++;
+    }
+    print("     16-bit sweep: ", same + differ + miss, " lines nasm takes: ", same, " identical, ", differ, " differ, ", miss,
+          " refused; ", extra, " goose-asm takes that nasm refuses; ", both, " both refuse");
+    format(report, "16-bit sweep: ", same, " identical, ", differ, " differ, ", miss, " refused, ", extra, " extra, ", both, " both refuse\n");
+    if differ + miss + extra > 0 { fail(str("16-bit sweep: ", differ, " differ, ", miss, " refused, ", extra, " taken that nasm refuses")); }
+}
+
+// sample16 is a 16-bit mode operand for an operand type, false for none.
+fn sample16(o: const u8[:]) -> const u8[:], bool {
+    if o == "reg8" || o == "rm8" { return "bl", true; }
+    if o == "reg16" || o == "rm16" { return "cx", true; }
+    if o == "reg32" || o == "rm32" { return "ecx", true; }
+    if o == "mem" { return "[bx+si]", true; }
+    if o == "mem8" { return "byte [bx+si+4]", true; }
+    if o == "mem16" { return "word [bp+di]", true; }
+    if o == "mem32" { return "dword [bx]", true; }
+    if o == "imm" || o == "imm8" || o == "sbyteword16" || o == "sbytedword32" { return "7", true; }
+    if o == "imm16" { return "0x100", true; }
+    if o == "imm32" { return "0x12345", true; }
+    if o == "unity" { return "1", true; }
+    if o == "reg_al" { return "al", true; }
+    if o == "reg_ax" { return "ax", true; }
+    if o == "reg_eax" { return "eax", true; }
+    if o == "reg_cl" { return "cl", true; }
+    if o == "reg_cx" { return "cx", true; }
+    if o == "reg_ecx" { return "ecx", true; }
+    if o == "reg_dx" { return "dx", true; }
+    return "", false;
+}
+
+// program_rejects checks that nasm and goose-asm both refuse each program.
+fn program_rejects(name: const u8[:], progs: const u8[:][:]) {
+    var pass = 0;
+    for src in progs {
+        let want, ok = run_nasm(str("BITS 64\n", src, "\n"));
+        if ok {
+            fail(str(name, ": nasm takes ", asm::quoted(src), " (", hexs(want), ")"));
+            continue;
+        }
+        let got, err = asm::assemble_program(src);
+        if err.len == 0 {
+            fail(str(name, ": goose-asm takes ", asm::quoted(src), " (", hexs(got), "), which nasm refuses"));
+            continue;
+        }
+        pass++;
+    }
+    print("ok   ", name, ": ", pass, " of ", progs.len, " programs refused by both");
+}
+
+// test_relaxation assembles pseudo-random programs of labels, jumps and
+// calls between them, padding, align and data that names the labels, with
+// nasm and with goose-asm: the passes must settle every jump where nasm's
+// do.
+fn test_relaxation() {
+    var seed: u64 = 0x9E3779B97F4A7C15;
+    fn rnd(n: i64) -> i64 {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        return ((seed >> 11) % (n as u64)) as i64;
+    }
+    let jumps: const u8[:][8] = ["jmp", "jz", "jnz", "jc", "call", "jmp near", "ja", "jle"];
+    let pads: const i64[14] = [1, 2, 5, 17, 40, 60, 100, 120, 125, 126, 127, 128, 129, 200];
+    let aligns: const i64[6] = [2, 4, 8, 16, 32, 64];
+    var pass = 0;
+    var refused = 0;
+    let total = 300;
+    for n in total {
+        var src: u8[>..] = [];
+        let bits32 = rnd(4) == 0;
+        let nl = 2 + rnd(20);
+        for i in nl {
+            format(src, "L", i, ":\n");
+            for j in rnd(6) {
+                let k = rnd(100);
+                if k < 2 { format(src, "  jmp short L", rnd(nl), "\n"); }
+                else if k < 35 { format(src, "  ", jumps[rnd(jumps.len)], " L", rnd(nl), "\n"); }
+                else if k < 60 { format(src, "  times ", pads[rnd(pads.len)], " nop\n"); }
+                else if k < 72 { format(src, "  align ", aligns[rnd(aligns.len)], "\n"); }
+                else if k < 80 { format(src, "  dd L", rnd(nl), " - $\n"); }
+                else if k < 86 { format(src, "  dq L", rnd(nl), "\n"); }
+                else if k < 92 { format(src, "  mov eax, L", rnd(nl), " - L", rnd(nl), "\n"); }
+                else if bits32 { format(src, "  mov eax, [L", rnd(nl), "]\n"); }
+                else { format(src, "  lea rax, [rel L", rnd(nl), "]\n"); }
+            }
+        }
+        let want, ok = run_nasm(str("BITS ", if bits32 { 32 } else { 64 }, "\n", src));
+        let got, err = asm::assemble_program(str("BITS ", if bits32 { 32 } else { 64 }, "\n", src));
+        if !ok {
+            refused++;
+            if err.len == 0 { fail(str("Relaxation: goose-asm takes what nasm refuses:\n", src)); }
+            continue;
+        }
+        if err.len > 0 { fail(str("Relaxation: ", err, "\n", src)); continue; }
+        if got != want { fail(str("Relaxation: differs from nasm:\n", src, "       mine ", hexs(got), "\n       nasm ", hexs(want))); continue; }
+        pass++;
+    }
+    print("ok   Relaxation: ", pass, " of ", total - refused, " random programs match nasm (", refused, " refused by both)");
 }
 
 // The nasm side of the coverage sweep: every entry assembled by nasm, in
@@ -637,6 +999,8 @@ fn test_coverage_sweep() {
                 let q = find(rest, "\"");
                 key.append("token:");
                 key.append(rest[..q]);
+            } else if find(err, "APX") >= 0 {
+                key.append("APX (not encoded)");
             } else if find(err, "no matching") >= 0 {
                 key.append("no-match");
             } else {
@@ -872,7 +1236,10 @@ fn test_corpus(fixture: const u8[:]) {
             let osp = find(rest, " ");
             if rest[..osp] != "0" { continue; }
             src.append(unesc(rest[osp + 1..]));
-            format(text, "BITS 64\n", src, "\n");
+            // A program that starts with its own BITS needs no other (and so
+            // shares nasm's result with the line alone).
+            if has_prefix_s(src, "BITS 32\n") || has_prefix_s(src, "BITS 16\n") { format(text, src, "\n"); }
+            else { format(text, "BITS 64\n", src, "\n"); }
         } else {
             continue;
         }
