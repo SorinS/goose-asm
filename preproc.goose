@@ -55,6 +55,14 @@ struct SourceLine {
     depth: i64 = 0, // how deep the file is included: 0 for the buffer itself
     level: i64 = 0, // how deep in macro and %rep expansions the line was made: 0 for a line of a file
     event: i64 = -1, // the listed line (PreprocessResult.events) whose data the line's bytes are, -1 for none
+
+    // Where nasm's debug information puts the line (nasm's src_where): a
+    // file of the result's debug names (debug_file_name; 0 for none) and a
+    // line in it, from 1. A file's line is where it is, as %line has
+    // renumbered it; a macro's or a %rep's line is where its body was
+    // written, but in a .nolist macro, whose lines are the call's.
+    dbg_file: i64 = 0,
+    dbg_line: i64 = 0,
 }
 
 // A ListEvent is a line a listing shows, as nasm lists them: every line
@@ -80,6 +88,27 @@ root struct PreprocessResult {
     event_text: u8[>..]         = [],
     warns:      PreWarn[>..]    = [], // the preprocessor's warnings, in order
     warn_text:  u8[>..]         = [],
+    // The files debug information names (SourceLine.dbg_file): the input,
+    // each include by the path it was read from, each name a %line gave.
+    dbg_names:  u8[>..]         = [],
+    dbg_ends:   i64[>..]        = [],
+}
+
+// debug_file_name is debug file k of a result (SourceLine.dbg_file).
+fn debug_file_name(r: const PreprocessResult&, k: i64) -> const u8[:] {
+    if k <= 0 || k > r.dbg_ends.len { return ""; }
+    let start = if k == 1 { 0 } else { r.dbg_ends[k - 2] };
+    return r.dbg_names[start..r.dbg_ends[k - 1]];
+}
+
+// debug_file_id is the number of a debug file name, added if new.
+fn debug_file_id(r: PreprocessResult&, name: const u8[:]) -> i64 {
+    for k in r.dbg_ends.len {
+        if debug_file_name(r, k + 1) == name { return k + 1; }
+    }
+    r.dbg_names.append(name);
+    r.dbg_ends.push(r.dbg_names.len);
+    return r.dbg_ends.len;
 }
 
 // A PreWarn is a warning of the preprocessor's: the listing line it
@@ -175,7 +204,16 @@ struct Src {
     level:       i64         = 0,
     cond_base:   i64         = 0,     // an expansion: the conditionals open when it began
     nolist:      bool        = false, // an expansion a listing does not show
+    noline:      bool        = false, // a .nolist macro's expansion: its lines are where the call is, for debug information
     pre:         bool        = false, // a file included by the predefinitions (-p): its lines are assembled, not listed
+    // A file: where nasm's debug information puts its lines (%line can
+    // change it): the debug name, the last line's number, the lines a
+    // backslash joined to it and the step from one line to the next
+    // (nasm's where, lineskip and lineinc).
+    vname:       i64         = 0,
+    vline:       i64         = 0,
+    vskip:       i64         = 0,
+    vinc:        i64         = 1,
 }
 
 // A Ctx is a context of the context stack (%push): its name and number.
@@ -206,6 +244,7 @@ root struct Pre {
     store:      u8[>..]                       = [], // names, bodies, parameters and included files
     views:      const u8[:][>..]              = [], // macro bodies' lines, defaults, call parameters
     view_line:  i64[>..]                      = [], // per view, the number of the line it was written on (-1 for none)
+    view_file:  i64[>..]                      = [], // per view, the debug file it was written in (0 for none)
     sm:         SMac[>..]                     = [],
     sm_index:   dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {},
     sm_iindex:  dictionary<const u8[:], i64> = dictionary<const u8[:], i64> {}, // lower-case names of %idefines
@@ -238,6 +277,8 @@ root struct Pre {
     cur_mac:    i64                           = -1,    // the innermost macro expansion of the line being read (an index of src)
     cur_file:   bool                          = true,  // whether the line being read is a file's
     cur_lineno: i64                           = 0,     // its number, as a listing shows it (1-based)
+    cur_vfile:  i64                           = 0,     // its debug file (SourceLine.dbg_file)
+    main_vfile: i64                           = 0,     // the input's debug file: the predefinitions' lines are at its line 0
     event:      i64                           = -1,    // the listed line the emitted lines belong to
     cur_line:   i64                           = 0,     // the line being read's number, for __?LINE?__
     err:        u8[>..]                       = [],
@@ -486,7 +527,7 @@ let PD_IF = 24;      // the %if family: num holds the test
 let PD_ELIF = 25;    // the %elif family
 let PD_ELSE = 26;
 let PD_ENDIF = 27;
-let PD_IGNORED = 28; // %line: nothing to do
+let PD_LINE = 28;    // %line
 let PD_PRAGMA = 31;  // %pragma
 let PD_UNSUPPORTED = 29;
 let PD_DEFTOK = 30;
@@ -523,7 +564,7 @@ let pp_dirs: const PpDir[45] = [
     PpDir { "exitrep", PD_EXITREP, 0 }, PpDir { "include", PD_INCLUDE, 0 }, PpDir { "push", PD_PUSH, 0 },
     PpDir { "pop", PD_POP, 0 }, PpDir { "repl", PD_REPL, 0 }, PpDir { "error", PD_ERROR, 0 },
     PpDir { "fatal", PD_FATAL, 0 }, PpDir { "warning", PD_WARNING, 0 }, PpDir { "else", PD_ELSE, 0 },
-    PpDir { "endif", PD_ENDIF, 0 }, PpDir { "line", PD_IGNORED, 0 }, PpDir { "pragma", PD_PRAGMA, 0 },
+    PpDir { "endif", PD_ENDIF, 0 }, PpDir { "line", PD_LINE, 0 }, PpDir { "pragma", PD_PRAGMA, 0 },
     PpDir { "use", PD_UNSUPPORTED, 0 }, PpDir { "local", PD_UNSUPPORTED, 0 }, PpDir { "arg", PD_UNSUPPORTED, 0 },
     PpDir { "stacksize", PD_UNSUPPORTED, 0 }, PpDir { "clear", PD_UNSUPPORTED, 0 },
     PpDir { "defalias", PD_UNSUPPORTED, 0 }, PpDir { "undefalias", PD_UNSUPPORTED, 0 },
@@ -1118,9 +1159,22 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
             }
             let s .= p.src[k];
             line.clear();
-            org = SourceLine { file: s.file, line: s.line, included_at: s.included_at, depth: s.depth, level: 0 };
+            // nasm's line number (where.lineno), which %line may have
+            // changed: the line before's, the lines joined to it and the
+            // step.
+            s.vline = s.vline + s.vskip + s.vinc;
+            s.vskip = 0;
+            org = SourceLine { file: s.file, line: s.line, included_at: s.included_at, depth: s.depth, level: 0,
+                               dbg_file: s.vname, dbg_line: s.vline, .. };
+            if p.silent {
+                // The predefinitions' lines (and a pre-included file's),
+                // which nasm puts at the input's line 0.
+                org.dbg_file = p.main_vfile;
+                org.dbg_line = 0;
+            }
             p.cur_file = true;
-            p.cur_lineno = s.line + 1;
+            p.cur_lineno = s.vline;
+            p.cur_vfile = s.vname;
             if !line_class_ready {
                 line_class['\n'] = LC_NL;
                 line_class['%'] = LC_PCT;
@@ -1147,6 +1201,7 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
                 s.line++;
                 if l.len > 0 && l[l.len - 1] == '\\' && s.pos <= s.text.len {
                     line.append(l[..l.len - 1]);
+                    s.vskip += s.vinc;
                     continue;
                 }
                 line.append(l);
@@ -1172,6 +1227,22 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
         p.src[k].pos = s.pos + 1;
         org = s.org;
         org.level = s.level;
+        // Debug information puts the line where its body was written, but
+        // in a .nolist macro, where nasm keeps the call's place.
+        org.dbg_file = p.view_file[s.first + s.pos];
+        org.dbg_line = p.cur_lineno;
+        for &q in p.src {
+            if q.kind != SRC_FILE && q.noline {
+                org.dbg_file = q.org.dbg_file;
+                org.dbg_line = q.org.dbg_line;
+                break;
+            }
+        }
+        if p.silent {
+            org.dbg_file = p.main_vfile;
+            org.dbg_line = 0;
+        }
+        p.cur_vfile = org.dbg_file;
         line.clear();
         line.append(body);
         // The macro whose parameters the line may name: the innermost.
@@ -1255,10 +1326,76 @@ fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const Source
     p.event = r.events.len - 1;
 }
 
+// line_directive_of reports whether a line is %line, or a line marker
+// ("#" in the first column, then a number), and the text after the word
+// (or the '#').
+fn line_directive_of(raw: const u8[:]) -> bool, const u8[:] {
+    if raw[0] == '#' {
+        var i = 1;
+        while i < raw.len && (raw[i] == ' ' || raw[i] == '\t') { i++; }
+        if i < raw.len && raw[i] >= '0' && raw[i] <= '9' { return true, raw[1..]; }
+        return false, "";
+    }
+    var i = 0;
+    while i < raw.len && (raw[i] == ' ' || raw[i] == '\t') { i++; }
+    if raw.len - i < 5 || raw[i] != '%' || !equal_fold(raw[i + 1..i + 5], "line") { return false, ""; }
+    if raw.len > i + 5 && is_wordc(raw[i + 5]) { return false, ""; }
+    return true, raw[i + 5..];
+}
+
+// line_directive renumbers the file being read, as nasm's line_directive:
+// "NUMBER[+STEP|-STEP] [NAME]", NAME a string (anything after it ignored)
+// or the rest of the line; the next line is NUMBER + STEP.
+fn line_directive(p: Pre&, r: PreprocessResult&, args: const u8[:]) {
+    var k = p.src.len - 1;
+    while k >= 0 && p.src[k].kind != SRC_FILE { k--; }
+    if k < 0 { return; }
+    let a = strip_pp_comment(args);
+    var i = 0;
+    while i < a.len && (a[i] == ' ' || a[i] == '\t') { i++; }
+    let n0 = i;
+    while i < a.len && is_wordc(a[i]) { i++; }
+    let n, nok = read_number(a[n0..i]);
+    if !nok { return; }
+    var step: i64 = 1;
+    if i < a.len && (a[i] == '+' || a[i] == '-') {
+        let minus = a[i] == '-';
+        let s0 = i + 1;
+        var j = s0;
+        while j < a.len && is_wordc(a[j]) { j++; }
+        let m, mok = read_number(a[s0..j]);
+        if !mok { return; }
+        step = if minus { -m } else { m };
+        i = j;
+    }
+    let rest = trim_space(a[i..]);
+    let s .= p.src[k];
+    if rest.len > 0 {
+        let kt, e = pp_token(rest, 0);
+        var name: u8[>..] = [];
+        if kt == PT_STR && rest.len >= 2 && rest[e - 1] == rest[0] { unquote(name, rest[..e]); } else { name.append(rest); }
+        s.vname = debug_file_id(r, name);
+    }
+    s.vline = n;
+    s.vinc = step;
+}
+
 // process_line deals with one line.
 fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const SourceLine&) -> bool {
-    p.cur_line = org.line;
+    p.cur_line = if p.cur_file { p.cur_lineno - 1 } else { org.line };
     list_event(p, r, raw, org);
+    // %line (or a line marker, "# 12 \"x.c\"", in the first column), as
+    // nasm takes it: at once, whatever the conditionals say and in a body
+    // being collected, which does not keep it; in an expansion it does
+    // nothing.
+    if raw.len > 0 && (raw[0] == '#' || raw[0] == '%' || raw[0] == ' ' || raw[0] == '\t') {
+        let ld, lr = line_directive_of(raw);
+        if ld {
+            if p.cur_file { line_directive(p, r, lr); }
+            put(p, r, "", org);
+            return true;
+        }
+    }
     // (A line read from a file with a string it does not close: nasm's
     // tokenizer warns, in each of the paths below, first.)
     // A body being collected takes the lines up to its end, as they are.
@@ -1508,6 +1645,7 @@ fn collect_line(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const Sou
         let kept = keep(p, strip_pp_comment(line));
         p.views.push(kept);
         p.view_line.push(p.cur_lineno);
+        p.view_file.push(p.cur_vfile);
         put(p, r, "", org);
         return true;
     }
@@ -1663,12 +1801,14 @@ fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceL
         let kv = keep(p, v);
         p.views.push(kv);
         p.view_line.push(-1);
+        p.view_file.push(0);
     }
     var n = params.len;
     while mac.max >= 0 && n < mac.max && n >= mac.min && n - mac.min < mac.ndefaults {
         let dv = p.views[mac.defaults_at + (n - mac.min)];
         p.views.push(dv);
         p.view_line.push(-1);
+        p.view_file.push(0);
         n++;
     }
     p.mm[d].running += 1;
@@ -1678,7 +1818,8 @@ fn try_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceL
     sync_unique(p, r);
     p.src.push(Src {
         kind: SRC_MACRO, first: mac.body_at, count: mac.nbody, params_at: at, nparams: n, unique: p.unique,
-        label: kl, mname: kn, mac: d, org: org, level: level, cond_base: p.cond.len, nolist: mac.nolist, ..
+        label: kl, mname: kn, mac: d, org: org, level: level, cond_base: p.cond.len, nolist: mac.nolist,
+        noline: mac.nolist, ..
     });
     p.unique++;
     return true, true;
@@ -2164,7 +2305,6 @@ fn directive<R>(p: Pre&, r: PreprocessResult&, d: i64, num: i64, kw: const u8[:]
         pp_warn(p, r, org, str(msg, " [-w+user]"), false);
         return true;
     }
-    if d == PD_IGNORED { return true; }
     return pp_fail(p, r, org, str("`", lkw, "' is not supported"));
 }
 
@@ -2297,6 +2437,7 @@ fn start_macro(p: Pre&, r: const PreprocessResult&, num: i64, lkw: const u8[:], 
             let kv = keep(p, v);
             p.views.push(kv);
             p.view_line.push(-1);
+            p.view_file.push(0);
         }
     }
     let ndefaults = p.views.len - defaults_at;
@@ -2349,16 +2490,27 @@ fn include<R>(p: Pre&, r: PreprocessResult&, arg: const u8[:], org: const Source
     let depth = org.depth + 1;
     if depth > MAX_INCLUDE_DEPTH { return pp_fail(p, r, org, str("%include nested more than ", MAX_INCLUDE_DEPTH, " deep")); }
     let t0 = p.store.len;
+    // The path the file was read from, which debug information names: the
+    // name, or the path the resolver gives after a NUL ("\0inc/x.inc", for
+    // a file it found in an include directory).
+    var path: u8[>..] = [];
+    path.append(name);
     {
         let rerr = R(name, p.store);
-        if rerr.len > 0 { return pp_fail(p, r, org, str("unable to open include file ", quoted(name), ": ", rerr)); }
+        if rerr.len > 0 && rerr[0] == 0 {
+            path.clear();
+            path.append(rerr[1..]);
+        } else if rerr.len > 0 {
+            return pp_fail(p, r, org, str("unable to open include file ", quoted(name), ": ", rerr));
+        }
     }
     r.file_names.append(name);
     r.file_ends.push(r.file_names.len);
     let fk = r.file_ends.len;
     // Every line of an include is reported at the outermost %include.
     let at = if org.depth == 0 { org.line } else { org.included_at };
-    p.src.push(Src { kind: SRC_FILE, text: p.store[t0..], file: fk, included_at: at, depth: depth, pre: p.silent, .. });
+    let vk = debug_file_id(r, path);
+    p.src.push(Src { kind: SRC_FILE, text: p.store[t0..], file: fk, included_at: at, depth: depth, pre: p.silent, vname: vk, .. });
     return true;
 }
 
@@ -2430,6 +2582,7 @@ fn preprocess_into(r: PreprocessResult&, src: const u8[:]) -> u8[>..] {
 
 fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: const u8[:]) -> u8[>..] {
     predefine(p);
+    p.main_vfile = debug_file_id(r, p.file_name);
     if predefs.len > 0 {
         p.silent = true;
         // A line of the predefinitions that isn't a directive (nasm's
@@ -2441,7 +2594,7 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
         }
         p.silent = false;
     }
-    p.src.push(Src { kind: SRC_FILE, text: src, file: 0, .. });
+    p.src.push(Src { kind: SRC_FILE, text: src, file: 0, vname: p.main_vfile, .. });
     if !run(p, r, R) {
         clear_result(r);
         return copy(p.err);
@@ -2467,6 +2620,8 @@ fn clear_result(r: PreprocessResult&) {
     r.file_ends.clear();
     r.events.clear();
     r.event_text.clear();
+    r.dbg_names.clear();
+    r.dbg_ends.clear();
 }
 
 // preprocess runs the preprocessor over a whole program: the text, and an
