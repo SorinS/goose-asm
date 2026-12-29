@@ -2,9 +2,9 @@
 
 An x86 and x86-64 assembler for [Goose](https://github.com/aardappel/goose),
 written in Goose. It reads NASM's language, its preprocessor included, and
-writes a flat binary byte for byte as `nasm -f bin` does, or a relocatable
-ELF64 object byte for byte as `nasm -f elf64` does, with nasm's warnings
-and a listing in nasm's format. NASM's own instruction table, `insns.dat`,
+writes a flat binary, an ELF64 object or a COFF object for Windows byte for
+byte as `nasm -f bin`, `-f elf64`, `-f win64` and `-f win32` do, with
+nasm's warnings and a listing in nasm's format. NASM's own instruction table, `insns.dat`,
 drives it: its macros are expanded as nasm's `preinsns.pl` expands them,
 forms are picked as nasm's matcher picks them and encoded as nasm's encoder
 encodes them.
@@ -12,7 +12,7 @@ encodes them.
 | | | |
 |---|---|---|
 | `asm` | the library | single instructions, whole programs and their listings, the preprocessor, the per-line entry points an editor uses |
-| `goose-asm` | the command | `goose-asm [-f bin\|elf64] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [-i dir] file.asm` |
+| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [-i dir] file.asm` |
 
 ## Using it
 
@@ -26,11 +26,22 @@ bin/goose-asm -E -i inc prog.asm            # the preprocessed text
 bin/goose-asm -f elf64 examples/elf/hello.asm && cc examples/elf/hello.o -o hello   # an object to link
 ```
 
-`-f bin`, a flat binary, is the default, as it is nasm's; `-f elf64` writes
-a relocatable ELF64 object for the system linker (`make example-elf` links
-and runs [examples/elf](examples/elf) with the C library). Without `-o`
-the output is the input's name without its extension, with `.o` for an
-object (`goose-asm.out` where that would be the input itself). `-d NAME[=VALUE]` (or `-D`) defines
+The output formats, as nasm names them:
+
+| `-f` | what | in | for |
+|---|---|---|---|
+| `bin` (the default) | a flat binary: the sections laid out as nasm's `outbin`, `org` | 64-bit mode (`BITS` to change) | boot sectors, kernels, firmware, shellcode, emulators |
+| `elf64` | a relocatable ELF64 object (`.o`) | 64-bit mode | Linux, the BSDs: `cc`, `ld` (bfd, gold, lld) |
+| `win64` | a COFF object for x64 Windows (`.obj`) | 64-bit mode | `link`, `lld-link` |
+| `win32` | a COFF object for x86 Windows (`.obj`) | 32-bit mode | `link`, `lld-link` |
+
+`make example-elf` links and runs [examples/elf](examples/elf) with the C
+library; `make example-win` links [examples/win](examples/win) into PE
+executables with lld-link. Without `-o` the output is the input's name
+without its extension, with `.o` for ELF and `.obj` for COFF
+(`goose-asm.out` where that would be the input itself). A COFF object
+holds the time it was made and the input's name, as nasm's does;
+`--reproducible` leaves both out, as nasm's does. `-d NAME[=VALUE]` (or `-D`) defines
 a macro before the first line, `-u NAME` (or `-U`) undefines one, `-p
 FILE` (or `-P`) includes a file first. `%include` and `incbin` look in the
 current directory, then in each `-i` (or `-I`) directory. `-l FILE`
@@ -145,6 +156,17 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   flat binary lays them out as nasm's `outbin` does: `.text` first, the
   progbits sections in the order they appear, each at its aligned start,
   the nobits ones after them.
+- **COFF objects** for Windows, as nasm's `outcoff` writes them: sections
+  in the order they were made (`.text` last when no directive named it,
+  as nasm makes it in its last pass), with the `code`, `data`, `rdata`,
+  `bss`, `info` and `align=` attributes and the known names' defaults
+  (`.pdata` and `.xdata` for win64), long names in the string table; the
+  symbol table (`.file`, the sections with their auxiliary records,
+  `.absolut`, the symbols in nasm's order, `function` symbols, `@feat.00`
+  for win32); relocations with their addends in the field (win64's
+  `ADDR64`, `ADDR32`, `ADDR32NB` for `wrt ..imagebase` and by default in
+  `.pdata` and `.xdata`, `REL32`; win32's `DIR32` and `REL32`, a 64-bit
+  address zero-extended); `export` (`.drectve`) and `safeseh` (`.sxdata`).
 - **ELF64 objects**, as nasm's `outelf` writes them: its section order and
   alignments, `.note.GNU-stack` as declared, the symbol table (the file,
   the sections, locals in the order they are defined, then the globals,
@@ -242,10 +264,11 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   difference, and each line goose-asm refuses that nasm takes, is written
   to a report.
 - **Objects**: every program of the corpus that goose-asm assembles is also
-  assembled as an ELF64 object, by goose-asm and by `nasm -f elf64`, and
-  the two objects and the two listings compared byte for byte; so are the
-  baseline's object cases (sections, symbols of every kind, relocations,
-  warnings, prefixes) and [examples/elf](examples/elf).
+  assembled as an ELF64 and a win64 object (and each 32-bit one as a win32
+  object), by goose-asm and by nasm, and the objects and the listings
+  compared byte for byte; so are the baseline's object cases (sections,
+  symbols of every kind, relocations, warnings, prefixes, exports) and the
+  examples.
 - **Linking**: `make example-elf` links examples/elf with the C library and
   runs it: `main` calling `puts` through the PLT, functions C calls that
   call C back and use its data through the GOT, their own data in every
@@ -253,7 +276,7 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   variable, and a position-dependent program with 32-bit absolute
   addresses.
 - **The regression baseline** (`make test`) holds goose-asm to its recorded
-  results for all 45,239 cases, the sweep's lines among them: bytes, error
+  results for all 45,255 cases, the sweep's lines among them: bytes, error
   messages, listings, objects, preprocessor output.
 
 ### Results
@@ -267,7 +290,9 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
 | branch sizes, 300 random programs | all identical | all identical |
 | corpus | 1,481 assembled: 1,473 identical, none different, 8 nasm refuses; nasm takes 1 that goose-asm refuses (`resb -1`) | 1,409 identical, 24 differ, 48 nasm refuses; 2.14 takes 171 that goose-asm refuses |
 | the corpus as ELF64 objects | 768 objects, all identical, and all 768 listings | 733 of 747 identical, 674 listings; 23 more 2.14 refuses |
-| the baseline's object cases, examples/elf | 9 of 9 and 3 of 3 identical, listings too | 3 of 3 examples identical |
+| the corpus as win64 objects | 767 objects, all identical, and all 767 listings; goose-asm refuses 1 (`loop 0x10`, where nasm writes the instruction without its field) | 732 of 746 identical, 673 listings; 23 more 2.14 refuses; the rest differ where 2.14 encodes otherwise or keeps an unused extern |
+| the corpus as win32 objects (its 32-bit lines and programs) | 178 objects, all identical, and all 178 listings | 173 of 176 identical, 153 listings; 2 more 2.14 refuses |
+| the baseline's object cases, examples/elf and examples/win | 18 of 18 and 5 of 5 identical, listings too | 5 of 5 examples identical |
 
 **Programs**: the [BareMetal](https://github.com/ReturnInfinity/BareMetal)
 exokernel (32 files, 6,669 lines of NASM), assembled as its build.sh does,
@@ -279,13 +304,16 @@ bootloader [Pure64](https://github.com/ReturnInfinity/Pure64), 16-, 32- and
 
 **Objects**: the 257 assembly files the compiler
 [goose-goose](https://github.com/SorinS/goose-goose) writes for its tests
-(`tests/b1`, `tests/bench`) assemble with `-f elf64` to nasm 3.02's objects
-byte for byte. examples/elf, linked by GCC 14.1 and by clang 17, each with
+(`tests/b1`, `tests/bench`) assemble with `-f elf64`, and with `-f win64`,
+to nasm 3.02's objects byte for byte. examples/elf, linked by GCC 14.1 and by clang 17, each with
 ld.bfd, ld.gold and ld.lld 17, as position-independent executables and not
 (Ubuntu 20.04, x86-64): all 30 programs link and run correctly. Against
 nasm 2.14.02 the objects that differ do so where nasm 3 changed: 2.14 keeps
 an extern nothing uses, aligns a section declared with attributes but no
 `align=` to its default rather than to 1, and lacks some of 3's warnings.
+examples/win, linked by lld-link against import libraries llvm-dlltool
+makes, gives a PE32+ and a PE32 executable; running them needs Windows
+(`goose-asm-win-remote.sh` in the scripts runs them on a Windows machine).
 
 The integer forms not encoded are APX's (REX2, and EVEX's map 4 with the
 new data destinations, `{nf}`, `{zu}`, `ccmp` and `ctest`), which nasm 3.02
@@ -389,7 +417,13 @@ Against nasm 3.02, these and no others:
   `reloc-*` ones, which are off by default).
 - **Errors** name the statement (`asm "mov eax, foo": undefined symbol
   "foo"`) where nasm names the file and line; a program nasm refuses is
-  refused, but the message is goose-asm's.
+  refused, but the message is goose-asm's. A warning in a macro's
+  expansion is given at the call's line, without the `... from macro`
+  lines nasm writes after it.
+- **COFF**: a branch to a number with an 8-bit field (`loop 0x10`) is
+  refused, where nasm writes the instruction without the field; a label
+  in a `.text` no directive named is an undefined external, as nasm makes
+  it, so name `.text` (`section .text`) in a Windows program.
 - **Extensions**: goose-asm takes `wrt ..gotpcrel` in an ELF64 object as
   `..got` (the name nasm gives it in Mach-O), and a bare `gprefix _` (and
   the other prefix directives) as well as the bracketed `[gprefix _]`, which
@@ -447,9 +481,20 @@ preprocessor, and the report records where 2.14 does otherwise:
 
 ## What is missing
 
-- **Output formats**: a flat binary and ELF64 objects; no ELF32 or x32,
-  COFF (win32, win64), Mach-O, OMF (`obj`), `as86`, `aout`, `dbg` or `ith`
-  and `srec`; no debug information (`-g`, DWARF, STABS), no map file.
+- **Output formats**: a flat binary, ELF64 and COFF (win64, win32)
+  objects; no Mach-O (`macho64`, `macho32`), ELF32 or x32, DJGPP COFF
+  (`coff`), OMF (`obj`), `as86`, `aout`, `dbg`, `ith` or `srec`; no debug
+  information (`-g`, DWARF, STABS, CodeView), no map file. `macho64`, which
+  Intel Macs and Rosetta run, would take a writer like the COFF one
+  (nasm's `outmacho`): `__TEXT`/`__DATA` sections named from nasm's table,
+  one `LC_SEGMENT_64` with them, `LC_SYMTAB` and `LC_DYSYMTAB` with the
+  symbols sorted local, defined external, undefined, nasm's choice of
+  relocation (`X86_64_RELOC_BRANCH`, `SIGNED` and its `_1`/`_2`/`_4`,
+  `UNSIGNED`, `GOT_LOAD`, `GOT`, `TLV`, `SUBTRACTOR` pairs) against symbols
+  or sections as nasm picks, `wrt ..gotpcrel` and `..tlvp`, and the
+  `subsections_via_symbols` and `no_dead_strip` directives.
+- **COFF**: COMDAT sections (`comdat=`), `wrt ..symtab`, CodeView debug
+  information.
 - **Sections**: `follows=` and `vfollows=` in a flat binary.
 - **APX**: no REX2, no `r16`-`r31`, no EVEX-promoted integer forms (the new
   data destinations, `{nf}`, `{zu}`, `ccmp` and `ctest`), no `push2`,
@@ -524,6 +569,7 @@ make test           # the tests under the JIT at -O0, -O2 and --debug, and the e
 make test-native    # the tests built with the C compiler (GOOSE_CC)
 make difftest       # against nasm (NASM=path; REPORT=file for the list of differences), about a minute
 make example-elf    # examples/elf linked (CC, LINKFLAGS) and run: Linux x86-64
+make example-win    # examples/win linked into PE executables (LLD_LINK, DLLTOOL)
 make bench          # the speed against nasm
 make baseline       # rewrite the regression baseline and insns.exp after an intended change (read the diff)
 ```
@@ -540,7 +586,7 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
   64-bit-only forms refused in 32-bit mode, single lines against a buffer's
   labels, quoting and number parsing, a listing against nasm's, a
   pre-included file (`-p`), the symbol prefixes, `..gotpcrel`.
-- `test/regression.goose`: the 45,239 cases of the baseline.
+- `test/regression.goose`: the 45,255 cases of the baseline.
 - `test/sweep.goose`: the coverage sweep's lines, which the difftest and
   the regression baseline both use.
 - `test/difftest.goose`: against nasm, as above.
@@ -568,10 +614,12 @@ preproc.goose                 nasm's preprocessor
 program.goose                 programs: statements, passes, labels, directives, data, warnings
 sections.goose                sections, their attributes, and the flat binary's layout (nasm's outbin)
 elf.goose                     ELF64 objects (nasm's outelf): sections, symbols, relocations
+coff.goose                    COFF objects for win64 and win32 (nasm's outcoff)
 listing.goose                 the listing in nasm's format
 tools/goose-asm.goose         the command
 examples/                     hello.asm, assembled, listed and checked by hello.goose
 examples/elf/                 programs to link with the C library (make example-elf)
+examples/win/                 programs to link against kernel32 (make example-win)
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
 test/nasm/                    the difftest's reports, per nasm version

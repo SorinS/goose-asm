@@ -3058,6 +3058,64 @@ DIFF LST elf64 "section .tbss\nglobal a:function\nglobal b\na: resd 1\nb: resd 1
      9                                  global e:data 4
     10 00000004 06000000                e: dd 6
 
+DIFF LST elf64 "osabi 3\nglobal f\n%macro m 0\n%%x: nop\n%endmacro\nf: m\nm"
+     got
+     1                                  osabi 3
+     2                                  global f
+     3                                  %macro m 0
+     4                                  %%x: nop
+     5                                  %endmacro
+     6                                  f: m
+     6                              <1> f: 
+     4 00000000 90                  <1> %%x: nop
+     7                                  m
+     4 00000001 90                  <1> %%x: nop
+
+     nasm
+     1                                  osabi 3
+     2                                  global f
+     3                                  %macro m 0
+     4                                  %%x: nop
+     5                                  %endmacro
+     6                                  f: m
+     6                              <1> f: 
+     6 00000000 90                  <1> %%x: nop
+     7                                  m
+     7 00000001 90                  <1> %%x: nop
+
+OBJ O win64 nasm refuses "default rel\nglobal main:function\nglobal data_sym\nextern printf\nextern unused_ext\nsection .data\nmsg: db \"hi %d\", 10, 0\ndata_sym: dd 5\n.loc: dq main\nsection .text\nmain:\n    sub rsp, 40\n    lea rcx, [msg]\n    mov edx, 42\n    call printf\n    mov rax, [data_sym]\n    add rsp, 40\n    ret\nhelper equ 5\nsection .rdata\ntbl: dq main, msg\n    dd tbl wrt ..imagebase\nsection .bss\nbuf: resb 64\nsection .averyverylongname\ndb 1\ncommon cbuf 16"
+OBJ LST win64 nasm refuses "default rel\nglobal main:function\nglobal data_sym\nextern printf\nextern unused_ext\nsection .data\nmsg: db \"hi %d\", 10, 0\ndata_sym: dd 5\n.loc: dq main\nsection .text\nmain:\n    sub rsp, 40\n    lea rcx, [msg]\n    mov edx, 42\n    call printf\n    mov rax, [data_sym]\n    add rsp, 40\n    ret\nhelper equ 5\nsection .rdata\ntbl: dq main, msg\n    dd tbl wrt ..imagebase\nsection .bss\nbuf: resb 64\nsection .averyverylongname\ndb 1\ncommon cbuf 16"
+OBJ O win64 nasm refuses "default rel\nglobal f1:function\nglobal f2\nexport f1\nexport f2\nexport f1\nextern ext\nsection .text code align=32\nf1: call ext\n    lea rax, [rel 0x1000]\n    jmp 0x2000\nf2: ret\nsection .pdata rdata align=4\n    dd f1, f2, xd\nsection .xdata\nxd: db 1, 0, 0, 0\nsection .mydata data align=64\n    dq f1, ext\n    dd f2 wrt ..imagebase\nsection .info info\n    db \"hello\"\nsection .bss2 bss\n    resb 100\nsection .text\n    sectalign 64\n    nop\n    align 16\n    ret\nsection .rdata\n    dq 1.5"
+OBJ LST win64 nasm refuses "default rel\nglobal f1:function\nglobal f2\nexport f1\nexport f2\nexport f1\nextern ext\nsection .text code align=32\nf1: call ext\n    lea rax, [rel 0x1000]\n    jmp 0x2000\nf2: ret\nsection .pdata rdata align=4\n    dd f1, f2, xd\nsection .xdata\nxd: db 1, 0, 0, 0\nsection .mydata data align=64\n    dq f1, ext\n    dd f2 wrt ..imagebase\nsection .info info\n    db \"hello\"\nsection .bss2 bss\n    resb 100\nsection .text\n    sectalign 64\n    nop\n    align 16\n    ret\nsection .rdata\n    dq 1.5"
+DIFF LST elf64 "%macro m 0\nnop\n%endmacro\nf: m\ng m\nh:m"
+     got
+     1                                  %macro m 0
+     2                                  nop
+     3                                  %endmacro
+     4                                  f: m
+     4                              <1> f: 
+     2 00000000 90                  <1> nop
+     5                                  g m
+     5                              <1> g :
+     2 00000001 90                  <1> nop
+     6                                  h:m
+     6                              <1> h:
+     2 00000002 90                  <1> nop
+
+     nasm
+     1                                  %macro m 0
+     2                                  nop
+     3                                  %endmacro
+     4                                  f: m
+     4                              <1> f: 
+     4 00000000 90                  <1> nop
+     5                                  g m
+     5                              <1> g :
+     5 00000001 90                  <1> nop
+     6                                  h:m
+     6                              <1> h:
+     6 00000002 90                  <1> nop
+
 DIFF LST elf64 "db 0x7fff, \"hi\", 'ABCDEFGH'\ntimes 2 db 300\nadd al, 256\npush 0x100000000\nrep rep stosb\nlock add eax, [rax]\nfoo\ndb\nmov eax, [es:rbx]\nmov eax, [5]\n%if 1\n%else junk\n%else\n%endif\ndw 99999999999999999999\nsection .data\nresb 4"
      got
      1 00000000 FF6869414243444546-     db 0x7fff, "hi", 'ABCDEFGH'
@@ -3743,9 +3801,9 @@ MISS L32 "vcvtph2bf8s"
 MISS P "BITS 32\nvcvtph2bf8s"
      nasm 
      goose-asm: asm "vcvtph2bf8s": no matching encoding form
-corpus objects: 4 of 8 identical, listings 1 of 8
+corpus objects: 10 of 14 identical, listings 5 of 14
 corpus: 1481 assembled by goose-asm, 48 rejected by nasm, 1409 match, 24 differ; 171 taken by nasm and refused by goose-asm
-ELF LISTING "BITS 64\nmov rax, [0x1000]\n"
+OBJ elf64 LISTING "BITS 64\nmov rax, [0x1000]\n"
      got
      1                                  BITS 64
      2 00000000 488B042500100000        mov rax, [0x1000]
@@ -3755,7 +3813,7 @@ ELF LISTING "BITS 64\nmov rax, [0x1000]\n"
      1                                  BITS 64
      2 00000000 488B042500100000        mov rax, [0x1000]
 
-ELF LISTING "BITS 64\nadd rax, 0x80000000\n"
+OBJ elf64 LISTING "BITS 64\nadd rax, 0x80000000\n"
      got
      1                                  BITS 64
      2 00000000 480500000080            add rax, 0x80000000
@@ -3767,7 +3825,7 @@ ELF LISTING "BITS 64\nadd rax, 0x80000000\n"
      2          ******************       warning: signed dword immediate exceeds bounds [-w+number-overflow]
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nadd al, 256\n"
+OBJ elf64 LISTING "BITS 64\nadd al, 256\n"
      got
      1                                  BITS 64
      2 00000000 0400                    add al, 256
@@ -3778,7 +3836,7 @@ ELF LISTING "BITS 64\nadd al, 256\n"
      2 00000000 0400                    add al, 256
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nmov ax, 0x10000\n"
+OBJ elf64 LISTING "BITS 64\nmov ax, 0x10000\n"
      got
      1                                  BITS 64
      2 00000000 66B80000                mov ax, 0x10000
@@ -3789,7 +3847,7 @@ ELF LISTING "BITS 64\nmov ax, 0x10000\n"
      2 00000000 66B80000                mov ax, 0x10000
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nmov eax, -1>>1\n"
+OBJ elf64 LISTING "BITS 64\nmov eax, -1>>1\n"
      got
      1                                  BITS 64
      2 00000000 B8FFFFFFFF              mov eax, -1>>1
@@ -3800,7 +3858,7 @@ ELF LISTING "BITS 64\nmov eax, -1>>1\n"
      2 00000000 B8FFFFFFFF              mov eax, -1>>1
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nmov eax, -7/2\n"
+OBJ elf64 LISTING "BITS 64\nmov eax, -7/2\n"
      got
      1                                  BITS 64
      2 00000000 B8FCFFFFFF              mov eax, -7/2
@@ -3811,7 +3869,7 @@ ELF LISTING "BITS 64\nmov eax, -7/2\n"
      2 00000000 B8FCFFFFFF              mov eax, -7/2
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nmov eax, '123456789'\n"
+OBJ elf64 LISTING "BITS 64\nmov eax, '123456789'\n"
      got
      1                                  BITS 64
      2 00000000 B831323334              mov eax, '123456789'
@@ -3824,7 +3882,7 @@ ELF LISTING "BITS 64\nmov eax, '123456789'\n"
      2          ******************       warning: character constant too long [-w+other]
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nmov rax, [rax*0]\n"
+OBJ elf64 LISTING "BITS 64\nmov rax, [rax*0]\n"
      got
      1                                  BITS 64
      2 00000000 488B042500000000        mov rax, [rax*0]
@@ -3834,7 +3892,7 @@ ELF LISTING "BITS 64\nmov rax, [rax*0]\n"
      1                                  BITS 64
      2 00000000 488B042500000000        mov rax, [rax*0]
 
-ELF LISTING "BITS 64\nmov rax, [rel 0x1000]\n"
+OBJ elf64 LISTING "BITS 64\nmov rax, [rel 0x1000]\n"
      got
      1                                  BITS 64
      2 00000000 488B042500100000        mov rax, [rel 0x1000]
@@ -3845,7 +3903,7 @@ ELF LISTING "BITS 64\nmov rax, [rel 0x1000]\n"
      2 00000000 488B042500100000        mov rax, [rel 0x1000]
      2          ******************       warning: absolute address can not be RIP-relative [-w+other]
 
-ELF LISTING "BITS 64\nmov rax, [REL 0x10]\n"
+OBJ elf64 LISTING "BITS 64\nmov rax, [REL 0x10]\n"
      got
      1                                  BITS 64
      2 00000000 488B042510000000        mov rax, [REL 0x10]
@@ -3856,7 +3914,7 @@ ELF LISTING "BITS 64\nmov rax, [REL 0x10]\n"
      2 00000000 488B042510000000        mov rax, [REL 0x10]
      2          ******************       warning: absolute address can not be RIP-relative [-w+other]
 
-ELF LISTING "BITS 64\nmov byte [rax], 0x100\n"
+OBJ elf64 LISTING "BITS 64\nmov byte [rax], 0x100\n"
      got
      1                                  BITS 64
      2 00000000 C60000                  mov byte [rax], 0x100
@@ -3867,7 +3925,7 @@ ELF LISTING "BITS 64\nmov byte [rax], 0x100\n"
      2 00000000 C60000                  mov byte [rax], 0x100
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nmov qword [rax], 0x80000000\n"
+OBJ elf64 LISTING "BITS 64\nmov qword [rax], 0x80000000\n"
      got
      1                                  BITS 64
      2 00000000 48C70000000080          mov qword [rax], 0x80000000
@@ -3879,10 +3937,10 @@ ELF LISTING "BITS 64\nmov qword [rax], 0x80000000\n"
      2          ******************       warning: signed dword immediate exceeds bounds [-w+number-overflow]
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF DIFF "BITS 64\nmovsx eax, ax\n"
+OBJ elf64 DIFF "BITS 64\nmovsx eax, ax\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nmovsx eax, ax\n"
+OBJ elf64 LISTING "BITS 64\nmovsx eax, ax\n"
      got
      1                                  BITS 64
      2 00000000 98                      movsx eax, ax
@@ -3891,10 +3949,10 @@ ELF LISTING "BITS 64\nmovsx eax, ax\n"
      1                                  BITS 64
      2 00000000 0FBFC0                  movsx eax, ax
 
-ELF DIFF "BITS 64\nmovsx ax, al\n"
+OBJ elf64 DIFF "BITS 64\nmovsx ax, al\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nmovsx ax, al\n"
+OBJ elf64 LISTING "BITS 64\nmovsx ax, al\n"
      got
      1                                  BITS 64
      2 00000000 6698                    movsx ax, al
@@ -3903,10 +3961,10 @@ ELF LISTING "BITS 64\nmovsx ax, al\n"
      1                                  BITS 64
      2 00000000 660FBEC0                movsx ax, al
 
-ELF DIFF "BITS 64\ncrc32 eax, word [eax]\n"
+OBJ elf64 DIFF "BITS 64\ncrc32 eax, word [eax]\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\ncrc32 eax, word [eax]\n"
+OBJ elf64 LISTING "BITS 64\ncrc32 eax, word [eax]\n"
      got
      1                                  BITS 64
      2 00000000 6766F20F38F100          crc32 eax, word [eax]
@@ -3915,7 +3973,7 @@ ELF LISTING "BITS 64\ncrc32 eax, word [eax]\n"
      1                                  BITS 64
      2 00000000 6667F20F38F100          crc32 eax, word [eax]
 
-ELF LISTING "BITS 64\npshufd xmm0, xmm1, 300\n"
+OBJ elf64 LISTING "BITS 64\npshufd xmm0, xmm1, 300\n"
      got
      1                                  BITS 64
      2 00000000 660F70C12C              pshufd xmm0, xmm1, 300
@@ -3926,7 +3984,7 @@ ELF LISTING "BITS 64\npshufd xmm0, xmm1, 300\n"
      2 00000000 660F70C12C              pshufd xmm0, xmm1, 300
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nblcfill r9, [rax]\n"
+OBJ elf64 LISTING "BITS 64\nblcfill r9, [rax]\n"
      got
      1                                  BITS 64
      2 00000000 8FE9B00108              blcfill r9, [rax]
@@ -3936,10 +3994,10 @@ ELF LISTING "BITS 64\nblcfill r9, [rax]\n"
      1                                  BITS 64
      2 00000000 8FE9B00108              blcfill r9, [rax]
 
-ELF DIFF "BITS 64\nlock rep stosb\n"
+OBJ elf64 DIFF "BITS 64\nlock rep stosb\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nlock rep stosb\n"
+OBJ elf64 LISTING "BITS 64\nlock rep stosb\n"
      got
      1                                  BITS 64
      2 00000000 F0F3AA                  lock rep stosb
@@ -3950,7 +4008,7 @@ ELF LISTING "BITS 64\nlock rep stosb\n"
      2 00000000 F3F0AA                  lock rep stosb
      2          ******************       warning: instruction is not lockable [-w+lock]
 
-ELF LISTING "BITS 64\nlock\n"
+OBJ elf64 LISTING "BITS 64\nlock\n"
      got
      1                                  BITS 64
      2 00000000 F0                      lock
@@ -3961,7 +4019,7 @@ ELF LISTING "BITS 64\nlock\n"
      2 00000000 F0                      lock
      2          ******************       warning: instruction is not lockable [-w+lock]
 
-ELF LISTING "BITS 64\ndb 256\n"
+OBJ elf64 LISTING "BITS 64\ndb 256\n"
      got
      1                                  BITS 64
      2 00000000 00                      db 256
@@ -3972,7 +4030,7 @@ ELF LISTING "BITS 64\ndb 256\n"
      2 00000000 00                      db 256
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\ndb\n"
+OBJ elf64 LISTING "BITS 64\ndb\n"
      got
      1                                  BITS 64
      2                                  db
@@ -3983,10 +4041,10 @@ ELF LISTING "BITS 64\ndb\n"
      2                                  db
      2          ******************       warning: no operand for data declaration [-w+other]
 
-ELF DIFF "BITS 64\nextern printf\n"
+OBJ elf64 DIFF "BITS 64\nextern printf\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 04 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 01 00 00 00 00 00 00 1b 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0b 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 01 00 00 00 00 00 00 30 00 00 00 00 00 00 00 03 00 00 00 02 00 00 00 08 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 … (416 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 04 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 01 00 00 00 00 00 00 1b 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 0b 00 00 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 60 01 00 00 00 00 00 00 48 00 00 00 00 00 00 00 03 00 00 00 02 00 00 00 08 00 00 00 00 00 00 00 18 00 00 00 00 00 00 00 … (448 bytes)
-ELF LISTING "BITS 64\ntimes 4 nop\n"
+OBJ elf64 LISTING "BITS 64\ntimes 4 nop\n"
      got
      1                                  BITS 64
      2 00000000 90<rep 4h>              times 4 nop
@@ -3995,7 +4053,7 @@ ELF LISTING "BITS 64\ntimes 4 nop\n"
      1                                  BITS 64
      2 00000000 90<rept>                times 4 nop
 
-ELF LISTING "BITS 64\n  jmp e127\n  resb 127\ne127:\n  jmp e128\n  resb 128\ne128:\n  ret\n"
+OBJ elf64 LISTING "BITS 64\n  jmp e127\n  resb 127\ne127:\n  jmp e128\n  resb 128\ne128:\n  ret\n"
      got
      1                                  BITS 64
      2 00000000 EB7F                      jmp e127
@@ -4020,7 +4078,7 @@ ELF LISTING "BITS 64\n  jmp e127\n  resb 127\ne127:\n  jmp e128\n  resb 128\ne12
      7                                  e128:
      8 00000106 C3                        ret
 
-ELF LISTING "BITS 64\nb128:\n  resb 126\n  jmp b128\nb129:\n  resb 127\n  jmp b129\n"
+OBJ elf64 LISTING "BITS 64\nb128:\n  resb 126\n  jmp b128\nb129:\n  resb 127\n  jmp b129\n"
      got
      1                                  BITS 64
      2                                  b128:
@@ -4043,7 +4101,7 @@ ELF LISTING "BITS 64\nb128:\n  resb 126\n  jmp b128\nb129:\n  resb 127\n  jmp b1
      6          ******************       warning: uninitialized space declared in non-BSS section `.text': zeroing [-w+other]
      7 000000FF E97CFFFFFF                jmp b129
 
-ELF LISTING "BITS 64\nbuf resb 8\nbuf2 resw 2\nbuf3 resd 1\nbuf4 resq 1\nbuf5 rest 1\nbuf6 reso 1\nbuf7 resy 1\nbuf8 resz 1\n  lea rax, [rel buf8]\n"
+OBJ elf64 LISTING "BITS 64\nbuf resb 8\nbuf2 resw 2\nbuf3 resd 1\nbuf4 resq 1\nbuf5 rest 1\nbuf6 reso 1\nbuf7 resy 1\nbuf8 resz 1\n  lea rax, [rel buf8]\n"
      got
      1                                  BITS 64
      2 00000000 ????????????????        buf resb 8
@@ -4084,7 +4142,7 @@ ELF LISTING "BITS 64\nbuf resb 8\nbuf2 resw 2\nbuf3 resd 1\nbuf4 resq 1\nbuf5 re
      9          ******************       warning: uninitialized space declared in non-BSS section `.text': zeroing [-w+other]
     10 00000092 488D05B9FFFFFF            lea rax, [rel buf8]
 
-ELF LISTING "BITS 64\n  nop\n  align 8\n  nop\n  alignb 4\n  db 1\n  align 16\n  ret\n"
+OBJ elf64 LISTING "BITS 64\n  nop\n  align 8\n  nop\n  alignb 4\n  db 1\n  align 16\n  ret\n"
      got
      1                                  BITS 64
      2 00000000 90                        nop
@@ -4106,7 +4164,7 @@ ELF LISTING "BITS 64\n  nop\n  align 8\n  nop\n  alignb 4\n  db 1\n  align 16\n 
      7 0000000D 90<rept>                  align 16
      8 00000010 C3                        ret
 
-ELF LISTING "BITS 64\n  times 4 nop\n"
+OBJ elf64 LISTING "BITS 64\n  times 4 nop\n"
      got
      1                                  BITS 64
      2 00000000 90<rep 4h>                times 4 nop
@@ -4115,7 +4173,7 @@ ELF LISTING "BITS 64\n  times 4 nop\n"
      1                                  BITS 64
      2 00000000 90<rept>                  times 4 nop
 
-ELF LISTING "BITS 64\n%ifdef A\n  nop\n%elifdef B\n  nop\n%else\n  int3\n%elifdef A\n  hlt\n%endif\n"
+OBJ elf64 LISTING "BITS 64\n%ifdef A\n  nop\n%elifdef B\n  nop\n%else\n  int3\n%elifdef A\n  hlt\n%endif\n"
      got
      1                                  BITS 64
      2                                  %ifdef A
@@ -4142,10 +4200,10 @@ ELF LISTING "BITS 64\n%ifdef A\n  nop\n%elifdef B\n  nop\n%else\n  int3\n%elifde
      9                                    hlt
     10                                  %endif
 
-ELF DIFF "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax\n"
+OBJ elf64 DIFF "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 06 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c0 01 00 00 00 00 00 00 28 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 f0 01 00 00 00 00 00 00 2c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (688 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 06 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 c0 01 00 00 00 00 00 00 28 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 f0 01 00 00 00 00 00 00 2c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (688 bytes)
-ELF LISTING "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax\n"
+OBJ elf64 LISTING "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax\n"
      got
      1                                  BITS 16
      2 00000000 EA78563412                jmp 0x1234:0x5678
@@ -4178,7 +4236,7 @@ ELF LISTING "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov a
     13 00000021 B810000000              pm: mov eax, 0x10
     14 00000026 8ED8                      mov ds, ax
 
-ELF LISTING "BITS 64\nsection .data\nmsg: db \"hi\"\nsection .text\n_start: mov eax, msg\n  ret\nsection .bss\nbuf: resb 16\nsection .text\n  mov eax, buf\n"
+OBJ elf64 LISTING "BITS 64\nsection .data\nmsg: db \"hi\"\nsection .text\n_start: mov eax, msg\n  ret\nsection .bss\nbuf: resb 16\nsection .text\n  mov eax, buf\n"
      got
      1                                  BITS 64
      2                                  section .data
@@ -4203,7 +4261,7 @@ ELF LISTING "BITS 64\nsection .data\nmsg: db \"hi\"\nsection .text\n_start: mov 
      9                                  section .text
     10 00000006 B8[00000000]              mov eax, buf
 
-ELF LISTING "BITS 64\n%macro m 1-3 7, 8\n  db %1, %2, %3\n%endmacro\n  m 1\n  m 1, 2\n  m 1, 2, 3\n"
+OBJ elf64 LISTING "BITS 64\n%macro m 1-3 7, 8\n  db %1, %2, %3\n%endmacro\n  m 1\n  m 1, 2\n  m 1, 2, 3\n"
      got
      1                                  BITS 64
      2                                  %macro m 1-3 7, 8
@@ -4228,7 +4286,7 @@ ELF LISTING "BITS 64\n%macro m 1-3 7, 8\n  db %1, %2, %3\n%endmacro\n  m 1\n  m 
      7                                    m 1, 2, 3
      7 00000006 010203              <1>  db %1, %2, %3
 
-ELF LISTING "BITS 64\n%macro loopit 1\n%%top:\n  dec %1\n  jnz %%top\n%endmacro\n  loopit ecx\n  loopit edx\n"
+OBJ elf64 LISTING "BITS 64\n%macro loopit 1\n%%top:\n  dec %1\n  jnz %%top\n%endmacro\n  loopit ecx\n  loopit edx\n"
      got
      1                                  BITS 64
      2                                  %macro loopit 1
@@ -4261,10 +4319,10 @@ ELF LISTING "BITS 64\n%macro loopit 1\n%%top:\n  dec %1\n  jnz %%top\n%endmacro\
      8 00000004 FFCA                <1>  dec %1
      8 00000006 75FC                <1>  jnz %%top
 
-ELF DIFF "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep\n"
+OBJ elf64 DIFF "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep\n"
+OBJ elf64 LISTING "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep\n"
      got
      1                                  BITS 64
      2                                  %assign i 0
@@ -4344,7 +4402,7 @@ ELF LISTING "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\
      9 00000005 05                  <1>  db i
      9                              <1> %assign i i + 1
 
-ELF LISTING "BITS 64\n%macro j 1\n  j%+1 %%skip\n  nop\n%%skip:\n  j%-1 %%back\n%%back:\n%endmacro\n  j z\n"
+OBJ elf64 LISTING "BITS 64\n%macro j 1\n  j%+1 %%skip\n  nop\n%%skip:\n  j%-1 %%back\n%%back:\n%endmacro\n  j z\n"
      got
      1                                  BITS 64
      2                                  %macro j 1
@@ -4377,7 +4435,7 @@ ELF LISTING "BITS 64\n%macro j 1\n  j%+1 %%skip\n  nop\n%%skip:\n  j%-1 %%back\n
      9 00000003 7500                <1>  j%-1 %%back
      9                              <1> %%back:
 
-ELF LISTING "BITS 64\n%macro m 0\n  m\n%endmacro\n  m\n"
+OBJ elf64 LISTING "BITS 64\n%macro m 0\n  m\n%endmacro\n  m\n"
      got
      1                                  BITS 64
      2                                  %macro m 0
@@ -4396,7 +4454,7 @@ ELF LISTING "BITS 64\n%macro m 0\n  m\n%endmacro\n  m\n"
      5                              <1>  m
      5          ******************  <1>  warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF LISTING "BITS 64\n  db 1, \\\n     2\n"
+OBJ elf64 LISTING "BITS 64\n  db 1, \\\n     2\n"
      got
      1                                  BITS 64
      2 00000000 0102                      db 1,      2
@@ -4405,10 +4463,10 @@ ELF LISTING "BITS 64\n  db 1, \\\n     2\n"
      1                                  BITS 64
      3 00000000 0102                      db 1,      2
 
-ELF DIFF "BITS 32\nPBNDKB\n"
+OBJ elf64 DIFF "BITS 32\nPBNDKB\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 32\nPBNDKB\n"
+OBJ elf64 LISTING "BITS 32\nPBNDKB\n"
      got
      1                                  BITS 32
      2 00000000 0F01C7                  PBNDKB
@@ -4418,10 +4476,10 @@ ELF LISTING "BITS 32\nPBNDKB\n"
      2                                  PBNDKB
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF DIFF "BITS 64\nUIRET\n"
+OBJ elf64 DIFF "BITS 64\nUIRET\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nUIRET\n"
+OBJ elf64 LISTING "BITS 64\nUIRET\n"
      got
      1                                  BITS 64
      2 00000000 F30F01EC                UIRET
@@ -4431,7 +4489,7 @@ ELF LISTING "BITS 64\nUIRET\n"
      2                                  UIRET
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF LISTING "BITS 64\ndb 0x7fff, \"hi\", 'ABCDEFGH'\n"
+OBJ elf64 LISTING "BITS 64\ndb 0x7fff, \"hi\", 'ABCDEFGH'\n"
      got
      1                                  BITS 64
      2 00000000 FF6869414243444546-     db 0x7fff, "hi", 'ABCDEFGH'
@@ -4444,7 +4502,7 @@ ELF LISTING "BITS 64\ndb 0x7fff, \"hi\", 'ABCDEFGH'\n"
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
      2 00000009 4748               
 
-ELF LISTING "BITS 32\ndw 0q7, 9999999999999999999999\n"
+OBJ elf64 LISTING "BITS 32\ndw 0q7, 9999999999999999999999\n"
      got
      1                                  BITS 32
      2 00000000 0700FFFF                dw 0q7, 9999999999999999999999
@@ -4457,7 +4515,7 @@ ELF LISTING "BITS 32\ndw 0q7, 9999999999999999999999\n"
      2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndb -2147483649\n"
+OBJ elf64 LISTING "BITS 32\ndb -2147483649\n"
      got
      1                                  BITS 32
      2 00000000 FF                      db -2147483649
@@ -4468,7 +4526,7 @@ ELF LISTING "BITS 32\ndb -2147483649\n"
      2 00000000 FF                      db -2147483649
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndd 0xff, 9999999999999999999999, 0x7fff\n"
+OBJ elf64 LISTING "BITS 32\ndd 0xff, 9999999999999999999999, 0x7fff\n"
      got
      1                                  BITS 32
      2 00000000 FF000000FFFF3FB2FF-     dd 0xff, 9999999999999999999999, 0x7fff
@@ -4483,7 +4541,7 @@ ELF LISTING "BITS 32\ndd 0xff, 9999999999999999999999, 0x7fff\n"
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
      2 00000009 7F0000             
 
-ELF LISTING "BITS 32\ndw 0x7fffffff\n"
+OBJ elf64 LISTING "BITS 32\ndw 0x7fffffff\n"
      got
      1                                  BITS 32
      2 00000000 FFFF                    dw 0x7fffffff
@@ -4494,7 +4552,7 @@ ELF LISTING "BITS 32\ndw 0x7fffffff\n"
      2 00000000 FFFF                    dw 0x7fffffff
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndb 0q7, 0x100, 'A'\n"
+OBJ elf64 LISTING "BITS 32\ndb 0q7, 0x100, 'A'\n"
      got
      1                                  BITS 32
      2 00000000 070041                  db 0q7, 0x100, 'A'
@@ -4505,7 +4563,7 @@ ELF LISTING "BITS 32\ndb 0q7, 0x100, 'A'\n"
      2 00000000 070041                  db 0q7, 0x100, 'A'
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\ndw 0x10000, --1\n"
+OBJ elf64 LISTING "BITS 64\ndw 0x10000, --1\n"
      got
      1                                  BITS 64
      2 00000000 00000100                dw 0x10000, --1
@@ -4516,7 +4574,7 @@ ELF LISTING "BITS 64\ndw 0x10000, --1\n"
      2 00000000 00000100                dw 0x10000, --1
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndd 0x7fffffffffffffff\n"
+OBJ elf64 LISTING "BITS 32\ndd 0x7fffffffffffffff\n"
      got
      1                                  BITS 32
      2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
@@ -4527,7 +4585,7 @@ ELF LISTING "BITS 32\ndd 0x7fffffffffffffff\n"
      2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndb 0t12, 0xff, 0x80000000\n"
+OBJ elf64 LISTING "BITS 32\ndb 0t12, 0xff, 0x80000000\n"
      got
      1                                  BITS 32
      2 00000000 0CFF00                  db 0t12, 0xff, 0x80000000
@@ -4538,7 +4596,7 @@ ELF LISTING "BITS 32\ndb 0t12, 0xff, 0x80000000\n"
      2 00000000 0CFF00                  db 0t12, 0xff, 0x80000000
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndw -2147483649, 9999999999999999999999\n"
+OBJ elf64 LISTING "BITS 32\ndw -2147483649, 9999999999999999999999\n"
      got
      1                                  BITS 32
      2 00000000 FFFFFFFF                dw -2147483649, 9999999999999999999999
@@ -4553,7 +4611,7 @@ ELF LISTING "BITS 32\ndw -2147483649, 9999999999999999999999\n"
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\ndw 0x7f, 0x80000000, 1fh\n"
+OBJ elf64 LISTING "BITS 64\ndw 0x7f, 0x80000000, 1fh\n"
      got
      1                                  BITS 64
      2 00000000 7F0000001F00            dw 0x7f, 0x80000000, 1fh
@@ -4564,7 +4622,7 @@ ELF LISTING "BITS 64\ndw 0x7f, 0x80000000, 1fh\n"
      2 00000000 7F0000001F00            dw 0x7f, 0x80000000, 1fh
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndw 0x7f, 0x100000000\n"
+OBJ elf64 LISTING "BITS 32\ndw 0x7f, 0x100000000\n"
      got
      1                                  BITS 32
      2 00000000 7F000000                dw 0x7f, 0x100000000
@@ -4575,7 +4633,7 @@ ELF LISTING "BITS 32\ndw 0x7f, 0x100000000\n"
      2 00000000 7F000000                dw 0x7f, 0x100000000
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndw 9999999999999999999999\n"
+OBJ elf64 LISTING "BITS 32\ndw 9999999999999999999999\n"
      got
      1                                  BITS 32
      2 00000000 FFFF                    dw 9999999999999999999999
@@ -4588,7 +4646,7 @@ ELF LISTING "BITS 32\ndw 9999999999999999999999\n"
      2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\nLOADALL286\n"
+OBJ elf64 LISTING "BITS 64\nLOADALL286\n"
      got
      1                                  BITS 64
      2 00000000 0F05                    LOADALL286
@@ -4598,10 +4656,10 @@ ELF LISTING "BITS 64\nLOADALL286\n"
      1                                  BITS 64
      2 00000000 0F05                    LOADALL286
 
-ELF DIFF "BITS 64\nCLUI\n"
+OBJ elf64 DIFF "BITS 64\nCLUI\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nCLUI\n"
+OBJ elf64 LISTING "BITS 64\nCLUI\n"
      got
      1                                  BITS 64
      2 00000000 F30F01EE                CLUI
@@ -4611,7 +4669,7 @@ ELF LISTING "BITS 64\nCLUI\n"
      2                                  CLUI
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF LISTING "BITS 64\ndb -2147483649, 0x10000\n"
+OBJ elf64 LISTING "BITS 64\ndb -2147483649, 0x10000\n"
      got
      1                                  BITS 64
      2 00000000 FF00                    db -2147483649, 0x10000
@@ -4624,7 +4682,7 @@ ELF LISTING "BITS 64\ndb -2147483649, 0x10000\n"
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\ndw -2147483649, 0o17, $\n"
+OBJ elf64 LISTING "BITS 64\ndw -2147483649, 0o17, $\n"
      got
      1                                  BITS 64
      2 00000000 FFFF0F00[0000]          dw -2147483649, 0o17, $
@@ -4635,7 +4693,7 @@ ELF LISTING "BITS 64\ndw -2147483649, 0o17, $\n"
      2 00000000 FFFF0F00[0000]          dw -2147483649, 0o17, $
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndd 9999999999999999999999, $, 'a,b'\n"
+OBJ elf64 LISTING "BITS 32\ndd 9999999999999999999999, $, 'a,b'\n"
      got
      1                                  BITS 32
      2 00000000 FFFF3FB2[00000000]-     dd 9999999999999999999999, $, 'a,b'
@@ -4650,7 +4708,7 @@ ELF LISTING "BITS 32\ndd 9999999999999999999999, $, 'a,b'\n"
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
      2 00000008 612C6200           
 
-ELF LISTING "BITS 32\ndb 0x7fff, 'a,b'\n"
+OBJ elf64 LISTING "BITS 32\ndb 0x7fff, 'a,b'\n"
      got
      1                                  BITS 32
      2 00000000 FF612C62                db 0x7fff, 'a,b'
@@ -4661,10 +4719,10 @@ ELF LISTING "BITS 32\ndb 0x7fff, 'a,b'\n"
      2 00000000 FF612C62                db 0x7fff, 'a,b'
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF DIFF "BITS 32\nsetssbsy\n"
+OBJ elf64 DIFF "BITS 32\nsetssbsy\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 32\nsetssbsy\n"
+OBJ elf64 LISTING "BITS 32\nsetssbsy\n"
      got
      1                                  BITS 32
      2 00000000 F30F01E8                setssbsy
@@ -4674,10 +4732,10 @@ ELF LISTING "BITS 32\nsetssbsy\n"
      2                                  setssbsy
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF DIFF "BITS 64\nENDBR64\n"
+OBJ elf64 DIFF "BITS 64\nENDBR64\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nENDBR64\n"
+OBJ elf64 LISTING "BITS 64\nENDBR64\n"
      got
      1                                  BITS 64
      2 00000000 F30F1EFA                ENDBR64
@@ -4687,7 +4745,7 @@ ELF LISTING "BITS 64\nENDBR64\n"
      2                                  ENDBR64
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF LISTING "BITS 32\ndw ', ''\n"
+OBJ elf64 LISTING "BITS 32\ndw ', ''\n"
      got
      1                                  BITS 32
      2 00000000 2C20                    dw ', ''
@@ -4698,7 +4756,7 @@ ELF LISTING "BITS 32\ndw ', ''\n"
      2 00000000 2C20                    dw ', ''
      2          ******************       warning: unterminated string [-w+other]
 
-ELF LISTING "BITS 32\ndw 0x7f, 0x7fffffffffffffff\n"
+OBJ elf64 LISTING "BITS 32\ndw 0x7f, 0x7fffffffffffffff\n"
      got
      1                                  BITS 32
      2 00000000 7F00FFFF                dw 0x7f, 0x7fffffffffffffff
@@ -4709,7 +4767,7 @@ ELF LISTING "BITS 32\ndw 0x7f, 0x7fffffffffffffff\n"
      2 00000000 7F00FFFF                dw 0x7f, 0x7fffffffffffffff
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\ndd 0x7fffffffffffffff\n"
+OBJ elf64 LISTING "BITS 64\ndd 0x7fffffffffffffff\n"
      got
      1                                  BITS 64
      2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
@@ -4720,10 +4778,10 @@ ELF LISTING "BITS 64\ndd 0x7fffffffffffffff\n"
      2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
 
-ELF DIFF "BITS 64\nMONITORQ\n"
+OBJ elf64 DIFF "BITS 64\nMONITORQ\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 64\nMONITORQ\n"
+OBJ elf64 LISTING "BITS 64\nMONITORQ\n"
      got
      1                                  BITS 64
      2 00000000 0F01C8                  MONITORQ
@@ -4733,7 +4791,7 @@ ELF LISTING "BITS 64\nMONITORQ\n"
      2                                  MONITORQ
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF LISTING "BITS 64\ndw 0xffffffff, 0xff\n"
+OBJ elf64 LISTING "BITS 64\ndw 0xffffffff, 0xff\n"
      got
      1                                  BITS 64
      2 00000000 FFFFFF00                dw 0xffffffff, 0xff
@@ -4744,7 +4802,7 @@ ELF LISTING "BITS 64\ndw 0xffffffff, 0xff\n"
      2 00000000 FFFFFF00                dw 0xffffffff, 0xff
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndd 0x10000, 'a,b', 0x7fffffffffffffff\n"
+OBJ elf64 LISTING "BITS 32\ndd 0x10000, 'a,b', 0x7fffffffffffffff\n"
      got
      1                                  BITS 32
      2 00000000 00000100612C6200FF-     dd 0x10000, 'a,b', 0x7fffffffffffffff
@@ -4757,7 +4815,7 @@ ELF LISTING "BITS 32\ndd 0x10000, 'a,b', 0x7fffffffffffffff\n"
      2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
      2 00000009 FFFFFF             
 
-ELF LISTING "BITS 32\ndw 0x7fffffffffffffff\n"
+OBJ elf64 LISTING "BITS 32\ndw 0x7fffffffffffffff\n"
      got
      1                                  BITS 32
      2 00000000 FFFF                    dw 0x7fffffffffffffff
@@ -4768,7 +4826,7 @@ ELF LISTING "BITS 32\ndw 0x7fffffffffffffff\n"
      2 00000000 FFFF                    dw 0x7fffffffffffffff
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndb 0x80, 0h1f, 0x7fffffff\n"
+OBJ elf64 LISTING "BITS 32\ndb 0x80, 0h1f, 0x7fffffff\n"
      got
      1                                  BITS 32
      2 00000000 801FFF                  db 0x80, 0h1f, 0x7fffffff
@@ -4779,7 +4837,7 @@ ELF LISTING "BITS 32\ndb 0x80, 0h1f, 0x7fffffff\n"
      2 00000000 801FFF                  db 0x80, 0h1f, 0x7fffffff
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 64\ndw --1, 'ABCDEFGH', 0x7fffffffffffffff\n"
+OBJ elf64 LISTING "BITS 64\ndw --1, 'ABCDEFGH', 0x7fffffffffffffff\n"
      got
      1                                  BITS 64
      2 00000000 010041424344454647-     dw --1, 'ABCDEFGH', 0x7fffffffffffffff
@@ -4792,7 +4850,7 @@ ELF LISTING "BITS 64\ndw --1, 'ABCDEFGH', 0x7fffffffffffffff\n"
      2 00000009 48FFFF             
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\ndb 0x8000, 0x7f\n"
+OBJ elf64 LISTING "BITS 32\ndb 0x8000, 0x7f\n"
      got
      1                                  BITS 32
      2 00000000 007F                    db 0x8000, 0x7f
@@ -4803,7 +4861,7 @@ ELF LISTING "BITS 32\ndb 0x8000, 0x7f\n"
      2 00000000 007F                    db 0x8000, 0x7f
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF LISTING "BITS 32\nrepne XCRYPTCTR\n"
+OBJ elf64 LISTING "BITS 32\nrepne XCRYPTCTR\n"
      got
      1                                  BITS 32
      2 00000000 F20FA7D8                repne XCRYPTCTR
@@ -4813,7 +4871,7 @@ ELF LISTING "BITS 32\nrepne XCRYPTCTR\n"
      1                                  BITS 32
      2 00000000 F20FA7D8                repne XCRYPTCTR
 
-ELF LISTING "BITS 32\ndb 0x100000000\n"
+OBJ elf64 LISTING "BITS 32\ndb 0x100000000\n"
      got
      1                                  BITS 32
      2 00000000 00                      db 0x100000000
@@ -4824,10 +4882,10 @@ ELF LISTING "BITS 32\ndb 0x100000000\n"
      2 00000000 00                      db 0x100000000
      2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
 
-ELF DIFF "BITS 32\nvmgexit\n"
+OBJ elf64 DIFF "BITS 32\nvmgexit\n"
      got  7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 90 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
      nasm 7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 01 00 3e 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 40 00 00 00 00 00 40 00 05 00 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 01 00 00 00 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 10 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 80 01 00 00 00 00 00 00 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 … (544 bytes)
-ELF LISTING "BITS 32\nvmgexit\n"
+OBJ elf64 LISTING "BITS 32\nvmgexit\n"
      got
      1                                  BITS 32
      2 00000000 F20F01C1                vmgexit
@@ -4837,7 +4895,7 @@ ELF LISTING "BITS 32\nvmgexit\n"
      2                                  vmgexit
      2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
 
-ELF LISTING "BITS 64\ndw -0x80000000, 0x7fff\n"
+OBJ elf64 LISTING "BITS 64\ndw -0x80000000, 0x7fff\n"
      got
      1                                  BITS 64
      2 00000000 0000FF7F                dw -0x80000000, 0x7fff
@@ -4848,4 +4906,1387 @@ ELF LISTING "BITS 64\ndw -0x80000000, 0x7fff\n"
      2 00000000 0000FF7F                dw -0x80000000, 0x7fff
      2          ******************       warning: word data exceeds bounds [-w+number-overflow]
 
-corpus as ELF64 objects: 733 of 747 identical, listings 674; nasm refuses 23, goose-asm 0
+corpus as elf64 objects: 733 of 747 identical, listings 674; nasm refuses 23, goose-asm 0
+OBJ win64 LISTING "BITS 64\nmov rax, [0x1000]\n"
+     got
+     1                                  BITS 64
+     2 00000000 488B042500100000        mov rax, [0x1000]
+     2          ******************       warning: implicit DEFAULT ABS is deprecated [-w+implicit-abs-deprecated]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 488B042500100000        mov rax, [0x1000]
+
+OBJ win64 LISTING "BITS 64\nadd rax, 0x80000000\n"
+     got
+     1                                  BITS 64
+     2 00000000 480500000080            add rax, 0x80000000
+     2          ******************       warning: signed dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 480500000080            add rax, 0x80000000
+     2          ******************       warning: signed dword immediate exceeds bounds [-w+number-overflow]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nadd al, 256\n"
+     got
+     1                                  BITS 64
+     2 00000000 0400                    add al, 256
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 0400                    add al, 256
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nmov ax, 0x10000\n"
+     got
+     1                                  BITS 64
+     2 00000000 66B80000                mov ax, 0x10000
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 66B80000                mov ax, 0x10000
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nmov eax, -1>>1\n"
+     got
+     1                                  BITS 64
+     2 00000000 B8FFFFFFFF              mov eax, -1>>1
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 B8FFFFFFFF              mov eax, -1>>1
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nmov eax, -7/2\n"
+     got
+     1                                  BITS 64
+     2 00000000 B8FCFFFFFF              mov eax, -7/2
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 B8FCFFFFFF              mov eax, -7/2
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nmov eax, '123456789'\n"
+     got
+     1                                  BITS 64
+     2 00000000 B831323334              mov eax, '123456789'
+     2          ******************       warning: character constant too long [-w+other]
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 B831323334              mov eax, '123456789'
+     2          ******************       warning: character constant too long [-w+other]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nmov rax, [rax*0]\n"
+     got
+     1                                  BITS 64
+     2 00000000 488B042500000000        mov rax, [rax*0]
+     2          ******************       warning: implicit DEFAULT ABS is deprecated [-w+implicit-abs-deprecated]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 488B042500000000        mov rax, [rax*0]
+
+OBJ win64 LISTING "BITS 64\nmov rax, [rel 0x1000]\n"
+     got
+     1                                  BITS 64
+     2 00000000 488B042500100000        mov rax, [rel 0x1000]
+     2          ******************       warning: absolute address can not be RIP-relative [-w+ea-absolute]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 488B042500100000        mov rax, [rel 0x1000]
+     2          ******************       warning: absolute address can not be RIP-relative [-w+other]
+
+OBJ win64 LISTING "BITS 64\nmov rax, [REL 0x10]\n"
+     got
+     1                                  BITS 64
+     2 00000000 488B042510000000        mov rax, [REL 0x10]
+     2          ******************       warning: absolute address can not be RIP-relative [-w+ea-absolute]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 488B042510000000        mov rax, [REL 0x10]
+     2          ******************       warning: absolute address can not be RIP-relative [-w+other]
+
+OBJ win64 LISTING "BITS 64\nmov byte [rax], 0x100\n"
+     got
+     1                                  BITS 64
+     2 00000000 C60000                  mov byte [rax], 0x100
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 C60000                  mov byte [rax], 0x100
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nmov qword [rax], 0x80000000\n"
+     got
+     1                                  BITS 64
+     2 00000000 48C70000000080          mov qword [rax], 0x80000000
+     2          ******************       warning: signed dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 48C70000000080          mov qword [rax], 0x80000000
+     2          ******************       warning: signed dword immediate exceeds bounds [-w+number-overflow]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 DIFF "BITS 64\nmovsx eax, ax\n"
+     got  64 86 01 00 00 00 00 00 3d 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 01 00 00 00 3c 00 00 00 3d 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 98 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 01 00 00 00 00 00 3f 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 3c 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 0f bf c0 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nmovsx eax, ax\n"
+     got
+     1                                  BITS 64
+     2 00000000 98                      movsx eax, ax
+
+     nasm
+     1                                  BITS 64
+     2 00000000 0FBFC0                  movsx eax, ax
+
+OBJ win64 DIFF "BITS 64\nmovsx ax, al\n"
+     got  64 86 01 00 00 00 00 00 3e 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 3c 00 00 00 3e 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 66 98 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 02 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 01 00 00 00 00 00 40 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 66 0f be c0 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nmovsx ax, al\n"
+     got
+     1                                  BITS 64
+     2 00000000 6698                    movsx ax, al
+
+     nasm
+     1                                  BITS 64
+     2 00000000 660FBEC0                movsx ax, al
+
+OBJ win64 MISS "BITS 64\nloop 0x10\n"
+     goose-asm: asm: COFF format does not support 8-bit relative relocations
+OBJ win64 DIFF "BITS 64\ncrc32 eax, word [eax]\n"
+     got  64 86 01 00 00 00 00 00 43 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 3c 00 00 00 43 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 67 66 f2 0f 38 f1 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 01 00 00 00 00 00 43 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 07 00 00 00 3c 00 00 00 43 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 66 67 f2 0f 38 f1 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 07 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\ncrc32 eax, word [eax]\n"
+     got
+     1                                  BITS 64
+     2 00000000 6766F20F38F100          crc32 eax, word [eax]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 6667F20F38F100          crc32 eax, word [eax]
+
+OBJ win64 LISTING "BITS 64\npshufd xmm0, xmm1, 300\n"
+     got
+     1                                  BITS 64
+     2 00000000 660F70C12C              pshufd xmm0, xmm1, 300
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 660F70C12C              pshufd xmm0, xmm1, 300
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nblcfill r9, [rax]\n"
+     got
+     1                                  BITS 64
+     2 00000000 8FE9B00108              blcfill r9, [rax]
+     2          ******************       warning: instruction obsolete and removed from the target CPU [-w+obsolete-removed]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 8FE9B00108              blcfill r9, [rax]
+
+OBJ win64 DIFF "BITS 64\nlock rep stosb\n"
+     got  64 86 01 00 00 00 00 00 3f 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 3c 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f0 f3 aa 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 01 00 00 00 00 00 3f 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 3c 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f3 f0 aa 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nlock rep stosb\n"
+     got
+     1                                  BITS 64
+     2 00000000 F0F3AA                  lock rep stosb
+     2          ******************       warning: instruction is not lockable [-w+prefix-lock-error]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 F3F0AA                  lock rep stosb
+     2          ******************       warning: instruction is not lockable [-w+lock]
+
+OBJ win64 LISTING "BITS 64\nlock\n"
+     got
+     1                                  BITS 64
+     2 00000000 F0                      lock
+     2          ******************       warning: instruction is not lockable [-w+prefix-lock-error]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 F0                      lock
+     2          ******************       warning: instruction is not lockable [-w+lock]
+
+OBJ win64 LISTING "BITS 64\ndb 256\n"
+     got
+     1                                  BITS 64
+     2 00000000 00                      db 256
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 00                      db 256
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\ndb\n"
+     got
+     1                                  BITS 64
+     2                                  db
+     2          ******************       warning: no operand for data declaration [-w+db-empty]
+
+     nasm
+     1                                  BITS 64
+     2                                  db
+     2          ******************       warning: no operand for data declaration [-w+other]
+
+OBJ win64 DIFF "BITS 64\nextern printf\n"
+     got  64 86 00 00 00 00 00 00 14 00 00 00 03 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 70 72 69 6e 74 66 00 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\ntimes 4 nop\n"
+     got
+     1                                  BITS 64
+     2 00000000 90<rep 4h>              times 4 nop
+
+     nasm
+     1                                  BITS 64
+     2 00000000 90<rept>                times 4 nop
+
+OBJ win64 LISTING "BITS 64\n  jmp e127\n  resb 127\ne127:\n  jmp e128\n  resb 128\ne128:\n  ret\n"
+     got
+     1                                  BITS 64
+     2 00000000 EB7F                      jmp e127
+     3 00000002 <res 7Fh>                 resb 127
+     3          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     4                                  e127:
+     5 00000081 E980000000                jmp e128
+     6 00000086 <res 80h>                 resb 128
+     6          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     7                                  e128:
+     8 00000106 C3                        ret
+
+     nasm
+     1                                  BITS 64
+     2 00000000 EB7F                      jmp e127
+     3 00000002 <res 0000007F>            resb 127
+     3          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     4                                  e127:
+     5 00000081 E980000000                jmp e128
+     6 00000086 <res 00000080>            resb 128
+     6          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     7                                  e128:
+     8 00000106 C3                        ret
+
+OBJ win64 LISTING "BITS 64\nb128:\n  resb 126\n  jmp b128\nb129:\n  resb 127\n  jmp b129\n"
+     got
+     1                                  BITS 64
+     2                                  b128:
+     3 00000000 <res 7Eh>                 resb 126
+     3          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     4 0000007E EB80                      jmp b128
+     5                                  b129:
+     6 00000080 <res 7Fh>                 resb 127
+     6          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     7 000000FF E97CFFFFFF                jmp b129
+
+     nasm
+     1                                  BITS 64
+     2                                  b128:
+     3 00000000 <res 0000007E>            resb 126
+     3          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     4 0000007E EB80                      jmp b128
+     5                                  b129:
+     6 00000080 <res 0000007F>            resb 127
+     6          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     7 000000FF E97CFFFFFF                jmp b129
+
+OBJ win64 LISTING "BITS 64\nbuf resb 8\nbuf2 resw 2\nbuf3 resd 1\nbuf4 resq 1\nbuf5 rest 1\nbuf6 reso 1\nbuf7 resy 1\nbuf8 resz 1\n  lea rax, [rel buf8]\n"
+     got
+     1                                  BITS 64
+     2 00000000 ????????????????        buf resb 8
+     2          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     3 00000008 ????????                buf2 resw 2
+     3          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     4 0000000C ????????                buf3 resd 1
+     4          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     5 00000010 ????????????????        buf4 resq 1
+     5          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     6 00000018 <res Ah>                buf5 rest 1
+     6          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     7 00000022 <res 10h>               buf6 reso 1
+     7          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     8 00000032 <res 20h>               buf7 resy 1
+     8          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+     9 00000052 <res 40h>               buf8 resz 1
+     9          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+zeroing]
+    10 00000092 488D05B9FFFFFF            lea rax, [rel buf8]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 <res 00000008>          buf resb 8
+     2          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     3 00000008 <res 00000004>          buf2 resw 2
+     3          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     4 0000000C <res 00000004>          buf3 resd 1
+     4          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     5 00000010 <res 00000008>          buf4 resq 1
+     5          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     6 00000018 <res 0000000A>          buf5 rest 1
+     6          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     7 00000022 <res 00000010>          buf6 reso 1
+     7          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     8 00000032 <res 00000020>          buf7 resy 1
+     8          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     9 00000052 <res 00000040>          buf8 resz 1
+     9          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+    10 00000092 488D05B9FFFFFF            lea rax, [rel buf8]
+
+OBJ win64 LISTING "BITS 64\n  nop\n  align 8\n  nop\n  alignb 4\n  db 1\n  align 16\n  ret\n"
+     got
+     1                                  BITS 64
+     2 00000000 90                        nop
+     3 00000001 90<rep 7h>                align 8
+     4 00000008 90                        nop
+     5 00000009 ??????                    alignb 4
+     6 0000000C 01                        db 1
+     7 0000000D 90<rep 3h>                align 16
+     8 00000010 C3                        ret
+
+     nasm
+     1                                  BITS 64
+     2 00000000 90                        nop
+     3 00000001 90<rept>                  align 8
+     4 00000008 90                        nop
+     5 00000009 <res 00000003>            alignb 4
+     5          ******************       warning: uninitialised space declared in non-BSS section `.text': zeroing [-w+other]
+     6 0000000C 01                        db 1
+     7 0000000D 90<rept>                  align 16
+     8 00000010 C3                        ret
+
+OBJ win64 LISTING "BITS 64\n  times 4 nop\n"
+     got
+     1                                  BITS 64
+     2 00000000 90<rep 4h>                times 4 nop
+
+     nasm
+     1                                  BITS 64
+     2 00000000 90<rept>                  times 4 nop
+
+OBJ win64 LISTING "BITS 64\n%ifdef A\n  nop\n%elifdef B\n  nop\n%else\n  int3\n%elifdef A\n  hlt\n%endif\n"
+     got
+     1                                  BITS 64
+     2                                  %ifdef A
+     3                                    nop
+     4                                  %elifdef B
+     5                                    nop
+     6                                  %else
+     7 00000000 CC                        int3
+     8                                  %elifdef A
+     8          ******************       warning: `%elifdef' after `%else', ignoring content [-w+pp-else-elif]
+     9                                    hlt
+    10                                  %endif
+
+     nasm
+     1                                  BITS 64
+     2                                  %ifdef A
+     3                                    nop
+     4                                  %elifdef B
+     5                                    nop
+     6                                  %else
+     7 00000000 CC                        int3
+     8                                  %elifdef A
+     8          ******************       warning: `%elif' after `%else' ignored [-w+other]
+     9                                    hlt
+    10                                  %endif
+
+OBJ win64 DIFF "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax\n"
+     got  64 86 01 00 00 00 00 00 6e 00 00 00 06 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 28 00 00 00 3c 00 00 00 64 00 00 00 00 00 00 00 01 00 00 00 20 00 50 60 ea 78 56 34 12 ff 5c 04 0e 26 8b 05 67 66 8b 04 8b 8d 40 10 0f 20 c0 0c 01 0f 22 c0 ea 21 00 08 00 b8 10 00 00 00 8e d8 1d 00 00 00 02 00 00 00 02 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 28 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 70 6d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+     nasm 64 86 01 00 00 00 00 00 6e 00 00 00 06 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 28 00 00 00 3c 00 00 00 64 00 00 00 00 00 00 00 01 00 00 00 20 00 50 60 ea 78 56 34 12 ff 5c 04 0e 26 8b 05 66 67 8b 04 8b 8d 40 10 0f 20 c0 0c 01 0f 22 c0 ea 21 00 08 00 b8 10 00 00 00 8e d8 1d 00 00 00 02 00 00 00 02 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 28 00 00 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 70 6d 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax\n"
+     got
+     1                                  BITS 16
+     2 00000000 EA78563412                jmp 0x1234:0x5678
+     3 00000005 FF5C04                    call far [si+4]
+     4 00000008 0E                        push cs
+     5 00000009 268B05                    mov ax, [es:di]
+     6 0000000C 67668B048B                mov eax, [ebx+ecx*4]
+     7 00000011 8D4010                    lea ax, [bx+si+0x10]
+     8 00000014 0F20C0                    mov eax, cr0
+     9 00000017 0C01                      or al, 1
+    10 00000019 0F22C0                    mov cr0, eax
+    11 0000001C EA[2100]0800              jmp 0x08:pm
+    12                                  BITS 32
+    13 00000021 B810000000              pm: mov eax, 0x10
+    14 00000026 8ED8                      mov ds, ax
+
+     nasm
+     1                                  BITS 16
+     2 00000000 EA78563412                jmp 0x1234:0x5678
+     3 00000005 FF5C04                    call far [si+4]
+     4 00000008 0E                        push cs
+     5 00000009 268B05                    mov ax, [es:di]
+     6 0000000C 66678B048B                mov eax, [ebx+ecx*4]
+     7 00000011 8D4010                    lea ax, [bx+si+0x10]
+     8 00000014 0F20C0                    mov eax, cr0
+     9 00000017 0C01                      or al, 1
+    10 00000019 0F22C0                    mov cr0, eax
+    11 0000001C EA[2100]0800              jmp 0x08:pm
+    12                                  BITS 32
+    13 00000021 B810000000              pm: mov eax, 0x10
+    14 00000026 8ED8                      mov ds, ax
+
+OBJ win64 LISTING "BITS 64\nsection .data\nmsg: db \"hi\"\nsection .text\n_start: mov eax, msg\n  ret\nsection .bss\nbuf: resb 16\nsection .text\n  mov eax, buf\n"
+     got
+     1                                  BITS 64
+     2                                  section .data
+     3 00000000 6869                    msg: db "hi"
+     4                                  section .text
+     5 00000000 B8[00000000]            _start: mov eax, msg
+     6 00000005 C3                        ret
+     7                                  section .bss
+     8 00000000 <res 10h>               buf: resb 16
+     9                                  section .text
+    10 00000006 B8[00000000]              mov eax, buf
+
+     nasm
+     1                                  BITS 64
+     2                                  section .data
+     3 00000000 6869                    msg: db "hi"
+     4                                  section .text
+     5 00000000 B8[00000000]            _start: mov eax, msg
+     6 00000005 C3                        ret
+     7                                  section .bss
+     8 00000000 <res 00000010>          buf: resb 16
+     9                                  section .text
+    10 00000006 B8[00000000]              mov eax, buf
+
+OBJ win64 LISTING "BITS 64\n%macro m 1-3 7, 8\n  db %1, %2, %3\n%endmacro\n  m 1\n  m 1, 2\n  m 1, 2, 3\n"
+     got
+     1                                  BITS 64
+     2                                  %macro m 1-3 7, 8
+     3                                    db %1, %2, %3
+     4                                  %endmacro
+     5                                    m 1
+     3 00000000 010708              <1>  db %1, %2, %3
+     6                                    m 1, 2
+     3 00000003 010208              <1>  db %1, %2, %3
+     7                                    m 1, 2, 3
+     3 00000006 010203              <1>  db %1, %2, %3
+
+     nasm
+     1                                  BITS 64
+     2                                  %macro m 1-3 7, 8
+     3                                    db %1, %2, %3
+     4                                  %endmacro
+     5                                    m 1
+     5 00000000 010708              <1>  db %1, %2, %3
+     6                                    m 1, 2
+     6 00000003 010208              <1>  db %1, %2, %3
+     7                                    m 1, 2, 3
+     7 00000006 010203              <1>  db %1, %2, %3
+
+OBJ win64 LISTING "BITS 64\n%macro loopit 1\n%%top:\n  dec %1\n  jnz %%top\n%endmacro\n  loopit ecx\n  loopit edx\n"
+     got
+     1                                  BITS 64
+     2                                  %macro loopit 1
+     3                                  %%top:
+     4                                    dec %1
+     5                                    jnz %%top
+     6                                  %endmacro
+     7                                    loopit ecx
+     3                              <1> %%top:
+     4 00000000 FFC9                <1>  dec %1
+     5 00000002 75FC                <1>  jnz %%top
+     8                                    loopit edx
+     3                              <1> %%top:
+     4 00000004 FFCA                <1>  dec %1
+     5 00000006 75FC                <1>  jnz %%top
+
+     nasm
+     1                                  BITS 64
+     2                                  %macro loopit 1
+     3                                  %%top:
+     4                                    dec %1
+     5                                    jnz %%top
+     6                                  %endmacro
+     7                                    loopit ecx
+     7                              <1> %%top:
+     7 00000000 FFC9                <1>  dec %1
+     7 00000002 75FC                <1>  jnz %%top
+     8                                    loopit edx
+     8                              <1> %%top:
+     8 00000004 FFCA                <1>  dec %1
+     8 00000006 75FC                <1>  jnz %%top
+
+OBJ win64 DIFF "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep\n"
+     got  64 86 01 00 00 00 00 00 41 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 05 00 00 00 3c 00 00 00 41 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 00 01 02 03 04 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 01 00 00 00 00 00 42 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 06 00 00 00 3c 00 00 00 42 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 00 01 02 03 04 05 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 06 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\n%assign i 0\n%rep 8\n%if i == 5\n%exitrep\n%endif\n  db i\n%assign i i + 1\n%endrep\n"
+     got
+     1                                  BITS 64
+     2                                  %assign i 0
+     3                                  %rep 8
+     4                                  %if i == 5
+     5                                  %exitrep
+     6                                  %endif
+     7                                    db i
+     8                                  %assign i i + 1
+     9                                  %endrep
+     4                              <1> %if i == 5
+     5                              <1> %exitrep
+     6                              <1> %endif
+     7 00000000 00                  <1>  db i
+     8                              <1> %assign i i + 1
+     4                              <1> %if i == 5
+     5                              <1> %exitrep
+     6                              <1> %endif
+     7 00000001 01                  <1>  db i
+     8                              <1> %assign i i + 1
+     4                              <1> %if i == 5
+     5                              <1> %exitrep
+     6                              <1> %endif
+     7 00000002 02                  <1>  db i
+     8                              <1> %assign i i + 1
+     4                              <1> %if i == 5
+     5                              <1> %exitrep
+     6                              <1> %endif
+     7 00000003 03                  <1>  db i
+     8                              <1> %assign i i + 1
+     4                              <1> %if i == 5
+     5                              <1> %exitrep
+     6                              <1> %endif
+     7 00000004 04                  <1>  db i
+     8                              <1> %assign i i + 1
+     4                              <1> %if i == 5
+     5                              <1> %exitrep
+
+     nasm
+     1                                  BITS 64
+     2                                  %assign i 0
+     3                                  %rep 8
+     4                                  %if i == 5
+     5                                  %exitrep
+     6                                  %endif
+     7                                    db i
+     8                                  %assign i i + 1
+     9                                  %endrep
+     9                              <1> %if i == 5
+     9                              <1> %exitrep
+     9                              <1> %endif
+     9 00000000 00                  <1>  db i
+     9                              <1> %assign i i + 1
+     9                              <1> %if i == 5
+     9                              <1> %exitrep
+     9                              <1> %endif
+     9 00000001 01                  <1>  db i
+     9                              <1> %assign i i + 1
+     9                              <1> %if i == 5
+     9                              <1> %exitrep
+     9                              <1> %endif
+     9 00000002 02                  <1>  db i
+     9                              <1> %assign i i + 1
+     9                              <1> %if i == 5
+     9                              <1> %exitrep
+     9                              <1> %endif
+     9 00000003 03                  <1>  db i
+     9                              <1> %assign i i + 1
+     9                              <1> %if i == 5
+     9                              <1> %exitrep
+     9                              <1> %endif
+     9 00000004 04                  <1>  db i
+     9                              <1> %assign i i + 1
+     9                              <1> %if i == 5
+     9                              <1> %exitrep
+     9                              <1> %endif
+     9 00000005 05                  <1>  db i
+     9                              <1> %assign i i + 1
+
+OBJ win64 LISTING "BITS 64\n%macro j 1\n  j%+1 %%skip\n  nop\n%%skip:\n  j%-1 %%back\n%%back:\n%endmacro\n  j z\n"
+     got
+     1                                  BITS 64
+     2                                  %macro j 1
+     3                                    j%+1 %%skip
+     4                                    nop
+     5                                  %%skip:
+     6                                    j%-1 %%back
+     7                                  %%back:
+     8                                  %endmacro
+     9                                    j z
+     3 00000000 7401                <1>  j%+1 %%skip
+     4 00000002 90                  <1>  nop
+     5                              <1> %%skip:
+     6 00000003 7500                <1>  j%-1 %%back
+     7                              <1> %%back:
+
+     nasm
+     1                                  BITS 64
+     2                                  %macro j 1
+     3                                    j%+1 %%skip
+     4                                    nop
+     5                                  %%skip:
+     6                                    j%-1 %%back
+     7                                  %%back:
+     8                                  %endmacro
+     9                                    j z
+     9 00000000 7401                <1>  j%+1 %%skip
+     9 00000002 90                  <1>  nop
+     9                              <1> %%skip:
+     9 00000003 7500                <1>  j%-1 %%back
+     9                              <1> %%back:
+
+OBJ win64 LISTING "BITS 64\n%macro m 0\n  m\n%endmacro\n  m\n"
+     got
+     1                                  BITS 64
+     2                                  %macro m 0
+     3                                    m
+     4                                  %endmacro
+     5                                    m
+     3                              <1>  m
+     3          ******************  <1>  warning: label `m' alone on a line without a colon might be in error [-w+label-orphan]
+
+     nasm
+     1                                  BITS 64
+     2                                  %macro m 0
+     3                                    m
+     4                                  %endmacro
+     5                                    m
+     5                              <1>  m
+     5          ******************  <1>  warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 LISTING "BITS 64\n  db 1, \\\n     2\n"
+     got
+     1                                  BITS 64
+     2 00000000 0102                      db 1,      2
+
+     nasm
+     1                                  BITS 64
+     3 00000000 0102                      db 1,      2
+
+OBJ win64 DIFF "BITS 32\nPBNDKB\n"
+     got  64 86 01 00 00 00 00 00 3f 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 3c 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 0f 01 c7 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 50 42 4e 44 4b 42 00 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 32\nPBNDKB\n"
+     got
+     1                                  BITS 32
+     2 00000000 0F01C7                  PBNDKB
+
+     nasm
+     1                                  BITS 32
+     2                                  PBNDKB
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 DIFF "BITS 64\nUIRET\n"
+     got  64 86 01 00 00 00 00 00 40 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f3 0f 01 ec 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 55 49 52 45 54 00 00 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nUIRET\n"
+     got
+     1                                  BITS 64
+     2 00000000 F30F01EC                UIRET
+
+     nasm
+     1                                  BITS 64
+     2                                  UIRET
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 LISTING "BITS 64\ndb 0x7fff, \"hi\", 'ABCDEFGH'\n"
+     got
+     1                                  BITS 64
+     2 00000000 FF6869414243444546-     db 0x7fff, "hi", 'ABCDEFGH'
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+     2 00000009 4748               
+
+     nasm
+     1                                  BITS 64
+     2 00000000 FF6869414243444546-     db 0x7fff, "hi", 'ABCDEFGH'
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+     2 00000009 4748               
+
+OBJ win64 LISTING "BITS 32\ndw 0q7, 9999999999999999999999\n"
+     got
+     1                                  BITS 32
+     2 00000000 0700FFFF                dw 0q7, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 0700FFFF                dw 0q7, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndb -2147483649\n"
+     got
+     1                                  BITS 32
+     2 00000000 FF                      db -2147483649
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FF                      db -2147483649
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndd 0xff, 9999999999999999999999, 0x7fff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FF000000FFFF3FB2FF-     dd 0xff, 9999999999999999999999, 0x7fff
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+     2 00000009 7F0000             
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FF000000FFFF3FB2FF-     dd 0xff, 9999999999999999999999, 0x7fff
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+     2 00000009 7F0000             
+
+OBJ win64 LISTING "BITS 32\ndw 0x7fffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndb 0q7, 0x100, 'A'\n"
+     got
+     1                                  BITS 32
+     2 00000000 070041                  db 0q7, 0x100, 'A'
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 070041                  db 0q7, 0x100, 'A'
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\ndw 0x10000, --1\n"
+     got
+     1                                  BITS 64
+     2 00000000 00000100                dw 0x10000, --1
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 00000100                dw 0x10000, --1
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndd 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndb 0t12, 0xff, 0x80000000\n"
+     got
+     1                                  BITS 32
+     2 00000000 0CFF00                  db 0t12, 0xff, 0x80000000
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 0CFF00                  db 0t12, 0xff, 0x80000000
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndw -2147483649, 9999999999999999999999\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dw -2147483649, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dw -2147483649, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\ndw 0x7f, 0x80000000, 1fh\n"
+     got
+     1                                  BITS 64
+     2 00000000 7F0000001F00            dw 0x7f, 0x80000000, 1fh
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 7F0000001F00            dw 0x7f, 0x80000000, 1fh
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndw 0x7f, 0x100000000\n"
+     got
+     1                                  BITS 32
+     2 00000000 7F000000                dw 0x7f, 0x100000000
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 7F000000                dw 0x7f, 0x100000000
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndw 9999999999999999999999\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\nLOADALL286\n"
+     got
+     1                                  BITS 64
+     2 00000000 0F05                    LOADALL286
+     2          ******************       warning: instruction obsolete and removed from the target CPU [-w+obsolete-removed]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 0F05                    LOADALL286
+
+OBJ win64 DIFF "BITS 64\nCLUI\n"
+     got  64 86 01 00 00 00 00 00 40 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f3 0f 01 ee 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 43 4c 55 49 00 00 00 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nCLUI\n"
+     got
+     1                                  BITS 64
+     2 00000000 F30F01EE                CLUI
+
+     nasm
+     1                                  BITS 64
+     2                                  CLUI
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 LISTING "BITS 64\ndb -2147483649, 0x10000\n"
+     got
+     1                                  BITS 64
+     2 00000000 FF00                    db -2147483649, 0x10000
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 FF00                    db -2147483649, 0x10000
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\ndw -2147483649, 0o17, $\n"
+     got
+     1                                  BITS 64
+     2 00000000 FFFF0F00[0000]          dw -2147483649, 0o17, $
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 FFFF0F00[0000]          dw -2147483649, 0o17, $
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndd 9999999999999999999999, $, 'a,b'\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF3FB2[00000000]-     dd 9999999999999999999999, $, 'a,b'
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+     2 00000008 612C6200           
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF3FB2[00000000]-     dd 9999999999999999999999, $, 'a,b'
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+     2 00000008 612C6200           
+
+OBJ win64 LISTING "BITS 32\ndb 0x7fff, 'a,b'\n"
+     got
+     1                                  BITS 32
+     2 00000000 FF612C62                db 0x7fff, 'a,b'
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FF612C62                db 0x7fff, 'a,b'
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 DIFF "BITS 32\nsetssbsy\n"
+     got  64 86 01 00 00 00 00 00 40 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f3 0f 01 e8 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 73 65 74 73 73 62 73 79 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 32\nsetssbsy\n"
+     got
+     1                                  BITS 32
+     2 00000000 F30F01E8                setssbsy
+
+     nasm
+     1                                  BITS 32
+     2                                  setssbsy
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 DIFF "BITS 64\nENDBR64\n"
+     got  64 86 01 00 00 00 00 00 40 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f3 0f 1e fa 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 45 4e 44 42 52 36 34 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nENDBR64\n"
+     got
+     1                                  BITS 64
+     2 00000000 F30F1EFA                ENDBR64
+
+     nasm
+     1                                  BITS 64
+     2                                  ENDBR64
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 LISTING "BITS 32\ndw ', ''\n"
+     got
+     1                                  BITS 32
+     2 00000000 2C20                    dw ', ''
+     2          ******************       warning: unterminated string (missing `'') [-w+pp-open-string]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 2C20                    dw ', ''
+     2          ******************       warning: unterminated string [-w+other]
+
+OBJ win64 LISTING "BITS 32\ndw 0x7f, 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 7F00FFFF                dw 0x7f, 0x7fffffffffffffff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 7F00FFFF                dw 0x7f, 0x7fffffffffffffff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\ndd 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 64
+     2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win64 DIFF "BITS 64\nMONITORQ\n"
+     got  64 86 01 00 00 00 00 00 3f 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 3c 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 0f 01 c8 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 4d 4f 4e 49 54 4f 52 51 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 64\nMONITORQ\n"
+     got
+     1                                  BITS 64
+     2 00000000 0F01C8                  MONITORQ
+
+     nasm
+     1                                  BITS 64
+     2                                  MONITORQ
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 LISTING "BITS 64\ndw 0xffffffff, 0xff\n"
+     got
+     1                                  BITS 64
+     2 00000000 FFFFFF00                dw 0xffffffff, 0xff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 FFFFFF00                dw 0xffffffff, 0xff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndd 0x10000, 'a,b', 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 00000100612C6200FF-     dd 0x10000, 'a,b', 0x7fffffffffffffff
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+     2 00000009 FFFFFF             
+
+     nasm
+     1                                  BITS 32
+     2 00000000 00000100612C6200FF-     dd 0x10000, 'a,b', 0x7fffffffffffffff
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+     2 00000009 FFFFFF             
+
+OBJ win64 LISTING "BITS 32\ndw 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffffffffffff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffffffffffff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndb 0x80, 0h1f, 0x7fffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 801FFF                  db 0x80, 0h1f, 0x7fffffff
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 801FFF                  db 0x80, 0h1f, 0x7fffffff
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 64\ndw --1, 'ABCDEFGH', 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 64
+     2 00000000 010041424344454647-     dw --1, 'ABCDEFGH', 0x7fffffffffffffff
+     2 00000009 48FFFF             
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 010041424344454647-     dw --1, 'ABCDEFGH', 0x7fffffffffffffff
+     2 00000009 48FFFF             
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\ndb 0x8000, 0x7f\n"
+     got
+     1                                  BITS 32
+     2 00000000 007F                    db 0x8000, 0x7f
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 007F                    db 0x8000, 0x7f
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 LISTING "BITS 32\nrepne XCRYPTCTR\n"
+     got
+     1                                  BITS 32
+     2 00000000 F20FA7D8                repne XCRYPTCTR
+     2          ******************       warning: invalid prefix repne for instruction, result may be unexpected [-w+prefix-invalid]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 F20FA7D8                repne XCRYPTCTR
+
+OBJ win64 LISTING "BITS 32\ndb 0x100000000\n"
+     got
+     1                                  BITS 32
+     2 00000000 00                      db 0x100000000
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 00                      db 0x100000000
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win64 DIFF "BITS 32\nvmgexit\n"
+     got  64 86 01 00 00 00 00 00 40 00 00 00 05 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f2 0f 01 c1 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 64 86 00 00 00 00 00 00 14 00 00 00 04 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 76 6d 67 65 78 69 74 00 00 00 00 00 00 00 00 00 02 00 04 00 00 00
+OBJ win64 LISTING "BITS 32\nvmgexit\n"
+     got
+     1                                  BITS 32
+     2 00000000 F20F01C1                vmgexit
+
+     nasm
+     1                                  BITS 32
+     2                                  vmgexit
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win64 LISTING "BITS 64\ndw -0x80000000, 0x7fff\n"
+     got
+     1                                  BITS 64
+     2 00000000 0000FF7F                dw -0x80000000, 0x7fff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 64
+     2 00000000 0000FF7F                dw -0x80000000, 0x7fff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+corpus as win64 objects: 732 of 746 identical, listings 673; nasm refuses 23, goose-asm 1
+OBJ win32 DIFF "BITS 32\nPBNDKB\n"
+     got  4c 01 01 00 00 00 00 00 3f 00 00 00 06 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 03 00 00 00 3c 00 00 00 3f 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 0f 01 c7 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 40 66 65 61 74 2e 30 30 01 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 4c 01 00 00 00 00 00 00 14 00 00 00 05 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 50 42 4e 44 4b 42 00 00 00 00 00 00 00 00 00 00 02 00 40 66 65 61 74 2e 30 30 01 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win32 LISTING "BITS 32\nPBNDKB\n"
+     got
+     1                                  BITS 32
+     2 00000000 0F01C7                  PBNDKB
+
+     nasm
+     1                                  BITS 32
+     2                                  PBNDKB
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win32 LISTING "BITS 32\ndw 0q7, 9999999999999999999999\n"
+     got
+     1                                  BITS 32
+     2 00000000 0700FFFF                dw 0q7, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 0700FFFF                dw 0q7, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndb -2147483649\n"
+     got
+     1                                  BITS 32
+     2 00000000 FF                      db -2147483649
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FF                      db -2147483649
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndd 0xff, 9999999999999999999999, 0x7fff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FF000000FFFF3FB2FF-     dd 0xff, 9999999999999999999999, 0x7fff
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+     2 00000009 7F0000             
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FF000000FFFF3FB2FF-     dd 0xff, 9999999999999999999999, 0x7fff
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+     2 00000009 7F0000             
+
+OBJ win32 LISTING "BITS 32\ndw 0x7fffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndb 0q7, 0x100, 'A'\n"
+     got
+     1                                  BITS 32
+     2 00000000 070041                  db 0q7, 0x100, 'A'
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 070041                  db 0q7, 0x100, 'A'
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndd 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dd 0x7fffffffffffffff
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndb 0t12, 0xff, 0x80000000\n"
+     got
+     1                                  BITS 32
+     2 00000000 0CFF00                  db 0t12, 0xff, 0x80000000
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 0CFF00                  db 0t12, 0xff, 0x80000000
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndw -2147483649, 9999999999999999999999\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dw -2147483649, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFFFFFF                dw -2147483649, 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndw 0x7f, 0x100000000\n"
+     got
+     1                                  BITS 32
+     2 00000000 7F000000                dw 0x7f, 0x100000000
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 7F000000                dw 0x7f, 0x100000000
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndw 9999999999999999999999\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 9999999999999999999999
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndd 9999999999999999999999, $, 'a,b'\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF3FB2[00000000]-     dd 9999999999999999999999, $, 'a,b'
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+     2 00000008 612C6200           
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF3FB2[00000000]-     dd 9999999999999999999999, $, 'a,b'
+     2          ******************       warning: numeric constant 9999999999999999999999 does not fit in 64 bits [-w+number-overflow]
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+     2 00000008 612C6200           
+
+OBJ win32 LISTING "BITS 32\ndb 0x7fff, 'a,b'\n"
+     got
+     1                                  BITS 32
+     2 00000000 FF612C62                db 0x7fff, 'a,b'
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FF612C62                db 0x7fff, 'a,b'
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 DIFF "BITS 32\nsetssbsy\n"
+     got  4c 01 01 00 00 00 00 00 40 00 00 00 06 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f3 0f 01 e8 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 40 66 65 61 74 2e 30 30 01 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 4c 01 00 00 00 00 00 00 14 00 00 00 05 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 73 65 74 73 73 62 73 79 00 00 00 00 00 00 00 00 02 00 40 66 65 61 74 2e 30 30 01 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win32 LISTING "BITS 32\nsetssbsy\n"
+     got
+     1                                  BITS 32
+     2 00000000 F30F01E8                setssbsy
+
+     nasm
+     1                                  BITS 32
+     2                                  setssbsy
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+OBJ win32 LISTING "BITS 32\ndw ', ''\n"
+     got
+     1                                  BITS 32
+     2 00000000 2C20                    dw ', ''
+     2          ******************       warning: unterminated string (missing `'') [-w+pp-open-string]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 2C20                    dw ', ''
+     2          ******************       warning: unterminated string [-w+other]
+
+OBJ win32 LISTING "BITS 32\ndw 0x7f, 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 7F00FFFF                dw 0x7f, 0x7fffffffffffffff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 7F00FFFF                dw 0x7f, 0x7fffffffffffffff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndd 0x10000, 'a,b', 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 00000100612C6200FF-     dd 0x10000, 'a,b', 0x7fffffffffffffff
+     2          ******************       warning: dword exceeds bounds [-w+number-overflow]
+     2 00000009 FFFFFF             
+
+     nasm
+     1                                  BITS 32
+     2 00000000 00000100612C6200FF-     dd 0x10000, 'a,b', 0x7fffffffffffffff
+     2          ******************       warning: dword data exceeds bounds [-w+number-overflow]
+     2 00000009 FFFFFF             
+
+OBJ win32 LISTING "BITS 32\ndw 0x7fffffffffffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffffffffffff
+     2          ******************       warning: word exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 FFFF                    dw 0x7fffffffffffffff
+     2          ******************       warning: word data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndb 0x80, 0h1f, 0x7fffffff\n"
+     got
+     1                                  BITS 32
+     2 00000000 801FFF                  db 0x80, 0h1f, 0x7fffffff
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 801FFF                  db 0x80, 0h1f, 0x7fffffff
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\ndb 0x8000, 0x7f\n"
+     got
+     1                                  BITS 32
+     2 00000000 007F                    db 0x8000, 0x7f
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 007F                    db 0x8000, 0x7f
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 LISTING "BITS 32\nrepne XCRYPTCTR\n"
+     got
+     1                                  BITS 32
+     2 00000000 F20FA7D8                repne XCRYPTCTR
+     2          ******************       warning: invalid prefix repne for instruction, result may be unexpected [-w+prefix-invalid]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 F20FA7D8                repne XCRYPTCTR
+
+OBJ win32 LISTING "BITS 32\ndb 0x100000000\n"
+     got
+     1                                  BITS 32
+     2 00000000 00                      db 0x100000000
+     2          ******************       warning: byte exceeds bounds [-w+number-overflow]
+
+     nasm
+     1                                  BITS 32
+     2 00000000 00                      db 0x100000000
+     2          ******************       warning: byte data exceeds bounds [-w+number-overflow]
+
+OBJ win32 DIFF "BITS 32\nvmgexit\n"
+     got  4c 01 01 00 00 00 00 00 40 00 00 00 06 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 00 00 00 00 04 00 00 00 3c 00 00 00 40 00 00 00 00 00 00 00 00 00 00 00 20 00 50 60 f2 0f 01 c1 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 74 65 78 74 00 00 00 00 00 00 00 01 00 00 00 03 01 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 40 66 65 61 74 2e 30 30 01 00 00 00 ff ff 00 00 03 00 04 00 00 00
+     nasm 4c 01 00 00 00 00 00 00 14 00 00 00 05 00 00 00 00 00 00 00 2e 66 69 6c 65 00 00 00 00 00 00 00 fe ff 00 00 67 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 2e 61 62 73 6f 6c 75 74 00 00 00 00 ff ff 00 00 03 00 76 6d 67 65 78 69 74 00 00 00 00 00 00 00 00 00 02 00 40 66 65 61 74 2e 30 30 01 00 00 00 ff ff 00 00 03 00 04 00 00 00
+OBJ win32 LISTING "BITS 32\nvmgexit\n"
+     got
+     1                                  BITS 32
+     2 00000000 F20F01C1                vmgexit
+
+     nasm
+     1                                  BITS 32
+     2                                  vmgexit
+     2          ******************       warning: label alone on a line without a colon might be in error [-w+orphan-labels]
+
+corpus as win32 objects: 173 of 176 identical, listings 153; nasm refuses 2, goose-asm 0
