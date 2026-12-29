@@ -199,8 +199,9 @@ fn listing_text(out: u8[>..]&, l: const Listing&) {
         list_emit(out, w, l);
         w.lineno = e.lineno;
         w.level = e.level;
-        w.text = l.event_text[e.text_at..e.text_end];
-        w.has_line = true;
+        // (A pre-included file's bytes come under a line 0 with no text.)
+        w.has_line = e.text_at >= 0;
+        w.text = if w.has_line { l.event_text[e.text_at..e.text_end] } else { "" };
         // The statements of the lines that belong to this one.
         while item < l.items.len {
             let it = l.items[item];

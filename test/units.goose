@@ -256,6 +256,23 @@ fn test_elf_gotpcrel() {
     check(a.bytes == b.bytes, "elf gotpcrel: ..gotpcrel and ..got give the same object");
 }
 
+// test_preinclude: a file pre-included (-p) is assembled; nasm lists its
+// bytes under a line 0 with no text.
+fn test_preinclude() {
+    fn files(name: const u8[:], text: u8[>..]&) -> u8[>..] {
+        if name == "inc.asm" { text.append("db 1\n%define X 7\n"); return ""; }
+        if name == "inc2.asm" { text.append("nop\n"); return ""; }
+        return "no such file";
+    }
+    var l = asm::Listing { .. };
+    let opts = asm::Options { predefs: "%include \"inc.asm\"\n%include \"inc2.asm\"\n", file_name: "x.asm", .. };
+    let err = asm::assemble_file(l, "db X\n", opts, files);
+    check(err.len == 0 && l.bytes == "\x01\x90\x07", str("pre-include: assembled ", err));
+    var got: u8[>..] = [];
+    asm::listing_text(got, l);
+    check(got == "     0 00000000 0190               \n     1 00000002 07                      db X\n", str("pre-include: listed as nasm's\n", got));
+}
+
 fn test_listing() {
     let src = "BITS 64\n%macro m 1\n  mov eax, %1\n  nop\n%endmacro\nstart:\n  m 5\n%rep 2\n  db 1\n%endrep\n  dd start\n  times 3 db 0\n  db \"a very long string of bytes here\"\n  align 16\n  alignb 32\n  jmp start\nlast: dq last\n";
     var want: u8[>..] = [];
@@ -306,6 +323,7 @@ fn main() {
     test_text();
     test_entry_points();
     test_listing();
+    test_preinclude();
     test_elf_gotpcrel();
     if failed > 0 {
         print(failed, " FAILED");

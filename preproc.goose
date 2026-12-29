@@ -175,6 +175,7 @@ struct Src {
     level:       i64         = 0,
     cond_base:   i64         = 0,     // an expansion: the conditionals open when it began
     nolist:      bool        = false, // an expansion a listing does not show
+    pre:         bool        = false, // a file included by the predefinitions (-p): its lines are assembled, not listed
 }
 
 // A Ctx is a context of the context stack (%push): its name and number.
@@ -227,7 +228,8 @@ root struct Pre {
     def_org:    SourceLine                    = SourceLine { .. },
     def_kw:     const u8[:]                   = "",
     has_resolve: bool                         = false,
-    silent:     bool                          = false, // the predefinitions: nothing is emitted
+    silent:     bool                          = false, // the predefinitions: nothing is emitted, but a pre-included file's lines
+    cur_pre:    bool                          = false, // the line is a pre-included file's (or of an expansion it began)
     bits:       i64                           = 64,
     expanded:   i64                           = 0,     // bytes the lines made
     scratch:    u8[>..]                       = [],    // the current line's expansion work
@@ -266,7 +268,7 @@ fn where_text(r: const PreprocessResult&, file: i64, i: i64) -> u8[>..] {
 // in a skipped branch, or (precond, for %else and the rest, which belong to
 // the branch before) in one skipped to its %endif.
 fn pp_warn(p: const Pre&, r: PreprocessResult&, org: const SourceLine&, text: const u8[:], precond: bool) {
-    if p.silent { return; }
+    if p.silent && !p.cur_pre { return; }
     if p.cond.len > 0 {
         if precond { if p.cond[p.cond.len - 1].state == COND_NEVER { return; } }
         else if !emitting(p) { return; }
@@ -1064,6 +1066,10 @@ fn next_line(p: Pre&, line: u8[>..]&, org: SourceLine&) -> bool {
         let k = p.src.len - 1;
         let kind = p.src[k].kind;
         p.cur_mac = -1;
+        if p.silent {
+            p.cur_pre = false;
+            for &s in p.src { if s.pre { p.cur_pre = true; } }
+        }
         if kind == SRC_FILE {
             // The end: past the last line, or at the end of a text whose last
             // line ends in a newline (nothing follows it).
@@ -1147,7 +1153,15 @@ fn run<R>(p: Pre&, r: PreprocessResult&) -> bool {
 
 // put emits a line unless the preprocessor is silent.
 fn put(p: Pre&, r: PreprocessResult&, text: const u8[:], org: const SourceLine&) {
-    if p.silent { return; }
+    if p.silent {
+        // A pre-included file's line is assembled; nasm lists its bytes
+        // under a line 0 with no text.
+        if !p.cur_pre { return; }
+        if r.events.len == 0 {
+            r.events.push(ListEvent { lineno: 0, level: 0, text_at: -1, text_end: -1 });
+            p.event = 0;
+        }
+    }
     var o = org;
     o.event = p.event;
     emit(r, text, o);
@@ -2118,7 +2132,7 @@ fn include<R>(p: Pre&, r: PreprocessResult&, arg: const u8[:], org: const Source
     let fk = r.file_ends.len;
     // Every line of an include is reported at the outermost %include.
     let at = if org.depth == 0 { org.line } else { org.included_at };
-    p.src.push(Src { kind: SRC_FILE, text: p.store[t0..], file: fk, included_at: at, depth: depth, .. });
+    p.src.push(Src { kind: SRC_FILE, text: p.store[t0..], file: fk, included_at: at, depth: depth, pre: p.silent, .. });
     return true;
 }
 
