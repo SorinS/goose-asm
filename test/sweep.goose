@@ -440,3 +440,22 @@ fn sweep_sources() -> u8[>..] {
     }
     return out;
 }
+
+// nasm_other is why a line's bytes are another instruction's, or none a
+// processor decodes, where nasm's table makes them so ("" for a line that
+// must round-trip): the table's encodings the processor reads otherwise.
+fn nasm_other(line0: const u8[:], b: const u8[:]) -> const u8[:] {
+    let line = if asm::has_prefix(line0, "rip_l: ") { line0[7..] } else { line0 };
+    var w = 0;
+    while w < line.len && line[w] != ' ' { w++; }
+    let m = line[..w];
+    let has_ops = w < line.len;
+    if (m == "UD2" || m == "UD2A") && has_ops { return "UD2 is 0F 0B alone: nasm writes a ModRM after it"; }
+    if (m == "NOP" || m == "HINT_NOP") && asm::str_contains(line, ",") { return "a hinting NOP whose opcode is no hinting NOP's (0F 07 is SYSRET)"; }
+    if m == "VMAXSH" && b.len > 4 && b[4] == 0x57 { return "insns.dat has a second VMAXSH, with opcode 57 (map 5's 57 is no instruction)"; }
+    if m == "UMOV" { return "UMOV's 0F 10-13 are MOVUPS and MOVLPS"; }
+    if m == "RDM" || m == "SMINT" || m == "BB0_RESET" { return "0F 38 and 0F 3A are the three-byte opcode maps"; }
+    if m == "WRSHR" { return "0F 37 is GETSEC"; }
+    if line == "POP cs" { return "0F is the two-byte opcode escape"; }
+    return "";
+}
