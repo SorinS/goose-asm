@@ -42,13 +42,11 @@ fn reg_rex(id: i64) -> bool { id & 64 != 0 }
 // The registers by name, built by the first lookup (reg_keys and reg_vals,
 // below): the general ones from their names below, the others (xmm0-31,
 // ymm0-31, zmm0-31, cr0-15, dr0-15, tr0-7, st0-7, mm0-7, tmm0-7, k0-7)
-// from names written into reg_name_store.
-var reg_name_store: u8[>..];
+// from names written as they are put in.
 let reg_name_prefixes: const u8[:][10] = ["xmm", "ymm", "zmm", "cr", "dr", "tr", "st", "mm", "tmm", "k"];
 
 fn build_reg_table() {
-    reg_keys.push_n(0, REG_SLOTS);
-    reg_vals.push_n(0, REG_SLOTS);
+    reg_ready = true;
     let r64: const u8[:][8] = ["rax", "rcx", "rdx", "rbx", "rsp", "rbp", "rsi", "rdi"];
     let r32: const u8[:][8] = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"];
     let r16: const u8[:][8] = ["ax", "cx", "dx", "bx", "sp", "bp", "si", "di"];
@@ -78,51 +76,57 @@ fn build_reg_table() {
     let counts: const i64[10] = [32, 32, 32, 16, 16, 8, 8, 8, 8, 8];
     for fam in 10 {
         for i in counts[fam] {
-            let start = reg_name_store.len;
-            format(reg_name_store, reg_name_prefixes[fam], i);
-            reg_insert(reg_name_store[start..], reg_id(fams[fam], 0, false, false, i));
+            var name: u8[..8] = [];
+            format(name, reg_name_prefixes[fam], i);
+            reg_insert(name, reg_id(fams[fam], 0, false, false, i));
         }
     }
 }
 
 // lookup_reg is the id of the register a name (of any case) names, or 0.
 // (The scanner asks it of every word: the registers are an open-addressed
-// table, reg_keys and reg_vals, keyed by reg_key.)
+// table, reg_slots, of reg_key and the id in one number each.)
 fn lookup_reg(name: const u8[:]) -> i64 {
     if name.len < 2 || name.len > 5 { return 0; }
-    if reg_keys.len == 0 { build_reg_table(); }
+    if !reg_ready { build_reg_table(); }
     let key = reg_key(name);
     var s = reg_hash(key);
     loop {
-        let k = reg_keys[s];
-        if k == key { return reg_vals[s]; }
-        if k == 0 { return 0; }
+        let e = reg_slots[s];
+        if e == 0 { return 0; }
+        if e & REG_KEY_MASK == key { return (e >> 43) as i64; }
         s = (s + 1) & (REG_SLOTS - 1);
     }
 }
 
-let REG_SLOTS = 1024; // (reg_hash's mask is REG_SLOTS - 1)
-var reg_keys: u64[>..];
-var reg_vals: i64[>..];
+// A slot is a key (the low 43 bits) and an id (a register id is under 2^20)
+// above it, 0 for none. (A fixed array, which the program's start does not
+// set up as it does a growable global's region; reg_hash's mask is
+// REG_SLOTS - 1.)
+let REG_SLOTS = 512;
+let REG_KEY_MASK: u64 = (1 as u64 << 43) - 1;
+var reg_slots: u64[512];
+var reg_ready: bool = false;
 
 // reg_key is a name of 2 to 5 bytes as a number: its bytes in lower case,
-// and its length in the top byte.
+// and its length above them (bits 40-42).
 fn reg_key(name: const u8[:]) -> u64 {
-    var key = (name.len as u64) << 56;
+    var key = (name.len as u64) << 40;
     for c, i in name { key |= (lower_byte(c) as u64) << ((8 * i) as u64); }
     return key;
 }
 
-fn reg_hash(key: u64) -> i64 { ((key ^ (key >> 13) ^ (key >> 27) ^ (key >> 41) ^ (key >> 56)) & 1023) as i64 }
+// reg_hash is a key's first slot: the top 9 bits of its product with
+// 2^64 over the golden ratio (a register is found in 1.5 probes, on
+// average, and another word in under 3).
+fn reg_hash(key: u64) -> i64 { ((key * 0x9E3779B97F4A7C15) >> 55) as i64 }
 
-// reg_insert puts a register's name (2 to 5 bytes) and id into reg_keys
-// and reg_vals.
+// reg_insert puts a register's name (2 to 5 bytes) and id into reg_slots.
 fn reg_insert(n: const u8[:], id: i64) {
     let key = reg_key(n);
     var s = reg_hash(key);
-    while reg_keys[s] != 0 && reg_keys[s] != key { s = (s + 1) & (REG_SLOTS - 1); }
-    reg_keys[s] = key;
-    reg_vals[s] = id;
+    while reg_slots[s] != 0 && reg_slots[s] & REG_KEY_MASK != key { s = (s + 1) & (REG_SLOTS - 1); }
+    reg_slots[s] = key | (id as u64) << 43;
 }
 
 // ---------------------------------------------------------------------------

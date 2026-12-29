@@ -222,7 +222,7 @@ fn encode_insn(out: u8[>..]&, fx: Fixup[>..]&, ins: Insn&, ctx: const EncCtx&) -
     if err.len > 0 { return err; }
     // nasm would take an APX form here (REX2, or EVEX for the new data
     // destination, {nf}, {zu} or a register r16-r31): not encoded.
-    if form_apx[k] { return "APX encodings are not supported"; }
+    if form_more[k].apx { return "APX encodings are not supported"; }
     if form_bits[k] & FB_OBSOLETE != 0 { warn_obsolete(k); }
     return encode_form(out, fx, k, table[k], ins, mctx);
 }
@@ -398,9 +398,10 @@ fn encode_form(out: u8[>..]&, fx: Fixup[>..]&, fk: i64, f: const Form&, ins: Ins
     // (The code's tokens, fields(f.code), read once.)
     form_tokens(fk);
     let code: const u8[:] = f.code;
-    for ti in form_tok_lo[fk]..form_tok_hi[fk] {
-        let ta = form_toks[2 * ti] as i64;
-        let tb = form_toks[2 * ti + 1] as i64;
+    let spans: const u8[:] = form_more[fk].toks;
+    for ti in spans.len / 2 {
+        let ta = spans[2 * ti] as i64;
+        let tb = spans[2 * ti + 1] as i64;
         let tok = code[ta..tb];
         let t0 = tok[0];
         if prefix_ok && (tok == "66" || tok == "f2" || tok == "f3") {

@@ -247,8 +247,8 @@ fn spec_takes(sp: const OpSpec&, op: const operand&, l16: bool) -> bool {
     return false;
 }
 
-// A SimdInfo is what match_simd reads of a SIMD form, read once with the
-// form (fill_form_bits; form_simd_at[k] is form k's in simd_infos): its NF!
+// A SimdInfo is what match_simd reads of a SIMD form, read the first time
+// it is asked for (simd_info; FormMore.simd_at is where): its NF!
 // and LATEVEX flags, whether it is not EVEX encoded (l16), the size an
 // unsized operand is taken to have (SB … SZ) and the operands that applies
 // to (AR, or all of them with a size flag, SX or ANYSIZE), SX and ANYSIZE,
@@ -266,15 +266,15 @@ struct SimdInfo {
 }
 
 var simd_infos: SimdInfo[>..];
-var form_simd_at: i64[>..];
 
-// simd_info is SIMD form k's SimdInfo, read the first time it is asked for.
+// simd_info is where SIMD form k's SimdInfo is in simd_infos, read the
+// first time it is asked for.
 fn simd_info(k: i64) -> i64 {
-    if form_simd_at[k] < 0 {
-        form_simd_at[k] = simd_infos.len;
+    if form_more[k].simd_at < 0 {
+        form_more[k].simd_at = simd_infos.len;
         simd_infos.push(simd_info_of(table[k]));
     }
-    return form_simd_at[k];
+    return form_more[k].simd_at;
 }
 
 // simd_info_of reads a SIMD form's SimdInfo (for its own count of

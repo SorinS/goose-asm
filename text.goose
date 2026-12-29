@@ -113,8 +113,8 @@ fn trim_space(s: const u8[:]) -> const u8[:] {
 }
 
 // field_spans appends the start and the end of each of fields(s)'s runs
-// to out, a byte each (s is shorter than 256 bytes).
-fn field_spans(out: u8[>..]&, s: const u8[:]) {
+// to out, a byte each (s is a form's code, at most 48 bytes).
+fn field_spans(out: u8[..48]&, s: const u8[:]) {
     var i = 0;
     var start = -1;
     while i < s.len {

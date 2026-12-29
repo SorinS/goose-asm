@@ -78,15 +78,21 @@ var mn_slot: i64[>..];
 // (LONG), and VEX/XOP or EVEX encoded.
 var form_bits: u8[>..];
 
-// form_apx says whether form k is APX's (is_apx_form), filled with
-// form_bits. form_toks holds the forms' code tokens, the runs fields()
-// gives, as a start and an end byte of the code each; form k's are
-// form_tok_lo[k] to form_tok_hi[k], read the first time encode_form
-// encodes the form (form_tokens), -1 before.
-var form_apx: bool[>..];
-var form_toks: u8[>..];
-var form_tok_lo: i64[>..];
-var form_tok_hi: i64[>..];
+// A FormMore is what the matcher and the encoder read of form k besides
+// form_bits (form_more[k]): whether it is APX's (is_apx_form, filled with
+// form_bits), its code's tokens (the runs fields() gives, a start and an
+// end byte of the code each, read the first time encode_form encodes it:
+// form_tokens), and where its SimdInfo is in simd_infos (-1 until
+// match_simd first asks: simd_info). One array, as each global array is a
+// region of the runtime's, which the program sets up as it starts.
+struct FormMore {
+    apx:     bool     = false,
+    tokened: bool     = false,
+    toks:    u8[..48] = [],
+    simd_at: i64      = -1,
+}
+
+var form_more: FormMore[>..];
 let FB_KNOWN = 1;
 let FB_SIMD = 2;
 let FB_NF = 4;
@@ -260,12 +266,9 @@ fn read_forms(m: i64) -> i64 {
         table.push(Form { .. });
         form_next.push(-1);
         form_bits.push(0);
-        form_apx.push(false);
+        form_more.push(FormMore { .. });
         form_info_at.push(-1);
-        form_simd_at.push(-1);
         parse_exp_line(table[k], exp_line(i));
-        form_tok_lo.push(-1);
-        form_tok_hi.push(-1);
         if prev >= 0 { form_next[prev] = k; } else { first = k; }
         prev = k;
         i = exp_next[i];
@@ -303,12 +306,12 @@ fn exp_text(out: u8[>..]&, f: const Form&) {
     format(out, "\t", f.enc_order, "\t", f.tuple, "\t", f.code, "\t", f.flags, "\n");
 }
 
-// form_tokens reads form k's code tokens into form_toks, once.
+// form_tokens reads form k's code tokens into form_more[k], once.
 fn form_tokens(k: i64) {
-    if form_tok_lo[k] >= 0 { return; }
-    form_tok_lo[k] = form_toks.len / 2;
-    field_spans(form_toks, table[k].code);
-    form_tok_hi[k] = form_toks.len / 2;
+    let m .= form_more[k];
+    if m.tokened { return; }
+    field_spans(m.toks, table[k].code);
+    m.tokened = true;
 }
 
 // fill_form_bits fills form_bits for form k and the rest of its mnemonic.
@@ -318,7 +321,7 @@ fn fill_form_bits(k0: i64) {
         let f = &table[k];
         var b = FB_KNOWN;
         let apx = is_apx_form(f);
-        form_apx[k] = apx;
+        form_more[k].apx = apx;
         if !apx && simd_shaped(f) { b |= FB_SIMD; }
         if has_flag(f, "NF!") { b |= FB_NF; }
         if has_flag(f, "NOLONG") { b |= FB_NOLONG; }
