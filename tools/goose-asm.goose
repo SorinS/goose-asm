@@ -1,12 +1,15 @@
 // goose-asm: assemble NASM/Intel-syntax x86/x86-64 source to a flat binary
 // or a relocatable object, with nasm's flags.
 //
-//     goose-asm [-f bin|elf64] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
-//               [-u NAME]... [-i dir]... [-E] [-Ox] [-w...] [--] file.asm
+//     goose-asm [-f bin|elf64|win64|win32] [-o outfile] [-l listfile]
+//               [-d NAME[=VALUE]]... [-u NAME]... [-i dir]... [-E] [-Ox]
+//               [-w...] [--reproducible] [--] file.asm
 //
 // -f bin, a flat binary, is the default, as it is nasm's; -f elf64 writes
-// an ELF64 object as nasm's does. Without -o the output is the input's name
-// without its extension, with ".o" for an object (goose-asm.out when that
+// an ELF64 object, -f win64 and -f win32 COFF objects for Windows, as
+// nasm's do (a COFF object with the time and the input's name, but for
+// --reproducible). Without -o the output is the input's name without its
+// extension, with ".o" for ELF and ".obj" for COFF (goose-asm.out when that
 // would be the input itself). -d (or -D) defines a macro as "%define
 // NAME VALUE" would before the first line, -u (or -U) undefines one.
 // %include and incbin look in the current directory, then in each -i (or
@@ -23,16 +26,19 @@ import asm from "..";
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm [-f bin|elf64] [-o outfile] [-l listfile] [-d NAME[=VALUE]]... [-u NAME]...
-                         [-i dir]... [-E] [--] file.asm
-          -f format   the output format: bin, a flat binary (the default), or elf64, an ELF64 object
-          -o outfile  where the output goes (default: file.asm's name without its extension, .o for an object)
+        usage: goose-asm [-f bin|elf64|win64|win32] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
+                         [-u NAME]... [-i dir]... [-E] [--reproducible] [--] file.asm
+          -f format   the output format: bin, a flat binary (the default); elf64, an ELF64 object;
+                      win64 or win32, a COFF object for Windows
+          -o outfile  where the output goes (default: file.asm's name without its extension,
+                      .o for ELF, .obj for COFF)
           -l listfile write a listing in nasm's format
           -d NAME[=VALUE]  define a macro before the first line (also -D)
           -u NAME     undefine a macro before the first line (also -U)
           -i dir      a directory %include and incbin look in after the current one (also -I, -idir)
           -E          preprocess only: write the preprocessed text (to -o, else standard output)
           -Ox         nasm's default optimization, the only one goose-asm has
+          --reproducible  a COFF object without the time or the input's name
           --gprefix STR, --gpostfix STR, --lprefix STR, --lpostfix STR (also --prefix, --postfix,
                       --suffix, --gsuffix, --lsuffix): put STR before or after the names of an
                       object's global and extern symbols (g) or its other ones (l)
