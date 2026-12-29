@@ -1696,6 +1696,30 @@ section .data
 resb 4
 @end
 
+# An expansion's lines in a false %if are listed, as nasm lists them; the
+# rest of a %rep after %exitrep is not.
+@obj elf64
+%assign i 0
+%rep 3
+%if i == 1
+  nop
+%exitrep
+%else
+  int3
+%endif
+%assign i i + 1
+%endrep
+%macro m 1
+%if %1
+  db 1
+%else
+  db 2
+%endif
+%endmacro
+  m 0
+  m 1
+@end
+
 # ---------------------------------------------------------------------------
 # Macros, %rep and the conditionals (nasm's preprocessor)
 # ---------------------------------------------------------------------------

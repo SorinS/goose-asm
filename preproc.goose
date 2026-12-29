@@ -1164,8 +1164,9 @@ fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const Source
         if s.nolist { listed = false; }
         level++;
     }
-    if !p.cur_file && (!listed || !emitting(p)) {
-        // Not shown: its bytes go with the last line shown, as nasm's do.
+    if !p.cur_file && !listed {
+        // Not shown (.nolist): its bytes go with the last line shown, as
+        // nasm's do. (An expansion's line in a false %if is shown.)
         return;
     }
     let at = r.event_text.len;
