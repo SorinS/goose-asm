@@ -30,6 +30,7 @@ import eval;
 import float;
 import preproc;
 import program;
+import listing;
 
 // insns_dat is the vendored insns.dat, whole, embedded when the program is
 // compiled.

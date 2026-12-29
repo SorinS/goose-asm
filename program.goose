@@ -62,7 +62,25 @@ root struct Listing {
     // Its keys are views of extern_names.
     externs:      SymMap  = SymMap {},
     extern_names: u8[>..] = [],
+
+    // What a listing in nasm's format shows of each statement that made or
+    // reserved bytes, and the fields whose value is an address (nasm lists
+    // them in brackets, before the origin is added).
+    items: ListItem[>..] = [],
+    fixes: ListFix[>..]  = [],
+    // The lines a listing shows (PreprocessResult.events), for listing_text.
+    events:     ListEvent[>..] = [],
+    event_text: u8[>..]        = [],
 }
+
+// A ListItem is a statement as a listing shows it: its line of the
+// preprocessed text, its offset in its section, its length, and how it
+// repeats, reserves or includes (see Stmt).
+struct ListItem { line: i64, addr: i64, len: i64, times: i64, unit: i64, res: i64, bin: i64 }
+
+// A ListFix is a field holding an address: its offset in the image, its
+// size, and the address's offset in its section (with the addend).
+struct ListFix { at: i64, size: i64, value: i64 }
 
 // A SymMap is a table of names and their values. Its keys are views of text
 // that outlives it.
@@ -100,6 +118,30 @@ fn assemble_listing_for<R>(l: Listing&, src: const u8[:], origin: i64) -> u8[>..
     var o = Out { .. };
     var syms = SymTab { .. };
     let err = assemble_prog(p, o, syms, pre.text, origin, BITS64, R);
+    if err.len > 0 { return err; }
+    fill_listing(l, p, o, syms, pre);
+    return "";
+}
+
+// Options are what the command gives an assembly besides the source: the
+// predefinitions (nasm's -d and -u, as %define and %undef lines), the
+// input's name (__?FILE?__) and the output format (__?OUTPUT_FORMAT?__).
+struct Options {
+    predefs:   const u8[:] = "",
+    file_name: const u8[:] = "",
+    format:    const u8[:] = "bin",
+}
+
+// assemble_file assembles a source file as the command does: %include and
+// incbin through R, the options' predefinitions.
+fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>..] {
+    var pre = PreprocessResult { .. };
+    let perr = preprocess_opts(pre, src, opts.predefs, opts.file_name, opts.format, R);
+    if perr.len > 0 { return str("asm: ", perr); }
+    var p = Prog { .. };
+    var o = Out { .. };
+    var syms = SymTab { .. };
+    let err = assemble_prog(p, o, syms, pre.text, 0, BITS64, R);
     if err.len > 0 { return err; }
     fill_listing(l, p, o, syms, pre);
     return "";
@@ -215,6 +257,13 @@ struct Stmt {
     fx_n:   i64        = 0,
     cache_at:  i64     = -1,      // the bytes of a statement that names nothing, encoded once
     cache_len: i64     = 0,
+    // For a listing: how many times the statement repeats (TIMES, align's
+    // padding) and the bytes of one repetition, the bytes it reserves
+    // (resb, alignb), the bytes it includes (incbin).
+    times: i64         = 1,
+    unit:  i64         = 0,
+    res:   i64         = 0,
+    bin:   i64         = 0,
 }
 
 // A Prog holds a program being assembled: its text and statements, and the
@@ -791,6 +840,10 @@ fn lookup_value(syms: const SymTab&, name: const u8[:]) -> i64 {
 // nothing written for alignb (resb).
 fn run_align<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, alignb: bool) -> u8[>..] {
     syms.soaks_now.push(SoakAt { seg: cur_seg(p), off: cur_off(p) });
+    st.times = 1;
+    st.unit = 0;
+    st.res = 0;
+    st.bin = 0;
     var sc = scanner(st.body);
     let ctx = eval_ctx(p, syms);
     var hint = Hint { .. };
@@ -809,20 +862,27 @@ fn run_align<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, alignb: bool) -> u8
     let fill = if tok_is(sc, ',') { trim_space(st.body[sc.tok.at + 1..]) } else { st.body[0..0] };
     if npad == 0 { return ""; }
     if fill.len == 0 {
+        // nasm's macros: TIMES n NOP for align, RESB n for alignb.
         if alignb {
             for i in npad { o.out.push(0); }
+            st.res = npad;
         } else {
             for i in npad { o.out.push(0x90); }
+            st.times = npad;
+            st.unit = 1;
         }
         advance(p, npad);
         return "";
     }
     // align N, FILL: the fill instruction, times the count.
     var tmp = Stmt { line: st.line, text: st.text, body: fill, kind: ST_INSN, .. };
+    let at0 = o.out.len;
     for i in npad {
         let e = run_insn(p, o, syms, tmp, R);
         if e.len > 0 { return e; }
+        if i == 0 { st.unit = o.out.len - at0; }
     }
+    st.times = npad;
     return "";
 }
 
@@ -863,6 +923,10 @@ let MAX_OUTPUT = 1 << 28;
 fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
     let ctx = eval_ctx(p, syms);
     p.insn_at = o.out.len;
+    st.times = 1;
+    st.unit = 0;
+    st.res = 0;
+    st.bin = 0;
     var sc = scanner(st.body);
     var ins = Insn { .. };
     var times = 1;
@@ -910,10 +974,13 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         break;
     }
     if times < 0 { return stmt_error(st, str("TIMES value ", times, " is negative")); }
+    st.times = times;
     if sc.tok.kind == TK_EOS {
         // Prefixes alone: their bytes (nasm's notional RESB 0).
+        let at0 = o.out.len;
         for r in times {
             emit_prefix_bytes(p, o, ins);
+            if r == 0 { st.unit = o.out.len - at0; }
         }
         return "";
     }
@@ -941,7 +1008,9 @@ fn run_insn<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         // Code in [absolute] space only reserves its size.
     }
     let base = cur_off(p);
+    let at0 = o.out.len;
     for r in times {
+        if r == 1 { st.unit = o.out.len - at0; }
         let at = o.out.len;
         let ectx = EncCtx { bits: p.bits, loc_seg: cur_seg(p), loc_off: cur_off(p), rel_mask: p.rel_mask };
         var ins2 = ins;
@@ -1019,6 +1088,9 @@ fn run_reserve(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, sc: Scanner&, mnem: 
     let n = if v.num > MAX_RESERVE || times > MAX_RESERVE { MAX_RESERVE + 1 } else { v.num * width * times };
     if n > MAX_RESERVE { return stmt_error(st, str("reserving ", n, " bytes exceeds the ", MAX_RESERVE, "-byte sandbox limit")); }
     if !p.in_abs { for i in n { o.out.push(0); } }
+    // nasm folds TIMES into the reservation.
+    st.res = n;
+    st.times = 1;
     advance(p, n);
     return "";
 }
@@ -1050,6 +1122,8 @@ fn run_incbin<R>(p: Prog&, o: Out&, st: Stmt&, sc: Scanner&, times: i64, ctx: co
     if len >= 0 && a + len < b { b = a + len; }
     if b > a && times > MAX_OUTPUT / (b - a) { return stmt_error(st, str("the output exceeds the ", MAX_OUTPUT, "-byte limit")); }
     for r in times { o.out.append(data[a..b]); }
+    st.bin = b - a;
+    st.unit = b - a;
     advance(p, wrap_mul(b - a, times));
     return "";
 }
@@ -1078,6 +1152,7 @@ fn run_data(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&, sc: Scanner&, width: i6
         }
         o.out.append(o.out[start..start + one]);
     }
+    st.unit = one;
     advance(p, wrap_mul(one, times));
     if times == 0 {
         o.out.resize(start);
@@ -1302,6 +1377,18 @@ fn image_bytes(out: u8[>..]&, o: const Out&) { out.append(o.out); }
 fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: const PreprocessResult&) {
     l.bytes.append(o.out);
     for &st in p.stmts {
+        if st.kind == ST_INSN && (st.size > 0 || st.res > 0) {
+            l.items.push(ListItem { line: st.line, addr: st.off, len: st.size, times: st.times,
+                                    unit: if st.unit > 0 { st.unit } else { st.size }, res: st.res, bin: st.bin });
+        } else if st.kind == ST_DIR && st.size > 0 {
+            l.items.push(ListItem { line: st.line, addr: st.off, len: st.size, times: st.times,
+                                    unit: if st.unit > 0 { st.unit } else { st.size }, res: st.res, bin: st.bin });
+        }
+    }
+    for &f in o.fx {
+        if !f.rel && f.seg != NO_SEG && f.wrt == NO_SEG { l.fixes.push(ListFix { at: f.at, size: f.size, value: f.off }); }
+    }
+    for &st in p.stmts {
         if st.size <= 0 || st.kind == ST_NONE || st.kind == ST_EQU { continue; }
         // The line of the buffer (an included line is reported as -1).
         var line = -1;
@@ -1326,6 +1413,8 @@ fn fill_listing(l: Listing&, p: const Prog&, o: const Out&, syms: SymTab&, pre: 
     l.origins.append(pre.lines);
     l.file_names.append(pre.file_names);
     l.file_ends.append(pre.file_ends);
+    l.events.append(pre.events);
+    l.event_text.append(pre.event_text);
 }
 
 // entry_offset picks where execution begins: an explicit "global sym" if it

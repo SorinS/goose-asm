@@ -1133,7 +1133,18 @@ fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const Source
         return;
     }
     let at = r.event_text.len;
-    r.event_text.append(raw);
+    if p.cur_file {
+        r.event_text.append(raw);
+    } else {
+        // An expansion's line as nasm keeps it, tokenized: each run of
+        // blanks one space.
+        var i = 0;
+        while i < raw.len {
+            let k, e = pp_token(raw, i);
+            if k == PT_SPACE { r.event_text.push(' '); } else { r.event_text.append(raw[i..e]); }
+            i = e;
+        }
+    }
     r.events.push(ListEvent { lineno: p.cur_lineno, level: level, text_at: at, text_end: r.event_text.len });
     p.event = r.events.len - 1;
 }

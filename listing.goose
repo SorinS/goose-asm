@@ -1,0 +1,159 @@
+// asm.listing: a listing in nasm's format (nasm -l), as its listing.c
+// writes it: each line shown with its number (in its file, or where a
+// macro's body was written), the offset and bytes it made (eighteen hex
+// digits to a line, a "-" where they go on), its level of includes and
+// expansions ("<1>"), and its text. A field holding an address is shown in
+// brackets, as the address before any origin; TIMES shows its first
+// repetition and "<rep Nh>", a reservation "<res Nh>" (or "??" a byte up to
+// eight), incbin "<bin Nh>".
+
+namespace asm;
+
+import std;
+import text;
+
+let LIST_HEXBIT = 18;
+
+// A ListWriter is the line being written: its number, level and text (when
+// it is the first line of a listed line), and the bytes so far.
+struct ListWriter {
+    lineno:   i64         = 0,
+    level:    i64         = 0,
+    text:     const u8[:] = "",
+    has_line: bool        = false,
+    data:     u8[..40]    = [],
+    offset:   i64         = 0,
+}
+
+let hex_digits: const u8[:] = "0123456789ABCDEF";
+
+// list_emit writes the line so far, as nasm's list_emit.
+fn list_emit(out: u8[>..]&, w: ListWriter&) {
+    if !w.has_line && w.data.len == 0 { return; }
+    var num: u8[>..] = [];
+    format(num, w.lineno);
+    for i in max(0, 6 - num.len) { out.push(' '); }
+    out.append(num);
+    out.push(' ');
+    if w.data.len > 0 {
+        for k in 8 { out.push(hex_digits[(w.offset >> (28 - 4 * k)) & 15]); }
+        out.push(' ');
+        out.append(w.data);
+        for i in max(0, LIST_HEXBIT + 1 - w.data.len) { out.push(' '); }
+    } else {
+        for i in LIST_HEXBIT + 10 { out.push(' '); }
+    }
+    if w.level > 0 {
+        if w.level < 10 { out.push(' '); }
+        format(out, "<", w.level, ">");
+    } else if w.has_line {
+        out.append("    ");
+    }
+    if w.has_line {
+        out.push(' ');
+        out.append(w.text);
+    }
+    out.push('\n');
+    w.has_line = false;
+    w.data.clear();
+}
+
+// list_out adds a piece of the bytes at an offset, as nasm's list_out.
+fn list_out(out: u8[>..]&, w: ListWriter&, offset: i64, s: const u8[:]) {
+    if w.data.len + s.len > LIST_HEXBIT {
+        w.data.push('-');
+        list_emit(out, w);
+    }
+    if w.data.len == 0 { w.offset = offset; }
+    w.data.append(s);
+}
+
+// list_size adds "<tag Nh>".
+fn list_size(out: u8[>..]&, w: ListWriter&, offset: i64, tag: const u8[:], n: i64) {
+    var s: u8[>..] = [];
+    format(s, "<", tag, " ");
+    var hx: u8[>..] = [];
+    var v = n;
+    if v == 0 { hx.push('0'); }
+    while v > 0 {
+        hx.push(hex_digits[v & 15]);
+        v >>= 4;
+    }
+    var i = hx.len - 1;
+    while i >= 0 {
+        s.push(hx[i]);
+        i--;
+    }
+    s.append("h>");
+    list_out(out, w, offset, s);
+}
+
+// list_item adds a statement's bytes.
+fn list_item(out: u8[>..]&, w: ListWriter&, l: const Listing&, it: const ListItem&, fix_at: i64&) {
+    if it.res > 0 {
+        if it.res > 8 {
+            list_size(out, w, it.addr, "res", it.res);
+        } else {
+            var q: u8[..16] = [];
+            for i in it.res * 2 { q.push('?'); }
+            list_out(out, w, it.addr, q);
+        }
+        return;
+    }
+    if it.bin > 0 {
+        list_size(out, w, it.addr, "bin", it.bin);
+        if it.times > 1 { list_size(out, w, w.offset, "rep", it.times); }
+        return;
+    }
+    // The first repetition, byte by byte, an address field as one.
+    let start = it.addr;
+    let end = it.addr + it.unit;
+    while fix_at < l.fixes.len && l.fixes[fix_at].at < start { fix_at++; }
+    var i = start;
+    while i < end && i < l.bytes.len {
+        if fix_at < l.fixes.len && l.fixes[fix_at].at == i {
+            let f = l.fixes[fix_at];
+            var q: u8[..20] = [];
+            q.push('[');
+            for b in f.size {
+                let v = (f.value >> (8 * b)) & 0xFF;
+                q.push(hex_digits[v >> 4]);
+                q.push(hex_digits[v & 15]);
+            }
+            q.push(']');
+            list_out(out, w, i, q);
+            i += f.size;
+            fix_at++;
+            continue;
+        }
+        let v = l.bytes[i] as i64;
+        let q: u8[2] = [hex_digits[v >> 4], hex_digits[v & 15]];
+        list_out(out, w, i, q[..]);
+        i++;
+    }
+    if it.times > 1 { list_size(out, w, w.offset, "rep", it.times); }
+}
+
+// listing_text writes a listing of an assembly (l, from assemble_file) in
+// nasm's format.
+fn listing_text(out: u8[>..]&, l: const Listing&) {
+    var w = ListWriter { .. };
+    var item = 0;
+    var fix_at = 0;
+    for &e, k in l.events {
+        list_emit(out, w);
+        w.lineno = e.lineno;
+        w.level = e.level;
+        w.text = l.event_text[e.text_at..e.text_end];
+        w.has_line = true;
+        // The statements of the lines that belong to this one.
+        while item < l.items.len {
+            let it = l.items[item];
+            let ev = if it.line >= 0 && it.line < l.origins.len { l.origins[it.line].event } else { -1 };
+            if ev > k { break; }
+            list_item(out, w, l, it, fix_at);
+            item++;
+        }
+    }
+    list_emit(out, w);
+}

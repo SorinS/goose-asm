@@ -241,6 +241,47 @@ fn test_system_operands() {
     check(e32.len == 0 && hexs(b32) == "f0 0f 20 c0", str("mov eax, cr8 (32-bit): ", hexs(b32), e32, ", want f0 0f 20 c0"));
 }
 
+// A listing in nasm's format: nasm 3.02 writes this one for this program.
+fn test_listing() {
+    let src = "BITS 64\n%macro m 1\n  mov eax, %1\n  nop\n%endmacro\nstart:\n  m 5\n%rep 2\n  db 1\n%endrep\n  dd start\n  times 3 db 0\n  db \"a very long string of bytes here\"\n  align 16\n  alignb 32\n  jmp start\nlast: dq last\n";
+    var want: u8[>..] = [];
+    let lines: const u8[:][24] = [
+        "     1                                  BITS 64\n",
+        "     2                                  %macro m 1\n",
+        "     3                                    mov eax, %1\n",
+        "     4                                    nop\n",
+        "     5                                  %endmacro\n",
+        "     6                                  start:\n",
+        "     7                                    m 5\n",
+        "     3 00000000 B805000000          <1>  mov eax, %1\n",
+        "     4 00000005 90                  <1>  nop\n",
+        "     8                                  %rep 2\n",
+        "     9                                    db 1\n",
+        "    10                                  %endrep\n",
+        "     9 00000006 01                  <1>  db 1\n",
+        "     9 00000007 01                  <1>  db 1\n",
+        "    11 00000008 [00000000]                dd start\n",
+        "    12 0000000C 00<rep 3h>                times 3 db 0\n",
+        "    13 0000000F 612076657279206C6F-       db \"a very long string of bytes here\"\n",
+        "    13 00000018 6E6720737472696E67-\n",
+        "    13 00000021 206F66206279746573-\n",
+        "    13 0000002A 2068657265         \n",
+        "    14 0000002F 90                        align 16\n",
+        "    15 00000030 <res 10h>                 alignb 32\n",
+        "    16 00000040 EBBE                      jmp start\n",
+        "    17 00000042 [4200000000000000]      last: dq last\n"
+    ];
+    for l in lines { want.append(l); }
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
+    var l = asm::Listing { .. };
+    let opts = asm::Options { .. };
+    let err = asm::assemble_file(l, src, opts, no_files);
+    var got: u8[>..] = [];
+    asm::listing_text(got, l);
+    if err.len == 0 && got == want { check(true, "listing_text is nasm's listing"); }
+    else { check(false, str("listing_text is nasm's listing: ", err, "\n", got)); }
+}
+
 fn main() {
     test_vector_operands();
     test_system_operands();
@@ -250,6 +291,7 @@ fn main() {
     test_assemble_line_label_context();
     test_text();
     test_entry_points();
+    test_listing();
     if failed > 0 {
         print(failed, " FAILED");
         exit(1);

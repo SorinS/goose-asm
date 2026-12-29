@@ -1,14 +1,19 @@
 // goose-asm: assemble NASM/Intel-syntax x86/x86-64 source to a flat binary,
 // with nasm's flags.
 //
-//     goose-asm [-f bin] [-o outfile] [-i dir]... [-E] [--] file.asm
+//     goose-asm [-f bin] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
+//               [-u NAME]... [-i dir]... [-E] [-Ox] [-w...] [--] file.asm
 //
 // -f bin is the only format, and the default, as it is nasm's. Without -o
 // the output is the input's name without its extension (goose-asm.out when
-// that would be the input itself). %include looks in the current directory,
-// then in each -i (or -I) directory, as nasm does. -E writes the
-// preprocessed text instead (to -o, else standard output). On an error
-// nothing is written and the exit code is 1.
+// that would be the input itself). -d (or -D) defines a macro as "%define
+// NAME VALUE" would before the first line, -u (or -U) undefines one.
+// %include and incbin look in the current directory, then in each -i (or
+// -I) directory, as nasm does. -l writes a listing in nasm's format. -E
+// writes the preprocessed text instead (to -o, else standard output). -O
+// takes nasm's default, -Ox, only; -w and -W are accepted and change
+// nothing (goose-asm has no warnings). On an error nothing is written and
+// the exit code is 1.
 
 import std;
 import os;
@@ -16,11 +21,16 @@ import asm from "..";
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm [-f bin] [-o outfile] [-i dir]... [-E] [--] file.asm
+        usage: goose-asm [-f bin] [-o outfile] [-l listfile] [-d NAME[=VALUE]]... [-u NAME]...
+                         [-i dir]... [-E] [--] file.asm
           -f bin      the output format: a flat binary (the only one, and the default)
           -o outfile  where the output goes (default: file.asm's name without its extension)
-          -i dir      a directory %include looks in after the current one (also -I, -idir)
+          -l listfile write a listing in nasm's format
+          -d NAME[=VALUE]  define a macro before the first line (also -D)
+          -u NAME     undefine a macro before the first line (also -U)
+          -i dir      a directory %include and incbin look in after the current one (also -I, -idir)
           -E          preprocess only: write the preprocessed text (to -o, else standard output)
+          -Ox         nasm's default optimization, the only one goose-asm has
           -v          print the version
           -h          print this
 
@@ -52,9 +62,11 @@ fn default_output(input: const u8[:]) -> u8[>..] {
 }
 
 fn main() {
-    var input:  u8[>..] = [];
-    var output: u8[>..] = [];
-    var dirs:   u8[>..] = [];    // the -i directories, each ending in '/' and a NUL
+    var input:   u8[>..] = [];
+    var output:  u8[>..] = [];
+    var listing: u8[>..] = [];
+    var dirs:    u8[>..] = [];    // the -i directories, each ending in '/' and a NUL
+    var predefs: u8[>..] = [];    // the -d and -u directives, a line each
     var preprocess_only = false;
     var no_more_options = false;
     let args = args();
@@ -74,9 +86,18 @@ fn main() {
             exit(0);
         }
         if a == "-E" || a == "-e" { preprocess_only = true; continue; }
-        // The options with a value take it in the same word or the next.
         let flag = a[..2];
-        if flag == "-f" || flag == "-o" || flag == "-i" || flag == "-I" {
+        if flag == "-O" {
+            let level = a[2..];
+            if level != "x" && level != "X" && level != "" {
+                fatal(str("optimization level `", level, "' is not supported (only -Ox, nasm's default)"));
+            }
+            continue;
+        }
+        if flag == "-w" || flag == "-W" { continue; }
+        // The options with a value take it in the same word or the next.
+        if flag == "-f" || flag == "-o" || flag == "-i" || flag == "-I" || flag == "-l" || flag == "-d" || flag == "-D" ||
+           flag == "-u" || flag == "-U" || flag == "-p" || flag == "-P" {
             var v: const u8[:] = a[2..];
             if v.len == 0 {
                 if k >= args.len { fatal(str("option `", flag, "' requires an argument")); }
@@ -88,6 +109,18 @@ fn main() {
             } else if flag == "-o" {
                 output.clear();
                 output.append(v);
+            } else if flag == "-l" {
+                listing.clear();
+                listing.append(v);
+            } else if flag == "-d" || flag == "-D" {
+                // NAME or NAME=VALUE, as nasm's pp_pre_define.
+                let eq = asm::index_byte(v, '=');
+                if eq >= 0 { format(predefs, "%define ", v[..eq], " ", v[eq + 1..], "\n"); }
+                else { format(predefs, "%define ", v, "\n"); }
+            } else if flag == "-u" || flag == "-U" {
+                format(predefs, "%undef ", v, "\n");
+            } else if flag == "-p" || flag == "-P" {
+                format(predefs, "%include \"", v, "\"\n");
             } else {
                 dirs.append(v);
                 if v.len > 0 && v[v.len - 1] != '/' && v[v.len - 1] != '\\' { dirs.push('/'); }
@@ -105,7 +138,7 @@ fn main() {
     var src: u8[>..] = [];
     if !read_file(input, src) { fatal(str("unable to open input file `", input, "'")); }
 
-    // %include: the current directory, then each -i directory.
+    // %include and incbin: the current directory, then each -i directory.
     fn resolve(name: const u8[:], text: u8[>..]&) -> u8[>..] {
         if read_file(name, text) { return ""; }
         var start = 0;
@@ -117,9 +150,10 @@ fn main() {
         return "not found in the current directory or an -i directory";
     }
 
+    let opts = asm::Options { predefs: predefs, file_name: input, format: "bin" };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
-        let err = asm::preprocess_with(r, src, resolve);
+        let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);
         if err.len > 0 {
             write_stderr(str(input, ": error: ", err, "\n"));
             exit(1);
@@ -133,11 +167,16 @@ fn main() {
     }
 
     var l = asm::Listing { .. };
-    let err = asm::assemble_listing_for(l, src, 0, resolve);
+    let err = asm::assemble_file(l, src, opts, resolve);
     if err.len > 0 {
         write_stderr(str(input, ": error: ", err, "\n"));
         exit(1);
     }
     if output.len == 0 { output.append(default_output(input)); }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }
+    if listing.len > 0 {
+        var text: u8[>..] = [];
+        asm::listing_text(text, l);
+        if !write_file(listing, text) { fatal(str("unable to open listing file `", listing, "'")); }
+    }
 }
