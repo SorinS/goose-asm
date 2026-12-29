@@ -296,7 +296,10 @@ fn main() {
     if err.len > 0 {
         // At the line nasm names (FILE:LINE, as %line left it), where the
         // error has one.
-        write_stderr(str(if l.err_at.len > 0 { l.err_at[..] } else { input[..] }, ": error: ", err, "\n", l.err_chain));
+        // (A preprocessor's error has its message alone after the place,
+        // as nasm's, not the library's "line N: " too.)
+        let msg: const u8[:] = if l.err_at.len > 0 && l.err_msg.len > 0 { l.err_msg[..] } else { err[..] };
+        write_stderr(str(if l.err_at.len > 0 { l.err_at[..] } else { input[..] }, ": error: ", msg, "\n", l.err_chain));
         exit(1);
     }
     // The warnings, as nasm writes them: FILE:LINE: warning: TEXT, with

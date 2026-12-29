@@ -202,7 +202,12 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   expressions and `%ifdef`, `%ifmacro`, `%ifctx`, `%ifidn`, `%ifidni`,
   `%ifid`, `%ifnum`, `%ifstr`, `%iftoken`, `%ifempty`, `%ifenv`, their n
   and `%elif` forms; `%push`, `%pop`, `%repl` and `%$names`; `%include`;
-  `%error`, `%fatal`, `%warning`; lines joined by a backslash; nasm's
+  `%error`, `%fatal`, `%warning`; `%line` and cpp's line markers (`# 12
+  "x.c"`), which number the lines and name the file for the listing,
+  messages and debug information as nasm's do, and the forms nasm refuses
+  refused with its errors; lines that end as nasm's line reader ends them
+  (a line feed, a carriage return, CR LF, a NUL or a ^Z), joined by a
+  backslash just before a line feed or a carriage return; nasm's
   predefined macros (`__?NASM_MAJOR?__` and the rest, `__?FILE?__`,
   `__?LINE?__`, `__?BITS?__`, `__?OUTPUT_FORMAT?__`, and the names
   without `?`).
@@ -216,7 +221,7 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   `ss`/`ds` in 64-bit mode, `resb` in a section with contents, `%elif` or
   `%else` after `%else`, trailing garbage after `%else` or `%endif`, an
   unterminated string, and `%warning`.
-- **Accepted and ignored**: `cpu`, `float`, `warning`, `%line`, any other
+- **Accepted and ignored**: `cpu`, `float`, `warning`, any other
   `%pragma`.
 - **Refused with an error**: APX's instructions; comments of other
   assemblers (`//`, `#`), with a hint; `%use`, `%local`, `%arg`,

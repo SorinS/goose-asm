@@ -80,14 +80,16 @@ root struct Listing {
     // Where nasm's errors and warnings put a line (SourceLine.top_file,
     // top_line, chain_at, chain_n): the files by name, as debug
     // information names them, and the "... from macro" lines; and an
-    // error's place, nasm's way ("x.asm:12"), and its "... from macro"
-    // lines (empty where the error has no line).
+    // error's place, nasm's way ("x.asm:12"), its "... from macro" lines
+    // (empty where the error has no line) and, for a preprocessor's error,
+    // its message alone.
     dbg_names:   u8[>..]       = [],
     dbg_ends:    i64[>..]      = [],
     chains:      MacChain[>..] = [],
     chain_names: u8[>..]       = [],
     err_at:      u8[>..]       = [],
     err_chain:   u8[>..]       = [],
+    err_msg:     u8[>..]       = [],
 }
 
 // warning_text writes a warning of a listing as nasm writes it: FILE:LINE:
@@ -212,6 +214,7 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     if perr.len > 0 {
         l.err_at.append(pre.err_at);
         l.err_chain.append(pre.err_chain);
+        l.err_msg.append(pre.err_msg);
         return str("asm: ", perr);
     }
     var p = Prog { format: fmt, wrt_names: if fmt == FMT_ELF64 { 1 } else if fmt == FMT_WIN64 { 64 } else if fmt == FMT_WIN32 { 32 } else { 0 }, .. };

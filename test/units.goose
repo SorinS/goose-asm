@@ -321,6 +321,88 @@ fn test_places() {
     check(eerr.len > 0 && e.err_at == "x.goose:50", str("places: an error at nasm's place ", e.err_at));
 }
 
+// test_line_ends: lines end as nasm's line_from_file ends them, at a line
+// feed, a carriage return (with a line feed after it), a NUL or a ^Z; a
+// backslash just before a carriage return or a line feed joins the next
+// line (nasm 3.02's bytes).
+struct LineEnd { src: const u8[:], want: const u8[:] }
+
+fn test_line_ends() {
+    let cases: const LineEnd[13] = [
+        LineEnd { "BITS 64\n; note\rmov eax, 1\nret\n", "\xb8\x01\x00\x00\x00\xc3" },
+        LineEnd { "BITS 64\n; note\x00mov eax, 1\nret\n", "\xb8\x01\x00\x00\x00\xc3" },
+        LineEnd { "BITS 64\n; note\x1amov eax, 1\nret\n", "\xb8\x01\x00\x00\x00\xc3" },
+        LineEnd { "BITS 64\r\nnop\r\nret\r\n", "\x90\xc3" },
+        LineEnd { "BITS 64\n\rnop\n\rret\n", "\x90\xc3" },
+        LineEnd { "BITS 64\nmov eax, \\\r1\nret\n", "\xb8\x01\x00\x00\x00\xc3" },
+        LineEnd { "BITS 64\nmov eax, \\\r\n1\nret\n", "\xb8\x01\x00\x00\x00\xc3" },
+        LineEnd { "BITS 64\ndb 1 ; x\\\x00db 2\nret\n", "\x01\x02\xc3" },
+        LineEnd { "BITS 64\ndb 1 ; x\\\x1adb 2\nret\n", "\x01\x02\xc3" },
+        LineEnd { "BITS 64\nnop\x1a", "\x90" },
+        LineEnd { "BITS 64\nnop\n\x1a\nnop\n", "\x90\x90" },
+        LineEnd { "BITS 64\nnop\r", "\x90" },
+        LineEnd { "BITS 64\ndb 1 ; x\\", "\x01" },
+    ];
+    var pass = 0;
+    for &c in cases {
+        let b, err = asm::assemble_program(c.src);
+        if err.len == 0 && b == c.want { pass++; continue; }
+        check(false, str("line ends: ", asm::quoted(c.src), " gives ", b.len, " bytes ", err));
+    }
+    check(pass == cases.len, str("line ends: ", pass, " of ", cases.len, " programs give nasm's bytes"));
+}
+
+// test_line_directive: %line's numbers (after "%line N+M" the next line is
+// N+M, a joined line counts its lines, past 2^31 they wrap as nasm's ints),
+// over lines that end at a carriage return, a NUL or a ^Z; and the forms
+// nasm refuses, with its errors, which a skipped branch drops (nasm 3.02's
+// places and messages).
+struct LineCase { src: const u8[:], want: const u8[:] }
+
+fn test_line_directive() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no file"; }
+    let opts = asm::Options { file_name: "t.asm", format: "elf64", .. };
+    let o = " warning: byte exceeds bounds [-w+number-overflow]\n";
+    let places: const LineCase[4] = [
+        LineCase { "section .text\n%line 10+0 a.goose\rdb 300\x00db 300\x1adb 300\n", "a.goose:10:|a.goose:10:|a.goose:10:|" },
+        LineCase { "section .text\n%line 20 b.goose\ndb 300, \\\r\n 1\ndb 300\n", "b.goose:21:|b.goose:23:|" },
+        LineCase { "section .text\n%line 2147483648 n.goose\ndb 300\n", "n.goose:-2147483647:|" },
+        LineCase { "section .text\n%line 7-2 c.goose\ndb 300\ndb 300\n", "c.goose:5:|c.goose:3:|" },
+    ];
+    for &c in places {
+        var l = asm::Listing { .. };
+        let err = asm::assemble_file(l, c.src, opts, no_files);
+        var got: u8[>..] = [];
+        for &w in l.warns { asm::warning_text(got, l, w); }
+        var want: u8[>..] = [];
+        for part in split(c.want, '|') { if part.len > 0 { format(want, part, o); } }
+        check(err.len == 0 && got == want, str("%line: ", asm::quoted(c.src), " warns at\n", got, err));
+    }
+    let refused: const LineCase[7] = [
+        LineCase { "%line abc\nnop\n", "`%line' expects a line number" },
+        LineCase { "%line 5+ 1\nnop\n", "`%line' expects a line increment" },
+        LineCase { "%line 5e3\nnop\n", "`%line' expects a line number" },
+        LineCase { "#line 5\nnop\n", "`#' expects a line number" },
+        LineCase { "# a comment\nnop\n", "`#' expects a line number (\"#\" starts a comment in GNU as/C, not in nasm — use ';')" },
+        LineCase { "%line 5 `a\\nb`\nnop\n", "control character in string not allowed here" },
+        LineCase { "%macro m 0\n%line 5+\n%endmacro\nnop\n", "`%line' expects a line increment" },
+    ];
+    for &c in refused {
+        var l = asm::Listing { .. };
+        let err = asm::assemble_file(l, c.src, opts, no_files);
+        check(err.len > 0 && l.err_msg == c.want, str("%line: ", asm::quoted(c.src), " refused with ", asm::quoted(l.err_msg), " (", err, ")"));
+    }
+    // In a skipped branch, nothing; "%line5" and "%line.x" are no %line.
+    for src in ["%if 0\n%line abc\n# x\n%endif\nnop\n", "%if 0\n%line 5+\n%endif\nnop\n"] {
+        let b, err = asm::assemble_program(src);
+        check(err.len == 0 && b == "\x90", str("%line: ", asm::quoted(src), " gives ", b.len, " bytes ", err));
+    }
+    for src in ["%line5\n", "%line.x 5\n"] {
+        let b, err = asm::assemble_program(src);
+        check(err.len > 0 && asm::str_contains(err, "instruction expected"), str("%line: ", asm::quoted(src), ": ", err));
+    }
+}
+
 // test_elf_mangle: Options.mangle (the command's --gprefix and the rest)
 // comes before the source's directives, which cannot change it.
 fn test_elf_mangle() {
@@ -393,6 +475,8 @@ fn test_listing() {
 
 fn main() {
     test_places();
+    test_line_ends();
+    test_line_directive();
     test_vector_operands();
     test_system_operands();
     test_simd_encodings();

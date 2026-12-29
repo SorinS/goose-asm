@@ -109,9 +109,11 @@ root struct PreprocessResult {
     chains:     MacChain[>..]   = [],
     chain_names: u8[>..]        = [],
     // An error's place as nasm writes it ("x.asm:12"), and its "... from
-    // macro" lines, each ended by a newline (empty where it has none).
+    // macro" lines, each ended by a newline (empty where it has none); and
+    // the error's message alone, as nasm writes it after the place.
     err_at:     u8[>..]         = [],
     err_chain:  u8[>..]         = [],
+    err_msg:    u8[>..]         = [],
 }
 
 // where_nasm writes a place as nasm writes it: the debug file's name, ':'
@@ -318,6 +320,7 @@ root struct Pre {
     main_vfile: i64                           = 0,     // the input's debug file: the predefinitions' lines are at its line 0
     err_at:     u8[>..]                       = [],    // an error's place, nasm's way, and its "... from macro" lines
     err_chain:  u8[>..]                       = [],
+    err_msg:    u8[>..]                       = [],    // and its message without goose-asm's "line N: "
     event:      i64                           = -1,    // the listed line the emitted lines belong to
     cur_line:   i64                           = 0,     // the line being read's number, for __?LINE?__
     err:        u8[>..]                       = [],
@@ -411,6 +414,8 @@ fn pp_fail(p: Pre&, r: const PreprocessResult&, org: const SourceLine&, msg: con
     where_nasm(p.err_at, r, org.top_file, org.top_line);
     p.err_chain.clear();
     chain_text(p.err_chain, r, org.chain_at, org.chain_n);
+    p.err_msg.clear();
+    p.err_msg.append(msg);
     return false;
 }
 
@@ -1174,7 +1179,8 @@ fn emitting(p: const Pre&) -> bool {
 }
 
 // line_class sorts the bytes next_line looks for as it reads a file's line:
-// its end, '%' and the quotes.
+// its end (a line feed, a carriage return, a NUL or a ^Z, as nasm's
+// line_from_file ends a line), '%' and the quotes.
 let LC_NL = 1;
 let LC_PCT = 2;
 let LC_QUOTE = 4;
@@ -1194,10 +1200,10 @@ fn next_line(p: Pre&, r: PreprocessResult&, line: u8[>..]&, org: SourceLine&) ->
             for &s in p.src { if s.pre { p.cur_pre = true; } }
         }
         if kind == SRC_FILE {
-            // The end: past the last line, or at the end of a text whose last
-            // line ends in a newline (nothing follows it).
-            if p.src[k].pos >= p.src[k].text.len && (p.src[k].pos > p.src[k].text.len || p.src[k].text.len == 0 ||
-               p.src[k].text[p.src[k].text.len - 1] == '\n') {
+            // The end: past the last line's end (nothing after its
+            // terminator, as nasm reads no line where only the file's end
+            // is left).
+            if p.src[k].pos >= p.src[k].text.len {
                 p.src.pop();
                 continue;
             }
@@ -1206,7 +1212,7 @@ fn next_line(p: Pre&, r: PreprocessResult&, line: u8[>..]&, org: SourceLine&) ->
             // nasm's line number (where.lineno), which %line may have
             // changed: the line before's, the lines joined to it and the
             // step.
-            s.vline = s.vline + s.vskip + s.vinc;
+            s.vline = int32(s.vline + s.vskip + s.vinc);
             s.vskip = 0;
             org = SourceLine { file: s.file, line: s.line, included_at: s.included_at, depth: s.depth, level: 0,
                                dbg_file: s.vname, dbg_line: s.vline, .. };
@@ -1223,6 +1229,9 @@ fn next_line(p: Pre&, r: PreprocessResult&, line: u8[>..]&, org: SourceLine&) ->
             p.cur_vfile = s.vname;
             if !line_class_ready {
                 line_class['\n'] = LC_NL;
+                line_class['\r'] = LC_NL;
+                line_class[0] = LC_NL;
+                line_class[0x1A] = LC_NL;
                 line_class['%'] = LC_PCT;
                 line_class['\''] = LC_QUOTE;
                 line_class['"'] = LC_QUOTE;
@@ -1241,11 +1250,18 @@ fn next_line(p: Pre&, r: PreprocessResult&, line: u8[>..]&, org: SourceLine&) ->
                     }
                     end++;
                 }
-                var l = s.text[s.pos..end];
-                if l.len > 0 && l[l.len - 1] == '\r' { l = l[..l.len - 1]; }
-                s.pos = end + 1;
+                // The line ends at a line feed, a carriage return (a line
+                // feed after it is part of the end), a NUL, a ^Z or the
+                // text's end; a backslash just before a carriage return or
+                // a line feed joins the next line to it, as nasm's
+                // line_from_file reads lines.
+                let l = s.text[s.pos..end];
+                let term = if end < s.text.len { s.text[end] as i64 } else { -1 };
+                var next = end + 1;
+                if term == '\r' && next < s.text.len && s.text[next] == '\n' { next++; }
+                s.pos = next;
                 s.line++;
-                if l.len > 0 && l[l.len - 1] == '\\' && s.pos <= s.text.len {
+                if l.len > 0 && l[l.len - 1] == '\\' && (term == '\n' || term == '\r') {
                     line.append(l[..l.len - 1]);
                     s.vskip += s.vinc;
                     continue;
@@ -1406,58 +1422,205 @@ fn list_event(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const Source
     p.event = r.events.len - 1;
 }
 
-// line_directive_of reports whether a line is %line, or a line marker
-// ("#" in the first column, then a number), and the text after the word
-// (or the '#').
-fn line_directive_of(raw: const u8[:]) -> bool, const u8[:] {
-    if raw[0] == '#' {
-        var i = 1;
-        while i < raw.len && (raw[i] == ' ' || raw[i] == '\t') { i++; }
-        if i < raw.len && raw[i] >= '0' && raw[i] <= '9' { return true, raw[1..]; }
-        return false, "";
-    }
+// line_directive_of reports whether a line is a line directive as nasm's
+// do_directive finds one: a '#' in the first column (a cpp line marker,
+// "# 12 \"x.c\""), or %line (in any case) as its first token (so not
+// "%line5" or "%line.x", one token in nasm's eyes); with the directive's
+// name as written and the text after it.
+fn line_directive_of(raw: const u8[:]) -> bool, const u8[:], const u8[:] {
+    if raw[0] == '#' { return true, raw[..1], raw[1..]; }
     var i = 0;
-    while i < raw.len && (raw[i] == ' ' || raw[i] == '\t') { i++; }
-    if raw.len - i < 5 || raw[i] != '%' || !equal_fold(raw[i + 1..i + 5], "line") { return false, ""; }
-    if raw.len > i + 5 && is_wordc(raw[i + 5]) { return false, ""; }
-    return true, raw[i + 5..];
+    while i < raw.len && pp_space(raw[i]) { i++; }
+    if raw.len - i < 5 || raw[i] != '%' || !equal_fold(raw[i + 1..i + 5], "line") { return false, "", ""; }
+    if raw.len > i + 5 && is_id_char(raw[i + 5]) { return false, "", ""; }
+    return true, raw[i..i + 5], raw[i + 5..];
 }
 
-// line_directive renumbers the file being read, as nasm's line_directive:
-// "NUMBER[+STEP|-STEP] [NAME]", NAME a string (anything after it ignored)
-// or the rest of the line; the next line is NUMBER + STEP.
-fn line_directive(p: Pre&, r: PreprocessResult&, args: const u8[:]) {
+// pp_space is nasm's blank (nasm_isspace): a space, a tab, a vertical tab,
+// a form feed or a carriage return.
+fn pp_space(c: u8) -> bool { c == ' ' || c == '\t' || c == 0x0B || c == 0x0C || c == '\r' }
+
+// unquote_c appends what a string token stands for as nasm reads a cpp line
+// marker's file name (nasm_unquote_anystr with STR_C): "..." with C's
+// escapes, ending at the first quote no backslash escapes ("a\"" is
+// a"); '...' as it is; `...` not a string at all, the token itself.
+fn unquote_c(out: u8[>..]&, tok: const u8[:]) {
+    if tok[0] == '`' {
+        out.append(tok);
+        return;
+    }
+    if tok[0] != '"' {
+        unquote(out, tok);
+        return;
+    }
+    var j = 1;
+    while j < tok.len && tok[j] != '"' { j += if tok[j] == '\\' { 2 } else { 1 }; }
+    if j > tok.len { j = tok.len; }
+    var lit: u8[>..] = [];
+    lit.push('`');
+    lit.append(tok[1..j]);
+    lit.push('`');
+    unquote(out, lit);
+}
+
+// pp_number_token reads a number token at s[i] (a digit or '$') as nasm's
+// tokenizer does: its end, and 1 for a number, 2 for a floating-point one
+// ("5.0", "5e3", "5file"), 3 for "$" alone.
+fn pp_number_token(s: const u8[:], i: i64) -> i64, i64 {
+    var p = i;
+    var is_hex = false;
+    var is_float = false;
+    var has_e = false;
+    if s[p] == '$' {
+        p++;
+        is_hex = true;
+    }
+    loop {
+        if p >= s.len { break; }
+        let c = s[p];
+        p++;
+        if !is_hex && (c == 'e' || c == 'E') {
+            has_e = true;
+            if p < s.len && (s[p] == '+' || s[p] == '-') {
+                p++;
+                is_float = true;
+            }
+        } else if c == 'H' || c == 'h' || c == 'X' || c == 'x' {
+            is_hex = true;
+        } else if c == 'P' || c == 'p' {
+            is_float = true;
+            if p < s.len && (s[p] == '+' || s[p] == '-') { p++; }
+        } else if is_wordc(c) {
+        } else if c == '.' {
+            var r = p;
+            while r < s.len && s[r] == '_' { r++; }
+            let d = if r < s.len { s[r] } else { 0 as u8 };
+            let hexd = (d >= '0' && d <= '9') || (d >= 'a' && d <= 'f') || (d >= 'A' && d <= 'F');
+            if (d >= '0' && d <= '9') || (is_hex && hexd) || (!is_hex && (d == 'e' || d == 'E')) || d == 'p' || d == 'P' {
+                p = r;
+                is_float = true;
+            } else {
+                p--;
+                break;
+            }
+        } else {
+            p--;
+            break;
+        }
+    }
+    if p == i + 1 && s[i] == '$' { return p, 3; }
+    if has_e && !is_hex { is_float = true; }
+    return p, if is_float { 2 } else { 1 };
+}
+
+// int32 is v wrapped to 32 bits, as nasm keeps line numbers.
+fn int32(v: i64) -> i64 {
+    let w = v & 0xFFFFFFFF;
+    return if w >= 0x80000000 { w - 0x100000000 } else { w };
+}
+
+// line_directive renumbers the file being read, as nasm's line_directive
+// does: "NUMBER[+STEP|-STEP] [NAME]", NAME a string (anything after it
+// ignored) or the rest of the line as its tokens make it; the next line is
+// NUMBER + STEP (STEP 1 where none is given, 0 for a run of lines at
+// NUMBER). nasm's tokens decide what it takes: a number, then at once (no
+// blank) a sign and a number; anything else is an error, as nasm's ("`%line'
+// expects a line number", "... a line increment"), and false.
+fn line_directive(p: Pre&, r: PreprocessResult&, org: const SourceLine&, dname: const u8[:], args: const u8[:]) -> bool {
     var k = p.src.len - 1;
     while k >= 0 && p.src[k].kind != SRC_FILE { k--; }
-    if k < 0 { return; }
+    if k < 0 { return true; }
+    // (In a skipped branch nasm drops a preprocessor's errors: a line nasm
+    // would refuse does nothing there.)
+    let quiet = p.cond.len > 0 && !emitting(p);
     let a = strip_pp_comment(args);
     var i = 0;
-    while i < a.len && (a[i] == ' ' || a[i] == '\t') { i++; }
-    let n0 = i;
-    while i < a.len && is_wordc(a[i]) { i++; }
-    let n, nok = read_number(a[n0..i]);
-    if !nok { return; }
+    while i < a.len && pp_space(a[i]) { i++; }
+    if i >= a.len || !((a[i] >= '0' && a[i] <= '9') || a[i] == '$') {
+        // (A '#' line that is no line marker, cpp's "#line" aside, is
+        // often another assembler's comment: the hint the assembler gives
+        // one elsewhere.)
+        if quiet { return true; }
+        if dname == "#" && !(a.len - i >= 4 && equal_fold(a[i..i + 4], "line")) {
+            return pp_fail(p, r, org, "`#' expects a line number (\"#\" starts a comment in GNU as/C, not in nasm — use ';')");
+        }
+        return pp_fail(p, r, org, str("`", dname, "' expects a line number"));
+    }
+    let e, kind = pp_number_token(a, i);
+    if kind != 1 { return quiet || pp_fail(p, r, org, str("`", dname, "' expects a line number")); }
+    let nt = a[i..e];
+    if number_overflows(nt) { pp_warn(p, r, org, str("numeric constant ", nt, " does not fit in 64 bits [-w+number-overflow]"), false); }
+    let n, nok = read_number(nt);
     var step: i64 = 1;
-    if i < a.len && (a[i] == '+' || a[i] == '-') {
-        let minus = a[i] == '-';
-        let s0 = i + 1;
-        var j = s0;
-        while j < a.len && is_wordc(a[j]) { j++; }
-        let m, mok = read_number(a[s0..j]);
-        if !mok { return; }
-        step = if minus { -m } else { m };
-        i = j;
+    var j = e;
+    if j < a.len && (a[j] == '+' || a[j] == '-') {
+        let minus = a[j] == '-';
+        j++;
+        if j >= a.len || !((a[j] >= '0' && a[j] <= '9') || a[j] == '$') { return quiet || pp_fail(p, r, org, str("`", dname, "' expects a line increment")); }
+        let e2, kind2 = pp_number_token(a, j);
+        if kind2 != 1 { return quiet || pp_fail(p, r, org, str("`", dname, "' expects a line increment")); }
+        let mt = a[j..e2];
+        if number_overflows(mt) { pp_warn(p, r, org, str("numeric constant ", mt, " does not fit in 64 bits [-w+number-overflow]"), false); }
+        let m, mok = read_number(mt);
+        let mv = if mok { m } else { 0 };
+        step = if minus { wrap_neg(mv) } else { mv };
+        j = e2;
     }
-    let rest = trim_space(a[i..]);
-    let s .= p.src[k];
+    var q0 = j;
+    while q0 < a.len && pp_space(a[q0]) { q0++; }
+    var q1 = a.len;
+    while q1 > q0 && pp_space(a[q1 - 1]) { q1--; }
+    let rest = a[q0..q1];
     if rest.len > 0 {
-        let kt, e = pp_token(rest, 0);
         var name: u8[>..] = [];
-        if kt == PT_STR && rest.len >= 2 && rest[e - 1] == rest[0] { unquote(name, rest[..e]); } else { name.append(rest); }
-        s.vname = debug_file_id(r, name);
+        let c0 = rest[0];
+        if (c0 == '\'' || c0 == '"' || c0 == '`') && quote_end(rest, 0) < rest.len {
+            // A string: what it stands for (a cpp line marker's with C's
+            // escapes), the rest of the line ignored; a control character
+            // other than BEL, BS, TAB and ESC in it is an error, as nasm's
+            // (in a skipped branch the name ends before it).
+            let tok = rest[..quote_end(rest, 0) + 1];
+            if dname == "#" { unquote_c(name, tok); } else { unquote(name, tok); }
+            var cut = name.len;
+            for c, ci in name {
+                if c < 32 && c != 7 && c != 8 && c != 9 && c != 27 {
+                    cut = ci;
+                    break;
+                }
+            }
+            if cut < name.len {
+                if !quiet { return pp_fail(p, r, org, "control character in string not allowed here"); }
+                while name.len > cut { name.pop(); }
+            }
+        } else {
+            // The rest's tokens as nasm writes them back: a blank run one
+            // space, strings (and an unclosed one) as they are written.
+            var q = 0;
+            while q < rest.len {
+                let c = rest[q];
+                if pp_space(c) {
+                    while q < rest.len && pp_space(rest[q]) { q++; }
+                    name.push(' ');
+                    continue;
+                }
+                if c == '\'' || c == '"' || c == '`' {
+                    let e = quote_end(rest, q);
+                    let stop = if e < rest.len { e + 1 } else { rest.len };
+                    name.append(rest[q..stop]);
+                    q = stop;
+                    continue;
+                }
+                name.push(c);
+                q++;
+            }
+        }
+        p.src[k].vname = debug_file_id(r, name);
     }
-    s.vline = n;
-    s.vinc = step;
+    let s .= p.src[k];
+    // (nasm's line numbers are ints.)
+    s.vline = int32(if nok { n } else { 0 });
+    s.vinc = int32(step);
+    return true;
 }
 
 // process_line deals with one line.
@@ -1469,10 +1632,13 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
     // being collected, which does not keep it; in an expansion it does
     // nothing.
     if raw.len > 0 && (raw[0] == '#' || raw[0] == '%' || raw[0] == ' ' || raw[0] == '\t') {
-        let ld, lr = line_directive_of(raw);
+        let ld, dname, lr = line_directive_of(raw);
         if ld {
-            if p.cur_file { line_directive(p, r, lr); }
+            // (nasm's tokenizer warns of a string the line does not close
+            // first.)
+            if p.cur_file && p.line_flags & LC_QUOTE != 0 { check_open_quote(p, r, raw, org); }
             put(p, r, "", org);
+            if p.cur_file { return line_directive(p, r, org, dname, lr); }
             return true;
         }
     }
@@ -2672,6 +2838,7 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
             clear_result(r);
             r.err_at.append(p.err_at);
             r.err_chain.append(p.err_chain);
+            r.err_msg.append(p.err_msg);
             return copy(p.err);
         }
         p.silent = false;
@@ -2681,6 +2848,7 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
         clear_result(r);
         r.err_at.append(p.err_at);
         r.err_chain.append(p.err_chain);
+        r.err_msg.append(p.err_msg);
         return copy(p.err);
     }
     if p.def_kind != DEF_NONE {
@@ -2689,6 +2857,7 @@ fn preprocess_run<R>(p: Pre&, r: PreprocessResult&, src: const u8[:], predefs: c
         where_nasm(nat, r, p.def_org.top_file, p.def_org.top_line);
         clear_result(r);
         r.err_at.append(nat);
+        format(r.err_msg, "unterminated ", p.def_kw);
         return str(at, ": unterminated ", p.def_kw);
     }
     if p.cond.len > 0 {
@@ -2713,6 +2882,7 @@ fn clear_result(r: PreprocessResult&) {
     r.chain_names.clear();
     r.err_at.clear();
     r.err_chain.clear();
+    r.err_msg.clear();
 }
 
 // preprocess runs the preprocessor over a whole program: the text, and an

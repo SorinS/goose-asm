@@ -1404,6 +1404,101 @@ fn test_corpus(fixture: const u8[:]) {
     test_obj_corpus(progs32, "win32");
     test_obj_examples();
     test_dwarf(progs);
+    test_line_forms();
+}
+
+// line_forms are the %line lines of Graken's corpus (its nasm-line
+// branch's tests/nasm/reject), where nasm 3.02 refuses the first 15 and
+// takes the other 20 (some with a warning); then more of nasm's rules: what
+// ends the directive's name, a name's strings and blanks, a cpp line
+// marker's C escapes, control characters, numbers past 32 bits.
+let line_forms: const u8[:][62] = [
+    "%line", "%line abc", "%line -5", "%line +5", "%line+5", "%line 5+", "%line 5+ 1", "%line 5+-1", "%line 5file",
+    "%line 5+0file", "%line 5.0", "%line 5e3", "%line5", "% line 5", "#line 5",
+    "%line 0x10", "%line 10h", "%line 1_000", "%line $5", "%line 2147483648", "%line 5+2147483648 f.goose",
+    "%line 99999999999999999999999", "%line 5-1", "%line 5 +1", "%line 5 -1", "%line 5\"f.goose\"", "%line 5 \"abc",
+    "%line 5 ''", "%line 5 \"f.goose\" 1 3", "%line 5 `f.goose`", "%line 5 a'b.goose", "%line 5 a%b.goose",
+    "%line 5 caf\xc3\xa9.goose", "%line 5 f.goose\\", "# 5 \"f.goose\"",
+    "%line.5", "%line$5", "%line@x 5", "%line~ 5", "%line# 5", "%line? 5", "%line\xc3\xa9 5", "%LINE 7 b.goose",
+    "%line $$", "%line 5+$", "%line $", "%line 5fil a.goose", "%line 5++1", "#5", "#", "##5", " # 5", "# comment",
+    "%line 5 a  \t b.goose", "%line 5 a \"b  c\" d", "%line 5 a\x0b\x0cb", "# 5 \"a\\\\b.goose\"", "# 5 \"a\\\"b.goose\"",
+    "# 5 `f.goose`", "%line 5 `a\\nb`", "%line 5 'a\x01b'", "%line 4294967301",
+];
+
+// line_progs are programs whose lines end otherwise than at a line feed (a
+// carriage return, CR LF, a NUL, a ^Z, a backslash before each), and %line
+// in a skipped branch, a macro's body and a %rep block.
+let line_progs: const u8[:][27] = [
+    "BITS 64\n; note\rmov eax, 1\nret\n", "BITS 64\n; note\x00mov eax, 1\nret\n", "BITS 64\n; note\x1amov eax, 1\nret\n",
+    "BITS 64\r\nnop\r\nret\r\n", "BITS 64\n\rnop\n\rret\n", "BITS 64\nmov eax, \\\r1\nret\n", "BITS 64\nmov eax, \\\r\n1\nret\n",
+    "BITS 64\ndb 1 ; x\\\x00db 2\nret\n", "BITS 64\ndb 1 ; x\\\x1adb 2\nret\n", "BITS 64\nnop\x1a", "BITS 64\nnop\n\x1a\nnop\n",
+    "BITS 64\nnop\r", "BITS 64\ndb 1 ; x\\", "BITS 64\ndb 'a\x00b'\n", "BITS 64\n%line 10+0 a.goose\rnop\x00nop\x1anop\r\nnop\n",
+    "BITS 64\nnop\x1a\nnop\n", "BITS 64\rnop\rnop\r\rnop\r", "BITS 64\ndb 1, \\\r\r\ndb 2\nnop\n", "BITS 64\nmov eax, \\\x001\nret\n",
+    "BITS 64\r\ndb 1, \\\r\n2\r\nnop\r\n\x1a", "BITS 64\n%macro m 0\rnop\r%endmacro\rm\x00m\n", "\x1a\x1a\x1a",
+    "bits 64\n%if 0\n%line abc\n%endif\nnop\n", "bits 64\n%macro m 0\n%line abc\n%endmacro\nnop\n",
+    "bits 64\n%rep 2\n%line 100+0 q.goose\nnop\n%endrep\nnop\n", "bits 64\n%if 0\n%line 5 `a\\nb`\n%endif\nnop\n",
+    "bits 64\n%if 0\n%else\n%line abc\n%endif\nnop\n",
+];
+
+// line_case assembles a program both ways, as an ELF64 object with DWARF
+// and a listing: true when both refuse it, or both take it with the same
+// object, listing and warnings; else the difference is in the report.
+fn line_case(text: const u8[:], dir: const u8[:]) -> bool {
+    fn no_files(name: const u8[:], t: u8[>..]&) -> u8[>..] { return "no files"; }
+    var l = asm::Listing { .. };
+    let opts = asm::Options { file_name: "t.asm", format: "elf64", debug: "dwarf", debug_dir: dir, listing: true, .. };
+    let err = asm::assemble_file(l, text, opts, no_files);
+    var gw: u8[>..] = [];
+    for &w in l.warns { asm::warning_text(gw, l, w); }
+    delete_file(str(tmp, "/out.o"));
+    delete_file(str(tmp, "/out.lst"));
+    write_file(str(tmp, "/t.asm"), text);
+    var c = process::Cmd { .. };
+    c.path.append(nasm);
+    c.dir.append(tmp);
+    process::args(c, ["nasm", "-f", "elf64", "-g", "-F", "dwarf", "-o", "out.o", "-l", "out.lst", "t.asm"]);
+    c.stderr = process::STDOUT;
+    var msgs: u8[>..] = [];
+    var e: i64 = 0;
+    let code = process::output(c, msgs, e);
+    if e != 0 { abort(str("cannot run ", nasm, ": ", sys::error_text(e))); }
+    var nb: u8[>..] = [];
+    var nl: u8[>..] = [];
+    let nok = code == 0 && read_file(str(tmp, "/out.o"), nb);
+    read_file(str(tmp, "/out.lst"), nl);
+    if err.len > 0 && !nok { return true; }
+    var lt: u8[>..] = [];
+    if err.len == 0 { asm::listing_text(lt, l); }
+    if err.len == 0 && nok && l.bytes == nb && lt == nl && gw == msgs { return true; }
+    format(report, "LINE ", asm::quoted(text), "\n     goose-asm: ", if err.len > 0 { err[..] } else { "takes it" }, " ", gw,
+           "\n     nasm: ", if nok { "takes it" } else { "refuses it" }, " ", msgs, "\n");
+    if err.len == 0 && nok && l.bytes != nb { format(report, "     objects differ\n"); }
+    if err.len == 0 && nok && lt != nl { format(report, "     listing\n", lt, "     nasm's\n", nl); }
+    return false;
+}
+
+// test_line_forms holds %line's forms (each after bits 64 and default rel,
+// two nops after it) and line_progs to nasm's: refused by both, or taken by
+// both with the same object (DWARF too), listing and warnings.
+fn test_line_forms() {
+    var dir = sys::realpath(tmp);
+    dir.push('/');
+    var same = 0;
+    for form in line_forms {
+        if line_case(str("bits 64\ndefault rel\n", form, "\nnop\nnop\n"), dir) { same++; }
+    }
+    print("ok   %line's forms (Graken's corpus and more): ", same, " of ", line_forms.len,
+          " as nasm's (refused by both, or the same object with DWARF, listing and warnings)");
+    format(report, "%line forms: ", same, " of ", line_forms.len, " as nasm's\n");
+    if nasm_major >= 3 && same < line_forms.len { fail(str("%line forms: ", line_forms.len - same, " differ from nasm's")); }
+    var psame = 0;
+    for src in line_progs {
+        if line_case(src, dir) { psame++; }
+    }
+    print("ok   line ends (CR, CR LF, NUL, ^Z, a backslash before them) and %line in branches and bodies: ", psame, " of ",
+          line_progs.len, " programs as nasm's");
+    format(report, "line ends and %line programs: ", psame, " of ", line_progs.len, " as nasm's\n");
+    if nasm_major >= 3 && psame < line_progs.len { fail(str("line ends: ", line_progs.len - psame, " programs differ from nasm's")); }
 }
 
 // run_nasm_dwarf assembles text as t.asm with nasm -f elf64 -g -F dwarf:

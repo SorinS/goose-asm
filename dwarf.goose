@@ -146,7 +146,8 @@ fn dwarf_sections(d: DwarfOut&, p: const Prog&, pre: const PreprocessResult&, sh
         if !immcall { continue; }
         let at = bytes.len;
         let cs .= sects[csect];
-        let ln = cur_line - cs.line;
+        // (nasm's line numbers and their difference are ints: wrapped.)
+        let ln = int32(cur_line - cs.line);
         let aa = st.off - cs.off;
         if cur_file != cs.file {
             bytes.push(DW_LNS_SET_FILE);

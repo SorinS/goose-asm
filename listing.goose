@@ -197,7 +197,9 @@ fn listing_text(out: u8[>..]&, l: const Listing&) {
     sort(fixes) { a, b => l.fixes[a].at < l.fixes[b].at };
     for &e, k in l.events {
         list_emit(out, w, l);
-        w.lineno = e.lineno;
+        // (A negative number, which %line can give, leaves the one before,
+        // as nasm's list_line does.)
+        if e.lineno >= 0 { w.lineno = e.lineno; }
         w.level = e.level;
         // (A pre-included file's bytes come under a line 0 with no text.)
         w.has_line = e.text_at >= 0;
