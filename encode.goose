@@ -22,6 +22,7 @@ type Mode = i64;
 
 let BITS64 = 64; // long mode (default)
 let BITS32 = 32; // 32-bit protected mode
+let BITS16 = 16; // 16-bit real (or protected) mode
 
 // A Fixup is a field of an instruction or of data whose value depends on
 // where a section or a symbol ends up: its offset (in the instruction's

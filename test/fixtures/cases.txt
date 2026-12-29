@@ -1482,6 +1482,49 @@ y
 @end
 
 # ---------------------------------------------------------------------------
+# 16-bit code
+# ---------------------------------------------------------------------------
+
+@prog 0
+BITS 16
+org 0x7c00
+start: cli
+  xor ax, ax
+  mov ds, ax
+  mov sp, 0x7c00
+  mov si, msg
+  call print
+  jmp $
+print: lodsb
+  or al, al
+  jz .done
+  mov ah, 0x0e
+  int 0x10
+  jmp print
+.done: ret
+msg: db "hi", 0
+  times 510-($-$$) db 0
+  dw 0xaa55
+@end
+
+@prog 0
+BITS 16
+  jmp 0x1234:0x5678
+  call far [si+4]
+  push cs
+  mov ax, [es:di]
+  mov eax, [ebx+ecx*4]
+  lea ax, [bx+si+0x10]
+  mov eax, cr0
+  or al, 1
+  mov cr0, eax
+  jmp 0x08:pm
+BITS 32
+pm: mov eax, 0x10
+  mov ds, ax
+@end
+
+# ---------------------------------------------------------------------------
 # Macros, %rep and the conditionals (nasm's preprocessor)
 # ---------------------------------------------------------------------------
 

@@ -677,11 +677,11 @@ fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         if d == D_USE16 { w = 16; } else if d == D_USE32 { w = 32; } else if d == D_USE64 { w = 64; }
         else {
             let n, ok = atoi(trim_space(arg));
-            if !ok { return str("asm ", quoted(str("bits ", arg)), ": not supported — only BITS 32 and BITS 64 are implemented, not ", arg); }
+            if !ok { return str("asm ", quoted(str("bits ", arg)), ": not supported — only BITS 16, 32 and 64 are implemented, not ", arg); }
             w = n;
         }
-        if w != 32 && w != 64 {
-            return str("asm ", quoted(str("BITS ", arg)), ": not supported — only BITS 32 and BITS 64 are implemented, not ", w);
+        if w != 16 && w != 32 && w != 64 {
+            return str("asm ", quoted(str("BITS ", arg)), ": not supported — only BITS 16, 32 and 64 are implemented, not ", w);
         }
         p.bits = w;
         return "";
@@ -1510,9 +1510,11 @@ fn detect_bits(src: const u8[:]) -> Mode {
         let d, arg = directive_of(line);
         if d == D_BITS {
             let a = trim_space(arg);
+            if a == "16" { return BITS16; }
             if a == "32" { return BITS32; }
             if a == "64" { return BITS64; }
         }
+        if d == D_USE16 { return BITS16; }
         if d == D_USE32 { return BITS32; }
         if d == D_USE64 { return BITS64; }
     }

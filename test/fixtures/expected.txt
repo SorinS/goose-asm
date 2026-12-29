@@ -4933,7 +4933,9 @@ s 1 0 1
 n 0 
 .
 P 0 BITS 16\n  nop
-E asm "BITS 16": not supported — only BITS 32 and BITS 64 are implemented, not 16
+= 90
+s 1 0 1
+n 0 
 .
 P 0 bits 64\n[BITS 64]\n  mov rax, rbx
 = 4889d8
@@ -4951,10 +4953,10 @@ P 0 [bits 32]\n  mov rax, rbx
 E asm "mov rax, rbx": instruction not supported in this mode
 .
 P 0 BITS 99
-E asm "BITS 99": not supported — only BITS 32 and BITS 64 are implemented, not 99
+E asm "BITS 99": not supported — only BITS 16, 32 and 64 are implemented, not 99
 .
 P 0 BITS x\n  nop
-E asm "bits x": not supported — only BITS 32 and BITS 64 are implemented, not x
+E asm "bits x": not supported — only BITS 16, 32 and 64 are implemented, not x
 .
 P 0   nop // a C comment
 E asm "nop // a C comment": "//" starts a comment in GNU as/C, not in nasm — use ';'
@@ -5191,6 +5193,43 @@ E line 1: unterminated %ifdef
 R0 
 t 
 .
+P 0 BITS 16\norg 0x7c00\nstart: cli\n  xor ax, ax\n  mov ds, ax\n  mov sp, 0x7c00\n  mov si, msg\n  call print\n  jmp $\nprint: lodsb\n  or al, al\n  jz .done\n  mov ah, 0x0e\n  int 0x10\n  jmp print\n.done: ret\nmsg: db "hi", 0\n  times 510-($-$$) db 0\n  dw 0xaa55
+= fa31c08ed8bc007cbe1c7ce80200ebfeac08c07406b40ecd10ebf5c3686900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000055aa
+s 2 0 1
+s 3 1 2
+s 4 3 2
+s 5 5 3
+s 6 8 3
+s 7 11 3
+s 8 14 2
+s 9 16 1
+s 10 17 2
+s 11 19 2
+s 12 21 2
+s 13 23 2
+s 14 25 2
+s 15 27 1
+s 16 28 3
+s 17 31 479
+s 18 510 2
+n 0 
+.
+P 0 BITS 16\n  jmp 0x1234:0x5678\n  call far [si+4]\n  push cs\n  mov ax, [es:di]\n  mov eax, [ebx+ecx*4]\n  lea ax, [bx+si+0x10]\n  mov eax, cr0\n  or al, 1\n  mov cr0, eax\n  jmp 0x08:pm\nBITS 32\npm: mov eax, 0x10\n  mov ds, ax
+= ea78563412ff5c040e268b0567668b048b8d40100f20c00c010f22c0ea21000800b8100000008ed8
+s 1 0 5
+s 2 5 3
+s 3 8 1
+s 4 9 3
+s 5 12 5
+s 6 17 3
+s 7 20 3
+s 8 23 2
+s 9 25 3
+s 10 28 5
+s 12 33 5
+s 13 38 2
+n 0 
+.
 R %macro pushall 1-*\n%rep %0\n  push %1\n%rotate 1\n%endrep\n%endmacro\nstart: pushall rax, rbx, rcx
 t \n\n\n\n\n\nstart:\n\n\n\n\n  push rax\n\n  push rbx\n\n  push rcx\n
 o  0 -1
@@ -5309,10 +5348,10 @@ D ; BITS 32 in a comment
 b 64
 .
 D BITS 16
-b 64
+b 16
 .
 D BITS 16\nBITS 32
-b 32
+b 16
 .
 D BITS 32 extra
 b 64

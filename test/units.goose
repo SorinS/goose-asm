@@ -33,9 +33,9 @@ fn test_detect_bits() {
         "  bits 32\n",               // case-insensitive, indented
         "[BITS 32]\n",               // bracketed form
         "; BITS 32 in a comment\n",  // comment, not a directive
-        "BITS 16\n",                 // unsupported value → default 64
+        "BITS 16\n",                 // 16-bit code
     ];
-    let want: const i64[7] = [64, 64, 32, 32, 32, 64, 64];
+    let want: const i64[7] = [64, 64, 32, 32, 32, 64, 16];
     for s, k in srcs {
         let got = asm::detect_bits(s);
         check(got == want[k], str("detect_bits(", asm::quoted(s), ") = ", got, ", want ", want[k]));
