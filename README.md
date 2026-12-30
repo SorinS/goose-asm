@@ -935,8 +935,8 @@ tools/goose-asm.goose         the command
 tools/goose-ndisasm.goose     the disassembler's command
 arm64.goose, arm64/           the AArch64 half (namespace arm64): its entry, then core.goose (lines, registers),
                               expr.goose, reloc.goose, encode.goose, dataproc.goose, alias.goose, loadstore.goose,
-                              system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose, elf.goose,
-                              macho.goose
+                              system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose,
+                              source.goose (macros, repeats, conditionals, .include), floats.goose, elf.goose, macho.goose
 tools/goose-asm-arm64.goose   its command
 tools/arm64-decode/           DeepMind's AArch64 decoder, driven for the check (Decode.lean, build.sh)
 examples/                     hello.asm, assembled, listed and checked by hello.goose
@@ -944,7 +944,7 @@ examples/elf/                 programs to link with the C library (make example-
 examples/macho/               programs to link with the C library on macOS, x86-64 (make example-macho)
 examples/win/                 programs to link against kernel32 (make example-win)
 examples/arm64/               AArch64 programs to link with the C library (make example-arm64; as Mach-O objects on
-                              macOS, make example-arm64-macho, with macho.s), or to run on QEMU with a runtime of
+                              macOS, make example-arm64-macho, with macho.s and tlv.s), or to run on QEMU with a runtime of
                               their own (qemu-rt.s, make example-arm64-qemu)
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
@@ -1000,6 +1000,7 @@ package's entry comes with it: 1.5 MB built.
 ```bash
 make build-arm64                                   # bin/goose-asm-arm64
 bin/goose-asm-arm64 -f elf -o hello.o hello.s      # the same bytes as GNU as's hello.o
+bin/goose-asm-arm64 -f elf -I include -o lib.o lib.s   # .include and .incbin look in include too
 bin/goose-asm-arm64 -f macho --gprefix _ -o hello.o hello.s && cc hello.o -o hello   # macOS
 bin/goose-asm-arm64 --origin 0x80000 -o kernel.bin kernel.s   # a flat binary at a load address
 bin/goose-asm-arm64 -d kernel.bin > kernel.s       # text that assembles to the same bytes
@@ -1011,12 +1012,16 @@ default) writes the sections that have contents, in the order they were
 made, each at its alignment; `-f elf` an ELF64 object; `-f macho` a Mach-O
 one, where `--gprefix STR` puts STR before the global and undefined
 symbols' names (`--gprefix _` gives C's names on Darwin their leading
-underscore, so that the source keeps them as on Linux). Without `-o` the
-output is the input's name without its extension (with `.o` for an
-object). `-d` writes one instruction a line with its address and word in a
-comment; a word the assembler does not know, or would write otherwise (a
-field the hardware ignores set), is `.inst`. An error names the file and
-the line, nothing is written, and the exit code is 1.
+underscore, so that the source keeps them as on Linux). `.include` and
+`.incbin` look for a file by its name as given (from the current
+directory), then in each `-I DIR` (or `-IDIR`) in order, as GNU as 2.47
+and llvm-mc do (neither looks in the including file's directory); an
+error in an included file names it and its line after the `.include`'s.
+Without `-o` the output is the input's name without its extension (with
+`.o` for an object). `-d` writes one instruction a line with its address
+and word in a comment; a word the assembler does not know, or would write
+otherwise (a field the hardware ignores set), is `.inst`. An error names
+the file and the line, nothing is written, and the exit code is 1.
 
 ### The library
 
@@ -1027,6 +1032,7 @@ the line, nothing is written, and the exit code is 1.
 | `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span (line, address, length) per statement that made bytes, the error's line; at a load address |
 | `assemble_object(l, src)` | a program to an ELF64 object (`l.bytes`) |
 | `assemble_macho(l, src, prefix)` | a program to a Mach-O object for arm64 (`l.bytes`), the global and undefined symbols' names after `prefix` (`"_"` for C's on Darwin) |
+| `assemble_file(l, src, opts, read)` | as the command assembles: `Options` gives the output (`format`: `"bin"`, `"elf"` or `"macho"`; `origin`; `prefix`) and the include directories (`include_dirs`, separated by newlines); `read`, a function value `{ path, data => … }`, appends the file at `path` to `data` and returns `""` or why it cannot, for `.include` and `.incbin` (the others refuse them: the assembler does no I/O of its own) |
 | `collect_labels(labels, src)`, `assemble_line(line, labels)` | the labels of a buffer (a `Labels`), and one line of it against them, as an editor checks a line |
 | `disassemble(w)`, `disassemble_bytes(b)` | the canonical text of a word, or of 4 bytes |
 | `mnemonics()`, `is_mnemonic(s)` | every mnemonic it takes (`b.<cond>` among them), sorted |
@@ -1085,8 +1091,22 @@ fail returns its error last, empty for none, naming the line:
   `1b`, `1f`), `.` for the statement's address; expressions with GNU's
   precedence (`|| && == != < <= > >= + - | & ^ ! * / % << >>`, unary
   `- ~ !`), numbers in decimal, `0x`, `0b` and octal, `'c'`; the
-  relocation operators `:lo12:`, `:got:`, `:got_lo12:`, `:pg_hi21:` and
-  `:abs_g0:` to `:abs_g3:` (and `_nc`).
+  relocation operators GNU as 2.47 takes, each in the instructions it
+  takes it in (adr, adrp, a literal load, add, a load or store of each
+  size, a move-wide): `:lo12:`, `:pg_hi21:` and `_nc`, `:abs_g0:` to
+  `:abs_g3:` with `_nc` and the signed `_s`, the PC-relative `:prel_g0:` to
+  `:prel_g3:` and `_nc`, `:got:` (adrp's and a literal load's),
+  `:got_lo12:`, `:gotpage_lo15:`, `:gotoff_lo15:`, `:gotoff_g1:`,
+  `:gotoff_g0_nc:`, and the TLS ones: `:tprel:`, `:tprel_hi12:`,
+  `:tprel_lo12:`, `:tprel_lo12_nc:`, `:tprel_g0:` to `:tprel_g2:`,
+  `:dtprel_*:`, `:gottprel:`, `:gottprel_lo12:`, `:gottprel_g1:`,
+  `:gottprel_g0_nc:`, `:tlsdesc:`, `:tlsdesc_lo12:`, `:tlsdesc_off_g1:`,
+  `:tlsdesc_off_g0_nc:`, `:tlsgd:`, `:tlsgd_lo12:`, `:tlsgd_g1:`,
+  `:tlsgd_g0_nc:`, `:tlsldm:`, `:tlsldm_lo12_nc:`; a flat image resolves
+  `:prel_g*:` and `:abs_g*_s:`, with movz or movn by the sign, as GNU as
+  does for a number. In a Mach-O object Apple's syntax too: `sym@PAGE`,
+  `@PAGEOFF`, `@GOTPAGE`, `@GOTPAGEOFF`, `@TLVPPAGE`, `@TLVPPAGEOFF`, an
+  addend before or after the variant (an ELF object refuses it).
 - **Directives**: `.text`, `.data`, `.bss`, `.section` (with GNU's flags
   and types), `.pushsection`, `.popsection`, `.previous`; `.globl`,
   `.global`, `.local`, `.weak`, `.hidden`, `.protected`, `.internal`,
@@ -1096,17 +1116,46 @@ fail returns its error last, empty for none, naming the line:
   `.space`, `.fill`; `.align` (a power of two), `.p2align`, `.balign`,
   with a fill and a maximum (code is padded with `nop`s, after zeros for a
   part of a word, as GNU as pads it); `.arch`, `.arch_extension`, `.cpu`
-  (taken, changing nothing); `.end`.
+  (taken, changing nothing); `.end`. `.macro` and `.endm` with GNU's
+  parameters (defaults, `:req`, `:vararg`, keyword arguments, arguments
+  separated by commas or blanks, a quoted one losing its quotes), `\@`
+  and `\()`, `.exitm`, `.purgem`, a macro called by its name in any case;
+  `.rept`, `.irp`, `.irpc` and `.endr`; `.if`, `.ifdef`, `.ifndef`, `.ifc`,
+  `.ifnc`, `.ifeqs`, `.ifnes`, `.ifb`, `.ifnb`, `.ifeq` to `.iflt`, with
+  `.else` and `.elseif`; `.err`, `.error`; `.include`, `.incbin`; `.comm`,
+  `.lcomm`; `.file "name"`; `.ident`; `.uleb128`, `.sleb128` (a label
+  difference the first pass cannot know is sized by assembling again, as
+  GNU as relaxes it); `.float`, `.single`, `.double`, `.float16`, converted
+  exactly and rounded as GNU as rounds, ties away from zero (in a Mach-O
+  object to even, as llvm-mc), GNU's NaNs; section groups (`G`, `?`,
+  `comdat`) and mergeable sections (`M`, `S`, the entry size);
+  `.tlsdesccall`. In a Mach-O object: `.subsections_via_symbols`,
+  `.private_extern`, `.weak_definition`, `.weak_reference`,
+  `.no_dead_strip`, `.zerofill`, `.tbss`, and `.comm`'s and `.lcomm`'s
+  alignment a power of two, as Apple's assembler takes them. The first
+  pass reads the statements as GNU as's one pass does, so a conditional, a
+  repeat's count or a macro's argument sees the symbols defined before it.
 - **Objects**: as GNU as (BFD) writes them: the sections in the order they
   were made (`.text`, `.data`, `.bss` first), each `.rela` after its own;
   the symbols in the order GNU as makes them (a section symbol per section,
   the mapping symbols `$x` and `$d` where GNU as puts them, labels,
   constants, then the global, weak and undefined ones), `.L` names left
   out; BFD's string tables; relocations with addends: CALL26, JUMP26,
-  CONDBR19, TSTBR14, ADR_PREL_LO21, ADR_PREL_PG_HI21, ADD_ABS_LO12_NC,
-  LDST8/16/32/64/128_ABS_LO12_NC, LD_PREL_LO19, ADR_GOT_PAGE,
-  LD64_GOT_LO12_NC, MOVW_UABS_G0 to G3, ABS16/32/64, PREL16/32/64; a
-  local symbol's against its section, a GOT entry's against its symbol.
+  CONDBR19, TSTBR14, ADR_PREL_LO21, ADR_PREL_PG_HI21 and _NC,
+  ADD_ABS_LO12_NC, LDST8/16/32/64/128_ABS_LO12_NC, LD_PREL_LO19,
+  ADR_GOT_PAGE, LD64_GOT_LO12_NC, GOT_LD_PREL19, LD64_GOTPAGE_LO15,
+  LD64_GOTOFF_LO15, MOVW_GOTOFF_G0_NC and G1, MOVW_UABS_G0 to G3,
+  MOVW_SABS_G0 to G2, MOVW_PREL_G0 to G3, the TLS ones (TLSGD, TLSLD,
+  TLSIE, TLSLE, TLSDESC with TLSDESC_CALL), ABS16/32/64, PREL16/32/64; a
+  local symbol's against its section, but where GNU as keeps the symbol:
+  a GOT entry's and a TLS one (a `.L` symbol too, which goes into the
+  symbol table after the others), a mergeable section's with an addend, a
+  COMDAT section's from outside it; a symbol of a TLS section, or that a
+  TLS relocation names, STT_TLS. The SHT_GROUP sections first, with the
+  signatures GNU as makes; `.file`'s STT_FILE symbol first; `.ident`'s
+  `.comment`, its section symbol last; common symbols in SHN_COMMON, with
+  GNU's default alignment; `.lcomm`'s symbols after `.bss`'s contents, as
+  GNU as puts them in its subsection 1.
   This is GNU as 2.47's layout. Ubuntu 24.04's GNU as 2.42 differs in
   two ways: it puts a GOT entry for a local symbol against the symbol's
   section, and it pads each section's place in the file to the section's
@@ -1116,24 +1165,40 @@ fail returns its error last, empty for none, naming the line:
   silicon, unless `.build_version macos, 13, 0` says otherwise),
   `LC_SYMTAB` and `LC_DYSYMTAB`; `.text`, `.data`, `.bss` and `.rodata` in
   `__TEXT,__text`, `__DATA,__data`, `__DATA,__bss` and `__TEXT,__const`
-  (`__DATA,__const` when it is relocated), any other section by Apple's
-  name (`.section __TEXT,__cstring,cstring_literals`, with a type and
-  attributes), `.note.GNU-stack` left out, the zerofill sections last;
+  (`__DATA,__const` when it is relocated), and GNU's other names where
+  clang puts what they hold on Darwin (`.text.*`, `.data.*`, `.bss.*`,
+  `.rodata.*` the same ways, mergeable strings of bytes in
+  `__TEXT,__cstring`, mergeable 4, 8 and 16-byte constants in
+  `__TEXT,__literal4`, 8 and 16, `.data.rel.ro` in `__DATA,__const`,
+  `.init_array` and `.fini_array` in `__DATA,__mod_init_func` and
+  `__mod_term_func`, `.tdata` and `.tbss` in `__DATA,__thread_data` and
+  `__thread_bss`; `.preinit_array` and groups refused), any other section
+  by Apple's name (`.section __TEXT,__cstring,cstring_literals`, with a
+  type and attributes, the thread-local ones among them),
+  `.note.GNU-stack` left out, the zerofill sections last;
   the symbols local first, a section's `ltmpN` among them as llvm-mc makes
   them, then the defined and the undefined external ones sorted by name,
   `.weak` a weak definition or reference, `.hidden` a private external,
-  `.type` and `.size` taken and changing nothing; each relocation against a
+  `.type` and `.size` taken and changing nothing, a constant
+  N_NO_DEAD_STRIP as llvm-mc gives it, `L` names temporaries as `.L` ones
+  (one a relocation names in a section atomized by its contents, such as
+  `__cstring`, kept, as llvm-mc keeps it); each relocation against a
   symbol, the target's own or for a local label the one at or before it in
   its section: `ARM64_RELOC_BRANCH26` for `bl` and `b`, `PAGE21` for
   `adrp`, `PAGEOFF12` for `:lo12:` (the instruction says the scale),
   `GOT_LOAD_PAGE21` and `GOT_LOAD_PAGEOFF12` for `:got:` and
-  `:got_lo12:`, an `ARM64_RELOC_ADDEND` before any of the first three for
-  an addend, `UNSIGNED` for an address (its addend in the field), a
-  `SUBTRACTOR` and `UNSIGNED` pair for an address less `.`. A branch, `adr`
-  or an address difference within its section is resolved, as llvm-mc
-  resolves it; `b.cond`, `cbz`, `tbz`, `adr`, a literal load and the MOVW
-  operators have no Mach-O relocation, and their target must be in their
-  own section.
+  `:got_lo12:`, `TLVP_LOAD_PAGE21` and `TLVP_LOAD_PAGEOFF12` for
+  `@TLVPPAGE` and `@TLVPPAGEOFF` (a thread-local variable's descriptor),
+  an `ARM64_RELOC_ADDEND` before any of the first three for an addend,
+  `UNSIGNED` for an address (its addend in the field), a `SUBTRACTOR` and
+  `UNSIGNED` pair for an address less `.`; common symbols with their
+  alignment in the description; `.subsections_via_symbols`'s
+  `MH_SUBSECTIONS_VIA_SYMBOLS`. A branch, `adr` or an address difference
+  within its section is resolved, as llvm-mc resolves it (but with
+  `.subsections_via_symbols` a branch to a symbol of another atom, which is
+  relocated); `b.cond`, `cbz`, `tbz`, `adr`, a literal load, the MOVW
+  operators and the ELF TLS operators have no Mach-O relocation, and
+  their target must be in their own section.
 - **Refused**: the unpredictable forms, as llvm-mc refuses them (GNU as
   warns): a written-back base that is also a transfer register, a pair
   load of one register twice; the stack pointer where a field means the
@@ -1153,8 +1218,9 @@ to the same word anywhere.
   points, the bitmask immediate both ways over every field, programs, a
   listing, labels for one line, a load address, errors; and the regression
   baseline: the coverage sweep's 1,890 lines (bytes or error, and
-  disassembly), 24 objects, and those and 8 more as Mach-O objects, under
-  `-O0`, `-O2` and `--debug`.
+  disassembly), 41 objects, and those and 15 more as Mach-O objects, under
+  `-O0`, `-O2` and `--debug`; the reader's errors and lines, an included
+  file's error, the relocation operators each instruction refuses.
 - `make difftest-arm64` against llvm-mc, GNU as and GNU objdump (`LLVM_MC`,
   `GAS`, `GAS_MARCH`, `OBJDUMP`): the coverage sweep (each instruction form
   by class, with low and high registers, the stack pointer and the zero
@@ -1164,7 +1230,11 @@ to the same word anywhere.
   three and compared form by form; every word read back against `objdump
   -M no-aliases`; both round trips; words near the sweep's with their
   operand fields at random; the object cases against GNU as's byte for
-  byte and llvm-mc's section by section.
+  byte and llvm-mc's section by section (both reading the files of the
+  `.include` and `.incbin` case beside it, with `-I inc`): among them
+  macros, repeats and conditionals, every relocation operator in every
+  instruction that takes it, the TLS sequences, groups, mergeable
+  sections, `.comm` and `.lcomm`, the LEBs and the floats.
 - `make deepmind-arm64 GRAKEN=checkout` decodes every word of the sweep
   with the trusted decoder of DeepMind's AArch64 model, in
   [Graken](https://github.com/SorinS/goose-graken) (lake builds in that
@@ -1177,15 +1247,21 @@ to the same word anywhere.
   the Mach-O cases (addends, the symbol a relocation names, GOT loads, an
   address less `.` in another section, sections by Apple's names, weak and
   private external symbols, `.build_version`, and what Mach-O cannot
-  relocate). `make difftest-arm64-macho` (`test/arm64_macho.goose`) writes
-  each case that assembles as a Mach-O object again in Apple's syntax
-  (`@PAGE`, `@PAGEOFF`, `@GOTPAGE`, `@GOTPAGEOFF`, the underscore, `L` for
-  `.L`, `.weak_definition`, `.private_extern`) for `clang -c -arch arm64`:
-  each section's bytes must be the same, and the symbols and relocations
-  must mean the same (each symbol by its name, type and place, each
-  relocation by its place, type and the place it reaches with its addend).
-  `make example-arm64-macho` links examples/arm64 (hello, calls, and
-  macho.s's Mach-O relocations) with C and runs them natively.
+  relocate, GNU's section names, `.subsections_via_symbols`), and the cases
+  in Apple's syntax (relocations with addends, private and weak symbols, a
+  thread-local variable, `.subsections_via_symbols`, `.zerofill`,
+  examples/arm64/tlv.s). `make difftest-arm64-macho`
+  (`test/arm64_macho.goose`) writes each case that assembles as a Mach-O
+  object again in Apple's syntax (`@PAGE`, `@PAGEOFF`, `@GOTPAGE`,
+  `@GOTPAGEOFF`, the underscore, `L` for `.L`, `.weak_definition`,
+  `.private_extern`, Apple's section names for GNU's) for `clang -c -arch
+  arm64`, and gives it the cases in Apple's syntax as they are: each
+  section's bytes must be the same, and the symbols and relocations must
+  mean the same (each symbol by its name, type and place, each relocation
+  by its place, type and the place it reaches with its addend). `make
+  example-arm64-macho` links examples/arm64 (hello, calls, macho.s's
+  Mach-O relocations, and tlv.s's thread-local variable, bumped from two
+  threads) with C and runs them natively.
 
 ### Results
 
@@ -1228,13 +1304,25 @@ encoding; 3,966 assemble back to the word and 92 to the canonical word (a
 logical immediate's `immr` bits above its element, `dup`'s index bits,
 which the hardware ignores).
 
-**Objects**: all 24 cases (examples/arm64's among them) are byte for byte
-GNU as's. 23 have llvm-mc's sections, relocations and symbols; in the 24th,
-data then code in `.text`,
-llvm-mc does not align the instruction after a `.byte` (GNU as pads to the
-word with zeros under a `$d`), and goose-asm follows GNU as. llvm-mc lays an
-object out otherwise (one string table, a section symbol only where a
-relocation needs one, `$d` in `.rodata`), so that comparison is by content.
+**Objects**: all 41 cases (examples/arm64's among them) are byte for byte
+GNU as's. 34 have llvm-mc's sections, relocations and symbols; the other 7
+are where llvm-mc and GNU as differ, and goose-asm follows GNU as: data
+then code in `.text`, and an `.incbin` in code (llvm-mc does not align the
+instruction after the `.byte` or the file's bytes; GNU as pads to the word
+with zeros under a `$d`); `.comm`'s default alignment (GNU as's the size's
+power of two up to 16, llvm-mc's 1) and `.lcomm`'s place (GNU as's after
+`.bss`'s contents, aligned by its size); a COMDAT group's relocations (GNU
+as keeps a symbol of a COMDAT section a relocation from outside names,
+llvm-mc takes its section); and three llvm-mc refuses: GNU's float forms
+(`0f3.25`, `snan`, `.float16`), and the operators it does not take
+(`:tlsgd:`, `:tlsldm:`, adr's TLS forms, the TLS descriptor and GOT offset
+MOVW groups). GNU as rounds a float's tie away from zero (llvm-mc to
+even), takes the GOT and TLS operators of a load of any size (llvm-mc and
+goose-asm a 64-bit one), and encodes `:dtprel_hi12:` unshifted and `movz`
+of a checked TLS group as written (llvm-mc shifts the first and writes
+`movn` for the second); goose-asm does as GNU as. llvm-mc lays an object
+out otherwise (one string table, a section symbol only where a relocation
+needs one, `$d` in `.rodata`), so that comparison is by content.
 
 **DeepMind's decoder** reads 1,573 of the 1,617 words as goose-asm's text
 says, and none otherwise:
@@ -1262,21 +1350,25 @@ of MOVW relocations), linked by GNU ld 2.47 for bare metal and run on QEMU
 with GCC and clang, as position-independent executables and not: not run
 yet.
 
-**Mach-O**: against Apple clang 21 (macOS 26, Apple silicon), 17 of
-the 20 cases goose-asm assembles as Mach-O objects have clang's
-section bytes, symbols and relocations; three differ, all known: in
-`byte-then-code` llvm-mc does not align the instruction after a `.byte`
-(goose-asm pads it to a word, as GNU as does); in `constants-and-bindings`
-llvm-mc takes `L` for Darwin's temporary prefix (GNU's is `.L`, which
-goose-asm follows) and gives an `.equ` constant the description 0x20; in
-examples/arm64/calls.s an address less `.` within its section (`.word
-seven - .`) is a number in goose-asm's object, a `SUBTRACTOR` and
-`UNSIGNED` pair in clang's. The 11 cases goose-asm refuses are
-ELF's (sections Mach-O has no place for, MOVW operators, a 16-bit
-relocation) and the Mach-O cases' errors; clang refuses one in Apple's
-syntax (`.pushsection`). examples/arm64's hello, calls
-and macho, linked by Apple's ld through clang, run correctly on Apple
-silicon, the linker silent.
+**Mach-O**: against Apple clang 21 (macOS 26, Apple silicon), 36 of
+the 40 cases goose-asm assembles as Mach-O objects have clang's
+section bytes, symbols and relocations (the 5 in Apple's syntax among
+them); four differ, all known: in `byte-then-code` and `incbin-in-code`
+llvm-mc does not align the instruction after a `.byte` or the file's
+bytes (goose-asm pads it to a word, as GNU as does); in
+`macro-arguments-by-blanks` llvm-mc for Darwin does not separate a macro's
+arguments by blanks (`load x2 5` passes one, `x25`; GNU as two, as
+goose-asm); in examples/arm64/calls.s an address less `.` within its
+section (`.word seven - .`) is a number in goose-asm's object, a
+`SUBTRACTOR` and `UNSIGNED` pair in clang's (llvm-mc relocates one where an
+alignment lies between the two, or, with `.subsections_via_symbols`, a
+label after it). The 14 cases goose-asm refuses are ELF's (sections
+Mach-O has no place for, a group, the MOVW and ELF TLS operators, a 16-bit
+relocation) and the Mach-O cases' errors; clang refuses two in Apple's
+syntax (`.pushsection`, GNU's float forms). examples/arm64's hello,
+calls, macho and tlv, linked by Apple's ld through clang, run correctly on
+Apple silicon (tlv's two threads each with its own copy), the linker
+silent.
 
 ### What is missing
 
@@ -1300,15 +1392,18 @@ silicon, the linker silent.
   v1.2d`), `movi` with `msl`, `fmov`, `orr` and `bic` of a vector
   immediate, the dot products, the cryptographic instructions (AES,
   SHA-1, SHA-256, SHA-512, SHA-3, SM3, SM4); SVE.
-- **Directives**: `.macro`, `.rept`, `.irp`, `.if`, `.include`, `.incbin`,
-  `.comm`, `.lcomm`, `.file`, `.ident`, `.cfi_*` and `.loc` (no CFI or
-  DWARF), `.uleb128`, `.sleb128`, `.float`, `.double`, groups, mergeable
-  sections.
-- **Relocations**: TLS, the PC-relative MOVW ones, the other GOT forms.
-- **Objects**: ELF32 (ILP32). In a Mach-O object: `.subsections_via_symbols`,
-  thread-local variables, any ELF section name but `.text`, `.data`, `.bss`
-  and `.rodata` (`.init_array` and the rest), and Apple's syntax for
-  relocations (`sym@PAGE`): the input is GNU's.
+- **Directives**: `.cfi_*`, `.loc` and the DWARF `.file N "name"` (no CFI
+  or DWARF); `.altmacro` (`%expr`, `&`, `<...>`); `.bfloat16`; `.print`,
+  `.warning` and the directives that only report; subsections (`.text 1`);
+  `.org`. GNU as refuses a float far beyond or below its format by its own
+  thresholds, which goose-asm does not follow (it refuses one beyond the
+  format before rounding, and rounds one below to zero).
+- **Objects**: ELF32 (ILP32), with the ILP32 relocations (`:gotpage_lo14:`).
+  In a Mach-O object: Apple's `;` comments and `%%` (`;` separates
+  statements, as in GNU's syntax), the linker optimization hints (`.loh`),
+  `.alt_entry`, `.indirect_symbol` and symbol stubs, the variants of data
+  (`.quad sym@GOT`), and an address less `.` relocated where llvm-mc
+  relocates it.
 
 ## License
 
