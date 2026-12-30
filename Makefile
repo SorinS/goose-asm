@@ -240,7 +240,7 @@ build: $(BIN)/goose-asm-arm64
 .PHONY: build-arm64
 build-arm64: $(BIN)/goose-asm-arm64 ## Build goose-asm-arm64 into BIN
 
-$(BIN)/goose-asm-arm64: tools/goose-asm-arm64.goose $(ROOT)/arm64.goose $(wildcard $(ROOT)/arm64/*.goose)
+$(BIN)/goose-asm-arm64: tools/goose-asm-arm64.goose $(ROOT)/asm.goose $(ROOT)/arm64.goose $(wildcard $(ROOT)/arm64/*.goose)
 	$(call echo,"Building goose-asm-arm64")
 	@mkdir -p $(BIN)
 	$(GOOSE) build -o $@ $(ROOT)/tools/goose-asm-arm64.goose
