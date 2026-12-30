@@ -45,6 +45,7 @@ struct Item {
     file:  i64 = 0,
     fline: i64 = 0,
     aux:   i64 = -1,
+    gline: i64 = -1, // a repeat's statement: its own line in its file (GNU as's -g line), -1 for the line above
 }
 
 // ELF section types and flags.
@@ -94,6 +95,10 @@ struct Sect {
     // group (Prog.groups), -1 for none.
     late_sym: bool = false,
     group:    i64  = -1,
+    // A Mach-O object's: whether llvm-mc gives the section a symbol of its
+    // own at its start (__debug_info, __debug_abbrev, __debug_line), so that
+    // it has no ltmpN.
+    mbegin:   bool = false,
 }
 
 // A MapSym is a mapping symbol: where code ($x) or data ($d) starts in a
@@ -126,12 +131,14 @@ struct LineSpan {
 }
 
 // A Listing is an assembled program: the flat image (or the object), a
-// span per statement that made bytes, and the line of the error, -1 for
-// none.
+// span per statement that made bytes, the line of the error, -1 for none,
+// and with --cfi a line for each function given no unwind information,
+// and why.
 root struct Listing {
     bytes:    u8[>..]       = [],
     spans:    LineSpan[>..] = [],
     err_line: i64           = -1,
+    cfi_why:  u8[>..]       = [],
 }
 
 // A Prog is the state of an assembly.
@@ -385,6 +392,7 @@ fn run_item(p: Prog&, src: const u8[:], l: Listing&, n: i64) -> u8[>..] {
     if it.kind == IT_LABEL {
         let err = define_label(p, text);
         if err.len > 0 { return item_error(l, it, text, err); }
+        if cur_pass == 2 { debug_label(p, find_sym(text), n); }
         return err_text("");
     }
     if it.kind == IT_LOCAL {
@@ -463,6 +471,7 @@ fn run_statement(p: Prog&, text: const u8[:], item: i64) -> u8[>..] {
     if cur_pass == 2 && cur_fix.typ != 0 {
         p.relocs.push(Reloc { sect: cur_sect, off: cur_pc, typ: cur_fix.typ, sym: cur_fix.sym, tsect: cur_fix.sect, addend: cur_fix.addend });
     }
+    debug_insn(p, item);
     emit_word(p, w);
     return err;
 }
@@ -503,6 +512,9 @@ fn set_value(k: i64, v: Val) -> u8[>..] {
 // directive runs one directive.
 fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>..] {
     cur_pc = p.secs[cur_sect].loc;
+    if starts_with(name, ".cfi_") || name == ".loc" { return debug_directive(p, name, args); }
+    if is_data_directive(name) { debug_data(p); }
+    if name == ".inst" { debug_insn(p, item); }
     if name == ".text" || name == ".data" || name == ".bss" {
         if args.len > 0 { return err_text("subsections are not supported"); }
         var ops: const u8[:][>..] = [];
@@ -1145,7 +1157,7 @@ fn place_lcomms(p: Prog&) {
 // for the name.
 fn file_directive(p: Prog&, args: const u8[:]) -> u8[>..] {
     let t = trim(args);
-    if t.len > 0 && t[0] >= '0' && t[0] <= '9' { return err_text(".file N \"NAME\" (DWARF's file table) is not supported"); }
+    if t.len > 0 && t[0] >= '0' && t[0] <= '9' { return debug_directive(p, ".file", t); }
     var name: u8[>..] = [];
     let n, ok = parse_string(t, name);
     if !ok || n != t.len { return err_text(".file expects a name in double quotes"); }
@@ -1548,10 +1560,15 @@ fn assemble_prog_in<R>(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho
     p.image.clear();
     for i in at { p.image.push(0); }
     if macho_mode { build_atoms(); }
+    debug_reset(dbg_opt_g, dbg_opt_cfi, macho, dbg_opt_name, dbg_opt_dir, dbg_opt_prod);
     cur_pass = 2;
     let err = run_items(p, rd.store, l);
     if err.len > 0 { return err; }
     finish_maps(p);
+    if obj {
+        let derr = debug_finish(p, dbg_opt_prefix);
+        if derr.len > 0 { return derr; }
+    }
     if !obj {
         l.bytes.clear();
         l.bytes.append(p.image);
@@ -1595,6 +1612,11 @@ struct Options {
     origin:       i64         = 0,
     prefix:       const u8[:] = "",
     include_dirs: const u8[:] = "",
+    debug:        bool        = false,
+    cfi:          bool        = false,
+    name:         const u8[:] = "",
+    comp_dir:     const u8[:] = "",
+    producer:     const u8[:] = "",
 }
 
 // assemble_file assembles a program as goose-asm-arm64 does, reading the
@@ -1606,6 +1628,7 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     l.bytes.clear();
     l.spans.clear();
     l.err_line = -1;
+    l.cfi_why.clear();
     rd.dirs.clear();
     for d in split(opts.include_dirs, '\n') {
         if d.len == 0 { continue; }
@@ -1617,7 +1640,10 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     if !elf && !macho && opts.format != "bin" && opts.format.len > 0 {
         return str("unknown output format ", quoted(opts.format), " (bin, elf or macho)");
     }
+    debug_options(opts.debug, opts.cfi, opts.name, opts.comp_dir, opts.producer, opts.prefix);
     let err = assemble_prog_in(p, l, src, elf || macho, macho, if elf || macho { 0 } else { opts.origin }, R);
+    debug_options(false, false, "", "", "", "");
+    l.cfi_why.append(dbg_why);
     if err.len > 0 {
         l.bytes.clear();
         l.spans.clear();

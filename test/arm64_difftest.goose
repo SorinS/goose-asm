@@ -41,6 +41,7 @@ import sys from "SorinS/goose-sys@v1.0.0";
 import sys.process;
 import arm64_sweep;
 import arm64_objects;
+import arm64_debug;
 import arm64_combos;
 
 var llvm_mc: u8[>..];
@@ -909,6 +910,7 @@ fn main() {
         else { format(report, "object ", name, " differs from llvm-mc's:\n--- goose-asm\n", s1, "--- llvm-mc\n", s2); }
     }
     print("objects: ", cases.ends.len, " cases; identical to GNU as's: ", gnu_same, "; the same sections, relocations and symbols as llvm-mc's: ", llvm_same);
+    debug_cases();
 
     if report_path.len > 0 {
         if !write_file(report_path, report) { abort(str("cannot write ", report_path)); }
@@ -918,4 +920,54 @@ fn main() {
     run("rm", ["-rf", tmp], rm);
     if failed > 0 { print(failed, " failures"); exit(1); }
     print("all pass");
+}
+
+// debug_cases assembles the debug and unwind cases (test/arm64_debug.goose)
+// as ELF objects, each against GNU as's byte for byte; for --cfi, GNU as is
+// given the directives --cfi made, in their places. The compilation unit
+// is o.s, in this test's directory.
+fn debug_cases() {
+    var dc = a64debug::Cases { .. };
+    a64debug::build(dc);
+    for fname, k in a64debug::FILE_NAMES {
+        if !write_file(str(tmp, "/", fname), a64debug::FILE_TEXTS[k]) { abort(str("cannot write ", fname)); }
+    }
+    let dir = sys::realpath(tmp);
+    var n = 0;
+    var same = 0;
+    var fdes = 0;
+    var none = 0;
+    for ci in dc.ends.len {
+        let flags = dc.flags[ci];
+        if (flags & a64debug::ELF) == 0 { continue; }
+        n += 1;
+        let src = a64debug::case_text(dc, ci);
+        let name = a64debug::case_name(dc, ci);
+        let g_on = (flags & a64debug::G) != 0;
+        let cfi_on = (flags & a64debug::CFI) != 0;
+        let opts = arm64::Options { format: "elf", debug: g_on, cfi: cfi_on, name: a64debug::NAME, comp_dir: dir };
+        var l = arm64::Listing { .. };
+        let err = arm64::assemble_file(l, src, opts, a64debug::read_case_file);
+        if err.len > 0 { fail(str("debug case ", name, ": ", err)); continue; }
+        if cfi_on {
+            fdes += arm64::dbg_cfi.fdes.len;
+            for w in split(l.cfi_why, '\n') { if w.len > 0 { none += 1; } }
+        }
+        let gsrc = if cfi_on { a64debug::with_directives(src, l, ";") } else { str(src) };
+        if !write_file(str(tmp, "/", a64debug::NAME), gsrc) { abort("cannot write o.s"); }
+        var out: u8[>..] = [];
+        var argv: const u8[:][>..] = [];
+        argv.push("-o");
+        argv.push("g.o");
+        if gas_march.len > 0 { argv.push(gas_march); }
+        if g_on { argv.push("-g"); }
+        argv.push(a64debug::NAME);
+        if run(gas, argv, out, true) != 0 { fail(str("debug case ", name, ": GNU as: ", out)); continue; }
+        var g: u8[>..] = [];
+        if !read_file(str(tmp, "/g.o"), g) { abort("cannot read g.o"); }
+        if g == l.bytes { same += 1; } else { fail(str("debug case ", name, ": not GNU as's bytes")); }
+    }
+    print("debug and unwind: ", n, " ELF cases; identical to GNU as's: ", same, "; --cfi made ", fdes, " FDEs and refused ", none,
+          " functions (each with its reason)");
+    format(report, "debug and unwind: ", n, " ELF cases; identical to GNU as's: ", same, "\n");
 }

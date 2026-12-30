@@ -55,6 +55,8 @@ struct Src {
     macro:      i64  = -1,
     repeats:    i64  = 0,
     conds:      i64  = 0,
+    body_line:  i64  = -1, // a repeat's: the line of its body's first line in its file (-1 inside a macro)
+    body_lines: i64  = 0,  // an .irp's: the lines of one copy of its body (its copies follow each other)
 }
 
 // A Param is a macro's parameter: its name and default in rd.store, and
@@ -720,6 +722,8 @@ fn expand_irp(ops: const u8[:], chars: bool, top_line: i64, file: i64, fline: i6
     if i < t.len && t[i] == ',' { i += 1; }
     let at = rd.store.len;
     let n = rd.tmp.len;
+    var nlines: i64 = 0;
+    for c in rd.tmp { if c == '\n' { nlines += 1; } }
     rd.store.append(rd.tmp);
     var buf:  u8[>..]       = [];
     var args: MacroArg[>..] = [];
@@ -747,7 +751,9 @@ fn expand_irp(ops: const u8[:], chars: bool, top_line: i64, file: i64, fline: i6
             substitute(rd.tmp, at, n, pnames, one, -1);
         }
     }
-    return push_source(SRC_REPT, -1, 1, top_line, file, fline);
+    let err = push_source(SRC_REPT, -1, 1, top_line, file, fline);
+    if err.len == 0 { rd.srcs[rd.srcs.len - 1].body_lines = nlines; }
+    return err;
 }
 
 // exit_macro is .exitm: the innermost macro's expansion (and those in it)
@@ -813,6 +819,7 @@ fn read_program<R>(p: Prog&, l: Listing&, src: const u8[:]) -> u8[>..] {
                 rd.srcs[si].repeats -= 1;
                 rd.srcs[si].pos = rd.srcs[si].start;
                 rd.srcs[si].line_start = true;
+                rd.srcs[si].line = 0;
                 continue;
             }
             rd.srcs.pop();
@@ -848,6 +855,11 @@ fn read_piece<R>(p: Prog&, l: Listing&, si: i64, a: i64, b: i64, line: i64) -> u
     let top = if s.kind == SRC_TOP { line } else { s.top_line };
     let file = s.file;
     let fline = if s.kind == SRC_TOP || s.kind == SRC_FILE { line } else { s.fline };
+    // a repeat's statement keeps its own line in its file, for -g (GNU as's
+    // rows; a macro's are on the line that calls it)
+    let gline = if s.kind == SRC_REPT && s.body_line >= 0 { s.body_line + (if s.body_lines > 0 { line % s.body_lines } else { line }) } else { -1 };
+    // where a repeat begun here has its body
+    let body_at = if s.kind == SRC_TOP || s.kind == SRC_FILE { line + 1 } else if gline >= 0 { gline + 1 } else { -1 };
     let i = skip_labels(a, b);
     var e = b;
     while e > i && is_space(rd.store[e - 1]) { e -= 1; }
@@ -895,12 +907,18 @@ fn read_piece<R>(p: Prog&, l: Listing&, si: i64, a: i64, b: i64, line: i64) -> u
         else if v.off < 0 { err = err_text(".rept with a negative count"); }
         else if v.off > MAX_REPEATS { err = str(".rept with an excessive count, ", v.off); }
         else if !collect_body(si, false) { err = err_text("end of file inside .rept (no .endr)"); }
-        else if v.off > 0 && rd.tmp.len > 0 { err = push_source(SRC_REPT, -1, v.off, top, file, fline); }
+        else if v.off > 0 && rd.tmp.len > 0 {
+            err = push_source(SRC_REPT, -1, v.off, top, file, fline);
+            if err.len == 0 { rd.srcs[rd.srcs.len - 1].body_line = body_at; }
+        }
     } else if w == "irp" || w == "irpc" {
         var ops: u8[>..] = [];
         ops.append(rd.store[wend..e]);
         if !collect_body(si, false) { err = str("end of file inside .", w, " (no .endr)"); }
-        else { err = expand_irp(ops, w == "irpc", top, file, fline); }
+        else {
+            err = expand_irp(ops, w == "irpc", top, file, fline);
+            if err.len == 0 { rd.srcs[rd.srcs.len - 1].body_line = body_at; }
+        }
     } else if w == "endr" {
         err = err_text(".endr without .rept, .irp or .irpc");
     } else if w == "exitm" {
@@ -930,7 +948,7 @@ fn read_piece<R>(p: Prog&, l: Listing&, si: i64, a: i64, b: i64, line: i64) -> u
         if mk >= 0 {
             err = expand_macro(mk, rd.store[m..e], top, file, fline);
         } else {
-            var item = Item { kind: IT_STMT, line: top, at: i, len: e - i, file: file, fline: fline };
+            var item = Item { kind: IT_STMT, line: top, at: i, len: e - i, file: file, fline: fline, gline: gline };
             if w == "incbin" {
                 let berr = read_blob(rd.store[wend..e], R);
                 if berr.len > 0 { return piece_error(l, top, file, fline, rd.store[i..e], berr); }

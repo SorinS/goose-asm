@@ -126,7 +126,7 @@ fn dis_crypto(out: u8[>..]&, w: u32) -> u8[>..] {
                 format(out, "#", bits(w, 10, 6));
                 continue;
             }
-            let n = bits(w, tok_field(tok[tok.len - 1]) as i64, 5);
+            let n = bits(w, tok_field(tok[tok.len - 1]), 5);
             if tok[0] == 'q' { format(out, "q", n); }
             else if tok[0] == 's' && tok[1] == '@' { format(out, "s", n); }
             else if tok[0] == 's' { format(out, "v", n, ".s[", bits(w, 12, 2), "]"); }

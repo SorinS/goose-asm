@@ -28,8 +28,10 @@ import asm.arm64;
 import sys from "SorinS/goose-sys@v1.0.0";
 import sys.process;
 import arm64_objects;
+import arm64_debug;
 
 var clang:  u8[>..];
+var llvm_mc: u8[>..];
 var tmp:    u8[>..];
 var report: u8[>..];
 
@@ -215,8 +217,9 @@ fn apple(out: u8[>..]&, src: const u8[:], ext: const u8[:], defined: const u8[:]
             t = trim(t[j..]);
         }
         let rest = trim(t[j..]);
-        if first == ".type" || first == ".size" || first == ".protected" || first == ".internal" || first == ".local" { continue; }
-        if first == ".section" && rest.len >= 5 && rest[..5] == ".note" { continue; }
+        // (a line left out stays as an empty one, for -g's line numbers)
+        if first == ".type" || first == ".size" || first == ".protected" || first == ".internal" || first == ".local" { out.push('\n'); continue; }
+        if first == ".section" && rest.len >= 5 && rest[..5] == ".note" { out.push('\n'); continue; }
         if first == ".section" && rest.len > 0 && rest[0] == '.' {
             format(out, "\t.section ", apple_section(rest, rodata_seg), "\n");
             continue;
@@ -336,7 +339,8 @@ fn main() {
         arg(k, a);
         if a == "--clang" && k + 1 < arg_count() { k++; arg(k, clang); }
         else if a == "--report" && k + 1 < arg_count() { k++; arg(k, report_path); }
-        else { print("usage: arm64_macho [--clang PATH] [--report FILE]"); exit(2); }
+        else if a == "--llvm-mc" && k + 1 < arg_count() { k++; arg(k, llvm_mc); }
+        else { print("usage: arm64_macho [--clang PATH] [--llvm-mc PATH] [--report FILE]"); exit(2); }
         k++;
     }
     if clang.len == 0 { env("CLANG", clang); }
@@ -439,6 +443,7 @@ fn main() {
     print("ok   ", same, " of ", n, " Mach-O objects mean the same as clang's, ", known_diff, " differ as known (", refused,
           " cases goose-asm refuses as Mach-O, ", clang_refused, " clang refuses in Apple's syntax)");
     for &kn in known { print("     known: ", kn.name, ": ", kn.why); }
+    let dfailed = debug_cases();
     for fname in a64objects::FILE_NAMES { delete_file(str(tmp, "/", fname)); }
     delete_dir(str(tmp, "/", a64objects::INCLUDE_DIRS));
     var names: u8[>..] = [];
@@ -446,6 +451,108 @@ fn main() {
     for nm in split(names, '\n') { if nm.len > 0 { delete_file(str(tmp, "/", nm)); } }
     delete_dir(tmp);
     if report_path.len > 0 { write_file(report_path, report); print("report: ", report_path); }
-    if same + known_diff < n { print(n - same - known_diff, " FAILED"); exit(1); }
+    if same + known_diff < n || dfailed > 0 { print(n - same - known_diff + dfailed, " FAILED"); exit(1); }
     print("arm64_macho: all passed");
+}
+
+// compare_objects says how a Mach-O object of goose-asm's differs from
+// another (the sections' bytes by name, the symbols and relocations by
+// what they mean); empty when they do not.
+fn compare_objects(g: MObj&, c: MObj&, why: u8[>..]&) {
+    for s in g.sends.len {
+        var t = -1;
+        for x in c.sends.len { if sname(c, x) == sname(g, s) { t = x; } }
+        if t < 0 { if g.ssize[s] > 0 { format(why, "  section ", sname(g, s), " is goose-asm's alone\n"); } continue; }
+        if sbytes(g, s) != sbytes(c, t) || g.ssize[s] != c.ssize[t] { format(why, "  section ", sname(g, s), "'s bytes differ\n"); }
+        if g.sflags[s] != c.sflags[t] { format(why, "  section ", sname(g, s), "'s flags differ\n"); }
+    }
+    for x in c.sends.len {
+        var t = -1;
+        for s in g.sends.len { if sname(c, x) == sname(g, s) { t = s; } }
+        if t < 0 && c.ssize[x] > 0 { format(why, "  section ", sname(c, x), " is the other's alone\n"); }
+    }
+    var gm: u8[>..] = [];
+    var cm: u8[>..] = [];
+    meanings(g, gm);
+    meanings(c, cm);
+    if gm != cm { format(why, "  goose-asm's symbols and relocations:\n", gm, "  the other's:\n", cm); }
+}
+
+// The debug and unwind cases (test/arm64_debug.goose) against llvm-mc: the
+// unwind sections (__compact_unwind, __eh_frame), the DWARF ones, and the
+// rest, section by section. The compilation unit is a.s, in this test's
+// directory. One case differs as known: in cfi-compact-offset the CFA is
+// x29 plus 32, which llvm-mc gives compact unwind's frame mode (the CFA x29
+// plus 16) and goose-asm DWARF's, which unwinds right.
+fn debug_cases() -> i64 {
+    if llvm_mc.len == 0 { env("LLVM_MC", llvm_mc); }
+    if llvm_mc.len == 0 {
+        var e: i64 = 0;
+        let hb = process::look_path("/opt/homebrew/opt/llvm/bin/llvm-mc", e);
+        if e == 0 && hb.len > 0 { llvm_mc.append(hb); }
+        else { e = 0; llvm_mc.append(process::look_path("llvm-mc", e)); }
+        if llvm_mc.len == 0 { print("SKIP debug and unwind cases: llvm-mc not found (--llvm-mc PATH, or LLVM_MC)"); return 0; }
+    }
+    var dc = a64debug::Cases { .. };
+    a64debug::build(dc);
+    for fname, fk in a64debug::FILE_NAMES {
+        if !write_file(str(tmp, "/", fname), a64debug::FILE_TEXTS[fk]) { abort(str("cannot write ", fname)); }
+    }
+    let dir = sys::realpath(tmp);
+    var n = 0;
+    var same = 0;
+    var known_diff = 0;
+    var failed = 0;
+    for i in dc.ends.len {
+        let flags = dc.flags[i];
+        if (flags & a64debug::MACHO) == 0 { continue; }
+        let name = a64debug::case_name(dc, i);
+        let src = a64debug::case_text(dc, i);
+        let g_on = (flags & a64debug::G) != 0;
+        let opts = arm64::Options { format: "macho", prefix: "_", debug: g_on, cfi: (flags & a64debug::CFI) != 0, name: "a.s",
+                                    comp_dir: dir };
+        var l = arm64::Listing { .. };
+        let err = arm64::assemble_file(l, src, opts, a64debug::read_case_file);
+        if err.len > 0 { print("FAIL debug case ", name, ": ", err); failed++; continue; }
+        var g = MObj { .. };
+        if !read_macho(g, l.bytes) { print("FAIL debug case ", name, ": not a Mach-O object"); failed++; continue; }
+        // llvm-mc's input: Apple's syntax, and --cfi's directives in their places
+        var ext:     u8[>..] = [];
+        var defined: u8[>..] = [];
+        for y in g.yends.len {
+            let yn = yname(g, y);
+            let bare = if yn.len > 0 && yn[0] == '_' { yn[1..] } else { yn };
+            if g.ytype[y] & 1 != 0 && yn.len > 0 && yn[0] == '_' { ext.append(bare); ext.push(0); }
+            if g.ytype[y] & 0xE != 0 { defined.append(bare); defined.push(0); }
+        }
+        let gsrc = if (flags & a64debug::CFI) != 0 { a64debug::with_directives(src, l, "%%") } else { str(src) };
+        var asrc: u8[>..] = [];
+        apple(asrc, gsrc, ext, defined, "__TEXT");
+        write_file(str(tmp, "/a.s"), asrc);
+        delete_file(str(tmp, "/a.o"));
+        var out: u8[>..] = [];
+        var argv: const u8[:][>..] = [];
+        argv.push("-triple=arm64-apple-macos11.0");
+        argv.push("-mattr=+all");
+        argv.push("-filetype=obj");
+        if g_on { argv.push("-g"); }
+        argv.push("-o");
+        argv.push("a.o");
+        argv.push("a.s");
+        if run(llvm_mc, argv, out) != 0 { print("FAIL debug case ", name, ": llvm-mc refuses:\n", out); failed++; continue; }
+        var cb: u8[>..] = [];
+        read_file(str(tmp, "/a.o"), cb);
+        var c = MObj { .. };
+        if !read_macho(c, cb) { print("FAIL debug case ", name, ": llvm-mc's is not a Mach-O object"); failed++; continue; }
+        n++;
+        var why: u8[>..] = [];
+        compare_objects(g, c, why);
+        if why.len == 0 { same++; }
+        else if name == "cfi-compact-offset" { known_diff++; format(report, "KNOWN debug case ", name, "\n", why); }
+        else { print("DIFF debug case ", name, "\n", why); failed++; }
+    }
+    for fname in a64debug::FILE_NAMES { delete_file(str(tmp, "/", fname)); }
+    print("ok   debug and unwind: ", same, " of ", n, " Mach-O cases have llvm-mc's sections, symbols and relocations, ", known_diff,
+          " differs as known (cfi-compact-offset: llvm-mc gives a CFA of x29 plus 32 compact unwind's frame mode, which takes x29 plus 16)");
+    return failed;
 }

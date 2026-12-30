@@ -16,6 +16,7 @@ import asm from "..";
 import asm.arm64;
 import arm64_sweep;
 import arm64_objects;
+import arm64_debug;
 
 var failed = 0;
 var checks = 0;
@@ -315,6 +316,27 @@ fn baseline(update: bool) {
         format(out, "macho\t", a64objects::case_name(mcases, i), "\t");
         if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
     }
+    // The debug and unwind cases, each as an ELF and a Mach-O object, and
+    // what --cfi gave none
+    var dcases = a64debug::Cases { .. };
+    a64debug::build(dcases);
+    for i in dcases.ends.len {
+        let flags = dcases.flags[i];
+        for macho in [false, true] {
+            if (flags & (if macho { a64debug::MACHO } else { a64debug::ELF })) == 0 { continue; }
+            let opts = arm64::Options { format: if macho { "macho" } else { "elf" }, prefix: if macho { "_" } else { "" },
+                                        debug: (flags & a64debug::G) != 0, cfi: (flags & a64debug::CFI) != 0,
+                                        name: a64debug::NAME, comp_dir: a64debug::DIR };
+            var l = arm64::Listing { .. };
+            let err = arm64::assemble_file(l, a64debug::case_text(dcases, i), opts, a64debug::read_case_file);
+            format(out, if macho { "macho-debug\t" } else { "debug\t" }, a64debug::case_name(dcases, i), "\t");
+            if err.len > 0 { format(out, err, "\n"); continue; }
+            format(out, hexs(l.bytes), "\n");
+            if l.cfi_why.len > 0 {
+                for w in split(l.cfi_why, '\n') { if w.len > 0 { format(out, "cfi-none\t", w, "\n"); } }
+            }
+        }
+    }
     let path = "test/fixtures/arm64-expected.txt";
     if update {
         if !write_file(path, out) { abort(str("cannot write ", path)); }
@@ -324,7 +346,8 @@ fn baseline(update: bool) {
     var want: u8[>..] = [];
     if !read_file(path, want) { check(false, str("cannot read ", path)); return; }
     if want == out {
-        print("ok ", sw.lines.len, " sweep lines, ", cases.ends.len, " objects and ", mcases.ends.len, " Mach-O objects as recorded");
+        print("ok ", sw.lines.len, " sweep lines, ", cases.ends.len, " objects, ", mcases.ends.len, " Mach-O objects and ",
+              dcases.ends.len, " debug and unwind cases as recorded");
         return;
     }
     let a = split(want, '\n');

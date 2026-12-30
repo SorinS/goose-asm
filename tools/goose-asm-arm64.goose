@@ -2,7 +2,7 @@
 // llvm-mc read, to a flat binary, an ELF64 object or a Mach-O object; or
 // disassemble a flat binary.
 //
-//     goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-I DIR]... [-o outfile] [--origin ADDR] [--] file.s
+//     goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-I DIR]... [-g] [--cfi] [-o outfile] [--origin ADDR] [--] file.s
 //     goose-asm-arm64 -d [--origin ADDR] [-o outfile] [--] file.bin
 //
 // -f bin, a flat binary, is the default: the sections that have contents,
@@ -14,6 +14,12 @@
 // --gprefix _ gives C's names on Darwin, their leading underscore.
 // .include and .incbin look for a file by its name as given (from the
 // current directory), then in each -I directory in order, as GNU as does.
+// -g gives an object line tables, each instruction at its line of the
+// source, with the compilation unit (GNU as's DWARF in an ELF object,
+// llvm-mc's in a Mach-O one), unless .file and .loc give the lines. --cfi
+// gives the functions with no .cfi_* directives whose frames it can follow
+// unwind information; --cfi-report also writes a line on standard error
+// for each function given none, and why.
 // Without -o the output is the input's name without its extension, with ".o" for
 // an object (goose-asm-arm64.out when that would be the input itself). On
 // an error nothing is written, the message names the file and line, and
@@ -30,10 +36,11 @@ import std;
 import os;
 import asm from "..";
 import asm.arm64;
+import sys from "SorinS/goose-sys@v1.0.0";   // realpath, for -g's directory
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-I DIR]... [-o outfile] [--origin ADDR] [--] file.s
+        usage: goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-I DIR]... [-g] [--cfi] [-o outfile] [--origin ADDR] [--] file.s
                goose-asm-arm64 -d [--origin ADDR] [-o outfile] [--] file.bin
           -f format     the output: bin, a flat binary (the default); elf, an ELF64 object; macho, a
                         Mach-O object for arm64 (macOS)
@@ -41,6 +48,9 @@ fn usage() {
                         (--gprefix _ for C's names on Darwin)
           -I DIR        a directory .include and .incbin look in after the current one (also -IDIR;
                         more than one, in order)
+          -g            line tables and the compilation unit (DWARF), each instruction at its line
+          --cfi         unwind information for the functions whose frames it can follow
+          --cfi-report  --cfi, and a line on standard error for each function given none, and why
           -o outfile    where the output goes (default: file.s's name without its extension,
                         .o for an object; standard output for -d)
           --origin ADDR the flat binary's load address (decimal or 0x hexadecimal)
@@ -129,6 +139,9 @@ fn main() {
     var dis = false;
     var gprefix: u8[>..] = [];
     var dirs:    u8[>..] = [];
+    var debug = false;
+    var cfi = false;
+    var cfi_report = false;
     let a = args();
     var i = 1;
     var rest = false;
@@ -138,6 +151,9 @@ fn main() {
         if !rest && (s == "-h" || s == "--help") { usage(); exit(0); }
         if !rest && s == "-v" { print("goose-asm-arm64 ", asm::VERSION); exit(0); }
         if !rest && s == "-d" { dis = true; i += 1; continue; }
+        if !rest && s == "-g" { debug = true; i += 1; continue; }
+        if !rest && s == "--cfi" { cfi = true; i += 1; continue; }
+        if !rest && s == "--cfi-report" { cfi = true; cfi_report = true; i += 1; continue; }
         if !rest && s.len > 10 && s[..10] == "--gprefix=" { gprefix.clear(); gprefix.append(s[10..]); i += 1; continue; }
         if !rest && (s == "-f" || s == "-o" || s == "--origin" || s == "--gprefix" || s == "-I") {
             if i + 1 >= a.len { fatal(str("option ", s, " needs a value")); }
@@ -176,6 +192,7 @@ fn main() {
     if fmt != "bin" && fmt != "elf" && fmt != "elf64" && !macho { fatal(str("unknown output format ", fmt, " (bin, elf or macho)")); }
     if gprefix.len > 0 && !macho { fatal("--gprefix is for a Mach-O object (-f macho)"); }
     let obj = fmt != "bin";
+    if (debug || cfi) && !obj { fatal("-g and --cfi are for an object (-f elf or -f macho)"); }
     var l = arm64::Listing { .. };
     // .include and .incbin: the name as given, then each -I directory
     // (the assembler tries them in turn)
@@ -183,8 +200,16 @@ fn main() {
         if read_file(path, text) { return ""; }
         return "no such file or not readable";
     }
+    // the compilation directory, as GNU as and llvm-mc name it: $PWD when it
+    // is the current directory, else the current directory's real path
+    var cwd = sys::realpath(".");
+    var pwd: u8[>..] = [];
+    if env("PWD", pwd) && pwd.len > 0 && pwd[0] == '/' && sys::realpath(pwd) == cwd {
+        cwd.clear();
+        cwd.append(pwd);
+    }
     let opts = arm64::Options { format: if macho { "macho" } else if obj { "elf" } else { "bin" }, origin: origin, prefix: gprefix,
-                                include_dirs: dirs };
+                                include_dirs: dirs, debug: debug, cfi: cfi, name: input, comp_dir: cwd };
     let err = arm64::assemble_file(l, data, opts, read);
     if err.len > 0 {
         var msg: u8[>..] = [];
@@ -194,6 +219,7 @@ fn main() {
         write_stderr(msg);
         exit(1);
     }
+    if cfi_report { write_stderr(l.cfi_why); }
     if output.len == 0 { output = default_output(input, if obj { ".o" } else { "" }); }
     if !write_file(output, l.bytes) { fatal(str("cannot write ", output)); }
 }

@@ -261,11 +261,12 @@ difftest-arm64: ## Against llvm-mc, GNU as and objdump (LLVM_MC, GAS, OBJDUMP; R
 
 # The Mach-O objects against Apple clang's assembler (test/arm64_macho.goose):
 # each object case written again in Apple's syntax, the sections' bytes the
-# same, the symbols and relocations meaning the same. macOS.
+# same, the symbols and relocations meaning the same; the debug and unwind
+# cases against llvm-mc likewise. macOS.
 .PHONY: difftest-arm64-macho
-difftest-arm64-macho: ## The Mach-O objects against Apple clang's assembler (CLANG; REPORT=file): macOS
-	$(call echo,"AArch64 Mach-O objects against clang")
-	cd $(ROOT) && $(GOOSE) run test/arm64_macho.goose -- $(if $(CLANG),--clang $(CLANG)) $(if $(REPORT),--report $(REPORT))
+difftest-arm64-macho: ## The Mach-O objects against Apple clang's assembler, the debug and unwind ones against llvm-mc (CLANG, LLVM_MC; REPORT=file): macOS
+	$(call echo,"AArch64 Mach-O objects against clang and llvm-mc")
+	cd $(ROOT) && $(GOOSE) run test/arm64_macho.goose -- $(if $(CLANG),--clang $(CLANG)) $(if $(LLVM_MC),--llvm-mc $(LLVM_MC)) $(if $(REPORT),--report $(REPORT))
 
 .PHONY: baseline-arm64
 baseline-arm64: ## Rewrite test/fixtures/arm64-expected.txt from goose-asm's results
@@ -315,3 +316,13 @@ example-arm64-qemu: build-arm64 ## Link examples/arm64 for bare metal and run th
 test-arm64-native: build-arm64 ## Run the instructions natively against C's results (CC): macOS on Apple silicon
 	$(call echo,"The AArch64 instructions run natively")
 	@sh $(ROOT)/test/native/run.sh $(BIN)/goose-asm-arm64 $(CC)
+
+# Unwinding through goose-asm-arm64's Mach-O unwind information
+# (test/cfi/arm64/run-macho.sh): function shapes with .cfi_* directives,
+# with --cfi and with -g --cfi, linked with C and C++ and run natively:
+# _Unwind_Backtrace and C++ exceptions through the asm frames. macOS on
+# Apple silicon; elsewhere it says so and passes.
+.PHONY: unwind-arm64-macho
+unwind-arm64-macho: build-arm64 ## Unwind through the AArch64 Mach-O unwind information: _Unwind_Backtrace, C++ exceptions (CC, CXX): macOS on Apple silicon
+	$(call echo,"Unwinding through the AArch64 Mach-O unwind information")
+	@cd $(ROOT) && sh test/cfi/arm64/run-macho.sh $(BIN)/goose-asm-arm64 build/cfi-arm64

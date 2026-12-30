@@ -364,9 +364,14 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
     var order: i64[>..] = [];
     for i in symtab.syms.len { order.push(i); of_sym.push(-1); }
     sort(order) { a, b => symtab.syms[a].order < symtab.syms[b].order };
+    var nltmp = 0;
     for &m, i in ms {
+        // llvm-mc's own symbol at the start of __debug_info, __debug_abbrev
+        // and __debug_line stands for an ltmp, and is not in the table
+        if p.secs[m.k].mbegin { continue; }
         var t = MachoSym { at: names.len, ntype: 0xE, sect: i + 1, value: m.addr, k: m.k, off: 0, order: p.secs[m.k].order, .. };
-        format(names, "ltmp", i);
+        format(names, "ltmp", nltmp);
+        nltmp += 1;
         t.end = names.len;
         syms.push(t);
     }
@@ -469,6 +474,8 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
         if r.sym >= 0 {
             target = of_sym[r.sym];
             if target < 0 { return str("a relocation against ", quoted(sym_name(r.sym)), ", which is not in the symbol table"); }
+        } else if r.typ == R_MACHO_SECT64 {
+            target = -1;
         } else if r.tsect >= 0 {
             target = atom(r.tsect, r.addend);
             if target >= 0 { addend = r.addend - syms[target].off; }
@@ -489,9 +496,9 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
         else if t == R_AARCH64_LD64_GOT_LO12_NC { typ = ARM64_RELOC_GOT_LOAD_PAGEOFF12; }
         else if t == R_MACHO_TLVP_PAGE21 { typ = ARM64_RELOC_TLVP_LOAD_PAGE21; pcrel = 1; }
         else if t == R_MACHO_TLVP_PAGEOFF12 { typ = ARM64_RELOC_TLVP_LOAD_PAGEOFF12; }
-        else if t == R_AARCH64_ABS64 || t == R_AARCH64_ABS32 || t == R_AARCH64_PREL64 || t == R_AARCH64_PREL32 {
+        else if t == R_AARCH64_ABS64 || t == R_AARCH64_ABS32 || t == R_AARCH64_PREL64 || t == R_AARCH64_PREL32 || t == R_MACHO_SECT64 {
             typ = ARM64_RELOC_UNSIGNED;
-            length = if t == R_AARCH64_ABS64 || t == R_AARCH64_PREL64 { 3 } else { 2 };
+            length = if t == R_AARCH64_ABS32 || t == R_AARCH64_PREL32 { 2 } else { 3 };
         }
         if typ < 0 {
             return str("Mach-O has no relocation for this reference (", reloc_name(t), "): its target must be in its own section");
