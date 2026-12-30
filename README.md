@@ -15,7 +15,7 @@ as nasm's matcher picks them and encoded as nasm's encoder encodes them.
 | `goose-asm` | the command | `goose-asm [-f bin\|elf64\|macho64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] [-g] [--cfi] file.asm` |
 | `goose-ndisasm` | the disassembler's command | `goose-ndisasm [-b 16\|32\|64] [-o origin] [-e skip] [--labels\|--source] file`: ndisasm's listing, or a program that assembles back to the same bytes ([The disassembler](#the-disassembler)) |
 | `asm.arm64` | the AArch64 half | an AArch64 assembler and disassembler in GNU as's syntax, to a flat image, an ELF64 object as GNU as writes it, or a Mach-O object for Apple silicon ([AArch64](#aarch64)) |
-| `goose-asm-arm64` | its command | `goose-asm-arm64 [-f bin\|elf\|macho] [--gprefix STR] [-o out] [--origin ADDR] file.s`, `goose-asm-arm64 -d file.bin` |
+| `goose-asm-arm64` | its command | `goose-asm-arm64 [-f bin\|elf\|macho] [--gprefix STR] [-I dir] [-g] [--cfi] [-o out] [--origin ADDR] file.s`, `goose-asm-arm64 -d file.bin` |
 
 ## Using it
 
@@ -934,9 +934,15 @@ disasm.goose                  the disassembler: insns.dat's forms as decoding pr
 tools/goose-asm.goose         the command
 tools/goose-ndisasm.goose     the disassembler's command
 arm64.goose, arm64/           the AArch64 half (namespace arm64): its entry, then core.goose (lines, registers),
-                              expr.goose, reloc.goose, encode.goose, dataproc.goose, alias.goose, loadstore.goose,
-                              system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose,
-                              source.goose (macros, repeats, conditionals, .include), floats.goose, elf.goose, macho.goose
+                              expr.goose, reloc.goose, encode.goose (the instruction table), dataproc.goose,
+                              integer.goose (CRC32, CSSC, pointer authentication, tagging), alias.goose,
+                              loadstore.goose, memory.goose (RCpc, unprivileged, prefetch, tagging), atomic.goose
+                              (exclusives, LSE), structs.goose (ld1-ld4, st1-st4), system.goose, fp.goose,
+                              neon.goose, advsimd.goose and advsimd2.goose (Advanced SIMD, a table per group for
+                              both directions), crypto.goose, disasm.goose, disasm_neon.goose, program.goose,
+                              source.goose (macros, repeats, conditionals, .include), floats.goose, elf.goose,
+                              macho.goose, cfi.goose (.cfi_*, --cfi, compact unwind), dwarf.goose (line tables,
+                              the compilation unit), debug.goose (their sections in the objects)
 tools/goose-asm-arm64.goose   its command
 tools/arm64-decode/           DeepMind's AArch64 decoder, driven for the check (Decode.lean, build.sh)
 examples/                     hello.asm, assembled, listed and checked by hello.goose
@@ -949,8 +955,11 @@ examples/arm64/               AArch64 programs to link with the C library (make 
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
 test/fixtures/arm64-expected.txt  the AArch64 half's baseline
-test/arm64*.goose             the AArch64 tests: units and baseline, the sweep, the object cases, the difftest,
-                              the Mach-O objects against clang, the DeepMind check
+test/arm64*.goose             the AArch64 tests: units and baseline, the sweep, the Advanced SIMD combinations,
+                              the object cases, the debug and unwind cases, the difftest, the Mach-O objects
+                              against clang and llvm-mc, the DeepMind check
+test/native/                  make test-arm64-native: the instructions run on Apple silicon, against C
+test/cfi/arm64/               make unwind-arm64-macho: AArch64 function shapes, C and C++ callers, the runner
 test/nasm/                    the difftest's reports, per nasm version
 test/cfi/                     make unwind-cfi and unwind-cfi-macho: goose-goose's function shapes, C and C++
                               callers, the runners
@@ -965,8 +974,13 @@ syntax GNU as and llvm-mc read for ELF targets, written in Goose, and
 `goose-asm-arm64` is its command. It assembles one instruction, a program
 to a flat image, a program to an ELF64 object for AArch64 laid out byte
 for byte as GNU as writes it, or a program to a Mach-O object for arm64
-that Apple's linker links (macOS on Apple silicon); it disassembles a word
-to the instruction's canonical text, which assembles to the same word.
+that Apple's linker links (macOS on Apple silicon), as llvm-mc writes it;
+with the debug and unwind information both write (`.cfi_*`, `.file` and
+`.loc`, `-g`), and unwind information of its own for the functions
+without `.cfi_*` whose frames it can follow (`--cfi`). It disassembles a
+word to the instruction's canonical text, which assembles to the same
+word. It takes the whole A64 instruction set but SVE, SVE2 and SME ([What
+is missing](#what-is-missing-1)).
 
 ### One package, two namespaces
 
@@ -1002,6 +1016,7 @@ make build-arm64                                   # bin/goose-asm-arm64
 bin/goose-asm-arm64 -f elf -o hello.o hello.s      # the same bytes as GNU as's hello.o
 bin/goose-asm-arm64 -f elf -I include -o lib.o lib.s   # .include and .incbin look in include too
 bin/goose-asm-arm64 -f macho --gprefix _ -o hello.o hello.s && cc hello.o -o hello   # macOS
+bin/goose-asm-arm64 -f elf -g --cfi -o f.o f.s        # line tables, and unwind information where f.s has no .cfi_*
 bin/goose-asm-arm64 --origin 0x80000 -o kernel.bin kernel.s   # a flat binary at a load address
 bin/goose-asm-arm64 -d kernel.bin > kernel.s       # text that assembles to the same bytes
 ```
@@ -1017,7 +1032,15 @@ underscore, so that the source keeps them as on Linux). `.include` and
 directory), then in each `-I DIR` (or `-IDIR`) in order, as GNU as 2.47
 and llvm-mc do (neither looks in the including file's directory); an
 error in an included file names it and its line after the `.include`'s.
-Without `-o` the output is the input's name without its extension (with
+`-g` gives an object line tables, each instruction at its line of the
+source, and the compilation unit (GNU as's DWARF in an ELF object,
+llvm-mc's in a Mach-O one), unless `.file` and `.loc` give the lines;
+`--cfi` gives unwind information to the functions without `.cfi_*`
+directives whose frames it can follow, and `--cfi-report` also writes a
+line on standard error for each function given none, and why ([Debug and
+unwind information](#debug-and-unwind-information)). The compilation
+directory is the current one (`$PWD` when it is that, as both
+assemblers name it). Without `-o` the output is the input's name without its extension (with
 `.o` for an object). `-d` writes one instruction a line with its address
 and word in a comment; a word the assembler does not know, or would write
 otherwise (a field the hardware ignores set), is `.inst`. An error names
@@ -1032,7 +1055,7 @@ the file and the line, nothing is written, and the exit code is 1.
 | `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span (line, address, length) per statement that made bytes, the error's line; at a load address |
 | `assemble_object(l, src)` | a program to an ELF64 object (`l.bytes`) |
 | `assemble_macho(l, src, prefix)` | a program to a Mach-O object for arm64 (`l.bytes`), the global and undefined symbols' names after `prefix` (`"_"` for C's on Darwin) |
-| `assemble_file(l, src, opts, read)` | as the command assembles: `Options` gives the output (`format`: `"bin"`, `"elf"` or `"macho"`; `origin`; `prefix`) and the include directories (`include_dirs`, separated by newlines); `read`, a function value `{ path, data => … }`, appends the file at `path` to `data` and returns `""` or why it cannot, for `.include` and `.incbin` (the others refuse them: the assembler does no I/O of its own) |
+| `assemble_file(l, src, opts, read)` | as the command assembles: `Options` gives the output (`format`: `"bin"`, `"elf"` or `"macho"`; `origin`; `prefix`), the include directories (`include_dirs`, separated by newlines), `-g` (`debug`), `--cfi` (`cfi`), and the compilation unit's `name`, `comp_dir` and `producer` (empty for GNU as's or llvm-mc's); `l.cfi_why` holds a line for each function `--cfi` gave none, and why; `read`, a function value `{ path, data => … }`, appends the file at `path` to `data` and returns `""` or why it cannot, for `.include` and `.incbin` (the others refuse them: the assembler does no I/O of its own) |
 | `collect_labels(labels, src)`, `assemble_line(line, labels)` | the labels of a buffer (a `Labels`), and one line of it against them, as an editor checks a line |
 | `disassemble(w)`, `disassemble_bytes(b)` | the canonical text of a word, or of 4 bytes |
 | `mnemonics()`, `is_mnemonic(s)` | every mnemonic it takes (`b.<cond>` among them), sorted |
@@ -1053,38 +1076,84 @@ fail returns its error last, empty for none, naming the line:
   `umaddl`, `umsubl`, `smulh`, `umulh`; `udiv`, `sdiv`, `lslv`, `lsrv`,
   `asrv`, `rorv`; `rbit`, `rev16`, `rev32`, `rev`, `clz`, `cls`; `sbfm`,
   `bfm`, `ubfm`, `extr`; `csel`, `csinc`, `csinv`, `csneg`; `adr`, `adrp`;
-  `adc`, `adcs`, `sbc`, `sbcs`; `ccmp`, `ccmn`.
+  `adc`, `adcs`, `sbc`, `sbcs`; `ccmp`, `ccmn`; `crc32b` to `crc32cx`;
+  the CSSC instructions (`abs`, `cnt`, `ctz`, `smax`, `smin`, `umax`,
+  `umin`, of a register or an immediate); the flag manipulation ones
+  (`cfinv`, `xaflag`, `axflag`, `rmif`, `setf8`, `setf16`).
 - **Loads and stores**: `ldr`, `str` and their byte, halfword and signed
   forms, and `ldur`, `stur` and theirs, of general registers and of B, H,
   S, D and Q registers, in every addressing mode (unsigned offset, chosen
   over the unscaled one as both assemblers choose; pre- and post-index;
   register offset with `lsl`, `uxtw`, `sxtw`, `sxtx`); literal loads (`ldr`
-  of W, X, S, D, Q, and `ldrsw`); `ldp`, `stp` of general, S, D and Q
-  registers and `ldpsw`; `ld1`, `st1` of 1 to 4 registers.
+  of W, X, S, D, Q, `ldrsw`, `prfm`); `ldp`, `stp`, `ldnp`, `stnp` of
+  general, S, D and Q registers and `ldpsw`; `ldtr`, `sttr` and kin; the
+  exclusives (`ldxr`, `stxr`, `ldxp`, `stxp`, their acquire and release
+  forms, `clrex`), load-acquire and store-release (`ldar`, `stlr`,
+  `ldapr`, `ldapur`, `stlur`, the LORegion `ldlar` and `stllr`); the LSE
+  atomics (`ldadd` to `ldumin`, `swp`, `cas`, `casp`, each with its
+  acquire and release forms, and the `st` aliases); `prfm`, `prfum`,
+  `rprfm`; `ldraa`, `ldrab`; the memory tagging ones (`ldg`, `stg`,
+  `stzg`, `st2g`, `stz2g`, `stgp`, `ldgm`, `stgm`, `stzgm`).
 - **Branches**: `b`, `bl`, `b.<cond>`, `cbz`, `cbnz`, `tbz`, `tbnz`, `br`,
-  `blr`, `ret`, `eret`.
-- **System**: `nop`, `yield`, `wfe`, `wfi`, `sev`, `sevl`, `hint`; `dmb`,
-  `dsb`, `isb`; `mrs` and `msr` of the system registers by name (26 of
-  them) or as `s<op0>_<op1>_c<n>_c<m>_<op2>`; `msr` of the PSTATE fields;
-  `tlbi` (10 operations) and `sys`; `svc`, `hvc`, `smc`, `brk`, `hlt`.
-- **Floating point**: the 2-source, 1-source and 3-source instructions
-  (`fmadd`, `fmsub`, `fnmadd`, `fnmsub`), the `frint`s, `fcvt`, `scvtf`,
-  `ucvtf`, `fcvtzs`, `fcvtzu`, `fmov` between registers and to and from
-  general ones, `fcmp`, `fcmpe` (with `#0.0`), `fccmp`, `fccmpe`, `fcsel`,
-  in H, S and D.
-- **SIMD**: three registers of one arrangement (`add`, `sub`, `mul`, the
-  compares, `addp`, `smax` and the rest, the logical ones; and in floating
-  point `fadd` to `fminp`); `mul`, `mla`, `mls`, `fmul`, `fmla`, `fmls` by
-  element; `shl`, `sshr`, `ushr`, `ssra`, `usra`; `addv`, `smaxv`,
-  `umaxv`, `sminv`, `uminv`; `abs`, `neg`, `cnt`, `not`; the vector
-  `scvtf`, `ucvtf`, `fcvtzs`, `fcvtzu`; `uzp1` to `zip2`, `ext`; `movi`
-  and `mvni`; `dup`, `umov`, `smov`, `ins`.
+  `blr`, `ret`, `eret`, `drps`; with pointer authentication `braa`,
+  `brab`, `blraa`, `blrab`, their `z` forms, `retaa`, `retab`, `eretaa`,
+  `eretab`.
+- **System**: the hints by name (`nop`, `yield`, `wfe`, `wfi`, `sev`,
+  `sevl`, `dgh`, `esb`, `psb csync`, `tsb csync`, `csdb`, `bti` with its
+  targets, `paciasp` and the other pointer authentication hints) or as
+  `hint #n`; `dmb`, `dsb`, `isb`, `sb`, `ssbb`, `pssbb`; `wfet`, `wfit`;
+  `mrs` and `msr` of the system registers by name or as
+  `s<op0>_<op1>_c<n>_c<m>_<op2>`; `msr` of the PSTATE fields; `dc`, `ic`,
+  `at` (48 operations) and `tlbi`, `sys`, `sysl`; `svc`, `hvc`, `smc`,
+  `brk`, `hlt`, `dcps1` to `dcps3`, `udf`.
+- **Pointer authentication and memory tagging** beyond those: `pacia` to
+  `autdzb`, `xpaci`, `xpacd`, `pacga`; `irg`, `gmi`, `subp`, `subps`,
+  `addg`, `subg`.
+- **Floating point**: the 2-source, 1-source and 3-source instructions,
+  the `frint`s and `frint32x` to `frint64z`, `fcvt`, `bfcvt`, `scvtf`,
+  `ucvtf`, `fcvtzs`, `fcvtzu` (with a fixed-point `#fbits`), the rounding
+  conversions `fcvtns` to `fcvtau`, `fjcvtzs`, `fmov` between registers,
+  to and from general ones and `v.d[1]`, and of an immediate (`#0.0` as
+  `fmov` from the zero register, as llvm-mc writes it), `fcmp`, `fcmpe`
+  (with `#0.0`), `fccmp`, `fccmpe`, `fcsel`, in H, S and D.
+- **Advanced SIMD**, every group of the instruction set: three registers
+  of one arrangement (the integer, saturating, halving and rounding ones,
+  the logical ones and `bsl`, `bit`, `bif`, the floating-point ones in
+  half, single and double precision, `fmlal` and kin, the dot products
+  `sdot`, `udot`, `usdot`, the matrix multiplies, BFloat16's `bfdot`,
+  `bfmlalb`, `bfmmla`); three different (`saddl` to `umull2`, `pmull`
+  and `pmull2` of bytes and of 64-bit polynomials, the narrowing high
+  halves); by element (`mla` to `sqrdmlsh`, `fmla` to `fmulx`, `fcmla`,
+  the dot products); two registers (`rev16` to `rev64`, `cnt`, `not`,
+  `rbit`, `clz`, `cls`, `abs`, `neg`, `sqabs`, `sqneg`, the compares with
+  zero, `xtn`, `sqxtn` and kin, `fcvtn`, `fcvtl`, `fcvtxn`, `bfcvtn`,
+  the conversions and `frint`s, `frecpe`, `frsqrte`, `urecpe`, `ursqrte`,
+  `fsqrt`, `sadalp` and kin, `shll`); across lanes (`addv`, `saddlv`,
+  `uaddlv`, `smaxv` to `uminv`, `fmaxv` to `fminnmv`); shifts by an
+  immediate (`sshr` to `urshr`, `ssra`, `usra`, `srsra`, `ursra`, `shl`,
+  `sqshl`, `uqshl`, `sqshlu`, `sli`, `sri`, the narrowing `shrn` to
+  `sqrshrun`, the widening `sshll`, `ushll` and their aliases `sxtl`,
+  `uxtl`, the fixed-point conversions); `movi`, `mvni` (with `lsl` and
+  `msl`), `orr`, `bic` and `fmov` of a vector immediate; `tbl`, `tbx`;
+  `uzp1` to `zip2`, `ext`; `dup`, `umov`, `smov`, `ins`; and the scalar
+  forms of all these (`add d0, d1, d2`, `addp d0, v1.2d`, `sqdmulh s0,
+  s1, v2.s[1]`, `fcvtzs s0, s1, #3`).
+- **Structure loads and stores**: `ld1` to `ld4` and `st1` to `st4` of
+  multiple structures, `ld1r` to `ld4r`, and of single lanes, with
+  post-index by the immediate or a register.
+- **Cryptography**: `aese`, `aesd`, `aesmc`, `aesimc`; `sha1c`, `sha1p`,
+  `sha1m`, `sha1h`, `sha1su0`, `sha1su1`; `sha256h`, `sha256h2`,
+  `sha256su0`, `sha256su1`; `sha512h`, `sha512h2`, `sha512su0`,
+  `sha512su1`; SHA-3's `eor3`, `bcax`, `rax1`, `xar`; `sm3ss1`,
+  `sm3tt1a` to `sm3tt2b`, `sm3partw1`, `sm3partw2`, `sm4e`, `sm4ekey`.
 - **Aliases**: `mov` (registers, the stack pointer, a wide, inverted or
   bitmask immediate, vectors and elements), `cmp`, `cmn`, `tst`, `neg`,
   `negs`, `mvn`, `ngc`, `ngcs`, `mul`, `mneg`, `smull`, `umull`, `smnegl`,
   `umnegl`, `lsl`, `lsr`, `asr`, `ror`, `ubfx`, `sbfx`, `bfxil`, `ubfiz`,
-  `sbfiz`, `bfi`, `uxtb`, `uxth`, `sxtb`, `sxth`, `sxtw`, `cset`, `csetm`,
-  `cinc`, `cinv`, `cneg`.
+  `sbfiz`, `bfi`, `bfc`, `uxtb`, `uxth`, `sxtb`, `sxth`, `sxtw`, `cset`,
+  `csetm`, `cinc`, `cinv`, `cneg`, `cmpp`; the LSE stores (`stadd` to
+  `stumin`, and their release forms); `sxtl`, `uxtl`; the hints, barriers
+  and system operations by name (`dc civac`, `ic ialluis`, `at s1e1r`).
 - **Syntax**: case does not matter but in symbols; `#` before an
   immediate is optional; `//` and `/* */` comments, and a line starting
   with `#`; `;` between statements; labels, numeric local labels (`1:`,
@@ -1123,7 +1192,17 @@ fail returns its error last, empty for none, naming the line:
   `.rept`, `.irp`, `.irpc` and `.endr`; `.if`, `.ifdef`, `.ifndef`, `.ifc`,
   `.ifnc`, `.ifeqs`, `.ifnes`, `.ifb`, `.ifnb`, `.ifeq` to `.iflt`, with
   `.else` and `.elseif`; `.err`, `.error`; `.include`, `.incbin`; `.comm`,
-  `.lcomm`; `.file "name"`; `.ident`; `.uleb128`, `.sleb128` (a label
+  `.lcomm`; `.file "name"`; `.ident`; the `.cfi_*` directives
+  (`.cfi_sections`, `.cfi_startproc` with `simple`, `.cfi_endproc`,
+  `.cfi_def_cfa`, `.cfi_def_cfa_register`, `.cfi_def_cfa_offset`,
+  `.cfi_adjust_cfa_offset`, `.cfi_offset`, `.cfi_rel_offset`,
+  `.cfi_val_offset`, `.cfi_restore`, `.cfi_undefined`, `.cfi_same_value`,
+  `.cfi_register`, `.cfi_remember_state`, `.cfi_restore_state`,
+  `.cfi_negate_ra_state`, `.cfi_window_save`, `.cfi_b_key_frame`,
+  `.cfi_signal_frame`, `.cfi_return_column`, `.cfi_escape`,
+  `.cfi_personality` and `.cfi_lsda` in the pc-relative encodings);
+  `.file N "name"` (and `.file N "dir" "name"` in a Mach-O object) and
+  `.loc` with all its options; `.uleb128`, `.sleb128` (a label
   difference the first pass cannot know is sized by assembling again, as
   GNU as relaxes it); `.float`, `.single`, `.double`, `.float16`, converted
   exactly and rounded as GNU as rounds, ties away from zero (in a Mach-O
@@ -1199,9 +1278,15 @@ fail returns its error last, empty for none, naming the line:
   relocated); `b.cond`, `cbz`, `tbz`, `adr`, a literal load, the MOVW
   operators and the ELF TLS operators have no Mach-O relocation, and
   their target must be in their own section.
+- **Debug and unwind information** ([below](#debug-and-unwind-information)):
+  in an ELF object `.eh_frame` and `.debug_frame`, `.debug_line`,
+  `.debug_info`, `.debug_abbrev`, `.debug_aranges`, `.debug_str` and
+  `.debug_ranges` as GNU as 2.47 writes them; in a Mach-O object
+  `__compact_unwind`, `__eh_frame` and DWARF as llvm-mc writes them.
 - **Refused**: the unpredictable forms, as llvm-mc refuses them (GNU as
   warns): a written-back base that is also a transfer register, a pair
-  load of one register twice; the stack pointer where a field means the
+  load of one register twice, an exclusive's status register that is also
+  its data or base register; the stack pointer where a field means the
   zero register and the other way round; registers of mixed widths.
 
 **Canonical text**: the disassembler writes the instruction itself, never
@@ -1210,31 +1295,124 @@ x1, #60, #59`, `mov v0.16b, v1.16b` is `orr v0.16b, v1.16b, v1.16b`), as
 DeepMind's model and `objdump -M no-aliases` read it; immediates in decimal
 but for the logical, move-wide and vector ones in hexadecimal, as llvm-mc
 writes them; a PC-relative target as its offset (`b #-8`), which assembles
-to the same word anywhere.
+to the same word anywhere. The hints, barriers and system operations GNU
+objdump names (`paciasp`, `bti c`, `dgh`, `csdb`, `ssbb`, `dc civac`)
+are written by name, as GNU objdump writes them without `-M no-aliases`.
+
+### Debug and unwind information
+
+**ELF.** The `.cfi_*` directives give `.eh_frame` as GNU as writes it for
+AArch64 (dw2gencfi.c): the CIE ("zR", "zRB" for the B key, "zPLR" with a
+personality and an LSDA; code alignment 4, data alignment -8, x30), each
+FDE's CIE chosen as GNU as chooses it (the newest of its kind whose
+instructions begin the FDE's, else a new one holding them up to the first
+advance), the padding, `R_AARCH64_PREL32` against the section; with
+`.cfi_sections .debug_frame`, `.debug_frame`. `.file N "name"` and `.loc`
+give the line table, and with `-g` each instruction its line of the
+source (one row a line, as GNU as makes them: a macro's instructions on
+the line that calls it, a repeat's on their own, an included file's in
+that file); version 2 with `-g`, 3 for `.loc` alone; and the compilation
+unit, its name, directory and producer (`GNU AS 2.47`, unless `producer`
+says otherwise), a subprogram for each function symbol with a size (with
+GNU's unspecified return type in version 3), `.debug_aranges`, and
+`.debug_ranges` for code in more than one section. The sections, their
+relocations and their symbols are where GNU as puts them, byte for byte.
+
+**Mach-O.** As llvm-mc writes them: `__LD,__compact_unwind` with an entry
+for every FDE, its encoding chosen as LLVM's backend chooses it
+(frameless with the stack's size, a frame with the pairs of x19-x28 and
+d8-d15 it keeps, or DWARF's mode for anything else), and
+`__TEXT,__eh_frame` for the FDEs in DWARF's mode (code alignment 1,
+8-byte pc-relative addresses, a CIE per key, the FDEs sorted by it);
+DWARF version 4 (`__DWARF`), a line table with minimum instruction length
+1, and with `-g` rows for `__text` alone and a `DW_TAG_label` for each
+label there that goes into the symbol table (`llvm-mc (based on LLVM
+23.1.6)` the producer). `.cfi_personality`, `.cfi_lsda`,
+`.cfi_signal_frame`, `.cfi_return_column` and `.cfi_startproc simple` are
+refused there.
+
+**--cfi.** A function is a global label in a section of code, up to the
+next one there or the section's end; one with `.cfi_*` directives keeps
+its own. Its words (the assembled bytes, decoded) must keep to the frames
+GCC and clang lay out for AAPCS64:
+
+- a prologue, its steps in this order, each at most once, from the
+  function's first word (after `bti`, and `paciasp` or `pacibsp`): the
+  frame made by a push (`stp x29, x30, [sp, #-N]!`, any pair or one
+  register of x19-x30 and d8-d15) or by `sub sp, sp, #N`; the callee-saved
+  registers stored into it at `[sp, #k]`; the frame record taken as the
+  frame pointer (`mov x29, sp`, `add x29, sp, #K`, where the frame keeps
+  x29 and x30), with more stores after it; `sub sp, sp, #M` for locals;
+- a body that writes neither sp nor x29;
+- before each return (`ret`, `retaa`, or a `b` or `br` out) an epilogue
+  that undoes the prologue in turn: the locals given back (`add sp, sp,
+  #M`, `mov sp, x29`, `sub sp, x29, #K`), every stored register loaded
+  back, the frame given back (the pop of the push, or `add sp, sp, #N`),
+  `autiasp` or `autibsp`.
+
+A function with no prologue has its CFA at sp throughout. Each step gives
+the directives a compiler writes after it (`def_cfa_offset`, `offset`,
+`def_cfa` x29, `restore`, `negate_ra_state`; `remember_state` before an
+epilogue with code after its return, `restore_state` after that return),
+and the bytes are those GNU as (or llvm-mc) gives for them. Any other
+function gets no unwind information, and `--cfi-report` says why: a write
+to sp or x29 outside the steps, an epilogue that does not undo the
+prologue, a return without one, data among the instructions. Without
+`--cfi` nothing changes.
 
 ### How it is tested
 
 - `make test-arm64` (in `make test`) needs nothing but goose: the entry
   points, the bitmask immediate both ways over every field, programs, a
-  listing, labels for one line, a load address, errors; and the regression
-  baseline: the coverage sweep's 1,890 lines (bytes or error, and
-  disassembly), 41 objects, and those and 15 more as Mach-O objects, under
-  `-O0`, `-O2` and `--debug`; the reader's errors and lines, an included
-  file's error, the relocation operators each instruction refuses.
+  listing, labels for one line, a load address, errors, the unpredictable
+  forms refused; and the regression baseline: the coverage sweep's 4,310
+  lines (bytes or error, and disassembly), 41 objects, and those and 15
+  more as Mach-O objects, and the 20 debug and unwind cases as ELF and
+  Mach-O objects (with what `--cfi` gave none), under `-O0`, `-O2` and
+  `--debug`; the reader's errors and lines, an included file's error, the
+  relocation operators each instruction refuses.
 - `make difftest-arm64` against llvm-mc, GNU as and GNU objdump (`LLVM_MC`,
-  `GAS`, `GAS_MARCH`, `OBJDUMP`): the coverage sweep (each instruction form
-  by class, with low and high registers, the stack pointer and the zero
-  register where a form takes them, the ends of each range; 217 common
-  forms the half does not implement, listed so that the report says what
-  is missing; 56 lines every assembler must refuse), assembled by all
-  three and compared form by form; every word read back against `objdump
-  -M no-aliases`; both round trips; words near the sweep's with their
-  operand fields at random; the object cases against GNU as's byte for
+  `GAS`, `GAS_MARCH`, `OBJDUMP`): the coverage sweep (each of 1,115
+  instruction forms by class, with low and high registers, the stack
+  pointer and the zero register where a form takes them, the ends of each
+  range; 114 lines every assembler must refuse), assembled by all three
+  and compared form by form; every word read back against `objdump -M
+  no-aliases`, and against llvm-objdump's; both round trips; words near
+  the sweep's with their operand fields at random; the Advanced SIMD
+  combinations (`test/arm64_combos.goose`: every mnemonic of the groups
+  with every arrangement, element size and operand kind, 118,082 lines,
+  the most of them invalid), each taken where both assemblers take it, with
+  their word, and refused where both refuse it; the object cases against GNU as's byte for
   byte and llvm-mc's section by section (both reading the files of the
   `.include` and `.incbin` case beside it, with `-I inc`): among them
   macros, repeats and conditionals, every relocation operator in every
   instruction that takes it, the TLS sequences, groups, mergeable
-  sections, `.comm` and `.lcomm`, the LEBs and the floats.
+  sections, `.comm` and `.lcomm`, the LEBs and the floats; the debug and
+  unwind cases (`test/arm64_debug.goose`) against GNU as's byte for byte,
+  `--cfi`'s given to GNU as with the directives it made, in their places.
+- `make test-arm64-native` (`test/native/`): the instructions run on this
+  processor, each function called from C, which knows what it must give:
+  base.s (CRC32, the atomics and compare-and-swap, the exclusives,
+  load-acquire and store-release, the RCpc, non-temporal and unprivileged
+  loads and stores, prefetch, the structure loads and stores, pointer
+  authentication's round trips, the flag manipulation, `dc zva`), fp.s
+  (`fmov` of immediates, the conversions with each rounding and to and
+  from fixed point, `fjcvtzs`, `frint32x` and kin, the top half of a
+  vector), simd.s (103 functions over the groups of Advanced SIMD, each
+  against C's lanes), crypto.s (AES-128 against FIPS-197's vectors, SHA-1
+  and SHA-256 against FIPS 180's, SHA-512's and SHA-3's instructions
+  against their definitions on 1,000 random operands, `pmull`); a file
+  whose features `sysctl hw.optional.arm` says the processor lacks is
+  skipped. macOS on Apple silicon.
+- `make unwind-arm64-macho` (`test/cfi/arm64/`): seven function shapes
+  (frames with x19-x22, with d8 and d9 and locals, an epilogue in the
+  middle, a tail call, a frame without x29, clang's frame with its compact
+  unwind directives, a frame made by `sub sp`) assembled with their
+  `.cfi_*` directives, with `--cfi` and with `-g --cfi`, linked with C and
+  C++ and run: `_Unwind_Backtrace` from the callee finds the asm function
+  and `main`, C++ exceptions thrown through the asm frames are caught, and
+  the values the catcher keeps in callee-saved registers survive them;
+  without unwind information both fail. macOS on Apple silicon.
 - `make deepmind-arm64 GRAKEN=checkout` decodes every word of the sweep
   with the trusted decoder of DeepMind's AArch64 model, in
   [Graken](https://github.com/SorinS/goose-graken) (lake builds in that
@@ -1261,48 +1439,67 @@ to the same word anywhere.
   by its place, type and the place it reaches with its addend). `make
   example-arm64-macho` links examples/arm64 (hello, calls, macho.s's
   Mach-O relocations, and tlv.s's thread-local variable, bumped from two
-  threads) with C and runs them natively.
+  threads) with C and runs them natively. The same target compares the
+  debug and unwind cases' Mach-O objects with llvm-mc's (`LLVM_MC`):
+  each section's bytes, and the symbols and relocations by what they
+  mean.
 
 ### Results
 
 Against llvm-mc 23.1.6 and GNU as 2.47 (aarch64-elf, on macOS), and GNU
-objdump 2.47:
+objdump 2.47 and llvm-objdump 23.1.6:
 
-| class | forms | identical | differ | not implemented |
-|---|---:|---:|---:|---:|
-| data processing | 151 | 135 | 0 | 16 |
-| loads and stores | 157 | 101 | 0 | 56 |
-| branches | 18 | 11 | 0 | 7 |
-| system | 42 | 20 | 0 | 22 |
-| SIMD | 181 | 83 | 0 | 98 |
-| floating point | 53 | 35 | 0 | 18 |
-| **all** | **602** | **385** | **0** | **217** |
+| class | forms | identical | differ |
+|---|---:|---:|---:|
+| data processing | 188 | 188 | 0 |
+| loads and stores | 269 | 269 | 0 |
+| branches | 24 | 24 | 0 |
+| system | 57 | 57 | 0 |
+| SIMD (and the cryptographic instructions) | 521 | 521 | 0 |
+| floating point | 56 | 56 | 0 |
+| **all** | **1,115** | **1,115** | **0** |
 
-Each implemented form is identical to both assemblers on every line they
-take: 1,615 of the 1,834 lines llvm-mc takes, and 1,614 of the 1,831 GNU as
-takes, the rest being lines of the forms not implemented (and for llvm-mc,
-two of the invalid lines, below). Where they differ in what they take:
+Each form is identical to both assemblers on every line they take: 4,163
+of the 4,165 lines llvm-mc takes (the other two are invalid lines, below),
+and all 4,160 GNU as takes. Where they differ in what they take
+([Where goose-asm differs](#where-goose-asm-differs-from-gnu-as-and-llvm-mc)):
 
 - `adrp x0, #4096`: a numeric page offset, as llvm-mc takes it; GNU as wants
-  an expression (`adrp x0, sym`).
-- `fcmp d6, #0`: as GNU as takes it; llvm-mc wants `#0.0`.
-- Of the 56 lines every assembler must refuse, goose-asm and GNU as refuse
+  an expression (`adrp x0, sym`). Three such lines.
+- `fcmp d6, #0` and `fcmpe d6, #0`: as GNU as takes them; llvm-mc wants
+  `#0.0`.
+- `fmov d0, #0.0` and `fmov s1, #0.0`: as llvm-mc takes them, an `fmov`
+  from the zero register; GNU as refuses them.
+- Of the 114 lines every assembler must refuse, goose-asm and GNU as refuse
   all; llvm-mc takes two: `msr pan, #2` (PAN is a bit) and `ext v0.16b,
   v1.16b, v2.16b, #16`, which it writes as `#0`.
 - The unpredictable forms above, which goose-asm and llvm-mc refuse, GNU
   as takes with a warning; llvm-mc takes one of them, `ldpsw` with a
   written-back base that is also a destination.
 
-**Disassembly**: all 1,617 words goose-asm writes for the sweep read as
-`objdump -M no-aliases` reads them. **Round trips**: `assemble(disassemble(w))`
-is `w` for all 1,617 words, and `disassemble(assemble(t))` is `t` for all
-1,407 canonical lines (the others, aliases and other spellings, give the
-instruction they stand for). **Words near the sweep's**: of 12,936 with
-operand fields at random, 4,058 decode; 4,051 as objdump reads them and 7
-more where objdump names a system register goose-asm writes by its
-encoding; 3,966 assemble back to the word and 92 to the canonical word (a
-logical immediate's `immr` bits above its element, `dup`'s index bits,
-which the hardware ignores).
+**The Advanced SIMD combinations**: of the 118,082 lines, goose-asm takes
+5,049, each with the word llvm-mc and GNU as write, reading each back to
+it; it takes none that both refuse, and refuses none that both take. 48
+lines llvm-mc alone takes: the conversions of Armv9.6's FPRCVT between
+H, S and D registers and an integer in another size (`fcvtns s1, h31`,
+`scvtf h1, s31`), which goose-asm does not implement.
+
+**Disassembly**: all 4,165 words goose-asm writes for the sweep read as
+`objdump -M no-aliases` reads them (where it writes a hint's number, a
+`sys` or `dsb #0` and `#4`, as GNU objdump names them without it).
+llvm-objdump reads 4,046 of them as goose-asm writes them; the other 119
+differ in its spelling alone: 105 where its `-M no-aliases` still writes
+an alias, 12 where it writes `hs` or `lo` for `cs` or `cc`, and 2 where it
+writes `ir` for prefetch operation 24 outside `prfm`'s unsigned offset.
+**Round trips**: `assemble(disassemble(w))` is `w` for all 4,165 words,
+and `disassemble(assemble(t))` is `t` for all 3,814 canonical lines (the
+others, aliases and other spellings, give the instruction they stand
+for). **Words near the sweep's**: of 33,320 with operand fields at random,
+11,336 decode; 11,326 as objdump reads them and 10 more where objdump names
+a system register goose-asm writes by its encoding; 11,242 assemble back
+to the word and 94 to the canonical word (a field the hardware ignores
+set: a logical immediate's `immr` bits above its element, `dup`'s index
+bits).
 
 **Objects**: all 41 cases (examples/arm64's among them) are byte for byte
 GNU as's. 34 have llvm-mc's sections, relocations and symbols; the other 7
@@ -1324,8 +1521,32 @@ of a checked TLS group as written (llvm-mc shifts the first and writes
 out otherwise (one string table, a section symbol only where a relocation
 needs one, `$d` in `.rodata`), so that comparison is by content.
 
-**DeepMind's decoder** reads 1,573 of the 1,617 words as goose-asm's text
-says, and none otherwise:
+**Debug and unwind information**: all 18 ELF cases are GNU as's byte for
+byte: every `.cfi_*` directive, CIEs shared and made, `.debug_frame`, a
+personality and an LSDA, the B key; `.loc` with every option, a line
+advance past a special opcode's reach, data after a `.loc`; `-g` with
+functions, with two sections of code, with a macro, an included file,
+`.rept`, `.irp` and `.irpc`, nested; and `--cfi` on 13 function shapes (made with the
+directives it gave them), with and without `-g`, and on 4 it refuses,
+each with its reason. Of the 13 Mach-O cases, 12 have llvm-mc's sections,
+symbols and relocations; in the thirteenth the CFA is x29 plus 32, which
+llvm-mc gives compact unwind's frame mode (where the CFA is x29 plus 16)
+and goose-asm DWARF's.
+
+**Native runs** on an Apple M1 (macOS 26): base.s, fp.s, simd.s and
+crypto.s run, each function's results C's. The instructions the M1 lacks
+(the CSSC ones, memory tagging, SM3, SM4, BFloat16, the matrix
+multiplies, the newer hints) have no native run: their words are checked
+against the two assemblers and the disassembler only. The unwinding test
+passes with the directives, with `--cfi` and with `-g --cfi`, and fails
+without them, as it should. A frame that signs its return address
+(`paciasp`, with `.cfi_negate_ra_state`) did not unwind on this Mac (the
+walk stops at it), so that shape is held to its bytes only, which are GNU
+as's and llvm-mc's.
+
+**DeepMind's decoder**, run on 0.5.0's sweep (not on 1.0's, which needs
+the model built again), reads 1,573 of its 1,617 words as goose-asm's
+text says, and none otherwise:
 
 | class | forms | read alike | the model refuses |
 |---|---:|---:|---:|
@@ -1370,40 +1591,93 @@ calls, macho and tlv, linked by Apple's ld through clang, run correctly on
 Apple silicon (tlv's two threads each with its own copy), the linker
 silent.
 
+### Where goose-asm differs from GNU as and llvm-mc
+
+Where the two assemblers differ, goose-asm follows GNU as in an ELF
+object and llvm-mc in a Mach-O one, and in what it takes the one that
+takes the more regular form; besides the lines listed under Results:
+
+- **Taken**: the optional `#0` after an atomic's or exclusive's base (`ldadd
+  x0, x1, [x2, #0]`), as GNU as and the Arm ARM take it (llvm-mc refuses
+  it); `prfm` with the name `ir` only in its unsigned-offset form, as GNU
+  as takes it.
+- **Refused**: GNU as's hexadecimal bit patterns for an `fmov` immediate
+  (`fmov d0, #0x70`), `movi` of `#-1` for all ones, llvm-mc's `scvtf s0,
+  w1, #33` (a fixed-point shift past the register's width, which llvm-mc
+  takes modulo).
+- **Unwind information in a Mach-O object**: an FDE whose CFA is x29 plus
+  anything but 16 gets DWARF's mode, where llvm-mc gives it compact
+  unwind's frame mode, which assumes 16 and unwinds wrong.
+- **Line tables**: with `-g` a macro's instructions are on the line that
+  calls it in both; a repeat's (`.rept`, `.irp`, `.irpc`) are on their own
+  lines in an ELF object, as GNU as puts them, and on the repeat's in a
+  Mach-O one, as llvm-mc puts them; an included file's are in that file for GNU as, and in the input
+  (file 1) at the included file's line numbers for llvm-mc, both
+  followed. llvm-mc numbers the last instruction of an included file
+  wrongly when nothing follows it in the file; goose-asm gives it its
+  line.
+- **llvm-objdump**: goose-asm's text is GNU objdump's `-M no-aliases`;
+  llvm-objdump's differs in the spellings above.
+
 ### What is missing
 
-- **Instructions** (the sweep's list): `crc32`; the LSE atomics and
-  compare-and-swap; the exclusives (`ldxr`, `stxr` and kin); load-acquire
-  and store-release (`ldar`, `stlr`, `ldapr`, `ldapur`, `stlur`); `ldnp`,
-  `stnp`, `ldtr`, `sttr`; `prfm`; `ld2` to `ld4` and `st2` to `st4`,
-  `ld1r` to `ld4r`, single lanes; pointer authentication and BTI and their
-  branches; memory tagging; `clrex`, `dc`, `ic`, `at`, `sysl`, the
-  speculation barriers; `fmov` of an immediate, the rounding conversions
-  (`fcvtns` and the rest), fixed-point conversions, `fmov` to and from
-  `v.d[1]`, `fjcvtzs`, `frint32x` and kin; in SIMD, `mla` and `mls` on three
-  registers, the saturating, halving and rounding instructions, `sshl` and
-  `ushl`, `sabd` and kin, `bsl`, `bit`, `bif`, `pmul`, `sqdmulh`, `fmla` and
-  `fmls` on three registers, `fabd`, `fmulx`, the reciprocal estimates,
-  vector `fneg`, `fabs`, `fsqrt` and the `frint`s, `rev16`/`32`/`64`,
-  `rbit`, `clz`, `cls`, compares with zero, `xtn`, `uxtl` and the widening
-  shifts, the narrowing shifts, `sli`, `sri`, `tbl`, `tbx`, the
-  three-different group (`saddl`, `umull`, `pmull` and the rest),
-  `uaddlv`, `fmaxv`, the scalar SIMD forms (`add d0, d1, d2`, `addp d0,
-  v1.2d`), `movi` with `msl`, `fmov`, `orr` and `bic` of a vector
-  immediate, the dot products, the cryptographic instructions (AES,
-  SHA-1, SHA-256, SHA-512, SHA-3, SM3, SM4); SVE.
-- **Directives**: `.cfi_*`, `.loc` and the DWARF `.file N "name"` (no CFI
-  or DWARF); `.altmacro` (`%expr`, `&`, `<...>`); `.bfloat16`; `.print`,
+- **SVE, SVE2 and SME**: the scalable vector and matrix instructions are
+  not implemented. This is the one gap of 1.0 in the instruction set: the
+  rest of A64 is taken to the standard above, and SVE could not be (no
+  processor at hand runs it to check the words natively, and its tables
+  are as large as all the rest). The sweep does not list it.
+- **Other instructions**: Armv9.6's FPRCVT conversions (the 48
+  combination lines llvm-mc alone takes), and the newest extensions besides
+  (FP8, LUT, the Armv9.5 and 9.6 checked pointer arithmetic and the rest
+  the two assemblers take with `+all`).
+- **Directives**: `.altmacro` (`%expr`, `&`, `<...>`); `.bfloat16`; `.print`,
   `.warning` and the directives that only report; subsections (`.text 1`);
   `.org`. GNU as refuses a float far beyond or below its format by its own
   thresholds, which goose-asm does not follow (it refuses one beyond the
-  format before rounding, and rounds one below to zero).
+  format before rounding, and rounds one below to zero). In a Mach-O
+  object `.cfi_personality`, `.cfi_lsda`, `.cfi_signal_frame`,
+  `.cfi_return_column` and `.cfi_startproc simple`.
+- **Unwinding on Linux**: no AArch64 Linux was at hand, so the ELF unwind
+  information has not unwound a program; its bytes are GNU as's for the
+  same directives, and those directives unwind the Mach-O run.
 - **Objects**: ELF32 (ILP32), with the ILP32 relocations (`:gotpage_lo14:`).
   In a Mach-O object: Apple's `;` comments and `%%` (`;` separates
   statements, as in GNU's syntax), the linker optimization hints (`.loh`),
   `.alt_entry`, `.indirect_symbol` and symbol stubs, the variants of data
   (`.quad sym@GOT`), and an address less `.` relocated where llvm-mc
   relocates it.
+
+## What 1.0 promises
+
+From 1.0.0 on, until a 2.0:
+
+- **The library's API.** What this README names stays as it is: the
+  functions, their parameters and results, the fields of `Options` and of
+  the listing (`asm` and `asm.arm64` alike). New fields and functions may
+  come; none goes or changes its meaning.
+- **The commands' flags.** `goose-asm`, `goose-asm-arm64` and
+  `goose-ndisasm` keep their flags and what each does; a new flag may
+  come.
+- **x86 and x86-64: nasm 3.02's output.** Where [How it is
+  tested](#how-it-is-tested) and [Results](#results) say goose-asm gives
+  nasm's bytes (flat binaries, ELF64, Mach-O for x86-64, COFF for win64
+  and win32, the listings, the warnings), a later goose-asm gives the same
+  bytes; a difference found is a bug, fixed in a 1.x. [Where goose-asm
+  differs from nasm](#where-goose-asm-differs-from-nasm) and [What is
+  missing](#what-is-missing) list what is not promised.
+- **AArch64: GNU as 2.47's and llvm-mc's output.** The instructions as
+  [its tests](#how-it-is-tested-1) check them: their words as GNU as and
+  llvm-mc encode them, their text as GNU objdump prints it; ELF64 objects
+  as GNU as writes them, Mach-O objects for Apple silicon as llvm-mc
+  writes them, both with their debug and unwind information, as far as
+  [its results](#results-1) go. [Its gaps](#what-is-missing-1) (SVE first
+  among them) are not promised.
+- **The object formats:** flat binaries, ELF64 (x86-64 and AArch64),
+  Mach-O (x86-64 and arm64), COFF (x64 and x86). No other format is
+  promised.
+
+Output that changes because nasm, GNU as or llvm-mc change is not a break:
+the versions named here are the ones promised.
 
 ## License
 
