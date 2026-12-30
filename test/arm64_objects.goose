@@ -17,6 +17,40 @@ root struct Cases {
     ends:  i64[>..] = [],
 }
 
+// The files the object cases' .include and .incbin read: GNU as and
+// llvm-mc find them in the difftest's directory (with -I inc, as
+// goose-asm-arm64 -I inc), goose-asm through read_case_file.
+let INCLUDE_DIRS = "inc";
+
+let FILE_NAMES: const u8[:][3] = ["inc/defs.s", "inc/more.s", "data.bin"];
+
+let FILE_TEXTS: const u8[:][3] = [
+    """
+    // defs.s: found in inc, by -I inc
+    	.equ	DEFINED_IN_DEFS, 42
+    	.include	"more.s"
+    	.macro	twice r
+    	add	\r, \r, \r
+    	.endm
+    """,
+    """
+    	.equ	MORE, 1
+    """,
+    "ABCDEFGHIJ",
+];
+
+// read_case_file is the reader the object cases are assembled with: the
+// file at path, of FILE_NAMES, appended to data.
+fn read_case_file(path: const u8[:], data: u8[>..]&) -> u8[>..] {
+    for n, k in FILE_NAMES {
+        if n == path {
+            data.append(FILE_TEXTS[k]);
+            return "";
+        }
+    }
+    return "no such file";
+}
+
 fn case_name(c: Cases&, i: i64) -> const u8[:] { c.names[(if i == 0 { 0 } else { c.nends[i - 1] })..c.nends[i]] }
 fn case_text(c: Cases&, i: i64) -> const u8[:] { c.text[(if i == 0 { 0 } else { c.ends[i - 1] })..c.ends[i]] }
 
@@ -165,6 +199,243 @@ fn build(c: Cases&) {
     add(c, "examples/arm64/abs.s", embed_file("../examples/arm64/abs.s"));
     add(c, "examples/arm64/qemu-rt.s", embed_file("../examples/arm64/qemu-rt.s"));
     add(c, "fill-and-strings", ".data\n.fill 3, 2, 0x4142\n.ascii \"ab\\n\\t\\\"\\101\\x42\"\n.string \"z\"\n.text\n.inst 0xd503201f, 0xd65f03c0\n");
+    add(c, "macros", """
+        	.text
+        	.macro	push2 a, b
+        	stp	\a, \b, [sp, #-16]!
+        	.endm
+        	.macro	pop2 a, b
+        	ldp	\a, \b, [sp], #16
+        	.endm
+        	.macro	load reg, val=7, extra:vararg
+        	mov	\reg, #\val
+        	.ifnb	\extra
+        	add	\reg, \reg, \extra
+        	.endif
+        	.endm
+        	.macro	loop_n n, lbl
+        \lbl\()_\@:
+        	subs	\n, \n, #1
+        	b.ne	\lbl\()_\@
+        	.endm
+        	.macro	words n
+        	.if	\n > 1
+        	words	(\n - 1)
+        	.endif
+        	.word	\n
+        	.endm
+        	.macro	first a, b
+        	.word	\a
+        	.exitm
+        	.word	\b
+        	.endm
+        	.macro	strs s1, s2="dflt"
+        	.ascii	"\s1", "\s2"
+        	.endm
+        	.globl	f
+        f:	push2	x29, x30
+        	load	x0
+        	load	x1, 3
+        	load	val=9, reg=x3
+        	load	x4, 1, #2
+        	loop_n	x5, top
+        	loop_n	x6, top
+        	pop2	x29, x30
+        	ret
+        	words	3
+        	first	1, 2
+        	.macro	nop
+        	.inst	0xd503201f
+        	.endm
+        	nop
+        	.purgem	nop
+        	nop
+        	.data
+        	strs	"a b", c
+        	strs	x
+        """);
+    add(c, "repeats-and-conditionals", """
+        	.text
+        	.equ	K, 3
+        	.rept	2
+        	nop
+        	.endr
+        	.irp	r, x0, x1, x2
+        	mov	\r, #K
+        	.endr
+        	.irpc	d, 345
+        	mov	w\d, #\d
+        	.endr
+        	.if	K == 3
+        	mov	x7, #1
+        	.elseif	K == 4
+        	mov	x7, #2
+        	.else
+        	mov	x7, #3
+        	.endif
+        	.ifdef	K
+        	mov	x8, #1
+        	.endif
+        	.ifndef	nothere
+        	mov	x8, #2
+        	.endif
+        	.ifc	a, a
+        	mov	x9, #1
+        	.endif
+        	.ifnc	a, b
+        	mov	x9, #2
+        	.endif
+        	.ifeqs	"x", "x"
+        	mov	x9, #3
+        	.endif
+        	.ifne	K - 3
+        	brk	#1
+        	.endif
+        	.ifge	K
+        	mov	x10, #1
+        	.endif
+        	.iflt	K
+        	brk	#2
+        	.endif
+        	.ifb
+        	mov	x11, #1
+        	.endif
+        lab:	.ifdef	lab
+        	mov	x12, #1
+        	.endif
+        	.data
+        	.rept	2
+        	.irp	q, 5, 6
+        	.byte	\q
+        	.endr
+        	.endr
+        	.if	0
+        	.byte	1
+        	.if	1
+        	.byte	2
+        	.endif
+        	.else
+        	.byte	3
+        	.endif
+        """);
+    add(c, "include-and-incbin", """
+        	.include	"defs.s"
+        	.text
+        	.globl	g
+        g:	mov	x0, #DEFINED_IN_DEFS
+        	twice	x1
+        	mov	x2, #MORE
+        	ret
+        	.section	.rodata
+        blob:	.incbin	"data.bin"
+        	.incbin	"data.bin", 2
+        	.incbin	"data.bin", 3, 4
+        	.byte	0
+        """);
+    add(c, "incbin-in-code", ".text\nnop\n.incbin \"data.bin\", 0, 3\nnop\n");
+    add(c, "macro-arguments-by-blanks", ".text\n.macro load reg, val=7\nmov \\reg, #\\val\n.endm\nload x2 5\nload x3,6\nload x4 , 7\n");
+    add(c, "common-symbols", """
+        	.text
+        	adrp	x0, cbuf
+        	add	x0, x0, :lo12:cbuf
+        	adrp	x1, lbuf2
+        	ldr	w1, [x1, :lo12:lbuf2]
+        	ret
+        	.comm	cbuf, 24, 8
+        	.comm	cbuf2, 10
+        	.comm	cbuf3, 3
+        	.lcomm	lbuf, 12
+        	.lcomm	lbuf2, 4
+        	.bss
+        	.skip	3
+        	.lcomm	lbuf3, 1
+        """);
+    add(c, "file-and-ident", """
+        	.file	"objects.c"
+        	.text
+        	.globl	main
+        main:	mov	w0, #0
+        	ret
+        	.ident	"GCC: (GNU) 14.2.0"
+        	.ident	"goose-asm"
+        	.section	.note.GNU-stack,"",@progbits
+        """);
+    add(c, "leb128", """
+        	.data
+        	.uleb128	0, 1, 127, 128, 300, 0xffffffff, -1
+        	.sleb128	0, 1, -1, 63, 64, -64, -65, 0x7fffffffffffffff, -0x8000000000000000
+        .La:	.uleb128	.Lb - .La
+        	.skip	125
+        .Lb:	.uleb128	.Lc - .Lb
+        	.skip	126
+        .Lc:	.sleb128	.La - .Lc
+        .Ld:	.uleb128	.Le - .Ld
+        	.skip	200
+        .Le:	.byte	1
+        """);
+    add(c, "floats", """
+        	.data
+        	.float	1.5, -2.0, 0.1, 1, 1e10, 3.4028235e38, 1e-45, 0.0, -0.0
+        	.single	2.5
+        	.double	1.5, 0.1, -1e300, 4.9e-324, 2.2250738585072014e-308, 1
+        	.float	inf, -inf, nan, +1.0
+        	.double	inf, -nan
+        	.float	.5, 1., 1e+2
+        """);
+    add(c, "floats-gnu", """
+        	.data
+        	.float	0f3.25, 281e7, snan, qnan
+        	.double	0d2.5, 29196083627946706
+        	.float16	1.5, 65504, 0.1, nan, 3657, -inf
+        """);
+    add(c, "groups", """
+        	.text
+        	nop
+        	.section	.text.foo,"axG",@progbits,foo,comdat
+        	.globl	foo
+        	.type	foo, %function
+        foo:	adrp	x0, bar
+        	bl	ext
+        	ret
+        	.section	.data.foo,"awG",@progbits,foo,comdat
+        bar:	.xword	foo
+        	.section	.rodata.grp,"aG",@progbits,grp2
+        	.word	1
+        	.section	.text.b,"ax?",@progbits
+        	ret
+        	.text
+        	bl	foo
+        	adrp	x1, bar
+        	ret
+        	.section	.text.c,"axG",@progbits,gc,comdat
+        	b	loc3
+        loc3:	ret
+        """);
+    add(c, "mergeable", """
+        	.text
+        	adrp	x0, .LC1
+        	add	x0, x0, :lo12:.LC1
+        	adrp	x1, .LC1+2
+        	add	x1, x1, :lo12:.LC1+2
+        	adrp	x2, s2
+        	adrp	x3, s2+1
+        	adrp	x4, k8
+        	ret
+        	.section	.rodata.str1.1,"aMS",@progbits,1
+        .LC0:	.string	"hello"
+        .LC1:	.string	"world"
+        s2:	.string	"x"
+        	.section	.rodata.cst8,"aM",@progbits,8
+        	.p2align	3
+        k8:	.xword	0x1122334455667788
+        	.section	.rodata.str4,"aMS",@progbits,4
+        	.p2align	2
+        	.word	65, 0
+        	.data
+        	.xword	.LC0+1
+        	.xword	k8
+        	.xword	s2
+        """);
 }
 
 // build_macho adds the cases for Mach-O objects alone (test/arm64.goose

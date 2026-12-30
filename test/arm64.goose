@@ -187,6 +187,54 @@ fn test_unpredictable() {
     }
 }
 
+// The reader: macros, repeats and conditionals in a flat image, the
+// listing's lines of what they made, .include and .incbin through
+// assemble_file's function value (with an include directory), and the
+// errors, at the right line.
+fn test_reader() {
+    let b1, e1 = arm64::assemble_program(".macro two r\nadd \\r, \\r, \\r\n.endm\ntwo x1\n.rept 2\nnop\n.endr\n.if 1\nret\n.else\nbrk #0\n.endif\n");
+    check(e1 == "" && hexs(b1) == "2100018b1f2003d51f2003d5c0035fd6", str("macros in a flat image: ", hexs(b1), " ", e1));
+    var l = arm64::Listing { .. };
+    let e2 = arm64::assemble_listing(l, "nop\n.macro m\nnop\nnop\n.endm\nm\n");
+    check(e2 == "" && l.spans.len == 3 && l.spans[1].line == 5 && l.spans[2].line == 5, "a macro's statements are listed at its call");
+    // .include and .incbin read through the function value: the name as
+    // given, then each include directory
+    fn files(path: const u8[:], data: u8[>..]&) -> u8[>..] {
+        if path == "lib/defs.s" { data.append(".equ K, 3\n.macro inc r\nadd \\r, \\r, #K\n.endm\n"); return ""; }
+        if path == "bad.s" { data.append("nop\nfrob x0\n"); return ""; }
+        if path == "b.bin" { data.append("\x01\x02\x03\x04"); return ""; }
+        return "no such file";
+    }
+    let opts = arm64::Options { include_dirs: "elsewhere\nlib" };
+    let e3 = arm64::assemble_file(l, ".include \"defs.s\"\ninc x2\n.incbin \"b.bin\", 1, 2\n.align 2\n", opts, files);
+    check(e3 == "" && hexs(l.bytes) == "420c009102030000", str(".include and .incbin: ", hexs(l.bytes), " ", e3));
+    let e4 = arm64::assemble_file(l, "nop\n.include \"bad.s\"\n", opts, files);
+    check(e4 == "bad.s:2: arm64 \"frob x0\": unknown instruction \"frob\"" && l.err_line == 1, str("an error in an included file: ", e4, " at ", l.err_line));
+    let e5 = arm64::assemble_file(l, ".include \"none.s\"\n", opts, files);
+    check(e5 == "arm64 \".include \\\"none.s\\\"\": can't open \"none.s\" for reading: no such file", str("a file not found: ", e5));
+    let e6 = arm64::assemble_object(l, ".include \"defs.s\"\n");
+    check(find(e6, "no files here") >= 0, str(".include without files: ", e6));
+    // errors
+    let bad: const u8[:][7] = [".macro m\nnop\n", ".endif\n", "nop\n.if 1\nnop\n", ".macro m a\n.endm\nm 1, 2\n", ".macro m a:req\n.endm\nm\n",
+                               ".if x\n.endif\nx = 1\n", ".rept -1\n.endr\n"];
+    let want: const u8[:][7] = ["unexpected end of file in macro \"m\" definition", ".endif without .if", "end of file inside a conditional",
+                                "too many positional arguments", "missing value for required parameter \"a\" of macro \"m\"",
+                                "non-constant expression in a conditional", ".rept with a negative count"];
+    let lines: const i64[7] = [0, 0, 1, 2, 2, 0, 0];
+    for src, k in bad {
+        let e = arm64::assemble_listing(l, src);
+        check(find(e, want[k]) >= 0 && l.err_line == lines[k], str("error ", k, ": ", e, " at ", l.err_line));
+    }
+    // a .uleb128 of a label after it: its size found by a second assembly
+    let e7 = arm64::assemble_object(l, ".data\n.La: .uleb128 .Lb - .La\n.skip 200\n.Lb: .byte 1\n");
+    let b8, e8 = arm64::assemble_program(".data\n.La: .uleb128 .Lb - .La\n.skip 200\n.Lb: .byte 1\n");
+    check(e7 == "" && e8 == "" && b8.len == 203 && b8[0] == 0xCA && b8[1] == 0x01, str(".uleb128 forward: ", b8.len, " ", e8));
+    // .float rounds a tie away from zero as GNU as does, to even in a
+    // Mach-O object as llvm-mc does
+    let b9, e9 = arm64::assemble_program(".data\n.float 281e7, nan, -inf\n.double 0.1\n.float16 3657\n");
+    check(e9 == "" && hexs(b9) == "337d274fffffff7f000080ff9a9999999999b93f256b", str(".float: ", hexs(b9), " ", e9));
+}
+
 // The regression baseline.
 fn baseline(update: bool) {
     var sw = a64sweep::Sweep { .. };
@@ -208,9 +256,12 @@ fn baseline(update: bool) {
     }
     var cases = a64objects::Cases { .. };
     a64objects::build(cases);
+    // (.include and .incbin read the cases' files)
+    let eopts = arm64::Options { format: "elf", include_dirs: a64objects::INCLUDE_DIRS };
+    let mopts = arm64::Options { format: "macho", prefix: "_", include_dirs: a64objects::INCLUDE_DIRS };
     for i in cases.ends.len {
         var l = arm64::Listing { .. };
-        let err = arm64::assemble_object(l, a64objects::case_text(cases, i));
+        let err = arm64::assemble_file(l, a64objects::case_text(cases, i), eopts, a64objects::read_case_file);
         format(out, "object\t", a64objects::case_name(cases, i), "\t");
         if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
     }
@@ -221,7 +272,7 @@ fn baseline(update: bool) {
     a64objects::build_macho(mcases);
     for i in mcases.ends.len {
         var l = arm64::Listing { .. };
-        let err = arm64::assemble_macho(l, a64objects::case_text(mcases, i), "_");
+        let err = arm64::assemble_file(l, a64objects::case_text(mcases, i), mopts, a64objects::read_case_file);
         format(out, "macho\t", a64objects::case_name(mcases, i), "\t");
         if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
     }
@@ -259,6 +310,7 @@ fn main() {
     test_origin();
     test_errors();
     test_unpredictable();
+    test_reader();
     print("ok ", checks - failed, " of ", checks, " unit checks");
     baseline(update);
     if failed > 0 { print(failed, " failures"); exit(1); }

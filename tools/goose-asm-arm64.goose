@@ -2,7 +2,7 @@
 // llvm-mc read, to a flat binary, an ELF64 object or a Mach-O object; or
 // disassemble a flat binary.
 //
-//     goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-o outfile] [--origin ADDR] [--] file.s
+//     goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-I DIR]... [-o outfile] [--origin ADDR] [--] file.s
 //     goose-asm-arm64 -d [--origin ADDR] [-o outfile] [--] file.bin
 //
 // -f bin, a flat binary, is the default: the sections that have contents,
@@ -11,8 +11,10 @@
 // for byte as GNU as writes it; -f macho a Mach-O object for arm64, which
 // Apple's linker links (macOS on Apple silicon). --gprefix STR puts STR
 // before the names of a Mach-O object's global and undefined symbols:
-// --gprefix _ gives C's names on Darwin, their leading underscore. Without
-// -o the output is the input's name without its extension, with ".o" for
+// --gprefix _ gives C's names on Darwin, their leading underscore.
+// .include and .incbin look for a file by its name as given (from the
+// current directory), then in each -I directory in order, as GNU as does.
+// Without -o the output is the input's name without its extension, with ".o" for
 // an object (goose-asm-arm64.out when that would be the input itself). On
 // an error nothing is written, the message names the file and line, and
 // the exit code is 1.
@@ -31,12 +33,14 @@ import asm.arm64;
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-o outfile] [--origin ADDR] [--] file.s
+        usage: goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-I DIR]... [-o outfile] [--origin ADDR] [--] file.s
                goose-asm-arm64 -d [--origin ADDR] [-o outfile] [--] file.bin
           -f format     the output: bin, a flat binary (the default); elf, an ELF64 object; macho, a
                         Mach-O object for arm64 (macOS)
           --gprefix STR put STR before a Mach-O object's global and undefined symbols' names
                         (--gprefix _ for C's names on Darwin)
+          -I DIR        a directory .include and .incbin look in after the current one (also -IDIR;
+                        more than one, in order)
           -o outfile    where the output goes (default: file.s's name without its extension,
                         .o for an object; standard output for -d)
           --origin ADDR the flat binary's load address (decimal or 0x hexadecimal)
@@ -124,6 +128,7 @@ fn main() {
     var origin: i64 = 0;
     var dis = false;
     var gprefix: u8[>..] = [];
+    var dirs:    u8[>..] = [];
     let a = args();
     var i = 1;
     var rest = false;
@@ -134,10 +139,11 @@ fn main() {
         if !rest && s == "-v" { print("goose-asm-arm64 ", asm::VERSION); exit(0); }
         if !rest && s == "-d" { dis = true; i += 1; continue; }
         if !rest && s.len > 10 && s[..10] == "--gprefix=" { gprefix.clear(); gprefix.append(s[10..]); i += 1; continue; }
-        if !rest && (s == "-f" || s == "-o" || s == "--origin" || s == "--gprefix") {
+        if !rest && (s == "-f" || s == "-o" || s == "--origin" || s == "--gprefix" || s == "-I") {
             if i + 1 >= a.len { fatal(str("option ", s, " needs a value")); }
             let v = a[i + 1];
             if s == "-f" { fmt.clear(); fmt.append(v); }
+            else if s == "-I" { format(dirs, v, "\n"); }
             else if s == "-o" { output.clear(); output.append(v); }
             else if s == "--gprefix" { gprefix.clear(); gprefix.append(v); }
             else {
@@ -150,6 +156,7 @@ fn main() {
         }
         if !rest && s.len > 2 && s[0] == '-' && s[1] == 'f' { fmt.clear(); fmt.append(s[2..]); i += 1; continue; }
         if !rest && s.len > 2 && s[0] == '-' && s[1] == 'o' { output.clear(); output.append(s[2..]); i += 1; continue; }
+        if !rest && s.len > 2 && s[0] == '-' && s[1] == 'I' { format(dirs, s[2..], "\n"); i += 1; continue; }
         if !rest && s.len > 1 && s[0] == '-' { fatal(str("unrecognised option ", s)); }
         if input.len > 0 { fatal("more than one input file"); }
         input.append(s);
@@ -170,8 +177,15 @@ fn main() {
     if gprefix.len > 0 && !macho { fatal("--gprefix is for a Mach-O object (-f macho)"); }
     let obj = fmt != "bin";
     var l = arm64::Listing { .. };
-    let err = if macho { arm64::assemble_macho(l, data, gprefix) } else if obj { arm64::assemble_object(l, data) }
-              else { arm64::assemble_listing_at(l, data, origin) };
+    // .include and .incbin: the name as given, then each -I directory
+    // (the assembler tries them in turn)
+    fn read(path: const u8[:], text: u8[>..]&) -> u8[>..] {
+        if read_file(path, text) { return ""; }
+        return "no such file or not readable";
+    }
+    let opts = arm64::Options { format: if macho { "macho" } else if obj { "elf" } else { "bin" }, origin: origin, prefix: gprefix,
+                                include_dirs: dirs };
+    let err = arm64::assemble_file(l, data, opts, read);
     if err.len > 0 {
         var msg: u8[>..] = [];
         format(msg, input);

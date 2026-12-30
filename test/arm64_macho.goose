@@ -281,9 +281,11 @@ fn apple(out: u8[>..]&, src: const u8[:], ext: const u8[:], defined: const u8[:]
 // The cases known to differ from llvm-mc's, and why.
 struct Known { name: const u8[:], why: const u8[:] }
 
-let known: const Known[3] = [
+let known: const Known[5] = [
     Known { "byte-then-code", "llvm-mc does not align an instruction after a .byte; goose-asm pads it to a word, as GNU as does" },
-    Known { "constants-and-bindings", "llvm-mc takes L for Darwin's temporary prefix (GNU's is .L), and gives an .equ constant the description 0x20" },
+    Known { "constants-and-bindings", "llvm-mc takes L for Darwin's temporary prefix (GNU's is .L)" },
+    Known { "incbin-in-code", "llvm-mc does not align an instruction after .incbin's bytes; goose-asm pads it to a word, as GNU as does" },
+    Known { "macro-arguments-by-blanks", "llvm-mc for Darwin does not separate a macro's arguments by blanks (x2 5 is one, x25); GNU as does, and goose-asm" },
     Known { "examples/arm64/calls.s", "an address less '.' within its section (.word seven - .) is a number in goose-asm's, a SUBTRACTOR and UNSIGNED pair in llvm-mc's" },
 ];
 
@@ -333,6 +335,12 @@ fn main() {
     var cases = a64objects::Cases { .. };
     a64objects::build(cases);
     a64objects::build_macho(cases);
+    // the files the cases' .include and .incbin read, beside them
+    make_dir(str(tmp, "/", a64objects::INCLUDE_DIRS));
+    for fname, fk in a64objects::FILE_NAMES {
+        if !write_file(str(tmp, "/", fname), a64objects::FILE_TEXTS[fk]) { abort(str("cannot write ", fname)); }
+    }
+    let mopts = arm64::Options { format: "macho", prefix: "_", include_dirs: a64objects::INCLUDE_DIRS };
     var n = 0;
     var same = 0;
     var known_diff = 0;
@@ -342,7 +350,7 @@ fn main() {
         let name = a64objects::case_name(cases, i);
         let src = a64objects::case_text(cases, i);
         var l = arm64::Listing { .. };
-        let err = arm64::assemble_macho(l, src, "_");
+        let err = arm64::assemble_file(l, src, mopts, a64objects::read_case_file);
         if err.len > 0 { refused++; format(report, "REFUSED ", name, ": ", err, "\n"); continue; }
         var g = MObj { .. };
         if !read_macho(g, l.bytes) { print("FAIL ", name, ": not a Mach-O object"); continue; }
@@ -363,7 +371,7 @@ fn main() {
         write_file(str(tmp, "/a.s"), asrc);
         delete_file(str(tmp, "/a.o"));
         var out: u8[>..] = [];
-        if run(clang, ["-c", "-arch", "arm64", "-o", "a.o", "a.s"], out) != 0 {
+        if run(clang, ["-c", "-arch", "arm64", "-I", a64objects::INCLUDE_DIRS, "-o", "a.o", "a.s"], out) != 0 {
             clang_refused++;
             format(report, "CLANG REFUSES ", name, ":\n", out, asrc, "\n");
             continue;
@@ -401,6 +409,8 @@ fn main() {
     print("ok   ", same, " of ", n, " Mach-O objects mean the same as clang's, ", known_diff, " differ as known (", refused,
           " cases goose-asm refuses as Mach-O, ", clang_refused, " clang refuses in Apple's syntax)");
     for &kn in known { print("     known: ", kn.name, ": ", kn.why); }
+    for fname in a64objects::FILE_NAMES { delete_file(str(tmp, "/", fname)); }
+    delete_dir(str(tmp, "/", a64objects::INCLUDE_DIRS));
     var names: u8[>..] = [];
     list_dir(tmp, names);
     for nm in split(names, '\n') { if nm.len > 0 { delete_file(str(tmp, "/", nm)); } }

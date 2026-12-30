@@ -315,6 +315,7 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
             if s.sect == SECT_ABS {
                 m.ntype = 2;          // N_ABS
                 m.value = s.value;
+                m.desc = 0x20;        // N_NO_DEAD_STRIP, as llvm-mc gives a constant
             } else {
                 if num[s.sect] == 0 { return str("symbol ", quoted(name), " is in a section Mach-O leaves out"); }
                 m.ntype = 0xE;        // N_SECT
@@ -329,6 +330,11 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
         } else {
             m.ntype = 1;              // N_UNDF, N_EXT
             if s.weak { m.desc = 0x40; }                // N_WEAK_REF
+            if s.common {
+                // a common symbol: its size, and its alignment's power of two
+                m.value = s.size;
+                if s.value > 1 { m.desc = log2_of(s.value) << 8; }
+            }
         }
         of_sym[i] = syms.len;
         syms.push(m);
@@ -565,11 +571,6 @@ fn reloc_name(t: i64) -> const u8[:] {
 // (l.bytes), the global and undefined symbols' names after prefix ("_" for
 // C's names on Darwin).
 fn assemble_macho(l: Listing&, src: const u8[:], prefix: const u8[:]) -> u8[>..] {
-    var p = Prog { .. };
-    l.bytes.clear();
-    l.spans.clear();
-    l.err_line = -1;
-    let err = assemble_prog_in(p, l, src, true, true, 0);
-    if err.len > 0 { return err; }
-    return write_macho(p, l.bytes, prefix);
+    let opts = Options { format: "macho", prefix: prefix };
+    return assemble_file(l, src, opts, no_file);
 }

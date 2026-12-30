@@ -27,8 +27,20 @@ let EM_AARCH64:    u16 = 183;
 let SHT_SYMTAB:    u32 = 2;
 let SHT_STRTAB:    u32 = 3;
 let SHT_RELA:      u32 = 4;
+let SHT_GROUP:     u32 = 17;
 let SHF_INFO_LINK: u64 = 0x40;
 let SHN_ABS:       u16 = 0xFFF1;
+let SHN_COMMON:    u16 = 0xFFF2;
+let STT_FILE:      u8  = 4;
+let STT_TLS:       u8  = 6;
+
+// The orders of the symbols GNU as makes as it writes the object, after
+// all the others: the local symbols a relocation keeps (KEPT_ORDER, in the
+// relocations' order), the groups' signatures it makes (SIG_ORDER), the
+// section symbols BFD makes (LATE_ORDER, by section).
+let KEPT_ORDER: i64 = 1 << 58;
+let SIG_ORDER:  i64 = 1 << 59;
+let LATE_ORDER: i64 = 1 << 60;
 
 // A StrTab is a string table as BFD builds one.
 root struct StrTab {
@@ -140,6 +152,7 @@ struct Shdr {
     entsize: i64 = 0,
     sect:    i64 = -1,
     rela:    i64 = -1,
+    group:   i64 = -1,
 }
 
 // An ElfSym is a symbol as written, with what it came from and its place.
@@ -154,6 +167,8 @@ struct ElfSym {
     sym:   i64 = -1, // the program's symbol, or -1
     sect:  i64 = -1, // the section of a section symbol, or -1
     map:   i64 = -1, // the mapping symbol, or -1
+    file:  i64 = -1, // the .file, or -1
+    sig:   i64 = -1, // the group whose signature it is (one made for it), or -1
 }
 
 root struct ElfOut {
@@ -162,6 +177,17 @@ root struct ElfOut {
     symidx: i64[>..]    = [], // per program symbol: its index in .symtab, 0 for none
     secsym: i64[>..]    = [], // per section: its section symbol's index
     shidx:  i64[>..]    = [], // per section: its header's index
+}
+
+// kept_name is the name GNU as gives a local symbol a relocation keeps:
+// a numeric local label's ("\x02N\x01K" inside) is ".LN\x02K".
+fn kept_name(out: u8[>..]&, name: const u8[:]) {
+    if name.len == 0 || name[0] != 2 {
+        out.append(name);
+        return;
+    }
+    out.append(".L");
+    for c in name[1..] { out.push(if c == 1 { 2 } else { c }); }
 }
 
 // emits_name says whether a symbol of that name goes into the object:
@@ -191,15 +217,38 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
     var nrel: i64[>..] = [];
     for k in p.secs.len { nrel.push(0); }
     for r in p.relocs { nrel[r.sect] += 1; }
-    // the section headers
+    // the section headers: the groups' first, as BFD puts them
     e.shdrs.push(Shdr { .. });
+    var grp_ix: i64[>..] = [];
+    for g, j in p.groups {
+        grp_ix.push(e.shdrs.len);
+        e.shdrs.push(Shdr { typ: SHT_GROUP, align: 4, entsize: 4, group: j });
+    }
+    var rela_ix: i64[>..] = [];
     for k in p.secs.len {
         let s = p.secs[k];
         e.shidx.push(e.shdrs.len);
         e.shdrs.push(Shdr { typ: s.typ, flags: s.flags, size: s.size, align: s.align, entsize: s.entsize, sect: k });
+        rela_ix.push(0);
         if nrel[k] > 0 {
-            e.shdrs.push(Shdr { typ: SHT_RELA, flags: SHF_INFO_LINK, size: nrel[k] * 24, align: 8, entsize: 24, rela: k });
+            rela_ix[k] = e.shdrs.len;
+            let gflag: u64 = if s.group >= 0 { SHF_GROUP } else { 0 };
+            e.shdrs.push(Shdr { typ: SHT_RELA, flags: SHF_INFO_LINK | gflag, size: nrel[k] * 24, align: 8, entsize: 24, rela: k });
         }
+    }
+    // a group's contents: its flags (GRP_COMDAT), then its sections, each
+    // with its relocations
+    var gwords: i64[>..] = [];
+    var gat:    i64[>..] = [];
+    for g, j in p.groups {
+        gat.push(gwords.len);
+        gwords.push(if g.comdat { 1 } else { 0 });
+        for k in p.secs.len {
+            if p.secs[k].group != j { continue; }
+            gwords.push(e.shidx[k]);
+            if rela_ix[k] > 0 { gwords.push(rela_ix[k]); }
+        }
+        e.shdrs[grp_ix[j]].size = (gwords.len - gat[j]) * 4;
     }
     let symtab_ix = e.shdrs.len;
     e.shdrs.push(Shdr { typ: SHT_SYMTAB, align: 8, entsize: 24 });
@@ -208,14 +257,23 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
     let shstr_ix = e.shdrs.len;
     e.shdrs.push(Shdr { typ: SHT_STRTAB, align: 1 });
 
-    // the symbols: locals in the order made, then the others
+    // the symbols: locals in the order made, then the others; a symbol of a
+    // TLS section is STT_TLS
     var locals: ElfSym[>..] = [];
+    for f, j in p.files {
+        locals.push(ElfSym { info: STT_FILE, shndx: SHN_ABS, order: f.order, file: j });
+    }
     for k in p.secs.len {
-        locals.push(ElfSym { info: 3, shndx: e.shidx[k] as u16, order: p.secs[k].order, sect: k });
+        let order = if p.secs[k].late_sym { LATE_ORDER + k } else { p.secs[k].order };
+        locals.push(ElfSym { info: 3, shndx: e.shidx[k] as u16, order: order, sect: k });
+    }
+    for g, j in p.groups {
+        locals.push(ElfSym { info: 3, shndx: grp_ix[j] as u16, order: LATE_ORDER + p.secs.len + j });
     }
     for m, j in p.maps {
         if m.gone { continue; }
-        locals.push(ElfSym { shndx: e.shidx[m.sect] as u16, value: m.off, order: m.order, map: j });
+        let info: u8 = if p.secs[m.sect].flags & SHF_TLS != 0 { STT_TLS } else { 0 };
+        locals.push(ElfSym { info: info, shndx: e.shidx[m.sect] as u16, value: m.off, order: m.order, map: j });
     }
     var globals: ElfSym[>..] = [];
     for s, i in symtab.syms {
@@ -223,19 +281,56 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
         if !emits_name(name) { continue; }
         let bind_global = s.global || s.weak;
         var shndx: u16 = 0;
+        var typ = s.typ;
         if s.defined {
             if s.sect == SECT_ABS { shndx = SHN_ABS; }
-            else if s.sect >= 0 { shndx = e.shidx[s.sect] as u16; }
+            else if s.sect >= 0 {
+                shndx = e.shidx[s.sect] as u16;
+                if p.secs[s.sect].flags & SHF_TLS != 0 { typ = STT_TLS; }
+            }
             else { continue; } // set relative to an undefined symbol: not written
+        } else if s.common {
+            shndx = SHN_COMMON;
         }
-        let es = ElfSym { info: s.typ, other: s.vis, shndx: shndx, value: if s.defined { s.value } else { 0 }, size: s.size, order: s.order, sym: i };
+        let es = ElfSym { info: typ, other: s.vis, shndx: shndx, value: if s.defined || s.common { s.value } else { 0 }, size: s.size,
+                          order: s.order, sym: i };
         if s.defined && !bind_global {
             locals.push(es);
         } else if bind_global || s.used {
             var g = es;
-            g.info = (if s.weak { 2 } else { 1 }) << 4 | s.typ;
+            g.info = (if s.weak { 2 } else { 1 }) << 4 | typ;
             globals.push(g);
         }
+    }
+    // the local symbols a relocation names that would be left out (.L
+    // names), kept, in the relocations' order section by section
+    var kept: bool[>..] = [];
+    for i in symtab.syms.len { kept.push(false); }
+    var nkept = 0;
+    for k in p.secs.len {
+        for r in p.relocs {
+            if r.sect != k || r.sym < 0 || kept[r.sym] || emits_name(sym_name(r.sym)) { continue; }
+            let s = symtab.syms[r.sym];
+            if !s.defined || s.sect < 0 { continue; }
+            kept[r.sym] = true;
+            let typ: u8 = if p.secs[s.sect].flags & SHF_TLS != 0 { STT_TLS } else { s.typ };
+            locals.push(ElfSym { info: typ, other: s.vis, shndx: e.shidx[s.sect] as u16, value: s.value, size: s.size,
+                                 order: KEPT_ORDER + nkept, sym: r.sym });
+            nkept += 1;
+        }
+    }
+    // each group's signature: the symbol of its name, else a local one
+    // made in its section
+    var gsym: i64[>..] = [];
+    for g, j in p.groups {
+        let k = find_sym(p.names[g.at..g.at + g.len]);
+        var named = false;
+        if k >= 0 {
+            for &x in locals { if x.sym == k { named = true; } }
+            for &x in globals { if x.sym == k { named = true; } }
+        }
+        gsym.push(if named { k } else { -1 });
+        if !named { locals.push(ElfSym { shndx: grp_ix[j] as u16, order: SIG_ORDER + j, sig: j }); }
     }
     sort(locals) { a, b => a.order < b.order };
     sort(globals) { a, b => a.order < b.order };
@@ -249,16 +344,33 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
         if s.sym >= 0 { e.symidx[s.sym] = i; }
         if s.sect >= 0 { e.secsym[s.sect] = i; }
     }
+    for g, j in p.groups {
+        var sig = 0;
+        for s, i in e.syms {
+            if (gsym[j] >= 0 && s.sym == gsym[j]) || (gsym[j] < 0 && s.sig == j) { sig = i; }
+        }
+        e.shdrs[grp_ix[j]].link = symtab_ix as u32;
+        e.shdrs[grp_ix[j]].info = sig as u32;
+    }
     // the names
     for i in e.syms.len {
         let s = e.syms[i];
-        if s.sym >= 0 { e.syms[i].name = st_add(strtab, sym_name(s.sym)); }
+        if s.sym >= 0 && kept[s.sym] {
+            var n: u8[>..] = [];
+            kept_name(n, sym_name(s.sym));
+            e.syms[i].name = st_add(strtab, n);
+        }
+        else if s.sym >= 0 { e.syms[i].name = st_add(strtab, sym_name(s.sym)); }
+        else if s.sig >= 0 { e.syms[i].name = st_add(strtab, p.names[p.groups[s.sig].at..p.groups[s.sig].at + p.groups[s.sig].len]); }
         else if s.map >= 0 { e.syms[i].name = st_add(strtab, if p.maps[s.map].code { "$x" } else { "$d" }); }
+        else if s.file >= 0 { e.syms[i].name = st_add(strtab, p.names[p.files[s.file].at..p.files[s.file].at + p.files[s.file].len]); }
     }
     st_finish(strtab);
     st_add(shstr, ".symtab");
     st_add(shstr, ".strtab");
     st_add(shstr, ".shstrtab");
+    // the sections' names in the order the sections were made: the groups'
+    // last, as GNU as makes them as it writes the object
     for i in 1..e.shdrs.len {
         let h = e.shdrs[i];
         if h.sect >= 0 { e.shdrs[i].name = st_add(shstr, sect_name(p, h.sect)); }
@@ -268,6 +380,7 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
             e.shdrs[i].name = st_add(shstr, n);
         }
     }
+    for j in grp_ix { e.shdrs[j].name = st_add(shstr, ".group"); }
     e.shdrs[symtab_ix].name = st_add(shstr, ".symtab");
     e.shdrs[strtab_ix].name = st_add(shstr, ".strtab");
     e.shdrs[shstr_ix].name = st_add(shstr, ".shstrtab");
@@ -277,7 +390,7 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
     var off: i64 = 64;
     for i in 1..e.shdrs.len {
         let h .= e.shdrs[i];
-        if h.sect < 0 { continue; }
+        if h.sect < 0 && h.group < 0 { continue; }
         // BFD aligns a section in the file to its alignment, at most 8 bytes
         off = align_up(off, if h.align > 8 { 8 } else { h.align });
         h.off = off;
@@ -327,6 +440,11 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
     put16(out, shstr_ix as u64);
     for i in 1..e.shdrs.len {
         let h = e.shdrs[i];
+        if h.group >= 0 {
+            while out.len < h.off { out.push(0); }
+            for w in gwords[gat[h.group]..gat[h.group] + h.size / 4] { put32(out, w as u64); }
+            continue;
+        }
         if h.sect < 0 || h.typ == SHT_NOBITS { continue; }
         while out.len < h.off { out.push(0); }
         let s = p.secs[h.sect];
@@ -373,11 +491,6 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
 
 // assemble_object assembles a program to an ELF64 object for AArch64.
 fn assemble_object(l: Listing&, src: const u8[:]) -> u8[>..] {
-    var p = Prog { .. };
-    l.bytes.clear();
-    l.spans.clear();
-    l.err_line = -1;
-    let err = assemble_prog(p, l, src, true, 0);
-    if err.len > 0 { return err; }
-    return write_elf(p, l.bytes);
+    let opts = Options { format: "elf" };
+    return assemble_file(l, src, opts, no_file);
 }

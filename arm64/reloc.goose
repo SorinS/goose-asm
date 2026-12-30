@@ -72,20 +72,32 @@ fn needs_reloc(v: Val) -> bool {
     return false;
 }
 
+// What the relocations need to know of each section: whether it is
+// mergeable, thread-local, in a COMDAT group (set as sections are made).
+let SB_MERGE = 1;
+let SB_TLS = 2;
+let SB_COMDAT = 4;
+var sect_bits: i64[>..];
+
 // ask_fix records the relocation of type t for v: against v's symbol when
-// it is global, weak or undefined (the addend is then v's offset from it),
-// or for a GOT relocation, else against v's section (the addend is the
-// address in it).
+// GNU as keeps one (the addend is then v's offset from it), else against
+// v's section (the addend is the address in it). GNU as keeps the symbol
+// of a global, weak or undefined one; of a GOT entry, which is the
+// symbol's; of a mergeable section with an addend, as the linker may move
+// what it points into; of a COMDAT section from outside it (but a .L
+// name's).
 fn ask_fix(t: i64, v: Val) {
     var f = Fixup { typ: t };
-    // a GOT entry is the symbol's, so GNU as keeps a GOT relocation against
-    // the symbol even when it is local
     let got = t == R_AARCH64_ADR_GOT_PAGE || t == R_AARCH64_LD64_GOT_LO12_NC;
     if v.sym >= 0 {
         let s = symtab.syms[v.sym];
-        if s.global || s.weak || !s.defined || (got && emits_name(sym_name(v.sym))) {
+        let bits = if s.defined && s.sect >= 0 && s.sect < sect_bits.len { sect_bits[s.sect] } else { 0 };
+        let addend = if s.defined { v.off - s.value } else { v.off };
+        let named = emits_name(sym_name(v.sym));
+        if s.global || s.weak || !s.defined || (got && named) || ((bits & SB_MERGE) != 0 && addend != 0) ||
+           ((bits & SB_COMDAT) != 0 && s.sect != cur_sect && named) {
             f.sym = v.sym;
-            f.addend = if s.defined { v.off - s.value } else { v.off };
+            f.addend = addend;
             cur_fix = f;
             return;
         }

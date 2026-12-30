@@ -31,14 +31,20 @@ let IT_LABEL = 1;  // name:
 let IT_LOCAL = 2;  // N:
 let IT_STMT = 3;   // an instruction, a directive, or name = expr
 
-// An Item is a label or a statement: its kind, its 0-based line, and its
-// text in the source (num: N of N:).
+// An Item is a label or a statement: its kind, its 0-based line in the
+// source (for a statement of an included file or an expansion, the line of
+// the .include or the call), its text (in rd.store; num: N of N:), the
+// included file it is in (0 for none) and its line there, and for .incbin
+// the file's bytes (rd's blob, -1 for none).
 struct Item {
-    kind: i64 = 0,
-    line: i64 = 0,
-    at:   i64 = 0,
-    len:  i64 = 0,
-    num:  i64 = 0,
+    kind:  i64 = 0,
+    line:  i64 = 0,
+    at:    i64 = 0,
+    len:   i64 = 0,
+    num:   i64 = 0,
+    file:  i64 = 0,
+    fline: i64 = 0,
+    aux:   i64 = -1,
 }
 
 // ELF section types and flags.
@@ -83,6 +89,11 @@ struct Sect {
     mrodata:  bool = false,
     mdrop:    bool = false,
     code:     bool = false,
+    // An ELF object's: whether its section symbol is one BFD makes as it
+    // writes the object (the .comment of .ident), after all the others; its
+    // group (Prog.groups), -1 for none.
+    late_sym: bool = false,
+    group:    i64  = -1,
 }
 
 // A MapSym is a mapping symbol: where code ($x) or data ($d) starts in a
@@ -134,10 +145,62 @@ root struct Prog {
     stack:  i64[>..]      = [], // .pushsection's sections
     sets:   i64[>..]      = [], // the items of .set and .equ whose value the first pass could not know
     spans:  LineSpan[>..] = [],
+    lcomms: LComm[>..]    = [], // .lcomm's symbols, placed after .bss's contents
+    lebs:   Leb[>..]      = [], // the .uleb128 and .sleb128 values the first pass could not know
+    files:  FileSym[>..]  = [], // .file's names
+    groups: Group[>..]    = [], // the section groups (G), in the order named
+}
+
+// A Group is a section group: its name (its signature, in Prog.names) and
+// whether it is COMDAT.
+struct Group {
+    at:     i64  = 0,
+    len:    i64  = 0,
+    comdat: bool = false,
+}
+
+// An LComm is an .lcomm's symbol, size and alignment (a power of two),
+// and the mapping symbol it made (-1 for none). GNU as puts them in .bss's
+// subsection 1, after the section's other contents, where the end of the
+// first pass places them.
+struct LComm {
+    sym:   i64 = 0,
+    size:  i64 = 0,
+    align: i64 = 0,
+    map:   i64 = -1,
+}
+
+// A Leb is a .uleb128 or .sleb128 value the first pass could not know
+// (it reads a label defined after it): the statement, the operand, where
+// it is, the size the pass gave it, and its number among the values (the
+// size an assembly gives it again, after the first finds it).
+struct Leb {
+    item:    i64  = 0,
+    op:      i64  = 0,
+    sect:    i64  = 0,
+    loc:     i64  = 0,
+    size:    i64  = 0,
+    ordinal: i64  = 0,
+    signed:  bool = false,
+}
+
+// A FileSym is a .file's name (in Prog.names) and its place among the
+// symbols.
+struct FileSym {
+    at:    i64 = 0,
+    len:   i64 = 0,
+    order: i64 = 0,
 }
 
 var prev_sect:   i64  = 0;     // the section before the last switch, for .previous
 var ended:       bool = false; // .end was seen
+var ident_seen:  bool = false; // a .ident was run (the first begins .comment with a NUL)
+var leb_count:   i64  = 0;     // the .uleb128 and .sleb128 values so far in the pass
+// The sizes an assembly gives the .uleb128 and .sleb128 values (by their
+// number) the first pass could not know, from an assembly before it that
+// found them; and whether that one did.
+var leb_hint:    i64[>..];
+var leb_again:   bool = false;
 var obj_mode:    bool = false;
 var origin_addr: i64  = 0;
 // A Mach-O object (macho.goose): its sections by Mach-O's names, references
@@ -181,6 +244,7 @@ fn new_sect(p: Prog&, name: const u8[:], typ: u32, flags: u64, entsize: i64) -> 
     p.names.append(name);
     let k = p.secs.len;
     p.secs.push(Sect { name_at: at, name_len: name.len, typ: typ, flags: flags, entsize: entsize, order: next_order() });
+    sect_bits.push((if flags & SHF_MERGE != 0 { SB_MERGE } else { 0 }) | (if flags & SHF_TLS != 0 { SB_TLS } else { 0 }));
     return k;
 }
 
@@ -263,114 +327,6 @@ fn emit_fill(p: Prog&, n: i64, fill: u8) {
     s.loc += n;
 }
 
-// split_items reads the source into labels and statements.
-fn split_items(p: Prog&, src: const u8[:]) {
-    var line = 0;
-    var i = 0;
-    var start = 0;          // the current statement's start
-    var line_start = true;  // nothing but blanks since the line began
-    var in_block = false;
-    var stmt_line = 0;
-    // pieces of the current statement between comments: its text runs from
-    // start to i, less comments, which are blanked by recording where they
-    // are; a statement with a comment inside is rare, so the statement is
-    // cut at its first comment and the rest of the line skipped.
-    var cut = -1;
-    while i <= src.len {
-        let c: u8 = if i < src.len { src[i] } else { '\n' };
-        if in_block {
-            if c == '*' && i + 1 < src.len && src[i + 1] == '/' { in_block = false; i += 2; continue; }
-            if c == '\n' { line += 1; }
-            i += 1;
-            continue;
-        }
-        // a ';' in a comment is the comment's
-        if c == '\n' || (c == ';' && cut < 0) {
-            let end = if cut >= 0 { cut } else { i };
-            add_statement(p, src, start, end, stmt_line);
-            if c == '\n' { line += 1; line_start = true; }
-            i += 1;
-            start = i;
-            stmt_line = line;
-            cut = -1;
-            continue;
-        }
-        if cut >= 0 { i += 1; continue; }
-        if c == '"' {
-            i += 1;
-            while i < src.len && src[i] != '"' && src[i] != '\n' {
-                if src[i] == '\\' { i += 1; }
-                i += 1;
-            }
-            i += 1;
-            line_start = false;
-            continue;
-        }
-        if c == '\'' {
-            // 'c' or GNU's 'c: the character, escaped or not, and a closing quote
-            i += 1;
-            if i < src.len && src[i] == '\\' { i += 1; }
-            i += 1;
-            if i < src.len && src[i] == '\'' { i += 1; }
-            line_start = false;
-            continue;
-        }
-        if c == '/' && i + 1 < src.len && src[i + 1] == '/' { cut = i; i += 2; continue; }
-        if c == '/' && i + 1 < src.len && src[i + 1] == '*' {
-            // a block comment: the statement goes on after it
-            add_statement(p, src, start, i, stmt_line);
-            in_block = true;
-            i += 2;
-            start = -1;
-            // what follows the comment starts a new piece
-            while in_block && i < src.len {
-                if src[i] == '*' && i + 1 < src.len && src[i + 1] == '/' { in_block = false; i += 2; break; }
-                if src[i] == '\n' { line += 1; }
-                i += 1;
-            }
-            start = i;
-            stmt_line = line;
-            continue;
-        }
-        if c == '#' && line_start { cut = i; i += 1; continue; }
-        if !is_space(c) { line_start = false; }
-        i += 1;
-    }
-}
-
-// add_statement adds the labels and the statement of src[a..b].
-fn add_statement(p: Prog&, src: const u8[:], a: i64, b: i64, line: i64) {
-    if a < 0 || b <= a { return; }
-    var i = a;
-    loop {
-        while i < b && is_space(src[i]) { i += 1; }
-        if i >= b { return; }
-        // a label: a name or a number, then ':'
-        var j = i;
-        if src[j] >= '0' && src[j] <= '9' {
-            while j < b && src[j] >= '0' && src[j] <= '9' { j += 1; }
-            if j < b && src[j] == ':' {
-                let n, ok = parse_int(src[i..j], 10);
-                p.items.push(Item { kind: IT_LOCAL, line: line, at: i, len: j - i, num: n });
-                i = j + 1;
-                continue;
-            }
-            break;
-        }
-        if !is_name_start(src[j]) { break; }
-        while j < b && is_name_byte(src[j]) { j += 1; }
-        if j < b && src[j] == ':' && !(j + 1 < b && src[j + 1] == ':') {
-            p.items.push(Item { kind: IT_LABEL, line: line, at: i, len: j - i });
-            i = j + 1;
-            continue;
-        }
-        break;
-    }
-    var e = b;
-    while e > i && is_space(src[e - 1]) { e -= 1; }
-    if e > i { p.items.push(Item { kind: IT_STMT, line: line, at: i, len: e - i }); }
-}
-
 // define_label defines a label at the location counter (both passes; the
 // second checks the address is the same).
 fn define_label(p: Prog&, name: const u8[:]) -> u8[>..] {
@@ -389,45 +345,67 @@ fn define_label(p: Prog&, name: const u8[:]) -> u8[>..] {
     return err_text("");
 }
 
-// run_items runs every item: a pass.
-fn run_items(p: Prog&, src: const u8[:], l: Listing&) -> u8[>..] {
+// start_pass sets the location counters and the sections back for a pass.
+fn start_pass(p: Prog&) {
     ended = false;
+    ident_seen = false;
+    leb_count = 0;
     for k in local_count.len { local_count[k] = 0; }
     cur_sect = 0;
     prev_sect = 0;
     p.stack.clear();
     for k in p.secs.len { p.secs[k].loc = 0; }
-    for it, n in p.items {
+}
+
+// run_items runs every item again: the second pass.
+fn run_items(p: Prog&, src: const u8[:], l: Listing&) -> u8[>..] {
+    start_pass(p);
+    for n in p.items.len {
         if ended { break; }
-        let text = src[it.at..it.at + it.len];
-        if it.kind == IT_LABEL {
-            let err = define_label(p, text);
-            if err.len > 0 { l.err_line = it.line; return line_error(text, err); }
-            continue;
-        }
-        if it.kind == IT_LOCAL {
-            while local_count.len <= it.num { local_count.push(0); }
-            local_count[it.num] += 1;
-            var name: u8[..48] = [];
-            local_name(name, it.num, local_count[it.num]);
-            let err = define_label(p, name);
-            if err.len > 0 { l.err_line = it.line; return line_error(text, err); }
-            continue;
-        }
-        let before = p.secs[cur_sect].loc;
-        let sect0 = cur_sect;
-        let err = run_statement(p, text, n);
-        if err.len > 0 {
-            if cur_pass == 2 || is_fatal_first_pass(err) {
-                l.err_line = it.line;
-                return line_error(text, err);
-            }
-        }
-        if cur_pass == 2 && cur_sect == sect0 && p.secs[cur_sect].loc > before && !obj_mode {
-            p.spans.push(LineSpan { line: it.line, addr: p.secs[cur_sect].base + before, len: p.secs[cur_sect].loc - before });
-        } else if cur_pass == 2 && cur_sect == sect0 && p.secs[cur_sect].loc > before {
-            p.spans.push(LineSpan { line: it.line, addr: before, len: p.secs[cur_sect].loc - before });
-        }
+        let err = run_item(p, src, l, n);
+        if err.len > 0 { return err; }
+    }
+    return err_text("");
+}
+
+// item_error is the error of an item: its line in the listing, and the
+// file and line in it of a statement of an included file.
+fn item_error(l: Listing&, it: Item, text: const u8[:], err: const u8[:]) -> u8[>..] {
+    l.err_line = it.line;
+    if it.file > 0 { return str(file_name(it.file), ":", it.fline + 1, ": ", line_error(text, err)); }
+    return line_error(text, err);
+}
+
+// run_item runs item n (its text in src): a label is defined, a statement
+// assembled. In the first pass an error that cannot change the layout waits
+// for the second, where a symbol defined later is known.
+fn run_item(p: Prog&, src: const u8[:], l: Listing&, n: i64) -> u8[>..] {
+    let it = p.items[n];
+    let text = src[it.at..it.at + it.len];
+    if it.kind == IT_LABEL {
+        let err = define_label(p, text);
+        if err.len > 0 { return item_error(l, it, text, err); }
+        return err_text("");
+    }
+    if it.kind == IT_LOCAL {
+        while local_count.len <= it.num { local_count.push(0); }
+        local_count[it.num] += 1;
+        var name: u8[..48] = [];
+        local_name(name, it.num, local_count[it.num]);
+        let err = define_label(p, name);
+        if err.len > 0 { return item_error(l, it, text, err); }
+        return err_text("");
+    }
+    let before = p.secs[cur_sect].loc;
+    let sect0 = cur_sect;
+    let err = run_statement(p, text, n);
+    if err.len > 0 {
+        if cur_pass == 2 || is_fatal_first_pass(err) { return item_error(l, it, text, err); }
+    }
+    if cur_pass == 2 && cur_sect == sect0 && p.secs[cur_sect].loc > before && !obj_mode {
+        p.spans.push(LineSpan { line: it.line, addr: p.secs[cur_sect].base + before, len: p.secs[cur_sect].loc - before });
+    } else if cur_pass == 2 && cur_sect == sect0 && p.secs[cur_sect].loc > before {
+        p.spans.push(LineSpan { line: it.line, addr: before, len: p.secs[cur_sect].loc - before });
     }
     return err_text("");
 }
@@ -528,7 +506,9 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     if name == ".text" || name == ".data" || name == ".bss" {
         if args.len > 0 { return err_text("subsections are not supported"); }
         if macho_mode { return macho_section(p, [name][..]); }
-        return section(p, name, "", false, "");
+        var ops: const u8[:][>..] = [];
+        ops.push(name);
+        return section(p, name, ops);
     }
     if name == ".section" || name == ".pushsection" {
         var ops: const u8[:][>..] = [];
@@ -536,10 +516,7 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
         if ops.len == 0 || ops[0].len == 0 { return err_text("missing section name"); }
         if name == ".pushsection" { p.stack.push(cur_sect); }
         if macho_mode { return macho_section(p, ops); }
-        let flags = if ops.len > 1 { ops[1] } else { "" };
-        let typ = if ops.len > 2 { ops[2] } else { "" };
-        let ent = if ops.len > 3 { ops[3] } else { "" };
-        return section(p, unquote_name(ops[0]), flags, ops.len > 1, if ops.len > 2 { typ } else { ent });
+        return section(p, unquote_name(ops[0]), ops);
     }
     if name == ".popsection" {
         if p.stack.len == 0 { return err_text(".popsection without a .pushsection"); }
@@ -624,6 +601,15 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     if macho_mode && name == ".build_version" { return macho_build_version(args); }
     if macho_mode && name == ".subsections_via_symbols" { return err_text(".subsections_via_symbols is not supported"); }
     if name == ".end" { ended = true; return err_text(""); }
+    if name == ".incbin" { return incbin(p, args, item); }
+    if name == ".comm" { return comm(p, args); }
+    if name == ".lcomm" { return lcomm(p, args); }
+    if name == ".file" { return file_directive(p, args); }
+    if name == ".ident" { return ident(p, args); }
+    if name == ".uleb128" || name == ".sleb128" { return leb128(p, args, item, name == ".sleb128"); }
+    if name == ".float" || name == ".single" { return floats(p, args, 4); }
+    if name == ".double" { return floats(p, args, 8); }
+    if name == ".float16" { return floats(p, args, 2); }
     return str("unknown directive ", name);
 }
 
@@ -635,14 +621,18 @@ fn unquote_name(s: const u8[:]) -> const u8[:] {
 }
 
 // section switches to a section, made if new: by name, with GNU as's flags
-// ("awx", M, S, T) and type (@progbits, @nobits, ...) when given, else the
-// name's defaults.
-fn section(p: Prog&, name: const u8[:], flags: const u8[:], has_flags: bool, typ_or_ent: const u8[:]) -> u8[>..] {
+// ("awx", M, S, T, G, ?) and type (@progbits, @nobits, ...) when given
+// (ops[1] and ops[2]), else the name's defaults; after the type, M's entry
+// size, then G's group and "comdat". ? puts the section in the group of
+// the section before it.
+fn section(p: Prog&, name: const u8[:], ops: const u8[:][:]) -> u8[>..] {
     let k0 = find_sect(p, name);
     var typ, fl = default_attrs(name);
     var entsize: i64 = 0;
-    if has_flags {
-        let f = unquote_name(flags);
+    var in_group = false;
+    var prev_group = false;
+    if ops.len > 1 {
+        let f = unquote_name(ops[1]);
         fl = 0;
         for c in f {
             if c == 'a' { fl |= SHF_ALLOC; }
@@ -651,13 +641,16 @@ fn section(p: Prog&, name: const u8[:], flags: const u8[:], has_flags: bool, typ
             else if c == 'M' { fl |= SHF_MERGE; }
             else if c == 'S' { fl |= SHF_STRINGS; }
             else if c == 'T' { fl |= SHF_TLS; }
+            else if c == 'G' { in_group = true; }
+            else if c == '?' { prev_group = true; }
             else { return str("unsupported section flag ", quoted(f)); }
         }
     }
-    let t = low(typ_or_ent);
-    if t.len > 0 {
+    var next = 2;
+    if ops.len > 2 {
+        let t = low(ops[2]);
         var tt = t;
-        if tt[0] == '@' || tt[0] == '%' {
+        if tt.len > 0 && (tt[0] == '@' || tt[0] == '%') {
             var t2: u8[..64] = [];
             t2.append(tt[1..]);
             tt = t2;
@@ -668,9 +661,33 @@ fn section(p: Prog&, name: const u8[:], flags: const u8[:], has_flags: bool, typ
         else if tt == "init_array" { typ = SHT_INIT_ARRAY; }
         else if tt == "fini_array" { typ = SHT_FINI_ARRAY; }
         else if tt == "preinit_array" { typ = SHT_PREINIT_ARRAY; }
-        else { return str("unsupported section type ", quoted(typ_or_ent)); }
+        else { return str("unsupported section type ", quoted(ops[2])); }
+        next = 3;
     }
-    if (fl & SHF_MERGE) != 0 { return err_text("mergeable sections (M) are not supported"); }
+    if (fl & SHF_MERGE) != 0 {
+        if next >= ops.len || next < 3 { return err_text("a mergeable section (M) needs its type and entry size"); }
+        let v, ok = parse_imm(ops[next]);
+        if !ok || v <= 0 { return str("bad entry size ", quoted(ops[next])); }
+        entsize = v;
+        next += 1;
+    }
+    var group = -1;
+    if in_group {
+        if next >= ops.len || next < 3 { return err_text("a section in a group (G) needs its type and the group's name"); }
+        let gname = unquote_name(ops[next]);
+        if !is_label_name(gname) { return str("bad group name ", quoted(ops[next])); }
+        next += 1;
+        var comdat = false;
+        if next < ops.len && low(ops[next]) == "comdat" {
+            comdat = true;
+            next += 1;
+        }
+        group = find_group(p, gname, comdat);
+    } else if prev_group {
+        group = p.secs[cur_sect].group;
+    }
+    if next < ops.len { return str("junk at the end of .section: ", quoted(ops[next])); }
+    if group >= 0 { fl |= SHF_GROUP; }
     if k0 >= 0 {
         switch_to(p, k0);
         return err_text("");
@@ -679,8 +696,21 @@ fn section(p: Prog&, name: const u8[:], flags: const u8[:], has_flags: bool, typ
     // the arrays of pointers have 8-byte entries, as GNU as records
     if typ == SHT_INIT_ARRAY || typ == SHT_FINI_ARRAY || typ == SHT_PREINIT_ARRAY { entsize = 8; }
     let k = new_sect(p, name, typ, fl, entsize);
+    p.secs[k].group = group;
+    if group >= 0 && p.groups[group].comdat { sect_bits[k] |= SB_COMDAT; }
     switch_to(p, k);
     return err_text("");
+}
+
+// find_group is the group of that name, made (with its COMDAT flag) if new.
+fn find_group(p: Prog&, name: const u8[:], comdat: bool) -> i64 {
+    for g, k in p.groups {
+        if p.names[g.at..g.at + g.len] == name { return k; }
+    }
+    let at = p.names.len;
+    p.names.append(name);
+    p.groups.push(Group { at: at, len: name.len, comdat: comdat });
+    return p.groups.len - 1;
 }
 
 // data emits .byte, .hword, .word or .quad values: a number, or in an
@@ -856,6 +886,353 @@ fn fill(p: Prog&, args: const u8[:]) -> u8[>..] {
     return err_text("");
 }
 
+// incbin is .incbin "FILE"[, SKIP[, COUNT]]: the file's bytes (which the
+// reader read, the item's blob) from SKIP, COUNT of them or to the end.
+fn incbin(p: Prog&, args: const u8[:], item: i64) -> u8[>..] {
+    let blob = p.items[item].aux;
+    if blob < 0 { return err_text(".incbin needs a file read by assemble_file"); }
+    if is_nobits(p, cur_sect) { return err_text("data in a nobits section"); }
+    var ops: const u8[:][>..] = [];
+    split_operands(args, ops);
+    if ops.len > 3 { return err_text(".incbin expects a file name, a skip and a count"); }
+    let size = rd.blob_len[blob];
+    var skip: i64 = 0;
+    var count: i64 = size;
+    if ops.len > 1 {
+        let v, ok = parse_imm(ops[1]);
+        if !ok { return err_text("layout: .incbin needs a skip known where it is"); }
+        skip = v;
+        count = size - skip;
+    }
+    if ops.len > 2 {
+        let v, ok = parse_imm(ops[2]);
+        if !ok { return err_text("layout: .incbin needs a count known where it is"); }
+        count = v;
+    }
+    if skip < 0 || count < 0 || skip > size || count > size - skip {
+        return str("skip (", skip, ") or count (", count, ") invalid for file size (", size, ")");
+    }
+    mapping_state(p, false);
+    let at = rd.blob_at[blob] + skip;
+    emit(p, rd.blobs[at..at + count]);
+    return err_text("");
+}
+
+// comm is .comm SYMBOL, SIZE[, ALIGNMENT]: a common symbol, global, which
+// an ELF object gives SHN_COMMON, its alignment as its value (by default
+// the size's power of two, at most 16, as GNU as gives it). In a Mach-O
+// object the alignment is a power of two, as Apple's assembler takes it,
+// and none by default (value 0).
+fn comm(p: Prog&, args: const u8[:]) -> u8[>..] {
+    var ops: const u8[:][>..] = [];
+    split_operands(args, ops);
+    if ops.len < 2 || ops.len > 3 { return err_text(".comm expects a symbol, a size and an alignment"); }
+    if !is_label_name(ops[0]) { return str("bad symbol name ", quoted(ops[0])); }
+    let size, ok = parse_imm(ops[1]);
+    if !ok { return err_text(".comm needs a size known where it is"); }
+    if size < 0 { return err_text(".comm of a negative size"); }
+    var align: i64 = 1;
+    if ops.len == 3 {
+        let a, ok2 = parse_imm(ops[2]);
+        if !ok2 || a < 0 || (macho_mode && a > 15) { return err_text("bad .comm alignment"); }
+        align = if macho_mode { 1 << a } else { a };
+    } else if macho_mode {
+        align = 0;
+    } else {
+        while align < size && align < 16 { align *= 2; }
+    }
+    let k = intern_sym(trim(ops[0]));
+    let sy .= symtab.syms[k];
+    if sy.defined && !sy.common { return str("symbol ", quoted(trim(ops[0])), " is already defined"); }
+    sy.common = true;
+    sy.global = true;
+    sy.local = false;
+    sy.value = align;
+    sy.size = size;
+    sy.sized = true;
+    if sy.typ == 0 { sy.typ = 1; }
+    return err_text("");
+}
+
+// lcomm is .lcomm SYMBOL, SIZE: a local symbol in .bss, aligned to the
+// size's power of two up to 8, as GNU as aligns it; the first pass places
+// it after .bss's other contents. In a Mach-O object, as llvm-mc does it:
+// at the end of __DATA,__bss where it is, aligned to 2^ALIGNMENT when a
+// third operand gives one.
+fn lcomm(p: Prog&, args: const u8[:]) -> u8[>..] {
+    var ops: const u8[:][>..] = [];
+    split_operands(args, ops);
+    if macho_mode && (ops.len == 2 || ops.len == 3) { return macho_lcomm(p, ops); }
+    if ops.len != 2 { return err_text(".lcomm expects a symbol and a size"); }
+    if !is_label_name(ops[0]) { return str("bad symbol name ", quoted(ops[0])); }
+    let size, ok = parse_imm(ops[1]);
+    if !ok { return err_text("layout: .lcomm needs a size known where it is"); }
+    if size < 0 { return err_text(".lcomm of a negative size"); }
+    if cur_pass != 1 { return err_text(""); }
+    let bss = if macho_mode { find_sect(p, "__DATA,__bss") } else { find_sect(p, ".bss") };
+    let k = intern_sym(trim(ops[0]));
+    if symtab.syms[k].defined || symtab.syms[k].common { return str("symbol ", quoted(trim(ops[0])), " is already defined"); }
+    let align: i64 = if size >= 8 { 3 } else if size >= 4 { 2 } else if size >= 2 { 1 } else { 0 };
+    var lc = LComm { sym: k, size: size, align: align };
+    // the alignment's mapping symbol, where .bss's data starts
+    if align > 0 && p.secs[bss].mapstate != 1 {
+        p.secs[bss].mapstate = 1;
+        lc.map = p.maps.len;
+        p.maps.push(MapSym { sect: bss, off: -1, order: next_order() });
+    }
+    p.lcomms.push(lc);
+    symtab.syms[k].defined = true;
+    symtab.syms[k].sect = bss;
+    return err_text("");
+}
+
+// macho_lcomm is a Mach-O object's .lcomm SYMBOL, SIZE[, ALIGNMENT].
+fn macho_lcomm(p: Prog&, ops: const u8[:][:]) -> u8[>..] {
+    if !is_label_name(ops[0]) { return str("bad symbol name ", quoted(ops[0])); }
+    let size, ok = parse_imm(ops[1]);
+    if !ok { return err_text("layout: .lcomm needs a size known where it is"); }
+    if size < 0 { return err_text(".lcomm of a negative size"); }
+    var pow: i64 = 0;
+    if ops.len == 3 {
+        let a, ok2 = parse_imm(ops[2]);
+        if !ok2 || a < 0 || a > 15 { return err_text("bad .lcomm alignment"); }
+        pow = a;
+    }
+    let back = cur_sect;
+    cur_sect = find_sect(p, "__DATA,__bss");
+    let s .= p.secs[cur_sect];
+    let unit: i64 = 1 << pow;
+    s.loc = (s.loc + unit - 1) & ~(unit - 1);
+    if s.align < unit { s.align = unit; }
+    let err = define_label(p, trim(ops[0]));
+    if err.len > 0 {
+        cur_sect = back;
+        return err;
+    }
+    let k = find_sym(trim(ops[0]));
+    symtab.syms[k].size = size;
+    emit_fill(p, size, 0);
+    cur_sect = back;
+    return err_text("");
+}
+
+// place_lcomms puts .lcomm's symbols after .bss's contents, at the end of
+// the first pass.
+fn place_lcomms(p: Prog&) {
+    if p.lcomms.len == 0 { return; }
+    let k = p.lcomms[0];
+    let bss = symtab.syms[k.sym].sect;
+    var loc = p.secs[bss].loc;
+    for lc in p.lcomms {
+        let start = loc;
+        if lc.align > 0 {
+            let unit: i64 = 1 << lc.align;
+            loc = (loc + unit - 1) & ~(unit - 1);
+            if p.secs[bss].align < unit { p.secs[bss].align = unit; }
+            if lc.map >= 0 { p.maps[lc.map].off = start; }
+        }
+        let sy .= symtab.syms[lc.sym];
+        sy.sect = bss;
+        sy.value = loc;
+        sy.size = lc.size;
+        sy.sized = true;
+        if sy.typ == 0 { sy.typ = 1; }
+        loc += lc.size;
+    }
+    p.secs[bss].loc = loc;
+}
+
+// file_directive is .file "NAME": an ELF object's STT_FILE symbol, which
+// GNU as puts first (the first .file's; a later one where it is made). The
+// DWARF form, .file N "NAME", is not taken; a Mach-O object has no place
+// for the name.
+fn file_directive(p: Prog&, args: const u8[:]) -> u8[>..] {
+    let t = trim(args);
+    if t.len > 0 && t[0] >= '0' && t[0] <= '9' { return err_text(".file N \"NAME\" (DWARF's file table) is not supported"); }
+    var name: u8[>..] = [];
+    let n, ok = parse_string(t, name);
+    if !ok || n != t.len { return err_text(".file expects a name in double quotes"); }
+    if cur_pass != 1 || macho_mode { return err_text(""); }
+    let at = p.names.len;
+    p.names.append(name);
+    p.files.push(FileSym { at: at, len: name.len, order: if p.files.len == 0 { -1 } else { next_order() } });
+    return err_text("");
+}
+
+// ident is .ident "STRING": the string, NUL-ended, in .comment (merged
+// strings, made by the first .ident, which begins it with a NUL), as GNU as
+// writes it. A Mach-O object leaves it out, as llvm-mc does.
+fn ident(p: Prog&, args: const u8[:]) -> u8[>..] {
+    var b: u8[>..] = [];
+    let t = trim(args);
+    let n, ok = parse_string(t, b);
+    if !ok || n != t.len { return err_text(".ident expects a string in double quotes"); }
+    if macho_mode { return err_text(""); }
+    let back = cur_sect;
+    var k = find_sect(p, ".comment");
+    if k < 0 {
+        if cur_pass == 2 { return err_text("internal error: .comment made in the second pass"); }
+        k = new_sect(p, ".comment", SHT_PROGBITS, SHF_MERGE | SHF_STRINGS, 1);
+        p.secs[k].late_sym = true;
+    }
+    cur_sect = k;
+    mapping_state(p, false);
+    if !ident_seen { emit_fill(p, 1, 0); }
+    ident_seen = true;
+    b.push(0);
+    emit(p, b);
+    cur_sect = back;
+    return err_text("");
+}
+
+// leb_size is the bytes of v in LEB128, signed or not.
+fn leb_size(v: i64, signed: bool) -> i64 {
+    var n = 1;
+    if signed {
+        var x = v;
+        while !((x >= -64 && x < 64)) {
+            x = x >> 7;
+            n += 1;
+        }
+        return n;
+    }
+    var u = v as! u64;
+    while u >= 128 {
+        u = u >> 7;
+        n += 1;
+    }
+    return n;
+}
+
+// leb_bytes appends v in LEB128 of n bytes (n at least its size).
+fn leb_bytes(out: u8[>..]&, v: i64, signed: bool, n: i64) {
+    var x = v;
+    for i in n {
+        var c = (x & 0x7F) as u8;
+        x = if signed { x >> 7 } else { ((x as! u64) >> 7) as! i64 };
+        if i + 1 < n { c |= 0x80; }
+        out.push(c);
+    }
+}
+
+// leb128 is .uleb128 and .sleb128: each value in LEB128, as few bytes as it
+// takes. A value is a number or the difference of two labels of a section;
+// one the first pass cannot know (a label after it) has the size an
+// assembly before gave it (1 at first), and the assembly is made again
+// when that was not its size (as GNU as relaxes it). No mapping symbol,
+// as GNU as makes none.
+fn leb128(p: Prog&, args: const u8[:], item: i64, signed: bool) -> u8[>..] {
+    if is_nobits(p, cur_sect) { return err_text("data in a nobits section"); }
+    var ops: const u8[:][>..] = [];
+    split_operands(args, ops);
+    for o, k in ops {
+        cur_pc = p.secs[cur_sect].loc;
+        let v, err = eval_expr(o);
+        if err.len > 0 { return err; }
+        let ordinal = leb_count;
+        leb_count += 1;
+        if cur_pass == 1 && (v.unknown || !is_abs(v)) {
+            let n = if ordinal < leb_hint.len { leb_hint[ordinal] } else { 1 };
+            p.lebs.push(Leb { item: item, op: k, sect: cur_sect, loc: p.secs[cur_sect].loc, size: n, ordinal: ordinal, signed: signed });
+            emit_fill(p, n, 0);
+            continue;
+        }
+        if !is_abs(v) {
+            if v.sect == SECT_UNDEF && v.sym >= 0 { return str("leb128 operand is an undefined symbol: ", sym_name(v.sym)); }
+            return err_text("a leb128 value must be a number or the difference of two labels of a section");
+        }
+        var n = leb_size(v.off, signed);
+        if ordinal < leb_hint.len && leb_hint[ordinal] > n { n = leb_hint[ordinal]; }
+        var b: u8[>..] = [];
+        leb_bytes(b, v.off, signed, n);
+        emit(p, b);
+    }
+    return err_text("");
+}
+
+// check_lebs finds, at the end of the first pass, the size of each value
+// it could not know; when one is not the size it had, the assembly is made
+// again with it (leb_again).
+fn check_lebs(p: Prog&) -> u8[>..] {
+    leb_again = false;
+    for lb in p.lebs {
+        let it = p.items[lb.item];
+        let text = rd.store[it.at..it.at + it.len];
+        var j = 0;
+        while j < text.len && is_name_byte(text[j]) { j += 1; }
+        var ops: const u8[:][>..] = [];
+        split_operands(text[j..], ops);
+        if lb.op >= ops.len { continue; }
+        cur_sect = lb.sect;
+        cur_pc = lb.loc;
+        let v, err = eval_expr(ops[lb.op]);
+        if err.len > 0 || v.unknown || !is_abs(v) { continue; }  // the second pass says why
+        let n = leb_size(v.off, lb.signed);
+        while leb_hint.len <= lb.ordinal { leb_hint.push(1); }
+        if n > lb.size {
+            leb_hint[lb.ordinal] = n;
+            leb_again = true;
+        } else if leb_hint[lb.ordinal] < lb.size {
+            leb_hint[lb.ordinal] = lb.size;
+        }
+    }
+    return err_text("");
+}
+
+// float_value appends a floating-point number, as GNU as reads one (a 0
+// and a letter before it skipped, a sign, digits with a point and an
+// exponent, or inf, infinity, nan, qnan and snan in any case), in the IEEE
+// format of size bytes (2, 4 or 8), little-endian (floats.goose; in a
+// Mach-O object rounded as llvm-mc rounds). GNU's NaNs, which llvm-mc
+// writes too, have every fraction bit set (snan's top one clear).
+fn float_value(out: u8[..16]&, s: const u8[:], size: i64) -> u8[>..] {
+    var t = trim(s);
+    if t.len >= 2 && t[0] == '0' && ascii::is_alpha(t[1]) { t = trim(t[2..]); }
+    var negative = false;
+    if t.len > 0 && (t[0] == '-' || t[0] == '+') {
+        negative = t[0] == '-';
+        t = trim(t[1..]);
+    }
+    let lw = low(t);
+    let ebits = if size == 2 { 5 } else if size == 4 { 8 } else { 11 };
+    let mbits = size * 8 - 1 - ebits;
+    let expmask: u64 = (((1 as u64) << ebits) - 1) << mbits;
+    var bits: u64 = 0;
+    if t.len <= 8 && (lw == "inf" || lw == "infinity") {
+        bits = expmask;
+    } else if t.len <= 4 && (lw == "nan" || lw == "qnan") {
+        bits = expmask | (((1 as u64) << mbits) - 1);
+    } else if t.len <= 4 && lw == "snan" {
+        bits = expmask | (((1 as u64) << (mbits - 1)) - 1);
+    } else {
+        let b, err = float_bits(t, size, macho_mode);
+        if err.len > 0 { return err; }
+        bits = b;
+    }
+    if negative { bits |= (1 as u64) << (size * 8 - 1); }
+    for i in size { out.push(((bits >> (8 * i)) & 0xFF) as u8); }
+    return err_text("");
+}
+
+// floats is .float, .single, .double and .float16: IEEE numbers of size
+// bytes.
+fn floats(p: Prog&, args: const u8[:], size: i64) -> u8[>..] {
+    if is_nobits(p, cur_sect) { return err_text("data in a nobits section"); }
+    mapping_state(p, false);
+    var ops: const u8[:][>..] = [];
+    split_operands(args, ops);
+    for o in ops {
+        var b: u8[..16] = [];
+        let err = float_value(b, o, size);
+        if err.len > 0 {
+            emit_fill(p, size, 0);
+            return err;
+        }
+        emit(p, b);
+    }
+    return err_text("");
+}
+
 // align is .align and .p2align (a power of two) and .balign (a number of
 // bytes), with a fill byte and a maximum to skip. In a section with code
 // and no fill given the padding is nops, after zeros for the part that is
@@ -969,13 +1346,28 @@ fn finish_maps(p: Prog&) {
 // assemble_prog assembles src: obj for an ELF object, else a flat image at
 // origin. l gets the bytes and spans.
 fn assemble_prog(p: Prog&, l: Listing&, src: const u8[:], obj: bool, origin: i64) -> u8[>..] {
-    return assemble_prog_in(p, l, src, obj, false, origin);
+    return assemble_prog_in(p, l, src, obj, false, origin, no_file);
 }
 
-// assemble_prog_in is assemble_prog for an object of a kind: macho for a
-// Mach-O one (macho.goose), else ELF.
-fn assemble_prog_in(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: bool, origin: i64) -> u8[>..] {
+// first_pass resets the assembly and runs the first pass: the program
+// read and laid out, the .set values it could not know found, .lcomm's
+// symbols placed, the .uleb128 and .sleb128 values it could not know sized.
+fn first_pass<R>(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: bool, origin: i64) -> u8[>..] {
+    p.items.clear();
+    p.secs.clear();
+    p.names.clear();
+    p.maps.clear();
+    p.relocs.clear();
+    p.image.clear();
+    p.stack.clear();
+    p.sets.clear();
+    p.spans.clear();
+    p.lcomms.clear();
+    p.lebs.clear();
+    p.files.clear();
+    p.groups.clear();
     reset_symbols();
+    sect_bits.clear();
     order_next = 0;
     late.clear();
     local_count.clear();
@@ -987,7 +1379,6 @@ fn assemble_prog_in(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: b
     macho_sdk = 0;
     origin_addr = origin;
     cur_obj = obj;
-    split_items(p, src);
     // GNU as makes .text, .data and .bss first (a Mach-O object's
     // __TEXT,__text, __DATA,__data and __DATA,__bss)
     if macho_mode {
@@ -1002,14 +1393,31 @@ fn assemble_prog_in(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: b
         new_sect(p, ".bss", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, 0);
     }
     cur_pass = 1;
-    var err = run_items(p, src, l);
+    start_pass(p);
+    let err = read_program(p, l, src, R);
     if err.len > 0 { return err; }
     // the .set and .equ values the pass could not know, in order
     for n in p.sets {
         let it = p.items[n];
-        let text = src[it.at..it.at + it.len];
+        let text = rd.store[it.at..it.at + it.len];
         let serr = run_statement(p, text, n);
-        if serr.len > 0 { l.err_line = it.line; return line_error(text, serr); }
+        if serr.len > 0 { return item_error(l, it, text, serr); }
+    }
+    place_lcomms(p);
+    return check_lebs(p);
+}
+
+// assemble_prog_in is assemble_prog for an object of a kind: macho for a
+// Mach-O one (macho.goose), else ELF; .include and .incbin read through R.
+fn assemble_prog_in<R>(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: bool, origin: i64) -> u8[>..] {
+    leb_hint.clear();
+    var attempt = 0;
+    loop {
+        let err = first_pass(p, l, src, obj, macho, origin, R);
+        if err.len > 0 { return err; }
+        // a .uleb128 or .sleb128 value of another size: again, with it
+        if !leb_again || attempt >= 8 { break; }
+        attempt += 1;
     }
     for k in p.secs.len { p.secs[k].size = p.secs[k].loc; }
     // the flat image: the progbits sections in order, each at its alignment
@@ -1041,7 +1449,7 @@ fn assemble_prog_in(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: b
     p.image.clear();
     for i in at { p.image.push(0); }
     cur_pass = 2;
-    err = run_items(p, src, l);
+    let err = run_items(p, rd.store, l);
     if err.len > 0 { return err; }
     finish_maps(p);
     if !obj {
@@ -1072,11 +1480,50 @@ fn assemble_listing(l: Listing&, src: const u8[:]) -> u8[>..] {
 // assemble_listing_at assembles at a load address: adrp's pages and the
 // addresses in data depend on it.
 fn assemble_listing_at(l: Listing&, src: const u8[:], origin: i64) -> u8[>..] {
+    let opts = Options { origin: origin };
+    return assemble_file(l, src, opts, no_file);
+}
+
+// Options are what goose-asm-arm64 gives an assembly besides the source:
+// the output (format "bin", a flat image at origin; "elf", an ELF64
+// object; "macho", a Mach-O object, the global and undefined symbols'
+// names after prefix) and the include directories, separated by newlines
+// ("inc\nlib"), where .include and .incbin look for a file after its name
+// as given, in order.
+struct Options {
+    format:       const u8[:] = "bin",
+    origin:       i64         = 0,
+    prefix:       const u8[:] = "",
+    include_dirs: const u8[:] = "",
+}
+
+// assemble_file assembles a program as goose-asm-arm64 does, reading the
+// files .include and .incbin name through R, a function value { path, data
+// => … } that appends the file at path to data and returns "" or why it
+// cannot. l.bytes is the flat image or the object.
+fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>..] {
     var p = Prog { .. };
     l.bytes.clear();
     l.spans.clear();
     l.err_line = -1;
-    let err = assemble_prog(p, l, src, false, origin);
-    if err.len > 0 { l.bytes.clear(); l.spans.clear(); }
+    rd.dirs.clear();
+    for d in split(opts.include_dirs, '\n') {
+        if d.len == 0 { continue; }
+        rd.dirs.append(d);
+        rd.dirs.push(0);
+    }
+    let elf = opts.format == "elf" || opts.format == "elf64";
+    let macho = opts.format == "macho" || opts.format == "macho64";
+    if !elf && !macho && opts.format != "bin" && opts.format.len > 0 {
+        return str("unknown output format ", quoted(opts.format), " (bin, elf or macho)");
+    }
+    let err = assemble_prog_in(p, l, src, elf || macho, macho, if elf || macho { 0 } else { opts.origin }, R);
+    if err.len > 0 {
+        l.bytes.clear();
+        l.spans.clear();
+        return err;
+    }
+    if elf { return write_elf(p, l.bytes); }
+    if macho { return write_macho(p, l.bytes, opts.prefix); }
     return err;
 }

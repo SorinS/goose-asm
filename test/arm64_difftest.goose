@@ -873,27 +873,32 @@ fn main() {
     print("SIMD combinations: ", nc, " lines; goose-asm takes ", c_taken, ", each as llvm-mc and GNU as write it, and reads each back; ",
           c_one, " lines one of them takes and goose-asm does not (in the report)");
 
-    // objects
+    // objects, the files their .include and .incbin read beside them
     var cases = a64objects::Cases { .. };
     a64objects::build(cases);
+    make_dir(str(tmp, "/", a64objects::INCLUDE_DIRS));
+    for fname, k in a64objects::FILE_NAMES {
+        if !write_file(str(tmp, "/", fname), a64objects::FILE_TEXTS[k]) { abort(str("cannot write ", fname)); }
+    }
+    let eopts = arm64::Options { format: "elf", include_dirs: a64objects::INCLUDE_DIRS };
     var gnu_same = 0;
     var llvm_same = 0;
     for ci in cases.ends.len {
         let src = a64objects::case_text(cases, ci);
         let name = a64objects::case_name(cases, ci);
         var l = arm64::Listing { .. };
-        let err = arm64::assemble_object(l, src);
+        let err = arm64::assemble_file(l, src, eopts, a64objects::read_case_file);
         if err.len > 0 { fail(str("object ", name, ": ", err)); continue; }
         if !write_file(str(tmp, "/o.s"), src) { abort("cannot write o.s"); }
         var out: u8[>..] = [];
         delete_file(str(tmp, "/g.o"));
-        run(gas, ["-o", "g.o", gas_march, "o.s"], out);
+        run(gas, ["-o", "g.o", gas_march, "-I", a64objects::INCLUDE_DIRS, "o.s"], out);
         var g: u8[>..] = [];
         if !read_file(str(tmp, "/g.o"), g) { fail(str("object ", name, ": GNU as refuses it")); continue; }
         if g == l.bytes { gnu_same += 1; }
         else { fail(str("object ", name, " differs from GNU as's")); format(report, "object ", name, " differs from GNU as's\n"); }
         delete_file(str(tmp, "/l.o"));
-        run(llvm_mc, ["-triple=aarch64", "-mattr=+all", "-filetype=obj", "-o", "l.o", "o.s"], out);
+        run(llvm_mc, ["-triple=aarch64", "-mattr=+all", "-filetype=obj", "-I", a64objects::INCLUDE_DIRS, "-o", "l.o", "o.s"], out);
         var lo: u8[>..] = [];
         if !read_file(str(tmp, "/l.o"), lo) { format(report, "object ", name, ": llvm-mc refuses it\n"); continue; }
         var s1: u8[>..] = [];

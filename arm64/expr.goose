@@ -62,6 +62,7 @@ struct Sym {
     size:     i64  = 0,
     sized:    bool = false,      // .size gave it a size
     rel_sym:  i64  = -1,         // an .equ of a value relative to an undefined or global symbol: that symbol
+    common:   bool = false,      // .comm made it (value: its alignment; size: its size)
     used:     bool = false,      // a statement refers to it
     order:    i64  = 0,          // when it was first named (an object keeps that order)
 }
@@ -251,18 +252,20 @@ fn apply(op: const u8[:], a: Val, b: Val, err: u8[>..]&) -> Val {
     let x = a.off;
     let y = b.off;
     var v: i64 = 0;
-    if op == "+" { v = x + y; }
-    else if op == "-" { v = x - y; }
-    else if op == "*" { v = x * y; }
+    // + - * << wrap, as GNU as's 64-bit arithmetic does
+    if op == "+" { v = ((x as! u64) + (y as! u64)) as! i64; }
+    else if op == "-" { v = ((x as! u64) - (y as! u64)) as! i64; }
+    else if op == "*" { v = ((x as! u64) * (y as! u64)) as! i64; }
     else if op == "/" || op == "%" {
         if y == 0 {
             if unknown && cur_pass == 1 { return Val { unknown: true }; }
             err.append("division by zero");
             return a;
         }
-        if op == "/" { v = x / y; } else { v = rem(x, y); }
+        if y == -1 { v = if op == "/" { ((0 - (x as! u64)) as! i64) } else { 0 }; }
+        else if op == "/" { v = x / y; } else { v = rem(x, y); }
     }
-    else if op == "<<" { v = if y >= 64 || y < 0 { 0 } else { x << y }; }
+    else if op == "<<" { v = if y >= 64 || y < 0 { 0 } else { ((x as! u64) << y) as! i64 }; }
     else if op == ">>" { v = if y >= 64 || y < 0 { if x < 0 { -1 } else { 0 } } else { x >> y }; }
     else if op == "|" { v = x | y; }
     else if op == "&" { v = x & y; }
@@ -296,7 +299,8 @@ recursive fn unary(s: const u8[:], lx: Lexer&, err: u8[>..]&) -> Val {
             err.append("a unary operator on a relocatable value");
             return v;
         }
-        if c == '-' { v.off = 0 - v.off; }
+        // (wrapping, as GNU as's 64-bit arithmetic does)
+        if c == '-' { v.off = (0 - (v.off as! u64)) as! i64; }
         else if c == '~' { v.off = ~v.off; }
         else { v.off = if v.off == 0 { 1 } else { 0 }; }
         return v;
