@@ -437,10 +437,17 @@ SIMD lines: 38175 identical, 0 differ, 0 not encoded, 0 taken by goose-asm and r
 MISS P "  resb -1"
      nasm 
      goose-asm: asm "resb -1": cannot reserve a negative count (-1)
-corpus objects: 18 of 18 identical, listings 18 of 18
+corpus objects: 30 of 30 identical, listings 30 of 30
 corpus: 1481 assembled by goose-asm, 8 rejected by nasm, 1473 match, 0 differ; 1 taken by nasm and refused by goose-asm
 corpus as elf64 objects: 768 of 768 identical, listings 768; nasm refuses 2, goose-asm 0
 OBJ win64 MISS "BITS 64\nloop 0x10\n"
      goose-asm: asm: COFF format does not support 8-bit relative relocations
 corpus as win64 objects: 767 of 767 identical, listings 767; nasm refuses 2, goose-asm 1
 corpus as win32 objects: 178 of 178 identical, listings 178; nasm refuses 0, goose-asm 0
+corpus as macho64 objects: 745 of 745 identical, listings 745; nasm refuses 2, goose-asm 0
+corpus as elf64 with DWARF: 782 of 782 identical; nasm refuses 2, goose-asm 0
+corpus as macho64 with DWARF: 757 of 757 identical; nasm refuses 2, goose-asm 0
+%line forms, elf64: 62 of 62 as nasm's
+line ends and %line programs, elf64: 27 of 27 as nasm's
+%line forms, macho64: 62 of 62 as nasm's
+line ends and %line programs, macho64: 27 of 27 as nasm's
