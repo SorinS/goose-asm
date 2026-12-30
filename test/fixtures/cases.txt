@@ -1923,6 +1923,361 @@ resb 4
   m 1
 @end
 
+# Mach-O objects for x86-64 (macho64), as nasm's outmacho writes them:
+# __TEXT,__text first and always there, the sections in the order they were
+# made, by nasm's names or by Mach-O's, with their types, attributes and
+# alignments (align and sectalign raise them); the symbols local first,
+# then the defined and the undefined external ones, each sorted by name;
+# each relocation against a symbol (the one at or before its place), its
+# addend in the field: BRANCH for a call, jmp or jcc (and for any field
+# after their opcodes), SIGNED, UNSIGNED (64-bit only), GOT_LOAD and GOT for
+# ..gotpcrel, TLV for ..tlvp; .rodata's __DATA,__const in __TEXT when
+# nothing relocates it; private_extern, commons, absolute symbols;
+# build_version, no_dead_strip and the prefixes, by directive and %pragma.
+@obj macho64
+default rel
+extern printf
+extern unused_ext
+global main
+global data_sym
+section .data
+msg: db "hi %d", 10, 0
+data_sym: dd 5
+.loc: dq main
+section .text
+main:
+    push rbx
+    lea rdi, [msg]
+    mov esi, 42
+    xor eax, eax
+    call printf
+    mov rax, [rel data_sym wrt ..gotpcrel]
+    add rax, [rel printf wrt ..gotpcrel]
+    call [rel printf wrt ..gotpcrel]
+    cmp byte [rel msg], 7
+    mov dword [rel data_sym], 9
+.loop:
+    jmp .loop
+    jne printf
+    pop rbx
+    ret
+helper equ 5
+section .rodata
+tbl: dq main, main.loop, msg, printf + 16
+section .bss
+buf: resb 64
+@end
+
+@obj macho64
+section __TEXT,__text
+f1: ret
+section __DATA,__const align=8
+c1: dq f1
+section __TEXT,__cstr data
+s1: db "abc", 0
+section __DATA,__mine mixed align=16
+m1: nop
+section __DATA,__zf zerofill
+z1: resb 32
+section __DATA,__keep data no_dead_strip live_support strip_static_syms
+kk1: dd 1
+section __DWARF,__dbg debug
+d1: db 2
+section .text
+    align 32
+    nop
+section .data align=0x10
+    sectalign 64
+    db 1
+section __TEXT,__code2 code align=4
+g1: ret
+@end
+
+@obj macho64
+global zeta
+global alpha:private_extern
+global mid:priv
+global absg
+extern yext
+extern bext
+common cmn 16
+absg equ 0x1234
+loc_abs equ 77
+struc pt
+.x: resd 1
+.y: resd 1
+endstruc
+section .text
+zeta: nop
+alpha: nop
+mid:
+.inner:
+same1:
+same2: call yext
+    call bext
+%macro mk 0
+%%here: nop
+  jmp %%here
+%endmacro
+    mk
+    mk
+section .data
+    dq yext + 8
+    dq same2
+    dq same2 + 1
+    dq cmn
+    dd yext - $
+    dq bext - $
+    dq absg
+@end
+
+@obj macho64
+build_version macos, 10, 14, 2 sdk_version 11, 3
+default rel
+global f
+global g
+no_dead_strip f, g
+extern t
+section .text
+f: mov rdi, [rel t wrt ..tlvp]
+   call [rdi]
+   ret
+section .data
+g: dd 3
+@end
+
+@obj macho64
+[gprefix _]
+%pragma macho lpostfix $l
+%pragma elf lprefix nothing
+%pragma macho64 build_version ios, 12, 1
+global main
+extern puts
+common cbuf 16
+main: call puts
+loc: ret
+k equ 5
+%macro wr 1
+[section .data]
+%%s: db %1
+__SECT__
+  mov rax, %%s
+%endmacro
+  wr 5
+section .bss
+b: resb 4
+__SECT__
+resb 2
+section .text
+  wr 6
+%warning "made it"
+@end
+
+# A branch or a relative field to a number names an absolute symbol at or
+# before it; a place in a section, the symbol at or before it there.
+@obj macho64
+kk1 equ 8
+kk2 equ 0x100
+    jmp 0x10
+    call 0x200
+    jmp 0x108
+section .data
+x: dq 1
+section .text
+f: lea rax, [rel x+4]
+   lea rbx, [rel x-4]
+   mov rcx, [rel y]
+section .data
+y: dq 2
+struc pt
+.x: resd 1
+.y: resd 1
+endstruc
+global absg
+absg equ pt.y
+section .text
+jmp 0x4
+@end
+
+@obj macho64
+section .rodata
+r1: dq f
+section .text
+f: ret
+@end
+
+@obj macho64
+section __TEXT,__const
+t1: db 1
+section .rodata
+r1: db 2
+@end
+
+@obj macho64
+extern ext
+section .text
+f: times 3 call ext
+global gl
+gl equ f + 1
+section .data
+times 2 dq f, ext
+dq ext - $
+db 0xe8
+dd ext - $
+@end
+
+@obj macho64
+section .data
+segment .text
+[section __DATA,__x]
+x1: dq 1
+section .data
+align 16, db 0xcc
+d1: db 1
+align 8
+default abs
+section .text
+mov rax, [qword x1]
+mov rbx, qword d1
+@end
+
+@obj macho64
+default rel
+extern ext
+extern e2:private_extern
+mov r9, [rel ext wrt ..gotpcrel]
+mov eax, [rel ext wrt ..gotpcrel]
+call [rel ext wrt ..gotpcrel]
+jmp [rel ext wrt ..gotpcrel]
+mov rdi, [rel ext wrt ..tlvp]
+lea rsi, [rel e2 wrt ..tlvp]
+@end
+
+@obj macho64
+extern a1, a2, a3
+section .data
+z: db 0
+section .text
+nop
+yy:
+xx: nop
+call a3
+call a1
+section .data
+dq xx, yy, z
+dq a2
+section .text
+db 0xe8
+section .data
+d: dq 0
+section .text
+dd d - $
+db 0x0f, 0x85
+dd d - $
+nop
+@end
+
+# What Mach-O cannot hold: 32-bit addresses, relative fields of 8 or 16 bits,
+# a number no absolute symbol is at or before, a symbol relative to an
+# extern, WRT in data, sections it does not know or attributes that change
+# a section's type, symbol types other than private_extern.
+@obj macho64
+section .data
+dd lbl
+lbl: db 1
+@end
+
+@obj macho64
+push lbl
+lbl: nop
+@end
+
+@obj macho64
+extern ext
+jmp short ext
+@end
+
+@obj macho64
+section .data
+dw lbl - $
+section .text
+lbl: nop
+@end
+
+@obj macho64
+jmp 0x10
+@end
+
+@obj macho64
+extern e
+kq equ e+4
+dq kq
+@end
+
+@obj macho64
+section .data
+dq x wrt ..tlvp
+x: dq 1
+@end
+
+@obj macho64
+default rel
+mov rax, [rel x+4 wrt ..gotpcrel]
+x: dq 1
+@end
+
+@obj macho64
+section .foo
+nop
+@end
+
+@obj macho64
+section .text foo
+nop
+@end
+
+@obj macho64
+section .text data
+nop
+@end
+
+@obj macho64
+section __TEXTTTTTTTTTTTTTTTTTT,__x
+nop
+@end
+
+@obj macho64
+section .data align=3
+db 1
+@end
+
+@obj macho64
+global f:function
+f: ret
+@end
+
+@obj macho64
+common c 8:4
+@end
+
+@obj macho64
+build_version foo, 1, 2
+@end
+
+@obj macho64
+build_version macos, 1
+@end
+
+@obj macho64
+no_dead_strip nosuch
+nop
+@end
+
+@obj macho64
+xx equ 5
+no_dead_strip xx
+@end
+
 # ---------------------------------------------------------------------------
 # Macros, %rep and the conditionals (nasm's preprocessor)
 # ---------------------------------------------------------------------------
@@ -2271,6 +2626,82 @@ BITS 64
 @end
 
 @obj elf64+dwarf
+section .text
+global gg_function_3
+extern gg_function_4
+gg_function_3:
+%line 12+0 main.goose
+	push	rbx
+	mov	ebx, edi
+%line 13+0 main.goose
+	call	gg_function_4
+.L1:
+%line 7+0 lib/util.goose
+	add	eax, ebx
+%line 14+0 main.goose
+	pop	rbx
+	ret
+@end
+
+# The same as Mach-O objects for x86-64: nasm's DWARF for Mach-O (version 2,
+# in __DWARF sections, the files' directories, no relocations).
+@obj macho64+dwarf
+section .text
+f:
+    push rbx
+    mov eax, 1
+    pop rbx
+    ret
+section .data
+x: dd 5
+@end
+
+@obj macho64+dwarf
+section .text
+%macro m 0
+    inc eax
+    inc ebx
+%endmacro
+    m
+    nop
+    m
+%rep 3
+    dec eax
+%endrep
+    ret
+@end
+
+@obj macho64+dwarf
+section .text
+  nop
+%line 100+2 foo.c
+  nop
+  nop
+%line 50 "src/bar.c"
+  nop
+%line 7-1
+  nop
+  nop
+@end
+
+@obj macho64+dwarf
+section .text
+  db 1, 2, 3
+  nop
+section __TEXT,__text2 mixed
+  ret
+section .text
+  ret
+section __TEXT,__text2
+  int3
+@end
+
+@obj macho64+dwarf
+section .data
+  dd 1
+@end
+
+@obj macho64+dwarf
 section .text
 global gg_function_3
 extern gg_function_4

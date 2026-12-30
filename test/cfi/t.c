@@ -1,6 +1,8 @@
 /* Unwinding through goose-asm --cfi's .eh_frame: each callback walks the
-   stack with glibc's backtrace() (libgcc's unwinder) and checks that the
-   asm function that called it, if it should be there, and main are on it. */
+   stack with glibc's backtrace() (libgcc's unwinder), or on macOS with
+   _Unwind_Backtrace (LLVM's libunwind: macOS's backtrace() follows frame
+   pointers, which the asm functions do not keep), and checks that the asm
+   function that called it, if it should be there, and main are on it. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <execinfo.h>
@@ -8,6 +10,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __APPLE__
+#include <unwind.h>
+static void **trace_ra;
+static int trace_n, trace_max;
+static _Unwind_Reason_Code trace_one(struct _Unwind_Context *ctx, void *arg) {
+    (void)arg;
+    if (trace_n < trace_max) trace_ra[trace_n++] = (void *)_Unwind_GetIP(ctx);
+    return _URC_NO_REASON;
+}
+static int backtrace_unwind(void **ra, int max) {
+    trace_ra = ra;
+    trace_n = 0;
+    trace_max = max;
+    _Unwind_Backtrace(trace_one, NULL);
+    return trace_n;
+}
+#define backtrace backtrace_unwind
+#endif
 
 long gg_framed(long, long);
 long gg_leaf_tail(long);

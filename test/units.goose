@@ -513,6 +513,104 @@ fn test_cfi() {
     check(asm::str_contains(berr, "--cfi"), str("cfi: refused for -f bin: ", berr));
 }
 
+// macho_sec finds a Mach-O object's section by its segment's and its own
+// name: its offset in the file, its size and its number (0 for none).
+fn macho_sec(img: const u8[:], seg: const u8[:], sect: const u8[:]) -> i64, i64, i64 {
+    fn u(at: i64, n: i64) -> i64 {
+        var v: i64 = 0;
+        for k in n { v |= (img[at + k] as i64) << (8 * k); }
+        return v;
+    }
+    fn name16(at: i64, want: const u8[:]) -> bool {
+        for k in 16 {
+            let c = img[at + k];
+            if k < want.len { if c != want[k] { return false; } }
+            else if c != 0 { return false; }
+        }
+        return true;
+    }
+    var at = 32;
+    for c in u(16, 4) {
+        if u(at, 4) == 0x19 {
+            for i in u(at + 64, 4) {
+                let h = at + 72 + 80 * i;
+                if name16(h, sect) && name16(h + 16, seg) { return u(h + 48, 4), u(h + 40, 8), i + 1; }
+            }
+        }
+        at += u(at + 4, 4);
+    }
+    return 0, 0, 0;
+}
+
+// test_macho_cfi: --cfi in a Mach-O object: __TEXT,__eh_frame with LLVM's
+// CIE for Mach-O (pc-relative 8-byte addresses), an FDE for each piece of a
+// function between the symbols in it (the linker gives each symbol its own
+// unwind entry), each starting with the rules in force there, and no
+// relocations; with no function it can follow, the object without --cfi.
+fn test_macho_cfi() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no file"; }
+    let src = str("section .text\nglobal f\nglobal leaf\nextern g\nextern h\nf:\n\tpush\trbx\n\tpush\tr12\n\tsub\trsp, 8\n",
+                  "\tmov\trbx, rdi\n\tcall\tg\n.Lret:\n\tadd\trsp, 8\n\tpop\tr12\n\tpop\trbx\n\tret\n.Lbounds:\n\tcall\th\n",
+                  "leaf:\n\tlea\teax, [rdi+rsi]\n\tret\n");
+    // The CIE; f from its start to .Lret, from .Lret to .Lbounds (the rules
+    // at .Lret first), from .Lbounds (the body's rules); leaf.
+    let want = str("1400000000000000017a520001781001100c070890010000",
+                   "240000001c000000c0ffffffffffffff0f0000000000000000410e108302420e188c03440e200000",
+                   "2400000044000000a7ffffffffffffff0800000000000000000e2083028c03440e18420e10410e08",
+                   "1c0000006c00000087ffffffffffffff0500000000000000000e2083028c0300",
+                   "1c0000008c0000006cffffffffffffff04000000000000000000000000000000");
+    var l = asm::Listing { .. };
+    let oc = asm::Options { file_name: "c.asm", format: "macho64", cfi: true, .. };
+    let err = asm::assemble_file(l, src, oc, no_files);
+    let eo, en, ei = macho_sec(l.bytes, "__TEXT", "__eh_frame");
+    check(err.len == 0 && ei > 0 && hex_of(l.bytes[eo..eo + en]) == want && l.cfi_why.len == 0,
+          str("macho cfi: __eh_frame ", err, l.cfi_why, " ", if ei > 0 { hex_of(l.bytes[eo..eo + en]) } else { str("none") }));
+    var b = asm::Listing { .. };
+    let ob = asm::Options { file_name: "r.asm", format: "macho64", .. };
+    var a = asm::Listing { .. };
+    let none = "section .text\nglobal f\nf: push rbx\npush rax\npop rax\npop rbx\nret\n";
+    let aerr = asm::assemble_file(a, none, oc, no_files);
+    let berr = asm::assemble_file(b, none, ob, no_files);
+    check(aerr.len == 0 && berr.len == 0 && asm::str_contains(a.cfi_why, "changes rsp") && a.bytes == b.bytes,
+          str("macho cfi: a function it cannot follow has none, the object without --cfi: ", a.cfi_why));
+}
+
+// test_macho: a Mach-O object through the library: the header, the load
+// commands (LC_BUILD_VERSION when asked for, the segment, LC_SYMTAB), the
+// default section there when unused, and nasm's refusals.
+fn test_macho() {
+    fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no file"; }
+    fn u(img: const u8[:], at: i64, n: i64) -> i64 {
+        var v: i64 = 0;
+        for k in n { v |= (img[at + k] as i64) << (8 * k); }
+        return v;
+    }
+    var l = asm::Listing { .. };
+    let o = asm::Options { file_name: "m.asm", format: "macho64", .. };
+    let err = asm::assemble_file(l, "build_version macos, 11, 0\nsection .data\nx: dq x\n", o, no_files);
+    // MH_MAGIC_64, x86-64, MH_OBJECT, three commands: the build version
+    // (macOS 11.0), the segment with __text and __data, the symbol table.
+    let ok = err.len == 0 && u(l.bytes, 0, 4) == 0xFEEDFACF && u(l.bytes, 4, 4) == 0x01000007 && u(l.bytes, 12, 4) == 1 &&
+             u(l.bytes, 16, 4) == 3 && u(l.bytes, 32, 4) == 0x32 && u(l.bytes, 40, 4) == 1 && u(l.bytes, 44, 4) == 0xB0000 &&
+             u(l.bytes, 56, 4) == 0x19 && u(l.bytes, 56 + 64, 4) == 2;
+    let to, tn, ti = macho_sec(l.bytes, "__TEXT", "__text");
+    let dq, dn, di = macho_sec(l.bytes, "__DATA", "__data");
+    check(ok && ti == 1 && tn == 0 && di == 2 && dn == 8, str("macho: the header and load commands ", err));
+    let refused: const u8[:][4] = ["section .data\ndd x\nx: db 1\n", "section .foo\nnop\n", "global f:function\nf: ret\n",
+                                    "subsections_via_symbols\nnop\n"];
+    for src in refused {
+        var r = asm::Listing { .. };
+        let rerr = asm::assemble_file(r, src, o, no_files);
+        check(rerr.len > 0, str("macho: refused: ", asm::quoted(src)));
+    }
+    // The bracketless Mach-O directives are directives only in Mach-O: in
+    // an ELF object build_version is a label, as nasm makes it.
+    var e = asm::Listing { .. };
+    let oe = asm::Options { file_name: "e.asm", format: "elf64", .. };
+    let eerr = asm::assemble_file(e, "build_version\nnop\n", oe, no_files);
+    check(eerr.len == 0, str("macho: build_version is a label in ELF: ", eerr));
+}
+
 // test_elf_mangle: Options.mangle (the command's --gprefix and the rest)
 // comes before the source's directives, which cannot change it.
 fn test_elf_mangle() {
@@ -588,6 +686,8 @@ fn main() {
     test_line_ends();
     test_line_directive();
     test_cfi();
+    test_macho_cfi();
+    test_macho();
     test_vector_operands();
     test_system_operands();
     test_simd_encodings();

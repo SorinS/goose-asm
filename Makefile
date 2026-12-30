@@ -102,9 +102,9 @@ test-native: ## Build the tests with the C compiler (GOOSE_CC) and run them
 	done; exit $$fail
 
 .PHONY: difftest
-difftest: ## Against nasm: the differential tests, the coverage sweep, the whole corpus (NASM=path; REPORT=file)
+difftest: ## Against nasm: the differential tests, the coverage sweep, the whole corpus (NASM=path; REPORT=file; OBJECTS=1: the corpus and its objects only)
 	$(call echo,"Differential tests against nasm")
-	cd $(ROOT) && $(GOOSE) run test/difftest.goose -- $(if $(NASM),--nasm $(NASM)) $(if $(REPORT),--report $(REPORT))
+	cd $(ROOT) && $(GOOSE) run test/difftest.goose -- $(if $(NASM),--nasm $(NASM)) $(if $(REPORT),--report $(REPORT)) $(if $(OBJECTS),--objects)
 
 # ------------------------------------------------------------------------------
 # Speed
@@ -137,6 +137,14 @@ bench-lines: ## Time the single-line calls: assemble_mode, assemble_line, assemb
 example-elf: build ## Assemble, link (CC, LINKFLAGS) and run examples/elf: Linux x86-64
 	$(call echo,"examples/elf with $(CC) $(LINKFLAGS)")
 	@sh $(ROOT)/examples/elf/run.sh $(BIN)/goose-asm $(CC) $(LINKFLAGS)
+
+# The Mach-O examples (examples/macho): assembled with goose-asm -f macho64
+# --gprefix _ (and with -g, and with --cfi), linked with CC -arch x86_64 and
+# run: macOS, natively on an Intel Mac, under Rosetta on Apple silicon.
+.PHONY: example-macho
+example-macho: build ## Assemble, link (CC -arch x86_64) and run examples/macho: macOS (Intel, or Rosetta)
+	$(call echo,"examples/macho with $(CC) -arch x86_64")
+	@sh $(ROOT)/examples/macho/run.sh $(BIN)/goose-asm $(CC)
 
 # The Windows examples (examples/win): assembled with goose-asm -f win64 and
 # -f win32 and linked into PE executables with lld-link (LLD_LINK) against
@@ -191,6 +199,14 @@ bench-disasm: build ## The disassembler's speed against ndisasm (NDISASM=path, D
 unwind-cfi: build ## Unwind through --cfi's .eh_frame: backtrace(), C++ exceptions, gdb (x86-64 Linux; CC, CXX, GDB)
 	$(call echo,"Unwinding through --cfi's unwind information")
 	@cd $(ROOT) && sh test/cfi/run.sh $(BIN)/goose-asm build/cfi
+
+# The same programs as Mach-O objects (test/cfi/run-macho.sh), linked for
+# x86-64 on macOS: _Unwind_Backtrace and C++ exceptions through the asm
+# frames, by the __TEXT,__eh_frame --cfi writes.
+.PHONY: unwind-cfi-macho
+unwind-cfi-macho: build ## Unwind through --cfi's __TEXT,__eh_frame: _Unwind_Backtrace, C++ exceptions (macOS: Intel, or Rosetta; CC, CXX)
+	$(call echo,"Unwinding through --cfi's unwind information in Mach-O")
+	@cd $(ROOT) && sh test/cfi/run-macho.sh $(BIN)/goose-asm build/cfi-macho
 
 # ------------------------------------------------------------------------------
 # The regression baseline

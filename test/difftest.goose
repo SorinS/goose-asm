@@ -6,9 +6,11 @@
 // origin-0 program goose-asm assembles, against nasm, with each difference
 // in a report.
 //
-//     goose run test/difftest.goose [-- [--nasm PATH] [--report FILE]]
+//     goose run test/difftest.goose [-- [--nasm PATH] [--report FILE] [--objects]]
 //
-// nasm is --nasm, else $NASM, else nasm on the PATH. Running nasm needs
+// --objects leaves out the differential tests' groups and the coverage
+// sweep: the corpus, its objects (ELF64, Mach-O, COFF) and DWARF only. nasm
+// is --nasm, else $NASM, else nasm on the PATH. Running nasm needs
 // goose-sys's processes, which the package itself does not use.
 
 import std;
@@ -1402,9 +1404,12 @@ fn test_corpus(fixture: const u8[:]) {
     test_obj_corpus(progs, "elf64");
     test_obj_corpus(progs, "win64");
     test_obj_corpus(progs32, "win32");
+    test_obj_corpus(progs, "macho64");
     test_obj_examples();
-    test_dwarf(progs);
-    test_line_forms();
+    test_dwarf(progs, "elf64");
+    test_dwarf(progs, "macho64");
+    test_line_forms("elf64");
+    test_line_forms("macho64");
 }
 
 // line_forms are the %line lines of Graken's corpus (its nasm-line
@@ -1440,13 +1445,14 @@ let line_progs: const u8[:][27] = [
     "bits 64\n%if 0\n%else\n%line abc\n%endif\nnop\n",
 ];
 
-// line_case assembles a program both ways, as an ELF64 object with DWARF
-// and a listing: true when both refuse it, or both take it with the same
-// object, listing and warnings; else the difference is in the report.
-fn line_case(text: const u8[:], dir: const u8[:]) -> bool {
+// line_case assembles a program both ways, as an object of a format (elf64,
+// macho64) with DWARF and a listing: true when both refuse it, or both take
+// it with the same object, listing and warnings; else the difference is in
+// the report.
+fn line_case(text: const u8[:], dir: const u8[:], fmt: const u8[:]) -> bool {
     fn no_files(name: const u8[:], t: u8[>..]&) -> u8[>..] { return "no files"; }
     var l = asm::Listing { .. };
-    let opts = asm::Options { file_name: "t.asm", format: "elf64", debug: "dwarf", debug_dir: dir, listing: true, .. };
+    let opts = asm::Options { file_name: "t.asm", format: fmt, debug: "dwarf", debug_dir: dir, listing: true, .. };
     let err = asm::assemble_file(l, text, opts, no_files);
     var gw: u8[>..] = [];
     for &w in l.warns { asm::warning_text(gw, l, w); }
@@ -1456,7 +1462,7 @@ fn line_case(text: const u8[:], dir: const u8[:]) -> bool {
     var c = process::Cmd { .. };
     c.path.append(nasm);
     c.dir.append(tmp);
-    process::args(c, ["nasm", "-f", "elf64", "-g", "-F", "dwarf", "-o", "out.o", "-l", "out.lst", "t.asm"]);
+    process::args(c, ["nasm", "-f", fmt, "-g", "-F", "dwarf", "-o", "out.o", "-l", "out.lst", "t.asm"]);
     c.stderr = process::STDOUT;
     var msgs: u8[>..] = [];
     var e: i64 = 0;
@@ -1470,7 +1476,7 @@ fn line_case(text: const u8[:], dir: const u8[:]) -> bool {
     var lt: u8[>..] = [];
     if err.len == 0 { asm::listing_text(lt, l); }
     if err.len == 0 && nok && l.bytes == nb && lt == nl && gw == msgs { return true; }
-    format(report, "LINE ", asm::quoted(text), "\n     goose-asm: ", if err.len > 0 { err[..] } else { "takes it" }, " ", gw,
+    format(report, "LINE ", fmt, " ", asm::quoted(text), "\n     goose-asm: ", if err.len > 0 { err[..] } else { "takes it" }, " ", gw,
            "\n     nasm: ", if nok { "takes it" } else { "refuses it" }, " ", msgs, "\n");
     if err.len == 0 && nok && l.bytes != nb { format(report, "     objects differ\n"); }
     if err.len == 0 && nok && lt != nl { format(report, "     listing\n", lt, "     nasm's\n", nl); }
@@ -1478,32 +1484,33 @@ fn line_case(text: const u8[:], dir: const u8[:]) -> bool {
 }
 
 // test_line_forms holds %line's forms (each after bits 64 and default rel,
-// two nops after it) and line_progs to nasm's: refused by both, or taken by
-// both with the same object (DWARF too), listing and warnings.
-fn test_line_forms() {
+// two nops after it) and line_progs to nasm's, as objects of a format:
+// refused by both, or taken by both with the same object (DWARF too),
+// listing and warnings.
+fn test_line_forms(fmt: const u8[:]) {
     var dir = sys::realpath(tmp);
     dir.push('/');
     var same = 0;
     for form in line_forms {
-        if line_case(str("bits 64\ndefault rel\n", form, "\nnop\nnop\n"), dir) { same++; }
+        if line_case(str("bits 64\ndefault rel\n", form, "\nnop\nnop\n"), dir, fmt) { same++; }
     }
-    print("ok   %line's forms (Graken's corpus and more): ", same, " of ", line_forms.len,
+    print("ok   %line's forms (Graken's corpus and more), ", fmt, ": ", same, " of ", line_forms.len,
           " as nasm's (refused by both, or the same object with DWARF, listing and warnings)");
-    format(report, "%line forms: ", same, " of ", line_forms.len, " as nasm's\n");
-    if nasm_major >= 3 && same < line_forms.len { fail(str("%line forms: ", line_forms.len - same, " differ from nasm's")); }
+    format(report, "%line forms, ", fmt, ": ", same, " of ", line_forms.len, " as nasm's\n");
+    if nasm_major >= 3 && same < line_forms.len { fail(str("%line forms, ", fmt, ": ", line_forms.len - same, " differ from nasm's")); }
     var psame = 0;
     for src in line_progs {
-        if line_case(src, dir) { psame++; }
+        if line_case(src, dir, fmt) { psame++; }
     }
-    print("ok   line ends (CR, CR LF, NUL, ^Z, a backslash before them) and %line in branches and bodies: ", psame, " of ",
-          line_progs.len, " programs as nasm's");
-    format(report, "line ends and %line programs: ", psame, " of ", line_progs.len, " as nasm's\n");
-    if nasm_major >= 3 && psame < line_progs.len { fail(str("line ends: ", line_progs.len - psame, " programs differ from nasm's")); }
+    print("ok   line ends (CR, CR LF, NUL, ^Z, a backslash before them) and %line in branches and bodies, ", fmt, ": ", psame,
+          " of ", line_progs.len, " programs as nasm's");
+    format(report, "line ends and %line programs, ", fmt, ": ", psame, " of ", line_progs.len, " as nasm's\n");
+    if nasm_major >= 3 && psame < line_progs.len { fail(str("line ends, ", fmt, ": ", line_progs.len - psame, " programs differ from nasm's")); }
 }
 
-// run_nasm_dwarf assembles text as t.asm with nasm -f elf64 -g -F dwarf:
+// run_nasm_dwarf assembles text as t.asm with nasm -f FORMAT -g -F dwarf:
 // the object, and false when nasm rejected it.
-fn run_nasm_dwarf(text: const u8[:], name: const u8[:]) -> u8[>..], bool {
+fn run_nasm_dwarf(text: const u8[:], name: const u8[:], fmt: const u8[:]) -> u8[>..], bool {
     var out: u8[>..] = [];
     delete_file(str(tmp, "/out.o"));
     if !write_file(str(tmp, "/", name), text) { abort("cannot write the input"); }
@@ -1511,7 +1518,7 @@ fn run_nasm_dwarf(text: const u8[:], name: const u8[:]) -> u8[>..], bool {
     c.path.append(nasm);
     c.dir.append(tmp);
     process::arg(c, "nasm");
-    process::args(c, ["-f", "elf64", "-g", "-F", "dwarf", "-o", "out.o", name]);
+    process::args(c, ["-f", fmt, "-g", "-F", "dwarf", "-o", "out.o", name]);
     c.stdout = process::NULL;
     c.stderr = process::NULL;
     var e: i64 = 0;
@@ -1547,13 +1554,14 @@ let dwarf_cases: const u8[:][14] = [
 ];
 
 // test_dwarf assembles each program of the corpus that goose-asm takes as
-// an ELF64 object with DWARF (nasm -g -F dwarf), and dwarf_cases, against
-// nasm: byte for byte (the compilation unit names the directory, as nasm's
-// does).
-fn test_dwarf(progs: const u8[:]) {
+// an object of a format (elf64, macho64) with DWARF (nasm -g -F dwarf), and
+// dwarf_cases, against nasm: byte for byte (the compilation unit names the
+// directory, as nasm's does).
+fn test_dwarf(progs: const u8[:], fmt: const u8[:]) {
     var n = 0;
     var same = 0;
     var nasm_refuses = 0;
+    var goose_refuses = 0;
     var seen = dictionary<const u8[:], bool> {};
     var dir = sys::realpath(tmp);
     dir.push('/');
@@ -1563,14 +1571,17 @@ fn test_dwarf(progs: const u8[:]) {
     }
     fn one(text: const u8[:]) {
         var l = asm::Listing { .. };
-        let opts = asm::Options { file_name: "t.asm", format: "elf64", debug: "dwarf", debug_dir: dir, .. };
+        let opts = asm::Options { file_name: "t.asm", format: fmt, debug: "dwarf", debug_dir: dir, .. };
         let err = asm::assemble_file(l, text, opts, resolve);
-        if err.len > 0 { return; }
-        let nb, nok = run_nasm_dwarf(text, "t.asm");
+        let nb, nok = run_nasm_dwarf(text, "t.asm", fmt);
+        if err.len > 0 {
+            if nok { goose_refuses++; format(report, "DWARF ", fmt, " MISS ", asm::quoted(text), "\n     goose-asm: ", err, "\n"); }
+            return;
+        }
         if !nok { nasm_refuses++; return; }
         n++;
         if l.bytes == nb { same++; }
-        else { format(report, "DWARF DIFF ", asm::quoted(text), "\n     got  ", hexs(l.bytes), "\n     nasm ", hexs(nb), "\n"); }
+        else { format(report, "DWARF ", fmt, " DIFF ", asm::quoted(text), "\n     got  ", hexs(l.bytes), "\n     nasm ", hexs(nb), "\n"); }
     }
     var start = 0;
     for c, i in progs {
@@ -1582,25 +1593,30 @@ fn test_dwarf(progs: const u8[:]) {
         one(text);
     }
     for t in dwarf_cases { one(unesc(t)); }
-    print("ok   corpus as elf64 objects with DWARF (-g -F dwarf): ", same, " of ", n, " identical to nasm's; nasm refuses ",
-          nasm_refuses);
-    format(report, "corpus with DWARF: ", same, " of ", n, " identical; nasm refuses ", nasm_refuses, "\n");
-    if nasm_major >= 3 && same < n { fail(str("corpus with DWARF: ", n - same, " objects differ from nasm's")); }
+    print("ok   corpus as ", fmt, " objects with DWARF (-g -F dwarf): ", same, " of ", n, " identical to nasm's; nasm refuses ",
+          nasm_refuses, ", goose-asm ", goose_refuses);
+    format(report, "corpus as ", fmt, " with DWARF: ", same, " of ", n, " identical; nasm refuses ", nasm_refuses, ", goose-asm ",
+           goose_refuses, "\n");
+    if nasm_major >= 3 && (same < n || goose_refuses > 0) {
+        fail(str("corpus as ", fmt, " with DWARF: ", n - same, " objects differ from nasm's, ", goose_refuses, " refused"));
+    }
 }
 
 // test_obj_examples assembles examples/elf (which make example-elf links
-// and runs on Linux) as ELF64 objects and examples/win (make example-win)
-// as win64 and win32 ones, by their names, against nasm: byte for byte.
+// and runs on Linux) as ELF64 objects, examples/macho (make example-macho)
+// as Mach-O ones and examples/win (make example-win) as win64 and win32
+// ones, by their names, against nasm: byte for byte.
 fn test_obj_examples() {
     var n = 0;
     var same = 0;
     fn no_files(name: const u8[:], text: u8[>..]&) -> u8[>..] { return "no files"; }
-    for dir in ["examples/elf", "examples/win"] {
+    for dir in ["examples/elf", "examples/macho", "examples/win"] {
         var names: u8[>..] = [];
         list_dir(dir, names);
         for nm in split(names, '\n') {
             if nm.len < 5 || nm[nm.len - 4..] != ".asm" { continue; }
-            let fmt: const u8[:] = if dir == "examples/elf" { "elf64" } else if find(nm, "32") >= 0 { "win32" } else { "win64" };
+            let fmt: const u8[:] = if dir == "examples/elf" { "elf64" } else if dir == "examples/macho" { "macho64" }
+                                   else if find(nm, "32") >= 0 { "win32" } else { "win64" };
             var src: u8[>..] = [];
             if !read_file(str(dir, "/", nm), src) { continue; }
             n++;
@@ -1612,7 +1628,7 @@ fn test_obj_examples() {
             else { format(report, "EXAMPLE ", dir, "/", nm, " differs: ", err, "\n"); }
         }
     }
-    print("ok   examples/elf and examples/win: ", same, " of ", n, " objects identical to nasm's");
+    print("ok   examples/elf, examples/macho and examples/win: ", same, " of ", n, " objects identical to nasm's");
     if nasm_major >= 3 && same < n { fail(str("examples: ", n - same, " differ from nasm's")); }
 }
 
@@ -1660,7 +1676,7 @@ fn test_obj_corpus(progs: const u8[:], fmt: const u8[:]) {
            ", goose-asm ", goose_refuses, "\n");
     // (goose-asm refuses a branch to a number with an 8-bit field in COFF,
     // where nasm writes the instruction without the field.)
-    if nasm_major >= 3 && (same < n || lists_same < n || (fmt == "elf64" && goose_refuses > 0)) {
+    if nasm_major >= 3 && (same < n || lists_same < n || ((fmt == "elf64" || fmt == "macho64") && goose_refuses > 0)) {
         fail(str("corpus as ", fmt, " objects: ", n - same, " objects and ", n - lists_same, " listings differ from nasm's"));
     }
 }
@@ -1699,6 +1715,7 @@ fn unesc(s: const u8[:]) -> u8[>..] {
 fn main() {
     var report_path: u8[>..] = [];
     var fixture:     u8[>..] = [];
+    var objects_only = false;
     fixture.append("test/fixtures/expected.txt");
     var k = 1;
     while k < arg_count() {
@@ -1707,7 +1724,8 @@ fn main() {
         if a == "--nasm" && k + 1 < arg_count() { k++; arg(k, nasm); }
         else if a == "--report" && k + 1 < arg_count() { k++; arg(k, report_path); }
         else if a == "--fixture" && k + 1 < arg_count() { k++; fixture.clear(); arg(k, fixture); }
-        else { print("usage: difftest [--nasm PATH] [--report FILE] [--fixture FILE]"); exit(2); }
+        else if a == "--objects" { objects_only = true; }
+        else { print("usage: difftest [--nasm PATH] [--report FILE] [--fixture FILE] [--objects]"); exit(2); }
         k++;
     }
     if nasm.len == 0 { env("NASM", nasm); }
@@ -1742,8 +1760,10 @@ fn main() {
     format(tmp, base, "/goose-asm-difftest-", random_seed() % 1000000000);
     if !make_dir(tmp) { abort(str("cannot make ", tmp)); }
 
-    test_go_lists();
-    test_coverage_sweep();
+    if !objects_only {
+        test_go_lists();
+        test_coverage_sweep();
+    }
     test_corpus(fixture);
 
     // Our own directory, and what is in it.
