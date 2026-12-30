@@ -1,6 +1,7 @@
 // Unwind information for --cfi: an ELF64 object's .eh_frame (and, with
-// -g, .debug_frame) for the functions whose stack use goose-asm can follow
-// from their instructions, and none for the others.
+// -g, .debug_frame), or a Mach-O object's __TEXT,__eh_frame, for the
+// functions whose stack use goose-asm can follow from their instructions,
+// and none for the others.
 //
 // A function is a global label in an executable section, up to the next
 // global label there or the section's end. Its instructions (goose-asm's
@@ -25,7 +26,10 @@
 // LLVM's (clang -c of the same .cfi directives gives the same bytes): the
 // CIE of every x86-64 object ("zR", pc-relative sdata4 addresses), FDEs
 // padded to 4 bytes in .eh_frame, to 8 in .debug_frame (whose CIE has
-// version 3, as nasm's DWARF is version 3).
+// version 3, as nasm's DWARF is version 3). In Mach-O, LLVM's too: the CIE
+// takes pc-relative 8-byte addresses, each FDE is padded to 8 bytes, and
+// its start is the distance to the function in the object, which needs no
+// relocation (the linker reads it against the object's sections).
 
 namespace asm;
 
@@ -314,11 +318,14 @@ fn cfi_analyze(fns: CfiFn[>..]&, ops: u8[>..]&, why: u8[>..]&, p: const Prog&, o
             return;
         }
     }
-    // The functions: the global labels of executable sections, in order.
+    // The functions: the global labels of executable sections (Mach-O's
+    // sections of instructions), in order.
     var starts: CfiStart[>..] = [];
     for &e, i in syms.entries {
         if e.kind != SYM_LABEL || e.global != GL_GLOBAL || e.seg < 0 || e.seg >= p.secs.len { continue; }
-        if p.secs[e.seg].flags & SHF_EXECINSTR == 0 || p.secs[e.seg].nobits { continue; }
+        let exec = if p.format == FMT_MACHO64 { p.secs[e.seg].mflags & S_ATTR_SOME_INSTRUCTIONS != 0 }
+                   else { p.secs[e.seg].flags & SHF_EXECINSTR != 0 };
+        if !exec || p.secs[e.seg].nobits { continue; }
         starts.push(CfiStart { seg: e.seg, off: e.off, entry: i });
     }
     sort(starts) { a, b => if a.seg != b.seg { a.seg < b.seg } else { a.off < b.off } };
@@ -416,6 +423,159 @@ fn cfi_eh_frame(out: u8[>..]&, rel: u8[>..]&, fns: const CfiFn[:], ops: const u8
         put32(out, body.len);
         out.append(body);
         put_rela(rel, at + 8, sym_of[f.seg], R_X86_64_PC32, f.start);
+    }
+}
+
+// A CfiRow is one rule of a CFA program, at a place (from the function's
+// start): the CFA's offset (reg -1), a saved register's slot (its factored
+// offset), remember_state (reg -2) or restore_state (reg -3).
+struct CfiRow { loc: i64 = 0, reg: i64 = 0, val: i64 = 0 }
+
+// A CfiState is the rules at a place: the CFA's offset, and the saved
+// registers' slots in the order they were saved (n of them; the callee-
+// saved registers are six).
+struct CfiState { cfa: i64 = 8, n: i64 = 0, regs: i64[8] = [0; 8], vals: i64[8] = [0; 8] }
+
+// cfi_rows reads a CFA program cfi_function wrote into its rules.
+fn cfi_rows(rows: CfiRow[>..]&, ops: const u8[:]) {
+    var loc: i64 = 0;
+    var i = 0;
+    fn uleb() -> i64 {
+        var v: i64 = 0;
+        var sh: i64 = 0;
+        while i < ops.len {
+            let b = ops[i];
+            i++;
+            v |= ((b & 127) as i64) << sh;
+            sh += 7;
+            if b & 128 == 0 { break; }
+        }
+        return v;
+    }
+    while i < ops.len {
+        let op = ops[i];
+        i++;
+        if op & 0xC0 == DW_CFA_ADVANCE_LOC { loc += op & 0x3F; }
+        else if op & 0xC0 == DW_CFA_OFFSET { rows.push(CfiRow { loc: loc, reg: op & 0x3F, val: uleb() }); }
+        else if op == DW_CFA_ADVANCE_LOC1 { loc += ops[i]; i++; }
+        else if op == DW_CFA_ADVANCE_LOC2 { loc += ops[i] + ((ops[i + 1] as i64) << 8); i += 2; }
+        else if op == DW_CFA_ADVANCE_LOC4 {
+            loc += ops[i] + ((ops[i + 1] as i64) << 8) + ((ops[i + 2] as i64) << 16) + ((ops[i + 3] as i64) << 24);
+            i += 4;
+        }
+        else if op == DW_CFA_DEF_CFA_OFFSET { rows.push(CfiRow { loc: loc, reg: -1, val: uleb() }); }
+        else if op == DW_CFA_REMEMBER_STATE { rows.push(CfiRow { loc: loc, reg: -2 }); }
+        else if op == DW_CFA_RESTORE_STATE { rows.push(CfiRow { loc: loc, reg: -3 }); }
+        // (cfi_function writes no other op; a padding nop ends the program.)
+        else { break; }
+    }
+}
+
+// cfi_apply applies a rule to a state, with the remembered states.
+fn cfi_apply(st: CfiState&, stack: CfiState[>..]&, r: const CfiRow&) {
+    if r.reg == -1 { st.cfa = r.val; }
+    else if r.reg == -2 { stack.push(st); }
+    else if r.reg == -3 { if stack.len > 0 { st = stack[stack.len - 1]; stack.pop(); } }
+    else {
+        for j in st.n { if st.regs[j] == r.reg { st.vals[j] = r.val; return; } }
+        if st.n < 8 {
+            st.regs[st.n] = r.reg;
+            st.vals[st.n] = r.val;
+            st.n++;
+        }
+    }
+}
+
+// cfi_set writes the rules that take a state from, to to.
+fn cfi_set(ops: u8[>..]&, from: const CfiState&, to: const CfiState&) {
+    if to.cfa != from.cfa { cfi_def_offset(ops, to.cfa); }
+    for j in to.n {
+        var same = false;
+        for k in from.n { if from.regs[k] == to.regs[j] && from.vals[k] == to.vals[j] { same = true; } }
+        if same { continue; }
+        ops.push((DW_CFA_OFFSET | to.regs[j]) as! u8);
+        put_uleb(ops, to.vals[j]);
+    }
+}
+
+// cfi_split cuts a function's CFA program at places inside it (splits,
+// from the function's start, in order), for a linker that gives each
+// symbol of a section its own unwind entry: an FDE for each piece, whose
+// program first sets the rules in force where the piece starts (the
+// remembered states among them), then goes on as the function's.
+fn cfi_split(out: CfiFn[>..]&, out_ops: u8[>..]&, f: const CfiFn&, ops: const u8[:], splits: const i64[:]) {
+    var rows: CfiRow[>..] = [];
+    cfi_rows(rows, ops[f.ops_at..f.ops_end]);
+    var cuts: i64[>..] = [];
+    cuts.push(0);
+    for x in splits { if x > cuts[cuts.len - 1] && x < f.end - f.start { cuts.push(x); } }
+    for c, ci in cuts {
+        let a = c;
+        let b = if ci + 1 < cuts.len { cuts[ci + 1] } else { f.end - f.start };
+        let o0 = out_ops.len;
+        // The rules in force at a, and the states remembered then that a
+        // restore_state in the piece takes back.
+        var st = CfiState { .. };
+        var stack: CfiState[>..] = [];
+        var k = 0;
+        if a > 0 {
+            while k < rows.len && rows[k].loc <= a {
+                cfi_apply(st, stack, rows[k]);
+                k++;
+            }
+            var depth = 0;
+            var need = 0;
+            for j in k..rows.len {
+                if rows[j].loc >= b { break; }
+                if rows[j].reg == -2 { depth++; }
+                else if rows[j].reg == -3 { if depth > 0 { depth--; } else { need++; } }
+            }
+            var prev = CfiState { .. };
+            for m in stack.len - min(need, stack.len)..stack.len {
+                cfi_set(out_ops, prev, stack[m]);
+                out_ops.push(DW_CFA_REMEMBER_STATE);
+                prev = stack[m];
+            }
+            cfi_set(out_ops, prev, st);
+        }
+        var loc = a;
+        while k < rows.len && rows[k].loc < b {
+            let r = rows[k];
+            k++;
+            cfi_advance(out_ops, loc, r.loc);
+            if r.reg == -1 { cfi_def_offset(out_ops, r.val); }
+            else if r.reg == -2 { out_ops.push(DW_CFA_REMEMBER_STATE); }
+            else if r.reg == -3 { out_ops.push(DW_CFA_RESTORE_STATE); }
+            else {
+                out_ops.push((DW_CFA_OFFSET | r.reg) as! u8);
+                put_uleb(out_ops, r.val);
+            }
+        }
+        out.push(CfiFn { seg: f.seg, start: f.start + a, end: f.start + b, ops_at: o0, ops_end: out_ops.len });
+    }
+}
+
+// cfi_eh_frame_macho writes a Mach-O object's __TEXT,__eh_frame for the
+// functions, at the address eh_addr in the object, the program's sections
+// at the addresses sec_addr: each FDE's start is the distance from its
+// field to its function.
+fn cfi_eh_frame_macho(out: u8[>..]&, fns: const CfiFn[:], ops: const u8[:], sec_addr: const i64[:], eh_addr: i64) {
+    // The CIE: "zR", code alignment 1, data alignment -8, the return
+    // address in register 16, addresses pc-relative and 8 bytes; the CFA
+    // rsp+8, the return address at CFA-8.
+    let cie: u8[24] = [0x14, 0, 0, 0, 0, 0, 0, 0, 1, 'z', 'R', 0, 1, 0x78, 16, 1, 0x10, 0x0c, 7, 8, 0x90, 1, 0, 0];
+    out.append(cie);
+    for &f in fns {
+        let at = out.len;
+        var body: u8[>..] = [];
+        put32(body, at + 4);             // to the CIE
+        put64(body, sec_addr[f.seg] + f.start - (eh_addr + at + 8));
+        put64(body, f.end - f.start);
+        body.push(0);                    // no augmentation data
+        body.append(ops[f.ops_at..f.ops_end]);
+        while (body.len + 4) % 8 != 0 { body.push(0); }
+        put32(out, body.len);
+        out.append(body);
     }
 }
 

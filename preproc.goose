@@ -366,7 +366,9 @@ fn pp_warn(p: const Pre&, r: PreprocessResult&, org: const SourceLine&, text: co
 
 // pragma_line is the assembler's directive a %pragma stands for: the
 // symbol prefixes and suffixes, for the output (or its format by name),
-// "[gprefix _]"; else "" (nothing).
+// "[gprefix _]"; Mach-O's subsections_via_symbols, no_dead_strip and
+// build_version, for the output, macho or macho64 in a Mach-O object; else
+// "" (nothing).
 fn pragma_line(p: const Pre&, rest0: const u8[:]) -> u8[>..] {
     let rest = trim_space(rest0);
     var i = 0;
@@ -376,12 +378,42 @@ fn pragma_line(p: const Pre&, rest0: const u8[:]) -> u8[>..] {
     var j = 0;
     while j < after.len && after[j] != ' ' && after[j] != '\t' { j++; }
     let dir = after[..j];
-    let ok_fac = equal_fold(fac, "output") || equal_fold(fac, p.format) || (p.format == "elf64" && equal_fold(fac, "elf"));
+    let macho = p.format == "macho64";
+    let ok_fac = equal_fold(fac, "output") || equal_fold(fac, p.format) || (p.format == "elf64" && equal_fold(fac, "elf")) ||
+                 (macho && equal_fold(fac, "macho"));
     let mangle = equal_fold(dir, "prefix") || equal_fold(dir, "gprefix") || equal_fold(dir, "suffix") ||
                  equal_fold(dir, "gsuffix") || equal_fold(dir, "postfix") || equal_fold(dir, "gpostfix") ||
                  equal_fold(dir, "lprefix") || equal_fold(dir, "lsuffix") || equal_fold(dir, "lpostfix");
-    if !ok_fac || !mangle { return str(""); }
-    return str("[", dir, " ", trim_space(after[j..]), "]");
+    let mdir = macho && (equal_fold(dir, "subsections_via_symbols") || equal_fold(dir, "no_dead_strip") || dir == "build_version");
+    if !ok_fac || (!mangle && !mdir) { return str(""); }
+    let arg = trim_space(after[j..]);
+    if arg.len == 0 { return str("[", dir, "]"); }
+    return str("[", dir, " ", arg, "]");
+}
+
+// macho_listed_call adds to the listing what nasm lists of a call of
+// build_version, Mach-O's one standard macro not .nolist: its line, a
+// level down, as nasm keeps it (line 0, as the standard macros have none).
+fn macho_listed_call(p: Pre&, r: PreprocessResult&, line: const u8[:], org: const SourceLine&) {
+    if p.silent || p.format != "macho64" { return; }
+    var i = 0;
+    while i < line.len && (line[i] == ' ' || line[i] == '\t') { i++; }
+    var e = i;
+    while e < line.len && is_id_char(line[e]) { e++; }
+    if e - i != 13 || !equal_fold(line[i..e], "build_version") { return; }
+    var params: const u8[:][>..] = [];
+    mmac_params(strip_pp_comment(line[e..]), params, -1);
+    if params.len < 3 { return; }
+    var level = org.depth + 1;
+    for &s in p.src {
+        if s.kind == SRC_FILE { continue; }
+        if s.nolist { return; }
+        level++;
+    }
+    let at = r.event_text.len;
+    r.event_text.append("%pragma __?OUTPUT_FORMAT?__ %? %1,%2,%3");
+    r.events.push(ListEvent { lineno: 0, level: level, text_at: at, text_end: r.event_text.len });
+    p.event = r.events.len - 1;
 }
 
 // check_open_quote warns of a string a line does not close, as nasm's
@@ -1708,6 +1740,7 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
     }
     track_bits(p, out);
     put(p, r, out, org);
+    macho_listed_call(p, r, out, org);
     return true;
 }
 
@@ -1718,7 +1751,7 @@ fn process_line<R>(p: Pre&, r: PreprocessResult&, raw: const u8[:], org: const S
 // every one).
 struct StdMac { name: const u8[:], min: i64, max: i64, pushes: i64, format: const u8[:] = "" }
 
-let std_macros: const StdMac[32] = [
+let std_macros: const StdMac[35] = [
     StdMac { "section", 1, -1, 0 }, StdMac { "segment", 1, -1, 0 }, StdMac { "sectalign", 1, -1, 0 },
     StdMac { "absolute", 1, -1, 0 }, StdMac { "struc", 1, 2, 1 }, StdMac { "endstruc", 0, 0, 0 },
     StdMac { "istruc", 1, 1, 1 }, StdMac { "at", 1, -1, 0 }, StdMac { "iend", 0, 0, 0 },
@@ -1730,6 +1763,8 @@ let std_macros: const StdMac[32] = [
     StdMac { "useabs", 0, 0, 0 }, StdMac { "usebnd", 0, 0, 0 }, StdMac { "usenobnd", 0, 0, 0 },
     StdMac { "incbin", 1, -1, 0 }, StdMac { "org", 1, -1, 0, "bin" }, StdMac { "osabi", 1, -1, 0, "elf64" },
     StdMac { "export", 1, -1, 0, "win" }, StdMac { "safeseh", 1, 1, 0, "win" },
+    StdMac { "subsections_via_symbols", 0, 0, 0, "macho64" }, StdMac { "no_dead_strip", 1, -1, 0, "macho64" },
+    StdMac { "build_version", 3, -1, 0, "macho64" },
 ];
 
 // sync_unique counts the standard macro calls in the lines emitted since it
@@ -1829,7 +1864,7 @@ fn count_call(p: Pre&, m: i64, rest: const u8[:]) {
 // macros' names that start with it (bit n for length n), and std_pairs
 // their first two letters (bit 26a+b), so that most words are turned away
 // at once.
-var std_lens: u16[26];
+var std_lens: u32[26];
 var std_pairs: u64[11];
 var std_ready: bool = false;
 
@@ -1838,7 +1873,7 @@ fn std_init() {
     for &s in std_macros {
         let a = (lower_byte(s.name[0]) - 'a') as i64;
         let b = (lower_byte(s.name[1]) - 'a') as i64;
-        std_lens[a] |= (1 << s.name.len) as! u16;
+        std_lens[a] |= (1 << s.name.len) as! u32;
         let k = a * 26 + b;
         std_pairs[k >> 6] |= (1 as u64) << ((k & 63) as! u64);
     }
@@ -1854,7 +1889,7 @@ fn std_pair(c0: u8, c1: u8) -> bool {
 }
 
 fn std_macro_of(name: const u8[:]) -> i64 {
-    if name.len < 2 || name.len > 9 { return -1; }
+    if name.len < 2 || name.len > 23 { return -1; }
     std_init();
     let c = lower_byte(name[0]);
     if c < 'a' || c > 'z' || (std_lens[c - 'a'] >> name.len) & 1 == 0 { return -1; }

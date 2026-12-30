@@ -37,6 +37,7 @@ import dwarf;
 import cfi;
 import disasm;
 import coff;
+import macho;
 
 // insns_dat is the vendored insns.dat, whole, embedded when the program is
 // compiled.

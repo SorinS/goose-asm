@@ -205,9 +205,12 @@ struct Options {
     // end).
     debug:     const u8[:] = "",
     debug_dir: const u8[:] = "",
+    // The input's name in its real path, which a Mach-O object's DWARF
+    // names (nasm's): "" for the base name of file_name.
+    debug_base: const u8[:] = "",
     // Unwind information (--cfi): .eh_frame (and .debug_frame with debug)
     // for the functions whose stack use cfi.goose can follow; an ELF64
-    // object's only.
+    // object's, and a Mach-O one's __TEXT,__eh_frame.
     cfi:       bool        = false,
 }
 
@@ -224,7 +227,8 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
         l.err_msg.append(pre.err_msg);
         return str("asm: ", perr);
     }
-    var p = Prog { format: fmt, wrt_names: if fmt == FMT_ELF64 { 1 } else if fmt == FMT_WIN64 { 64 } else if fmt == FMT_WIN32 { 32 } else { 0 }, .. };
+    var p = Prog { format: fmt, wrt_names: if fmt == FMT_ELF64 { 1 } else if fmt == FMT_WIN64 { 64 } else if fmt == FMT_WIN32 { 32 }
+                                           else if fmt == FMT_MACHO64 { 2 } else { 0 }, .. };
     for m, k in opts.mangle {
         if m.len > 0 { set_mangle(p, k, m); }
     }
@@ -240,13 +244,19 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
         }
         return err;
     }
-    if opts.debug.len > 0 && !(opts.debug == "dwarf" && fmt == FMT_ELF64) {
+    if opts.debug.len > 0 && !(opts.debug == "dwarf" && (fmt == FMT_ELF64 || fmt == FMT_MACHO64)) {
         return str("asm: debug format ", quoted(opts.debug), " is not supported for output format ", quoted(opts.format));
     }
-    if opts.cfi && fmt != FMT_ELF64 { return str("asm: unwind information (--cfi) is for output format \"elf64\", not ", quoted(opts.format)); }
+    if opts.cfi && fmt != FMT_ELF64 && fmt != FMT_MACHO64 {
+        return str("asm: unwind information (--cfi) is for output formats \"elf64\" and \"macho64\", not ", quoted(opts.format));
+    }
     if fmt == FMT_ELF64 {
         let eerr = elf_object(p, o, syms, opts.file_name, pre, opts.debug == "dwarf", opts.debug_dir, opts.cfi, l.cfi_why);
         if eerr.len > 0 { return eerr; }
+    } else if fmt == FMT_MACHO64 {
+        let merr = macho_object(p, o, syms, opts.file_name, pre, opts.debug == "dwarf", opts.debug_dir, opts.debug_base,
+                                opts.cfi, l.cfi_why);
+        if merr.len > 0 { return merr; }
     } else if fmt == FMT_WIN64 || fmt == FMT_WIN32 {
         let cerr = coff_object(p, o, syms, if opts.reproducible { "" } else { opts.file_name },
                                if opts.reproducible { 0 } else { opts.timestamp });
@@ -256,12 +266,14 @@ fn assemble_file<R>(l: Listing&, src: const u8[:], opts: const Options&) -> u8[>
     return "";
 }
 
-// format_of is the output format a name names (bin, elf64), -1 for none.
+// format_of is the output format a name names (bin, elf64, win64, win32,
+// macho64), -1 for none.
 fn format_of(name: const u8[:]) -> i64 {
     if name.len == 0 || name == "bin" { return FMT_BIN; }
     if name == "elf64" { return FMT_ELF64; }
     if name == "win64" { return FMT_WIN64; }
     if name == "win32" { return FMT_WIN32; }
+    if name == "macho64" { return FMT_MACHO64; }
     return -1;
 }
 
@@ -473,10 +485,15 @@ let D_USE64 = 28;
 let D_MANGLE = 29;     // gprefix and the rest (mangle_kind)
 let D_EXPORT = 30;     // win32, win64
 let D_SAFESEH = 31;    // win32
+let D_SUBSECTIONS = 32;   // Mach-O's subsections_via_symbols
+let D_NO_DEAD_STRIP = 33; // Mach-O's no_dead_strip
+let D_BUILD_VERSION = 34; // Mach-O's build_version
 
-struct DirName { word: const u8[:], d: i64 }
+// A DirName is a directive's word; macho, one of Mach-O's standard macros,
+// a directive without brackets only in a Mach-O object.
+struct DirName { word: const u8[:], d: i64, macho: bool = false }
 
-let directive_names: const DirName[40] = [
+let directive_names: const DirName[43] = [
     DirName { "section", D_SECTION }, DirName { "segment", D_SECTION }, DirName { "absolute", D_ABSOLUTE },
     DirName { "bits", D_BITS }, DirName { "default", D_DEFAULT }, DirName { "global", D_GLOBAL },
     DirName { "extern", D_EXTERN }, DirName { "common", D_COMMON }, DirName { "required", D_REQUIRED },
@@ -490,6 +507,8 @@ let directive_names: const DirName[40] = [
     DirName { "gsuffix", D_MANGLE }, DirName { "postfix", D_MANGLE }, DirName { "gpostfix", D_MANGLE },
     DirName { "lprefix", D_MANGLE }, DirName { "lsuffix", D_MANGLE }, DirName { "lpostfix", D_MANGLE },
     DirName { "export", D_EXPORT }, DirName { "safeseh", D_SAFESEH },
+    DirName { "subsections_via_symbols", D_SUBSECTIONS, true }, DirName { "no_dead_strip", D_NO_DEAD_STRIP, true },
+    DirName { "build_version", D_BUILD_VERSION, true },
 ];
 
 // The names an object's symbols get around them (nasm's mangle_strings):
@@ -585,6 +604,10 @@ root struct Prog {
     drectve:   i64         = -1,    // their .drectve section
     safeseh:   u8[>..]     = [],    // win32: the safeseh directives' names this pass, each ended by a NUL
     sxdata:    i64         = -1,    // their .sxdata section
+    no_strip:  u8[>..]     = [],    // Mach-O: the no_dead_strip directives' names this pass, each ended by a NUL
+    bv_platform: i64       = 0,     // Mach-O: the build_version directive's platform (0 for none), minimum OS and SDK
+    bv_minos:  i64         = 0,
+    bv_sdk:    i64         = 0,
     in_abs:    bool        = false, // in [absolute] space (a struc)
     abs_seg:   i64         = NO_SEG,
     abs_off:   i64         = 0,
@@ -608,6 +631,14 @@ root struct Out {
 // any word in brackets, "[section .data]"): the directive and its
 // argument, or 0.
 fn directive_of(s0: const u8[:]) -> i64, const u8[:] {
+    let d, arg = directive_in(s0, false);
+    return d, arg;
+}
+
+// directive_in is directive_of for an output format: a Mach-O directive
+// (one of its standard macros, which nasm defines for Mach-O alone) is one
+// without brackets only where macho says so.
+fn directive_in(s0: const u8[:], macho: bool) -> i64, const u8[:] {
     var s = s0;
     var bracket = false;
     if s.len > 0 && s[0] == '[' {
@@ -626,6 +657,7 @@ fn directive_of(s0: const u8[:]) -> i64, const u8[:] {
     let c = lower_byte(w[0]);
     for &d in directive_names {
         if d.word.len == w.len && d.word[0] == c && equal_fold(d.word, w) {
+            if d.macho && !macho && !bracket { return 0, ""; }
             // "at", "align" and the rest of the macro-like words take
             // operands; a bare word that is also a label in a program is not
             // one of them.
@@ -675,23 +707,29 @@ fn strip_comment(s: const u8[:]) -> const u8[:] {
 fn parse_stmts(p: Prog&, text: const u8[:]) {
     var ln = 0;
     var start = 0;
+    let macho = p.format == FMT_MACHO64;
     while start <= text.len {
         var end = start;
         while end < text.len && text[end] != '\n' { end++; }
         let raw = text[start..end];
         start = end + 1;
-        p.stmts.push(parse_stmt(raw, ln));
+        p.stmts.push(parse_stmt_in(raw, ln, macho));
         ln++;
     }
 }
 
 // parse_stmt classifies one line.
-fn parse_stmt(raw: const u8[:], ln: i64) -> Stmt {
+fn parse_stmt(raw: const u8[:], ln: i64) -> Stmt { parse_stmt_in(raw, ln, false) }
+
+// parse_stmt_in classifies one line of a program for an output format:
+// macho, whether Mach-O's standard macros (no_dead_strip and the rest) are
+// directives without brackets.
+fn parse_stmt_in(raw: const u8[:], ln: i64, macho: bool) -> Stmt {
     var st = Stmt { line: ln, .. };
     let s = trim_space(strip_comment(raw));
     st.text = s;
     if s.len == 0 { return st; }
-    let d, arg = directive_of(s);
+    let d, arg = directive_in(s, macho);
     if d != 0 && d != D_ALIGN && d != D_ALIGNB && d != D_AT {
         st.kind = ST_DIR;
         st.dir = d;
@@ -727,7 +765,7 @@ fn parse_stmt(raw: const u8[:], ln: i64) -> Stmt {
         st.body = trim_space(body[3..]);
         return st;
     }
-    let d2, arg2 = directive_of(body);
+    let d2, arg2 = directive_in(body, macho);
     if d2 == D_ALIGN || d2 == D_ALIGNB || d2 == D_AT {
         st.kind = ST_DIR;
         st.dir = d2;
@@ -783,8 +821,8 @@ fn assemble_prog<R>(p: Prog&, o: Out&, syms: SymTab&, text: const u8[:], origin:
     p.base = origin;
     p.mode = mode;
     parse_stmts(p, text);
-    // The default section, .text, first.
-    new_section(p, ".text");
+    // The default section, .text, first (Mach-O's __TEXT,__text).
+    new_section(p, if p.format == FMT_MACHO64 { "__TEXT,__text" } else { ".text" });
     // The externs (each a segment of its own), commons and globals.
     for &st, k in p.stmts {
         if st.kind != ST_DIR { continue; }
@@ -913,6 +951,7 @@ fn run_pass<R>(p: Prog&, o: Out&, syms: SymTab&, pass: i64, critical: bool) -> b
     p.reldef = false;
     p.warned_abs = false;
     p.safeseh.clear();
+    p.no_strip.clear();
     p.warns.clear();
     p.warn_text.clear();
     p.sectalign_off = false;
@@ -1137,7 +1176,7 @@ fn warn(p: Prog&, k: i64, text: const u8[:], pos: i64) {
 // output format's words.
 fn warn_zeroing(p: Prog&, pos: i64) {
     let name = p.secs[p.cur_sec].name;
-    if p.format == FMT_BIN { note_warn(str("uninitialized space declared in ", name, " section: zeroing [-w+zeroing]"), pos); }
+    if p.format == FMT_BIN || p.format == FMT_MACHO64 { note_warn(str("uninitialized space declared in ", name, " section: zeroing [-w+zeroing]"), pos); }
     else if p.format == FMT_ELF64 { note_warn(str("uninitialized space declared in non-BSS section `", name, "': zeroing [-w+zeroing]"), pos); }
     else { note_warn(str("uninitialised space declared in non-BSS section `", name, "': zeroing [-w+zeroing]"), pos); }
 }
@@ -1306,6 +1345,9 @@ fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         p.exports.push(0);
         return "";
     }
+    if d == D_SUBSECTIONS || d == D_NO_DEAD_STRIP || d == D_BUILD_VERSION {
+        return macho_directive(p, st, d);
+    }
     if d == D_OSABI {
         if p.format == FMT_BIN { return str("asm ", quoted(st.text), ": unrecognized directive [osabi]"); }
         let a = trim_space(arg);
@@ -1411,6 +1453,109 @@ fn run_directive<R>(p: Prog&, o: Out&, syms: SymTab&, st: Stmt&) -> u8[>..] {
         p.istruc_k = -1;
         return "";
     }
+    return "";
+}
+
+// macho_directive runs one of Mach-O's directives (nasm's standard macros
+// for Mach-O, and its %pragma macho ones): no_dead_strip NAME, ... (the
+// names, for the object to mark their sections), build_version PLATFORM,
+// MAJOR, MINOR[, TRAILING] [sdk_version MAJOR, MINOR[, TRAILING]] (the
+// LC_BUILD_VERSION command); subsections_via_symbols is refused.
+fn macho_directive(p: Prog&, st: const Stmt&, d: i64) -> u8[>..] {
+    let word: const u8[:] = if d == D_SUBSECTIONS { "subsections_via_symbols" } else if d == D_NO_DEAD_STRIP { "no_dead_strip" }
+                            else { "build_version" };
+    if p.format != FMT_MACHO64 { return str("asm ", quoted(st.text), ": unrecognized directive [", word, "]"); }
+    let a = trim_space(st.body);
+    let bracket = st.text.len > 0 && st.text[0] == '[';
+    if d == D_SUBSECTIONS {
+        if a.len > 0 { return str("asm ", quoted(st.text), ": bad argument to %pragma macho64 subsections_via_symbols"); }
+        // nasm puts each global label in a subsection of its own, which
+        // changes how the program assembles (every reference across
+        // functions relocated, no short jumps); goose-asm does not.
+        return str("asm ", quoted(st.text), ": subsections_via_symbols is not supported");
+    }
+    if d == D_NO_DEAD_STRIP {
+        // The names, separated by commas or blanks.
+        if a.len == 0 { return str("asm ", quoted(st.text), ": no_dead_strip names no symbol"); }
+        var i = 0;
+        while i < a.len {
+            var j = i;
+            while j < a.len && is_wordc(a[j]) { j++; }
+            if j == i { return str("asm ", quoted(st.text), ": invalid symbol in NO_DEAD_STRIP"); }
+            if j < a.len && a[j] != ',' && a[j] != ' ' && a[j] != '\t' { return str("asm ", quoted(st.text), ": cannot parse contents after symbol"); }
+            p.no_strip.append(a[i..j]);
+            p.no_strip.push(0);
+            i = j;
+            while i < a.len && (a[i] == ' ' || a[i] == '\t') { i++; }
+            if i < a.len && a[i] == ',' {
+                i++;
+                while i < a.len && (a[i] == ' ' || a[i] == '\t') { i++; }
+            }
+        }
+        return "";
+    }
+    // build_version: the standard macro takes three parameters or more.
+    if !bracket && split(a, ',').len < 3 { return str("asm ", quoted(st.text), ": parser: instruction expected"); }
+    var i = 0;
+    var platform = 0;
+    let names: const u8[:][12] = ["macos", "ios", "tvos", "watchos", "bridgeos", "macCatalyst", "iossimulator", "tvossimulator",
+                                  "watchossimulator", "driverkit", "xros", "xrsimulator"];
+    for n, k in names {
+        if i + n.len <= a.len && a[i..i + n.len] == n && (i + n.len == a.len || !is_wordc(a[i + n.len])) {
+            platform = k + 1;
+            i += n.len;
+            break;
+        }
+    }
+    if platform == 0 { return str("asm ", quoted(st.text), ": unknown platform name"); }
+    fn skip_blanks() { while i < a.len && (a[i] == ' ' || a[i] == '\t') { i++; } }
+    // A version: major (to 65535), minor (to 255), and a trailing number
+    // (to 255) after a comma; false for anything else.
+    fn version(v: i64&) -> bool {
+        var parts: i64[3] = [0, 0, 0];
+        let limits: const i64[3] = [65535, 255, 255];
+        for k in 3 {
+            let s0 = i;
+            var n: i64 = 0;
+            while i < a.len && a[i] >= '0' && a[i] <= '9' {
+                if n < 1000000 { n = n * 10 + (a[i] as i64 - '0'); }
+                i++;
+            }
+            if i == s0 || n > limits[k] { return false; }
+            parts[k] = n;
+            skip_blanks();
+            if k == 0 {
+                if i >= a.len || a[i] != ',' { return false; }
+            } else if i >= a.len || a[i] != ',' || k == 2 {
+                break;
+            }
+            i++;
+            skip_blanks();
+        }
+        v = (parts[0] << 16) | (parts[1] << 8) | parts[2];
+        return true;
+    }
+    skip_blanks();
+    if i >= a.len || a[i] != ',' { return str("asm ", quoted(st.text), ": version number required, comma expected"); }
+    i++;
+    skip_blanks();
+    var minos: i64 = 0;
+    if !version(minos) { return str("asm ", quoted(st.text), ": malformed version number"); }
+    var sdk: i64 = 0;
+    skip_blanks();
+    if i < a.len {
+        let sv = "sdk_version";
+        if i + sv.len <= a.len && a[i..i + sv.len] == sv && (i + sv.len == a.len || !is_wordc(a[i + sv.len])) {
+            i += sv.len;
+            skip_blanks();
+            if !version(sdk) { return str("asm ", quoted(st.text), ": malformed sdk_version"); }
+        } else {
+            return str("asm ", quoted(st.text), ": extra characters in build_version");
+        }
+    }
+    p.bv_platform = platform;
+    p.bv_minos = minos;
+    p.bv_sdk = sdk;
     return "";
 }
 

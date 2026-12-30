@@ -1,9 +1,10 @@
 // asm.sections: a program's sections, as nasm's output formats keep them:
 // the flat binary's (outbin.c: progbits and nobits, start, vstart, align,
-// follows and the rest, laid out after the assembly) and ELF's (outelf.c:
+// follows and the rest, laid out after the assembly), ELF's (outelf.c:
 // type, flags, alignment and entry size, with the defaults of its known
-// sections); a section named for the first time is created, and the
-// default .text is the first of them.
+// sections), COFF's (outcoff.c) and Mach-O's (outmacho.c: a segment and a
+// section name, a type and attributes, an alignment); a section named for
+// the first time is created, and the default .text is the first of them.
 
 namespace asm;
 
@@ -15,6 +16,62 @@ let FMT_BIN = 0;
 let FMT_ELF64 = 1;
 let FMT_WIN64 = 2;
 let FMT_WIN32 = 3;
+let FMT_MACHO64 = 4;
+
+// Mach-O's section types and attributes, and the bits nasm takes for a
+// section's type (its S_NASM_TYPE_MASK: the type and the two instruction
+// attributes).
+let S_REGULAR = 0;
+let S_ZEROFILL = 1;
+let S_ATTR_PURE_INSTRUCTIONS = 0x80000000;
+let S_ATTR_STRIP_STATIC_SYMS = 0x20000000;
+let S_ATTR_NO_DEAD_STRIP = 0x10000000;
+let S_ATTR_LIVE_SUPPORT = 0x08000000;
+let S_ATTR_DEBUG = 0x02000000;
+let S_ATTR_SOME_INSTRUCTIONS = 0x400;
+let S_ATTR_EXT_RELOC = 0x200;
+let S_ATTR_LOC_RELOC = 0x100;
+let MACHO_TYPE_MASK = 0x800004FF;
+let MACHO_CODE = 0x80000400;  // S_REGULAR, some and pure instructions
+
+// A MachoKnown is a section Mach-O knows by nasm's name: its segment,
+// section and flags (outmacho.c's known_sections).
+struct MachoKnown { name: const u8[:], seg: const u8[:], sect: const u8[:], flags: i64 }
+
+let macho_known: const MachoKnown[8] = [
+    MachoKnown { ".text", "__TEXT", "__text", MACHO_CODE },
+    MachoKnown { ".data", "__DATA", "__data", S_REGULAR },
+    MachoKnown { ".rodata", "__DATA", "__const", S_REGULAR },
+    MachoKnown { ".bss", "__DATA", "__bss", S_ZEROFILL },
+    MachoKnown { ".debug_abbrev", "__DWARF", "__debug_abbrev", S_ATTR_DEBUG },
+    MachoKnown { ".debug_info", "__DWARF", "__debug_info", S_ATTR_DEBUG },
+    MachoKnown { ".debug_line", "__DWARF", "__debug_line", S_ATTR_DEBUG },
+    MachoKnown { ".debug_str", "__DWARF", "__debug_str", S_ATTR_DEBUG },
+];
+
+// macho_flags_of is the flags of a Mach-O section by its section name, as
+// nasm's lookup_known_section by name finds them: S_REGULAR for any name
+// it does not know.
+fn macho_flags_of(sect: const u8[:]) -> i64 {
+    for &k in macho_known {
+        if k.sect == sect { return k.flags; }
+    }
+    return S_REGULAR;
+}
+
+// A MachoAttr is an attribute of a Mach-O section directive: a type (with
+// the instruction attributes) or an attribute (MACHO_TYPE_MASK set where it
+// gives no type), as outmacho.c's sect_attribs.
+struct MachoAttr { name: const u8[:], flags: i64 }
+
+let macho_attrs: const MachoAttr[9] = [
+    MachoAttr { "data", S_REGULAR }, MachoAttr { "code", MACHO_CODE },
+    MachoAttr { "mixed", S_REGULAR | S_ATTR_SOME_INSTRUCTIONS }, MachoAttr { "bss", S_ZEROFILL },
+    MachoAttr { "zerofill", S_ZEROFILL }, MachoAttr { "no_dead_strip", MACHO_TYPE_MASK | S_ATTR_NO_DEAD_STRIP },
+    MachoAttr { "live_support", MACHO_TYPE_MASK | S_ATTR_LIVE_SUPPORT },
+    MachoAttr { "strip_static_syms", MACHO_TYPE_MASK | S_ATTR_STRIP_STATIC_SYMS },
+    MachoAttr { "debug", MACHO_TYPE_MASK | S_ATTR_DEBUG },
+];
 
 // ELF's section types and flags.
 let SHT_PROGBITS = 1;
@@ -106,6 +163,15 @@ struct Section {
     calign:   i64         = 0,
     csalign:  i64         = 0,
     cseen:    i64         = 0,
+    // Mach-O's: the section's name is "SEGMENT,SECTION" (mseg and msect,
+    // views of it); its type and attributes, its alignment (the power of
+    // two, -1 for none given), and whether a directive named it by its
+    // Mach-O name (which keeps .rodata's __DATA,__const in its segment).
+    mseg:     const u8[:] = "",
+    msect:    const u8[:] = "",
+    mflags:   i64         = 0,
+    malign:   i64         = -1,
+    mby_name: bool        = false,
 }
 
 // An ElfKnown is a section ELF knows by name: its type, flags, alignment.
@@ -244,6 +310,14 @@ fn new_section(p: Prog&, name: const u8[:]) -> i64 {
     } else if p.format == FMT_WIN64 || p.format == FMT_WIN32 {
         s.cflags = coff_default_flags(p, name);
         s.nobits = s.cflags == COFF_BSS_FLAGS;
+    } else if p.format == FMT_MACHO64 {
+        // name is "SEGMENT,SECTION"; the flags are those of the section's
+        // name, as nasm's known sections give them.
+        let c = index_byte(s.name, ',');
+        s.mseg = s.name[..c];
+        s.msect = s.name[c + 1..];
+        s.mflags = macho_flags_of(s.msect);
+        s.nobits = s.mflags & 0xFF == S_ZEROFILL;
     } else if p.format == FMT_BIN {
         // .text and .data are progbits, .bss nobits after the last progbits
         // section; any other progbits unless it says nobits.
@@ -293,8 +367,22 @@ fn section_align(p: Prog&, n: i64) {
         if a > s.csalign { s.csalign = a; }
         return;
     }
+    if p.format == FMT_MACHO64 {
+        // (nasm's macho_sectalign takes the power of two of a 32-bit value.)
+        if n > 0xFFFFFFFF { return; }
+        let l = log2_of(n);
+        if l > s.malign { s.malign = l; }
+        return;
+    }
     if n > s.align { s.align = n; }
     s.bflags |= BF_ALIGN;
+}
+
+// log2_of is the power of two n is (n a power of two).
+fn log2_of(n: i64) -> i64 {
+    var l = 0;
+    while l < 63 && (1 << l) < n { l++; }
+    return l;
 }
 
 // section_directive switches to a section, created if new, with the
@@ -306,6 +394,7 @@ fn section_directive(p: Prog&, syms: SymTab&, arg: const u8[:]) -> u8[>..] {
     let name = t[..e];
     let attrs = trim_space(t[e..]);
     if name.len == 0 { return "section name expected"; }
+    if p.format == FMT_MACHO64 { return macho_section_directive(p, name, attrs); }
     var k = find_section(p, name);
     // The default .text is created, for an object, by the first directive
     // that names it (nasm makes it only when the last pass needs it).
@@ -389,6 +478,118 @@ fn section_directive(p: Prog&, syms: SymTab&, arg: const u8[:]) -> u8[>..] {
     }
     if p.format == FMT_BIN { return bin_attrs(p, syms, k, attrs); }
     return "";
+}
+
+// macho_section_directive switches to a Mach-O section, as nasm's
+// macho_section: named "SEGMENT,SECTION" (its flags those of the section's
+// name, nasm's known sections) or by one of nasm's names (.text, .data,
+// .rodata, .bss and the DWARF ones), created if new; then the attributes:
+// align=N, a type (data, code, mixed, bss, zerofill), which may change only
+// when the section is new, and the attributes no_dead_strip, live_support,
+// strip_static_syms and debug. An error or "".
+fn macho_section_directive(p: Prog&, name: const u8[:], attrs: const u8[:]) -> u8[>..] {
+    var key: u8[>..] = [];
+    var by_name = false;
+    let comma = index_byte(name, ',');
+    if comma >= 0 {
+        let seg = name[..comma];
+        let sect = name[comma + 1..];
+        if seg.len == 0 { return "empty segment name"; }
+        if seg.len > 16 { return str("segment name ", seg, " too long"); }
+        if sect.len == 0 { return "empty section name"; }
+        if sect.len > 16 { return str("section name ", sect, " too long"); }
+        format(key, seg, ",", sect);
+        by_name = true;
+    } else {
+        var found = false;
+        for &k in macho_known {
+            if k.name == name {
+                format(key, k.seg, ",", k.sect);
+                found = true;
+                break;
+            }
+        }
+        if !found { return str("unknown section name ", name); }
+    }
+    var k = find_section(p, key);
+    let fresh = k < 0;
+    if fresh { k = new_section(p, key); }
+    if p.secs[k].declared < 0 {
+        p.secs[k].declared = p.ndeclared;
+        p.ndeclared++;
+    }
+    // (The section being left keeps its length; this one's is current.)
+    p.secs[p.cur_sec].len = p.cur_len;
+    p.secs[p.cur_sec].used = p.secs[p.cur_sec].used || p.cur_used;
+    p.cur_sec = k;
+    p.cur_len = p.secs[k].len;
+    p.cur_used = p.secs[k].used;
+    p.in_abs = false;
+    let s .= p.secs[k];
+    s.mby_name = s.mby_name || by_name;
+    // The attributes: the type the last one gives (MACHO_TYPE_MASK, all
+    // set, for none) and the attributes they add.
+    var flags = MACHO_TYPE_MASK;
+    var i = 0;
+    while i < attrs.len {
+        while i < attrs.len && (attrs[i] == ' ' || attrs[i] == '\t') { i++; }
+        if i >= attrs.len { break; }
+        var j = i;
+        while j < attrs.len && attrs[j] != ' ' && attrs[j] != '\t' { j++; }
+        let w = attrs[i..j];
+        i = j;
+        if w.len >= 6 && equal_fold(w[..6], "align=") {
+            // A number as C's strtoul reads one (decimal, 0x hexadecimal, 0
+            // octal), of 32 bits, a power of two.
+            let n, ok = c_number(w[6..]);
+            if !ok { return str("unknown or missing alignment value \"", w[6..], "\" specified for section \"", name, "\""); }
+            let v = n & 0xFFFFFFFF;
+            if v & (v - 1) != 0 { return str("alignment of ", v, " (for section \"", name, "\") is not a power of two"); }
+            let l = if v == 0 { 0 } else { log2_of(v) };
+            if l > s.malign { s.malign = l; }
+            continue;
+        }
+        var known = false;
+        for &a in macho_attrs {
+            if equal_fold(a.name, w) {
+                if a.flags & MACHO_TYPE_MASK != MACHO_TYPE_MASK { flags = (flags & ~MACHO_TYPE_MASK) | (a.flags & MACHO_TYPE_MASK); }
+                flags |= a.flags & ~MACHO_TYPE_MASK;
+                known = true;
+                break;
+            }
+        }
+        if !known { return str("unknown section attribute ", w, " for section ", name); }
+    }
+    if flags & MACHO_TYPE_MASK != MACHO_TYPE_MASK {
+        if !fresh && (s.mflags ^ flags) & MACHO_TYPE_MASK != 0 { return str("inconsistent section attributes for section ", name); }
+        s.mflags = (s.mflags & ~MACHO_TYPE_MASK) | flags;
+    } else {
+        s.mflags |= flags & ~MACHO_TYPE_MASK;
+    }
+    s.nobits = s.mflags & 0xFF == S_ZEROFILL;
+    return "";
+}
+
+// c_number reads a number as C's strtoul with base 0 does (decimal, 0x
+// hexadecimal, 0 octal), the whole text (nothing is 0): false for
+// anything else.
+fn c_number(s: const u8[:]) -> i64, bool {
+    if s.len == 0 { return 0, true; }
+    var base = 10;
+    var i = 0;
+    if s.len > 2 && s[0] == '0' && (s[1] == 'x' || s[1] == 'X') { base = 16; i = 2; }
+    else if s[0] == '0' { base = 8; }
+    var n: u64 = 0;
+    while i < s.len {
+        let c = lower_byte(s[i]);
+        var d = 99;
+        if c >= '0' && c <= '9' { d = c as i64 - '0'; }
+        else if c >= 'a' && c <= 'f' { d = c as i64 - 'a' + 10; }
+        if d >= base { return 0, false; }
+        n = n * (base as u64) + (d as u64);
+        i++;
+    }
+    return n as! i64, true;
 }
 
 // bin_attrs reads a section directive's attributes for the flat binary, as

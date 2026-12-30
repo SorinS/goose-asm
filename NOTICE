@@ -4,8 +4,11 @@ Copyright 2026 SorinS
 goose-asm is licensed under the Apache License, Version 2.0 (LICENSE).
 
 insns.dat is NASM's instruction table, vendored unchanged; every program
-that uses the asm package carries it (embed_file). It is under NASM's
-licence:
+that uses the asm package carries it (embed_file). macho.goose ports the
+logic of NASM's Mach-O output format (output/outmacho.c: the layout, the
+symbol table's order, the choice of relocation and of the symbol it names)
+and of the red-black tree it finds that symbol with (nasmlib/rbtree.c).
+They are under NASM's licence:
 
     SPDX-License-Identifier: BSD-2-Clause
 

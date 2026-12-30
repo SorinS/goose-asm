@@ -1,16 +1,16 @@
 // goose-asm: assemble NASM/Intel-syntax x86/x86-64 source to a flat binary
 // or a relocatable object, with nasm's flags.
 //
-//     goose-asm [-f bin|elf64|win64|win32] [-o outfile] [-l listfile]
+//     goose-asm [-f bin|elf64|macho64|win64|win32] [-o outfile] [-l listfile]
 //               [-d NAME[=VALUE]]... [-u NAME]... [--before LINE]... [-i dir]...
 //               [-E] [-Ox] [-w...] [--reproducible] [--] file.asm
 //
 // -f bin, a flat binary, is the default, as it is nasm's; -f elf64 writes
-// an ELF64 object, -f win64 and -f win32 COFF objects for Windows, as
-// nasm's do (a COFF object with the time and the input's name, but for
-// --reproducible). Without -o the output is the input's name without its
-// extension, with ".o" for ELF and ".obj" for COFF (goose-asm.out when that
-// would be the input itself). -d (or -D) defines a macro as "%define
+// an ELF64 object, -f macho64 a Mach-O one for x86-64 macOS, -f win64 and
+// -f win32 COFF objects for Windows, as nasm's do (a COFF object with the
+// time and the input's name, but for --reproducible). Without -o the output
+// is the input's name without its extension, with ".o" for ELF and Mach-O
+// and ".obj" for COFF (goose-asm.out when that would be the input itself). -d (or -D) defines a macro as "%define
 // NAME VALUE" would before the first line, -u (or -U) undefines one, and
 // --before puts a line of its own there; these and -p take effect in the
 // order given, as nasm's do. %include and incbin look in the current directory, then in each -i (or
@@ -28,12 +28,12 @@ import sys from "SorinS/goose-sys@v1.0.0";   // realpath, for -g's directory
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm [-f bin|elf64|win64|win32] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
+        usage: goose-asm [-f bin|elf64|macho64|win64|win32] [-o outfile] [-l listfile] [-d NAME[=VALUE]]...
                          [-u NAME]... [--before LINE]... [-i dir]... [-E] [--reproducible] [--] file.asm
           -f format   the output format: bin, a flat binary (the default); elf64, an ELF64 object;
-                      win64 or win32, a COFF object for Windows
+                      macho64, a Mach-O object for x86-64 macOS; win64 or win32, a COFF object for Windows
           -o outfile  where the output goes (default: file.asm's name without its extension,
-                      .o for ELF, .obj for COFF)
+                      .o for ELF and Mach-O, .obj for COFF)
           -l listfile write a listing in nasm's format
           -d NAME[=VALUE]  define a macro before the first line (also -D)
           -u NAME     undefine a macro before the first line (also -U)
@@ -45,10 +45,11 @@ fn usage() {
           --gprefix STR, --gpostfix STR, --lprefix STR, --lpostfix STR (also --prefix, --postfix,
                       --suffix, --gsuffix, --lsuffix): put STR before or after the names of an
                       object's global and extern symbols (g) or its other ones (l)
-          -g          debug information (DWARF for elf64, as nasm -g -F dwarf); -F dwarf the same,
-                      -gdwarf too
-          --cfi       unwind information for elf64: .eh_frame (and .debug_frame with -g) for each
-                      function whose prologue and epilogues goose-asm can follow; none for the others
+          -g          debug information (DWARF for elf64 and macho64, as nasm -g -F dwarf); -F dwarf
+                      the same, -gdwarf too
+          --cfi       unwind information for elf64 and macho64: .eh_frame (and .debug_frame with -g,
+                      for elf64) for each function whose prologue and epilogues goose-asm can
+                      follow; none for the others
           --cfi-report  --cfi, and a line on standard error for each function given none, and why
           -v          print the version
           -h          print this
@@ -83,20 +84,22 @@ fn default_output(input: const u8[:], ext: const u8[:]) -> u8[>..] {
 }
 
 // debug_format is the debug format nasm's -g and -F ask for an output
-// format: nasm's default (dwarf for elf64, cv8 for COFF, null for a flat
-// binary) where -F named none; fatal for one goose-asm does not write.
+// format: nasm's default (dwarf for elf64 and macho64, cv8 for COFF, null
+// for a flat binary) where -F named none; fatal for one goose-asm does not
+// write.
 fn debug_format(asked: const u8[:], ofmt: const u8[:]) -> const u8[:] {
-    let f: const u8[:] = if asked.len > 0 { asked } else if ofmt == "elf64" { "dwarf" } else if ofmt == "bin" { "null" }
-                         else { "cv8" };
-    let known = (ofmt == "elf64" && (f == "dwarf" || f == "stabs")) || ((ofmt == "win64" || ofmt == "win32") && f == "cv8") ||
-                f == "null";
+    let f: const u8[:] = if asked.len > 0 { asked } else if ofmt == "elf64" || ofmt == "macho64" { "dwarf" }
+                         else if ofmt == "bin" { "null" } else { "cv8" };
+    let known = (ofmt == "elf64" && (f == "dwarf" || f == "stabs")) || (ofmt == "macho64" && f == "dwarf") ||
+                ((ofmt == "win64" || ofmt == "win32") && f == "cv8") || f == "null";
     if !known { fatal(str("unrecognized debug format `", f, "' for output format `", ofmt, "'")); }
-    if f != "dwarf" && f != "null" { fatal(str("debug format `", f, "' is not supported (goose-asm writes dwarf for elf64)")); }
+    if f != "dwarf" && f != "null" { fatal(str("debug format `", f, "' is not supported (goose-asm writes dwarf for elf64 and macho64)")); }
     return f;
 }
 
 // debug_dir is the directory nasm's DWARF names the input's: the directory
-// of its real path, with a '/' at the end.
+// of its real path, with a '/' at the end; and debug_base the input's name
+// there, which Mach-O's DWARF names.
 fn debug_dir(input: const u8[:]) -> u8[>..] {
     var rp = sys::realpath(input);
     if rp.len == 0 { rp.append(input); }
@@ -104,6 +107,16 @@ fn debug_dir(input: const u8[:]) -> u8[>..] {
     for c, i in rp { if c == '/' { slash = i; } }
     var out: u8[>..] = [];
     if slash < 0 { out.append("."); } else { out.append(rp[..slash + 1]); }
+    return out;
+}
+
+fn debug_base(input: const u8[:]) -> u8[>..] {
+    var rp = sys::realpath(input);
+    if rp.len == 0 { rp.append(input); }
+    var slash = -1;
+    for c, i in rp { if c == '/' { slash = i; } }
+    var out: u8[>..] = [];
+    out.append(rp[slash + 1..]);
     return out;
 }
 
@@ -214,8 +227,8 @@ fn main() {
                 k++;
             }
             if flag == "-f" {
-                if v != "bin" && v != "elf64" && v != "win64" && v != "win32" {
-                    fatal(str("unrecognised output format `", v, "' (bin, elf64, win64, win32)"));
+                if v != "bin" && v != "elf64" && v != "macho64" && v != "win64" && v != "win32" {
+                    fatal(str("unrecognised output format `", v, "' (bin, elf64, macho64, win64, win32)"));
                 }
                 ofmt.clear();
                 ofmt.append(v);
@@ -273,16 +286,18 @@ fn main() {
 
     var dfmt: u8[>..] = [];
     var ddir: u8[>..] = [];
+    var dbase: u8[>..] = [];
     if debug {
         let f = debug_format(debug_asked, ofmt);
         if f != "null" {
             dfmt.append(f);
             ddir.append(debug_dir(input));
+            dbase.append(debug_base(input));
         }
     }
     let opts = asm::Options { predefs: predefs, file_name: input, format: ofmt, listing: listing.len > 0, mangle: mangle,
                               timestamp: time_ns() / 1000000000, reproducible: reproducible, debug: dfmt,
-                              debug_dir: ddir, cfi: cfi };
+                              debug_dir: ddir, debug_base: dbase, cfi: cfi };
     if preprocess_only {
         var r = asm::PreprocessResult { .. };
         let err = asm::preprocess_opts(r, src, opts.predefs, opts.file_name, opts.format, resolve);
@@ -317,7 +332,9 @@ fn main() {
         write_stderr(text);
     }
     if cfi_report { write_stderr(l.cfi_why); }
-    if output.len == 0 { output.append(default_output(input, if ofmt == "bin" { "" } else if ofmt == "elf64" { ".o" } else { ".obj" })); }
+    if output.len == 0 {
+        output.append(default_output(input, if ofmt == "bin" { "" } else if ofmt == "elf64" || ofmt == "macho64" { ".o" } else { ".obj" }));
+    }
     if !write_file(output, l.bytes) { fatal(str("unable to open output file `", output, "'")); }
     if listing.len > 0 {
         var text: u8[>..] = [];

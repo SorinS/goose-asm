@@ -1072,6 +1072,7 @@ let WRT_TLSIE = 0x40000007;
 let WRT_GOTPCREL = 0x40000008;
 let WRT_IMAGEBASE = 0x40000009; // win64's ..imagebase
 let WRT_SYMTAB = 0x4000000A;    // COFF's ..symtab
+let WRT_TLVP = 0x4000000B;      // Mach-O's ..tlvp
 let EXTERN_SEG = 0x10000000;
 
 // An EvalCtx is what an expression's names and $ mean where it is
@@ -1087,7 +1088,7 @@ struct EvalCtx {
     scope:     const u8[:] = "",
     critical:  bool        = true,
     pass:      i64         = 1,
-    wrt_names: i64         = 0,     // the format's WRT targets: 1 ELF's (..plt, ..got, …), 64 win64's (..imagebase, ..symtab), 32 win32's (..symtab), 0 none
+    wrt_names: i64         = 0,     // the format's WRT targets: 1 ELF's (..plt, ..got, …), 64 win64's (..imagebase, ..symtab), 32 win32's (..symtab), 2 Mach-O's (..gotpcrel, ..tlvp), 0 none
     // shift is how far this pass has moved the current statement from where
     // the last pass had it; a label of this section not yet defined in this
     // pass is taken to have moved as far (see lookup_symbol).
@@ -1121,6 +1122,9 @@ fn lookup_symbol(ctx: const EvalCtx&, name: const u8[:], forward: bool&) -> Expr
     if ctx.wrt_names != 0 {
         var w = NO_SEG;
         if ctx.wrt_names == 1 { w = wrt_special(name); }
+        else if ctx.wrt_names == 2 {
+            if name == "..gotpcrel" { w = WRT_GOTPCREL; } else if name == "..tlvp" { w = WRT_TLVP; }
+        }
         else if name == "..symtab" { w = WRT_SYMTAB; }
         else if ctx.wrt_names == 64 && name == "..imagebase" { w = WRT_IMAGEBASE; }
         if w != NO_SEG {
