@@ -122,6 +122,8 @@ fn permute_op(m: const u8[:]) -> u32, bool {
 // and the structure loads and stores.
 fn encode_simd(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if is_struct_mnemonic(m) { return encode_ld_st_struct(m, ops); }
+    let wc, ec, okc = encode_crypto(m, ops);
+    if okc { return wc, ec; }
     let we, ee, oke = encode_elem(m, ops);
     if oke { return we, ee; }
     let k3 = find_same3(m);
@@ -202,7 +204,7 @@ fn encode_simd(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
 
 // is_simd_name says whether a mnemonic has an Advanced SIMD form.
 fn is_simd_name(m: const u8[:]) -> bool {
-    if find_same3(m) >= 0 || find_extra3(m) >= 0 || find_across(m) >= 0 { return true; }
+    if find_same3(m) >= 0 || find_extra3(m) >= 0 || find_across(m) >= 0 || find_crypto(m) >= 0 { return true; }
     let kd, two = find_diff3(m);
     let km, twom = find_misc2(m);
     let ks, twos = find_shift(m);

@@ -6,8 +6,11 @@
 //   (one run, its listing), and compared; a form is identical when every
 //   line of it a reference takes is the same word, and reported per class.
 // - The disassembler: the text of every word goose-asm wrote, against GNU
-//   objdump -M no-aliases, numbers, register lists and branch targets
-//   normalized.
+//   objdump -M no-aliases (and objdump's names where that writes a hint's
+//   number, a sys or dsb #0 and #4), numbers, register lists and branch
+//   targets normalized; and against llvm-objdump's, which differs in three
+//   known ways (aliases its -M no-aliases still writes, hs and lo for cs
+//   and cc, ir for prefetch operation 24 where GNU's tools write #24).
 // - The round trips: assemble(disassemble(w)) is w for every word, and
 //   disassemble(assemble(t)) is t for every canonical line.
 // - Words near the sweep's (operand fields changed at random): where
@@ -367,6 +370,91 @@ fn names_sysreg(a: const u8[:], b: const u8[:]) -> bool {
     return named;
 }
 
+// llvm_objdump_words disassembles words with llvm-objdump, through an
+// object of .inst lines that llvm-mc makes: its text per word.
+fn llvm_objdump_words(lod: const u8[:], ws: const u32[:], texts: u8[..96][>..]&, no_aliases: bool) {
+    var src: u8[>..] = [];
+    src.append(".text\n");
+    for w in ws { format(src, ".inst 0x", hex8(w), "\n"); }
+    if !write_file(str(tmp, "/w.s"), src) { abort("cannot write w.s"); }
+    var out: u8[>..] = [];
+    run(llvm_mc, ["-triple=aarch64", "-mattr=+all", "-filetype=obj", "-o", "w.o", "w.s"], out);
+    out.clear();
+    if no_aliases { run(lod, ["-d", "--mattr=+all", "-M", "no-aliases", "w.o"], out); }
+    else { run(lod, ["-d", "--mattr=+all", "w.o"], out); }
+    texts.clear();
+    for w in ws { texts.push(""); }
+    for line in split(out, '\n') {
+        let colon = position(line, ':');
+        if colon < 1 { continue; }
+        let a, ok = hexval(trim(line[..colon]));
+        if !ok { continue; }
+        let rest = trim(line[colon + 1..]);
+        if rest.len < 9 { continue; }
+        let k = (a / 4) as i64;
+        if k < 0 || k >= ws.len { continue; }
+        var tx: u8[..96] = [];
+        for c in trim(rest[8..]) {
+            if tx.len == 95 { break; }
+            tx.push(c);
+        }
+        texts[k] = tx;
+    }
+}
+
+// lnorm is llvm-objdump's text as GNU objdump's: no spaces inside a
+// register list's braces, no symbol after a target, no #0 offset.
+fn lnorm(t: const u8[:]) -> u8[>..] {
+    var out: u8[>..] = [];
+    var i = 0;
+    while i < t.len {
+        let c = t[i];
+        if c == '<' {
+            while i < t.len && t[i] != '>' { i += 1; }
+            i += 1;
+            continue;
+        }
+        if c == '{' && i + 1 < t.len && t[i + 1] == ' ' { out.push('{'); i += 2; continue; }
+        if c == ' ' && i + 1 < t.len && t[i + 1] == '}' { i += 1; continue; }
+        out.push(c);
+        i += 1;
+    }
+    // a zero 64-bit movi, #0000000000000000
+    let zz = find(out, "#0000000000000000");
+    if zz >= 0 {
+        var o2: u8[>..] = [];
+        o2.append(out[..zz]);
+        o2.append("#0x0");
+        o2.append(out[zz + 17..]);
+        out.clear();
+        out.append(o2);
+    }
+    let z = find(out, ", #0x0]");
+    if z >= 0 {
+        var o2: u8[>..] = [];
+        o2.append(out[..z]);
+        o2.append(out[z + 6..]);
+        return o2;
+    }
+    return out;
+}
+
+// hs_lo is a text with its cs and cc conditions written hs and lo.
+fn hs_lo(t: const u8[:]) -> u8[>..] {
+    var out: u8[>..] = [];
+    out.append(t);
+    if ends_with(t, ", cs") || ends_with(t, ", cc") {
+        out.pop();
+        out.pop();
+        out.append(if t[t.len - 1] == 's' { "hs" } else { "lo" });
+    }
+    if starts_with(t, "b.cs") || starts_with(t, "b.cc") {
+        out[2] = if t[3] == 's' { 'h' } else { 'l' };
+        out[3] = if t[3] == 's' { 's' } else { 'o' };
+    }
+    return out;
+}
+
 // objdump_words disassembles words with GNU objdump: its text per word,
 // -M no-aliases, but where that writes a hint by its number, a sys or dsb
 // #0 or #4, the text without it (paciasp, dc zva, tlbi vae1, ssbb), as
@@ -667,7 +755,44 @@ fn main() {
             else { fail(str("disassemble(assemble(", arm64::quoted(a64sweep::line_text(sw, k)), ")) is ", arm64::quoted(text))); }
         }
     }
-    print("disassembly: ", dis_same, " of ", words_ours.len, " words read as objdump -M no-aliases reads them");
+    print("disassembly: ", dis_same, " of ", words_ours.len, " words read as objdump -M no-aliases reads them (as objdump names them",
+          " where that writes a hint's number, a sys or dsb #0 and #4)");
+
+    // llvm-objdump's text too, where goose-asm writes what it writes: its
+    // -M no-aliases still writes some aliases (ubfx, mov, lsl and kin), and
+    // it writes hs and lo where GNU's objdump and goose-asm write cs and cc
+    var lod: u8[>..] = [];
+    if ends_with(llvm_mc, "llvm-mc") { format(lod, llvm_mc[..llvm_mc.len - 7], "llvm-objdump"); }
+    if lod.len > 0 && exists_program(lod) {
+        var lna: u8[..96][>..] = [];
+        var lal: u8[..96][>..] = [];
+        llvm_objdump_words(lod, words_ours, lna, true);
+        llvm_objdump_words(lod, words_ours, lal, false);
+        var l_same = 0;
+        var l_alias = 0;
+        var l_cond = 0;
+        var l_ir = 0;
+        for w, j in words_ours {
+            let text, err = arm64::disassemble(w);
+            let a1 = norm(text, j * 4, false);
+            let b1 = norm(lnorm(lna[j]), j * 4, true);
+            let c1 = norm(lnorm(lal[j]), j * 4, true);
+            if a1 == b1 || a1 == c1 { l_same += 1; continue; }
+            let lm = if position(b1, ' ') > 0 { b1[..position(b1, ' ')] } else { b1[..] };
+            if lm == "ubfx" || lm == "sbfx" || lm == "bfxil" || lm == "bfi" || lm == "ubfiz" || lm == "sbfiz" || lm == "mov" || lm == "lsl" ||
+               lm == "lsr" || lm == "asr" || lm == "ror" || starts_with(lm, "sxt") || starts_with(lm, "uxt") {
+                l_alias += 1;
+                continue;
+            }
+            if hs_lo(a1) == b1 { l_cond += 1; continue; }
+            // prefetch operation 24 is ir in prfm's unsigned offset alone for
+            // GNU as and objdump, everywhere for llvm-mc
+            if (lm == "prfm" || lm == "prfum") && find(b1, " ir,") > 0 && find(a1, " #24,") > 0 { l_ir += 1; continue; }
+            fail(str("llvm-objdump reads ", hex8(w), " otherwise: goose-asm ", arm64::quoted(text), ", llvm-objdump ", arm64::quoted(lna[j])));
+        }
+        print("llvm-objdump: ", l_same, " of ", words_ours.len, " words read as it reads them; ", l_alias, " where its -M no-aliases writes an alias, ",
+              l_cond, " where it writes hs or lo for cs or cc, ", l_ir, " where it writes ir for prefetch operation 24 outside prfm's unsigned offset");
+    }
     print("round trips: assemble(disassemble(w)) is w for ", rt_words, " of ", words_ours.len, " words; disassemble(assemble(t)) is t for ", rt_text, " of ", canon_lines, " canonical lines");
     if dis_same != words_ours.len { fail(str(words_ours.len - dis_same, " disassemblies differ from objdump's")); }
 

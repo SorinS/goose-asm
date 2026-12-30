@@ -34,6 +34,7 @@ import arm64.fp;
 import arm64.neon;
 import arm64.advsimd;
 import arm64.advsimd2;
+import arm64.crypto;
 import arm64.atomic;
 import arm64.memory;
 import arm64.integer;
@@ -272,6 +273,7 @@ fn simd_mnemonics(all: u8[..16][>..]&) {
     for e in SHIFTS { add(e.name, e.kind == SH_NARROW || e.kind == SH_LONG); }
     for e in ELEMS { add(e.name, e.kind == E_LONG); }
     for m in ["fcmla", "tbl", "tbx", "sxtl", "uxtl", "sxtl2", "uxtl2", "fmov"] { add(m, false); }
+    for e in CRYPTO { add(e.name, false); }
 }
 
 fn put_word(out: u8[>..]&, w: u32) {

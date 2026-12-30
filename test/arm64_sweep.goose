@@ -94,7 +94,7 @@ fn build(s: Sweep&) {
     floating_point(s);
     advanced_simd(s);
     simd_extensions(s);
-    missing_forms(s);
+    crypto(s);
     invalid(s);
 }
 
@@ -1701,15 +1701,68 @@ fn simd_extensions(s: Sweep&) {
     al(s, "mvn v2.16b, v3.16b");
 }
 
-// missing_forms lists common A64 forms the assembler does not implement.
-fn missing_forms(s: Sweep&) {
-    let cr: const u8[:][22] = ["aese v0.16b, v1.16b", "aesd v0.16b, v1.16b", "aesmc v0.16b, v1.16b", "aesimc v0.16b, v1.16b",
-        "sha1c q0, s1, v2.4s", "sha1p q0, s1, v2.4s", "sha1m q0, s1, v2.4s", "sha1h s0, s1", "sha1su0 v0.4s, v1.4s, v2.4s",
-        "sha1su1 v0.4s, v1.4s", "sha256h q0, q1, v2.4s", "sha256h2 q0, q1, v2.4s", "sha256su0 v0.4s, v1.4s",
-        "sha256su1 v0.4s, v1.4s, v2.4s", "sha512h q0, q1, v2.2d", "sha512h2 q0, q1, v2.2d", "sha512su0 v0.2d, v1.2d",
-        "sha512su1 v0.2d, v1.2d, v2.2d", "eor3 v0.16b, v1.16b, v2.16b, v3.16b", "bcax v0.16b, v1.16b, v2.16b, v3.16b",
-        "rax1 v0.2d, v1.2d, v2.2d", "xar v0.2d, v1.2d, v2.2d, #10"];
-    for t in cr { missing(s, C_SIMD, t); ln(s, t); }
+// crypto: the cryptographic instructions, each form with its lowest and
+// highest registers.
+fn crypto(s: Sweep&) {
+    for m in ["aese", "aesd", "aesmc", "aesimc"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.16b, v1.16b"));
+        ln(s, str(m, " v31.16b, v30.16b"));
+    }
+    for m in ["sha1c", "sha1p", "sha1m"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " q0, s1, v2.4s"));
+        ln(s, str(m, " q31, s30, v29.4s"));
+    }
+    for m in ["sha256h", "sha256h2"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " q0, q1, v2.4s"));
+        ln(s, str(m, " q31, q30, v29.4s"));
+    }
+    for m in ["sha512h", "sha512h2"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " q0, q1, v2.2d"));
+        ln(s, str(m, " q31, q30, v29.2d"));
+    }
+    for m in ["sha1su0", "sha256su1", "sm3partw1", "sm3partw2", "sm4ekey"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.4s, v1.4s, v2.4s"));
+        ln(s, str(m, " v31.4s, v30.4s, v29.4s"));
+    }
+    for m in ["sha512su1", "rax1"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.2d, v1.2d, v2.2d"));
+        ln(s, str(m, " v31.2d, v30.2d, v29.2d"));
+    }
+    form(s, C_SIMD, "sha1h");
+    ln(s, "sha1h s0, s1");
+    ln(s, "sha1h s31, s30");
+    for m in ["sha1su1", "sha256su0", "sm4e"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.4s, v1.4s"));
+        ln(s, str(m, " v31.4s, v30.4s"));
+    }
+    form(s, C_SIMD, "sha512su0");
+    ln(s, "sha512su0 v0.2d, v1.2d");
+    ln(s, "sha512su0 v31.2d, v30.2d");
+    for m in ["eor3", "bcax"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.16b, v1.16b, v2.16b, v3.16b"));
+        ln(s, str(m, " v31.16b, v30.16b, v29.16b, v28.16b"));
+    }
+    form(s, C_SIMD, "sm3ss1");
+    ln(s, "sm3ss1 v0.4s, v1.4s, v2.4s, v3.4s");
+    ln(s, "sm3ss1 v31.4s, v30.4s, v29.4s, v28.4s");
+    for m in ["sm3tt1a", "sm3tt1b", "sm3tt2a", "sm3tt2b"] {
+        form(s, C_SIMD, m);
+        ln(s, str(m, " v0.4s, v1.4s, v2.s[0]"));
+        ln(s, str(m, " v31.4s, v30.4s, v29.s[3]"));
+    }
+    form(s, C_SIMD, "xar");
+    ln(s, "xar v0.2d, v1.2d, v2.2d, #0");
+    ln(s, "xar v31.2d, v30.2d, v29.2d, #63");
+    ln(s, "xar v3.2d, v4.2d, v5.2d, #10");
+    al(s, "xar v6.2d, v7.2d, v8.2d, #0x20");
 }
 
 // invalid lists lines every assembler must refuse: the stack pointer
@@ -1749,4 +1802,8 @@ fn invalid(s: Sweep&) {
         "fmov s0, #0.1", "fmov d0, #32.0", "fmov h0, #0.0625", "fmov x0, v1.d[0]", "fcvtzs w0, s1, #0", "fcvtns w0, w1",
         "frint32x h0, h1", "bfcvt s0, h1", "fjcvtzs x0, d1"];
     for t in bad5 { form(s, C_BAD, t); ln(s, t); }
+    let bad6: const u8[:][8] = [
+        "aese v0.8b, v1.8b", "sha1c q0, q1, v2.4s", "sha256h q0, s1, v2.4s", "sha512h q0, q1, v2.4s", "eor3 v0.8b, v1.8b, v2.8b, v3.8b",
+        "sm3tt1a v0.4s, v1.4s, v2.s[4]", "xar v0.2d, v1.2d, v2.2d, #64", "sha1h d0, d1"];
+    for t in bad6 { form(s, C_BAD, t); ln(s, t); }
 }

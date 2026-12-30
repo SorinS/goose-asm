@@ -34,7 +34,8 @@ fn put_fp_reg(out: u8[>..]&, n: u32, nbits: i64) {
 // The Advanced SIMD vector groups (0 Q U 01110 ...), told apart by their
 // fixed bits: three same (bit 21 and bit 10 set), three different (bit 21,
 // bits 11-10 00), two registers (bits 21-17 10000) and its half-precision
-// form (bits 22-17 111100), across lanes (11000), the AES ones (10100),
+// form (bits 22-17 111100), across lanes (11000), the AES ones (10100,
+// crypto.goose's),
 // half-precision three same (bits 22-21 10, bits 15-14 00, bit 10), the
 // extra three-same group (bit 21 0, bits 15 and 10), the permutes, ext,
 // the copies, tbl and tbx.
@@ -43,6 +44,7 @@ fn dis_simd(out: u8[>..]&, w: u32) -> u8[>..] {
     if bits(w, 21, 1) == 1 && bits(w, 10, 2) == 0 { return dis_diff3(out, w, false); }
     if bits(w, 17, 5) == 0x10 && bits(w, 10, 2) == 2 { return dis_misc2(out, w, false, false); }
     if bits(w, 17, 5) == 0x18 && bits(w, 10, 2) == 2 { return dis_across(out, w); }
+    if bits(w, 17, 5) == 0x14 && bits(w, 10, 2) == 2 { return dis_crypto(out, w); }
     if bits(w, 17, 6) == 0x3C && bits(w, 10, 2) == 2 { return dis_misc2(out, w, false, true); }
     if bits(w, 21, 2) == 2 && bits(w, 14, 2) == 0 && bits(w, 10, 1) == 1 { return dis_same3(out, w, false, true); }
     if bits(w, 21, 1) == 0 && bits(w, 15, 1) == 1 && bits(w, 10, 1) == 1 { return dis_extra3(out, w, false); }
@@ -64,6 +66,10 @@ fn dis_simd_scalar(out: u8[>..]&, w: u32) -> u8[>..] {
     if bits(w, 21, 2) == 2 && bits(w, 14, 2) == 0 && bits(w, 10, 1) == 1 { return dis_same3(out, w, true, true); }
     if bits(w, 21, 1) == 0 && bits(w, 15, 1) == 1 && bits(w, 10, 1) == 1 { return dis_extra3(out, w, true); }
     if bits(w, 21, 3) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 1) == 1 { return dis_dup_scalar(out, w); }
+    // the SHA ones: three registers (bit 21 0, bit 15 0, bits 11-10 00), two
+    // (bits 21-17 10100)
+    if bits(w, 21, 1) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 2) == 0 { return dis_crypto(out, w); }
+    if bits(w, 17, 5) == 0x14 && bits(w, 10, 2) == 2 { return dis_crypto(out, w); }
     return unknown_word(w);
 }
 

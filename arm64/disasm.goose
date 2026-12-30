@@ -132,6 +132,7 @@ fn dis_word(out: u8[>..]&, w: u32) -> u8[>..] {
         return unknown_word(w);
     }
     if (w >> 24) & 0xDF == 0x5E { return dis_simd_scalar(out, w); }
+    if (w >> 24) == 0xCE { return dis_crypto(out, w); }
     if (w >> 24) & 0xDF == 0x5F {
         if bits(w, 10, 1) == 0 { return dis_elem(out, w, true); }
         if bits(w, 23, 1) == 0 && bits(w, 19, 4) != 0 { return dis_shift(out, w, true); }
