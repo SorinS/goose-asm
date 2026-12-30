@@ -88,6 +88,32 @@ fn expand_alias(out: u8[>..]&, mnem: const u8[:], ops: const u8[:][:]) -> bool {
         format(out, if mnem == "cset" { "csinc" } else { "csinv" }, " ", ops[0], ", ", z, ", ", z, ", ", COND_NAMES[(c ^ 1) as i64]);
         return true;
     }
+    if mnem == "bfc" {
+        // bfc Rd, #lsb, #width is bfm Rd, ZR, #(-lsb mod size), #(width - 1)
+        if ops.len != 3 { return false; }
+        let rd, ok = parse_reg(ops[0]);
+        let lsb, ok2 = parse_imm(ops[1]);
+        let width, ok3 = parse_imm(ops[2]);
+        if !ok || !ok2 || !ok3 || width < 1 { return false; }
+        let r: i64 = if rd.is64 { 64 } else { 32 };
+        if lsb < 0 || lsb >= r || width > r - lsb { return false; }
+        format(out, "bfm ", ops[0], ", ", zero_reg(rd.is64), ", #", (r - lsb) & (r - 1), ", #", width - 1);
+        return true;
+    }
+    if mnem == "rev64" {
+        // rev64 Xd, Xn is rev of a doubleword
+        if ops.len != 2 { return false; }
+        let rd, ok = parse_reg(ops[0]);
+        if !ok || !rd.is64 { return false; }
+        join_ops(out, "rev", ops);
+        return true;
+    }
+    if mnem == "cmpp" {
+        // cmpp Xn|SP, Xm|SP is subps xzr, Xn|SP, Xm|SP
+        if ops.len != 2 { return false; }
+        format(out, "subps xzr, ", ops[0], ", ", ops[1]);
+        return true;
+    }
     if mnem == "cinc" || mnem == "cinv" || mnem == "cneg" {
         // cinc Rd, Rn, cond is csinc Rd, Rn, Rn, invert(cond)
         if ops.len != 3 { return false; }

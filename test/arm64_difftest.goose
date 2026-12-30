@@ -191,7 +191,7 @@ fn is_target_mnemonic(m: const u8[:]) -> bool {
 // norm normalizes an instruction's text at address addr: lower case, one
 // space after the mnemonic and each comma, the comment gone, numbers in
 // decimal, register ranges as lists, an absolute target (objdump's) as the
-// offset from addr, nop to sevl for hint #0-#5, a tlbi for its sys.
+// offset from addr.
 fn norm(text: const u8[:], addr: i64, objdump_side: bool) -> u8[>..] {
     var t: u8[>..] = [];
     var cut = find(text, "//");
@@ -292,31 +292,6 @@ fn norm(text: const u8[:], addr: i64, objdump_side: bool) -> u8[>..] {
             }
         }
     }
-    if objdump_side && m == "hint" {
-        let names: const u8[:][6] = ["nop", "yield", "wfe", "wfi", "sev", "sevl"];
-        for nm, k in names {
-            if n == str("hint #", k) { return str(nm); }
-        }
-    }
-    if objdump_side && m == "sys" {
-        // sys #op1, c8, cM, #op2[, xT] is the tlbi goose-asm names
-        let ops = split(n[sp + 1..], ',');
-        if ops.len >= 4 {
-            var key: u8[>..] = [];
-            format(key, trim(ops[0]), ",", trim(ops[1]), ",", trim(ops[2]), ",", trim(ops[3]));
-            let tl: const u8[:][10] = ["#0,c8,c7,#0", "#0,c8,c3,#0", "#4,c8,c7,#4", "#4,c8,c3,#4", "#0,c8,c7,#1",
-                                       "#0,c8,c3,#1", "#0,c8,c7,#3", "#0,c8,c3,#3", "#0,c8,c7,#2", "#0,c8,c7,#5"];
-            let tn: const u8[:][10] = ["vmalle1", "vmalle1is", "alle1", "alle1is", "vae1", "vae1is", "vaae1", "vaae1is", "aside1", "vale1"];
-            for k, j in tl {
-                if key == k {
-                    var o: u8[>..] = [];
-                    format(o, "tlbi ", tn[j]);
-                    if ops.len == 5 { format(o, ", ", trim(ops[4])); }
-                    return o;
-                }
-            }
-        }
-    }
     return n;
 }
 
@@ -346,13 +321,27 @@ fn names_sysreg(a: const u8[:], b: const u8[:]) -> bool {
     return named;
 }
 
-// objdump_words disassembles words with GNU objdump: its text per word.
+// objdump_words disassembles words with GNU objdump: its text per word,
+// -M no-aliases, but where that writes a hint by its number, a sys or dsb
+// #0 or #4, the text without it (paciasp, dc zva, tlbi vae1, ssbb), as
+// goose-asm names them.
 fn objdump_words(ws: const u32[:], texts: u8[..96][>..]&) {
+    var plain: u8[..96][>..] = [];
+    objdump_texts(ws, texts, true);
+    objdump_texts(ws, plain, false);
+    for k in ws.len {
+        let t = norm(texts[k], 0, false);
+        if starts_with(t, "hint ") || starts_with(t, "sys ") || t == "dsb #0" || t == "dsb #4" { texts[k] = plain[k]; }
+    }
+}
+
+fn objdump_texts(ws: const u32[:], texts: u8[..96][>..]&, no_aliases: bool) {
     var bin: u8[>..] = [];
     for w in ws { for k in 4 { bin.push(((w >> (8 * k)) & 0xFF) as u8); } }
     if !write_file(str(tmp, "/d.bin"), bin) { abort("cannot write d.bin"); }
     var out: u8[>..] = [];
-    run(objdump, ["-D", "-b", "binary", "-m", "aarch64", "-M", "no-aliases", "d.bin"], out);
+    if no_aliases { run(objdump, ["-D", "-b", "binary", "-m", "aarch64", "-M", "no-aliases", "d.bin"], out); }
+    else { run(objdump, ["-D", "-b", "binary", "-m", "aarch64", "d.bin"], out); }
     texts.clear();
     for w in ws { texts.push(""); }
     for line in split(out, '\n') {

@@ -302,8 +302,12 @@ fn encode_literal(m: const u8[:], is_fp: bool, size: u32, opc: u32, v: u32, rt: 
 // stp) of S, D or Q registers: a signed 7-bit offset scaled by the access
 // size, with the three addressing modes picked by the syntax as for one
 // register.
-fn encode_pair(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
+fn encode_pair(m0: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if ops.len < 3 || ops.len > 4 { return fail("expected 3-4 operands"); }
+    // ldnp and stnp, the non-temporal pairs, are ldp's and stp's offset form
+    // with mode 0
+    let nt = m0 == "ldnp" || m0 == "stnp";
+    let m = if m0 == "ldnp" { "ldp" } else if m0 == "stnp" { "stp" } else { m0 };
     var opc:     u32 = 0;
     var l:       u32 = 0;
     var v:       u32 = 0;
@@ -390,7 +394,8 @@ fn encode_pair(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     }
     // unpredictable: a pair load of one register twice, a written-back base
     // that is also a transfer register (as llvm-mc refuses them; GNU as warns)
-    if l == 1 && rt_num == rt2_num { return fail("unpredictable: a pair load of one register twice"); }
+    if nt && mode != 2 { return 0, str(m0, " takes an offset, not a written-back base"); }
+    if l == 1 && rt_num == rt2_num && !nt { return fail("unpredictable: a pair load of one register twice"); }
     if v == 0 && mode != 2 && base.num != 31 && (rt_num == base.num || rt2_num == base.num) {
         return fail("unpredictable: the written-back base is also a transfer register");
     }
@@ -399,5 +404,6 @@ fn encode_pair(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
         return 0, str("pair offset ", imm, " out of range");
     }
     let imm7 = (off & 0x7F) as u32;
-    return opc << 30 | 5 << 27 | v | mode << 23 | l << 22 | imm7 << 15 | rt2_num << 10 | base.num << 5 | rt_num, err_text("");
+    let mode_bits: u32 = if nt { 0 } else { mode };
+    return opc << 30 | 5 << 27 | v | mode_bits << 23 | l << 22 | imm7 << 15 | rt2_num << 10 | base.num << 5 | rt_num, err_text("");
 }

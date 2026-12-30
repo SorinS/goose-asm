@@ -34,6 +34,21 @@ let CLS_CONDCMP = 18;    // ccmp, ccmn
 let CLS_SYSTEM = 19;     // hints, barriers, mrs, msr, tlbi
 let CLS_EXCEPTION = 20;  // svc, hvc, smc, brk, hlt
 let CLS_FP = 21;         // scalar floating point
+let CLS_EXCL = 22;       // the exclusives, load-acquire and store-release, cas, casp (atomic.goose)
+let CLS_LSE = 23;        // the atomic operations: ld<op>, swp, ldapr (atomic.goose)
+let CLS_UNSCALED = 24;   // ldapur, stlur, ldtr, sttr and their sizes (memory.goose)
+let CLS_PRFM = 25;       // prfm, prfum
+let CLS_LDRA = 26;       // ldraa, ldrab
+let CLS_MTE_MEM = 27;    // ldg, stg, stzg, st2g, stz2g, stgp, ldgm, stgm, stzgm
+let CLS_MTE_DP = 28;     // irg, gmi, subp, subps, addg, subg (integer.goose)
+let CLS_PAC = 29;        // pacia to autdzb, xpaci, xpacd, pacga
+let CLS_PAC_BRANCH = 30; // braa to eretab
+let CLS_CRC = 31;        // crc32b to crc32cx
+let CLS_CSSC = 32;       // abs, cnt, ctz, smax, smin, umax, umin
+let CLS_FLAGM = 33;      // cfinv, xaflag, axflag, rmif, setf8, setf16
+let CLS_SYSTEM2 = 34;    // clrex, the speculation barriers, dc, ic, at, sysl, wfet, wfit, the named hints
+let CLS_DCPS = 35;       // dcps1, dcps2, dcps3
+let CLS_UDF = 36;        // udf
 
 // An Insn is a mnemonic's encoding facts; which fields apply depends on its
 // class. op: add/sub 0 add, 1 sub; branch 0 b, 1 bl; compare/test branch 0
@@ -86,7 +101,7 @@ fn build_insns() {
     add_insn("movk", CLS_MOVEWIDE).opc = 3;
     add_names(["str", "ldr", "strb", "ldrb", "strh", "ldrh", "ldrsb", "ldrsh", "ldrsw",
                "stur", "ldur", "sturb", "ldurb", "sturh", "ldurh", "ldursb", "ldursh", "ldursw"], CLS_LOADSTORE);
-    add_names(["stp", "ldp", "ldpsw"], CLS_PAIR);
+    add_names(["stp", "ldp", "ldpsw", "stnp", "ldnp"], CLS_PAIR);
     add_names(["madd", "msub", "smaddl", "smsubl", "umaddl", "umsubl", "smulh", "umulh"], CLS_MUL);
     add_names(["udiv", "sdiv", "lslv", "lsrv", "asrv", "rorv"], CLS_DP2);
     add_names(["rbit", "rev16", "rev32", "rev", "clz", "cls"], CLS_DP1);
@@ -113,6 +128,48 @@ fn build_insns() {
     add_insn("blr", CLS_BRANCHREG).base = 0xD63F0000;
     add_insn("ret", CLS_BRANCHREG).base = 0xD65F0000;
     add_insn("eret", CLS_BRANCHREG).base = 0xD69F03E0;
+    add_insn("drps", CLS_BRANCHREG).base = 0xD6BF03E0;
+    for f in ex_table_built() { add_insn(f.name, CLS_EXCL); }
+    let sizes: const u8[:][3] = ["", "b", "h"];
+    for sz in sizes {
+        for o in LSE_ORDERS {
+            for op in LSE_OPS {
+                add_insn(str("ld", op, o, sz), CLS_LSE);
+                if o.len == 0 || o == "l" { add_insn(str("st", op, o, sz), CLS_LSE); }
+            }
+            add_insn(str("swp", o, sz), CLS_LSE);
+        }
+        add_insn(str("ldapr", sz), CLS_LSE);
+    }
+    add_names(["ldapur", "ldapurb", "ldapurh", "ldapursb", "ldapursh", "ldapursw", "stlur", "stlurb", "stlurh",
+               "ldtr", "ldtrb", "ldtrh", "ldtrsb", "ldtrsh", "ldtrsw", "sttr", "sttrb", "sttrh"], CLS_UNSCALED);
+    add_names(["prfm", "prfum", "rprfm"], CLS_PRFM);
+    add_names(["ldraa", "ldrab"], CLS_LDRA);
+    add_names(["ldg", "stg", "stzg", "st2g", "stz2g", "stgp", "ldgm", "stgm", "stzgm"], CLS_MTE_MEM);
+    add_names(["irg", "gmi", "subp", "subps", "addg", "subg"], CLS_MTE_DP);
+    add_names(["pacia", "pacib", "pacda", "pacdb", "autia", "autib", "autda", "autdb", "paciza", "pacizb", "pacdza",
+               "pacdzb", "autiza", "autizb", "autdza", "autdzb", "xpaci", "xpacd", "pacga"], CLS_PAC);
+    add_names(["braa", "brab", "blraa", "blrab", "braaz", "brabz", "blraaz", "blrabz", "retaa", "retab", "eretaa", "eretab"],
+              CLS_PAC_BRANCH);
+    add_names(["crc32b", "crc32h", "crc32w", "crc32x", "crc32cb", "crc32ch", "crc32cw", "crc32cx"], CLS_CRC);
+    add_names(["abs", "cnt", "ctz", "smax", "smin", "umax", "umin"], CLS_CSSC);
+    add_names(["cfinv", "xaflag", "axflag", "rmif", "setf8", "setf16"], CLS_FLAGM);
+    add_names(["clrex", "ssbb", "pssbb", "sb", "dc", "ic", "at", "sysl", "wfet", "wfit"], CLS_SYSTEM2);
+    for h in NAMED_HINTS {
+        if find_insn_raw(h.name) < 0 { add_insn(h.name, CLS_SYSTEM2); }
+    }
+    add_names(["dcps1", "dcps2", "dcps3"], CLS_DCPS);
+    add_insn("udf", CLS_UDF);
+}
+
+// find_insn_raw looks a mnemonic up while the table is being built.
+fn find_insn_raw(m: const u8[:]) -> i64 {
+    if m.len > 16 { return -1; }
+    var key: u8[..16] = [];
+    key.append(m);
+    let hit = insn_index.get(key);
+    if hit { return hit; }
+    return -1;
 }
 
 fn find_insn(m: const u8[:]) -> i64 {
@@ -183,6 +240,26 @@ fn encode_table(mnem: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if c == CLS_CMPBRANCH { return encode_cmp_branch(ins, ops); }
     if c == CLS_TESTBRANCH { return encode_test_branch(ins, ops); }
     if c == CLS_BRANCHREG { return encode_branch_reg(ins, ops); }
+    if c == CLS_EXCL { return encode_excl(ins.name, ops); }
+    if c == CLS_LSE { return encode_lse(ins.name, ops); }
+    if c == CLS_UNSCALED { return encode_unscaled_family(ins.name, ops); }
+    if c == CLS_PRFM { return encode_prfm(ins.name, ops); }
+    if c == CLS_LDRA { return encode_ldra(ins.name, ops); }
+    if c == CLS_MTE_MEM { return encode_mte_mem(ins.name, ops); }
+    if c == CLS_MTE_DP { return encode_mte_dp(ins.name, ops); }
+    if c == CLS_PAC { return encode_pac(ins.name, ops); }
+    if c == CLS_PAC_BRANCH { return encode_pac_branch(ins.name, ops); }
+    if c == CLS_CRC { return encode_crc32(ins.name, ops); }
+    if c == CLS_CSSC { return encode_cssc(ins.name, ops); }
+    if c == CLS_FLAGM { return encode_flagm(ins.name, ops); }
+    if c == CLS_SYSTEM2 { return encode_system_ext(ins.name, ops); }
+    if c == CLS_DCPS { return encode_dcps(ins.name, ops); }
+    if c == CLS_UDF {
+        if ops.len != 1 { return fail("udf expects #imm16"); }
+        let v, ok = parse_imm(ops[0]);
+        if !ok || v < 0 || v > 0xFFFF { return fail("udf immediate must be 0..65535"); }
+        return v as u32, err_text("");
+    }
     return fail("unhandled class");
 }
 
@@ -451,8 +528,8 @@ fn encode_test_branch(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
 
 // br, blr, ret (x30 by default) and eret.
 fn encode_branch_reg(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
-    if ins.name == "eret" {
-        if ops.len != 0 { return fail("eret takes no operands"); }
+    if ins.name == "eret" || ins.name == "drps" {
+        if ops.len != 0 { return 0, str(ins.name, " takes no operands"); }
         return ins.base, err_text("");
     }
     var rn = Reg { num: 30, is64: true };

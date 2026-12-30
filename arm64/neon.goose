@@ -2,7 +2,8 @@
 // three registers of one arrangement (integer and floating point), by
 // element, shifts by an immediate, across-lanes reductions, two-register
 // miscellaneous ones and conversions, permutes, ext, movi and mvni, dup,
-// umov, smov, ins and their mov aliases, and ld1/st1 of 1 to 4 registers.
+// umov, smov, ins and their mov aliases; the loads and stores of
+// structures are structs.goose's.
 
 namespace arm64;
 
@@ -74,7 +75,7 @@ fn is_vec_operand(s: const u8[:]) -> bool {
 // (umov, smov) or a register list (ld1, st1), so they go to the SIMD
 // encoder by name.
 fn is_simd_only(m: const u8[:]) -> bool {
-    return m == "dup" || m == "umov" || m == "smov" || m == "ins" || m == "ld1" || m == "st1" ||
+    return m == "dup" || m == "umov" || m == "smov" || m == "ins" || is_struct_mnemonic(m) ||
            m == "addv" || m == "smaxv" || m == "umaxv" || m == "sminv" || m == "uminv";
 }
 
@@ -254,7 +255,7 @@ fn encode_simd(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if m == "umov" || m == "smov" { return encode_mov_to_gpr(m, ops); }
     if m == "ins" { return encode_ins(ops); }
     if m == "mov" { return encode_simd_mov(ops); }
-    if m == "ld1" || m == "st1" { return encode_ld_st1(m, ops); }
+    if is_struct_mnemonic(m) { return encode_ld_st_struct(m, ops); }
     return 0, str("unsupported SIMD op ", quoted(m));
 }
 
@@ -596,40 +597,4 @@ fn parse_reg_list(s: const u8[:], regs: VecReg[..4]&) -> bool {
         if regs[i].num != (regs[0].num + i as u32) % 32 { return false; }
     }
     return true;
-}
-
-// ld1 and st1 of 1 to 4 consecutive registers (multiple structures): no
-// offset, or post-index by the transfer size or by a register.
-fn encode_ld_st1(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
-    if ops.len < 2 || ops.len > 3 {
-        return 0, str(m, " expects {list}, [Xn]{, #imm|Xm}");
-    }
-    var regs: VecReg[..4] = [];
-    if !parse_reg_list(ops[0], regs) {
-        return 0, str("bad register list ", quoted(ops[0]));
-    }
-    let opcode: u32 = if regs.len == 1 { 7 } else if regs.len == 2 { 10 } else if regs.len == 3 { 6 } else { 2 };
-    let first = regs[0];
-    let inner, okb = bracketed(ops[1]);
-    let base, okr = is_base(inner);
-    if !okb || !okr {
-        return 0, str(m, " needs a [Xn] base, got ", quoted(ops[1]));
-    }
-    let l: u32 = if m == "ld1" { 1 } else { 0 };
-    let w = first.q << 30 | 0x0C000000 | l << 22 | opcode << 12 | first.size << 10 | base.num << 5 | first.num;
-    if ops.len == 2 { return w, err_text(""); }
-    // post-index: bit 23, and Rm 31 for the immediate (the transfer size)
-    let total: i64 = (8 << first.q) * regs.len;
-    if is_imm_operand(ops[2]) {
-        let imm, ok = parse_imm(ops[2]);
-        if !ok || imm != total {
-            return 0, str(m, " post-index immediate must be ", total);
-        }
-        return w | 1 << 23 | 0x1F << 16, err_text("");
-    }
-    let rm, ok = parse_reg(ops[2]);
-    if !ok || !rm.is64 || rm.num == 31 {
-        return 0, str("bad ", m, " post-index operand ", quoted(ops[2]));
-    }
-    return w | 1 << 23 | rm.num << 16, err_text("");
 }

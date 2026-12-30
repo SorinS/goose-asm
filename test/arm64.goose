@@ -85,13 +85,17 @@ fn test_entry_points() {
     check(d2 == "" && t2 == "nop", "disassemble_bytes");
     let t3, d3 = arm64::disassemble_bytes([0x1F, 0x20]);
     check(d3.len > 0 && t3.len == 0, "disassemble_bytes of 2 bytes is an error");
-    let t4, d4 = arm64::disassemble(0);
-    check(d4 == "arm64 disasm: unknown encoding 00000000", str("disassemble 0: ", d4));
+    let t4, d4 = arm64::disassemble(0x00010000);
+    check(d4 == "arm64 disasm: unknown encoding 00010000", str("disassemble 0x00010000: ", d4));
+    let t5, d5 = arm64::disassemble(0);
+    check(d5 == "" && t5 == "udf #0", str("disassemble 0: ", t5, d5));
     let ms = arm64::mnemonics();
     var sorted = true;
     for i in 1..ms.len { if compare(ms[i - 1], ms[i]) >= 0 { sorted = false; } }
     check(sorted && ms.len > 200, str("mnemonics: ", ms.len, ", sorted and once each"));
     check(arm64::is_mnemonic("add") && arm64::is_mnemonic("b.eq") && arm64::is_mnemonic("zip1") && !arm64::is_mnemonic("frob"), "is_mnemonic");
+    check(arm64::is_mnemonic("ldaddalb") && arm64::is_mnemonic("ld4r") && arm64::is_mnemonic("bfc") && arm64::is_mnemonic("paciasp") &&
+          arm64::is_mnemonic("dc") && !arm64::is_mnemonic("ldaddla"), "is_mnemonic of the extensions");
 }
 
 // Programs: branches to labels forward and back (the bytes are GNU as's and
@@ -113,6 +117,9 @@ fn test_programs() {
         let b, err = arm64::assemble_program(s);
         check(err == "" && hexs(b) == want[k], str("program ", k, ": ", hexs(b), " ", err));
     }
+    // a ';' in a comment does not end it
+    let bc, ec = arm64::assemble_program("nop // a ; add x0, x0, #1\n# x ; mov x0, #1\nret\n");
+    check(ec == "" && hexs(bc) == "1f2003d5c0035fd6", str("a ';' in a comment: ", hexs(bc), " ", ec));
     var l = arm64::Listing { .. };
     let err = arm64::assemble_listing(l, srcs[0]);
     check(err == "" && l.spans.len == 5, str("listing: ", l.spans.len, " spans"));
@@ -155,6 +162,25 @@ fn test_errors() {
     check(err4 == "" && l.bytes.len > 64 && l.bytes[0] == 0x7F && l.bytes[1] == 'E' && l.bytes[18] == 183, "assemble_object: an ELF64 object for AArch64");
     let err5 = arm64::assemble_macho(l, ".text\nbl puts\n", "_");
     check(err5 == "" && l.bytes.len > 32 && hexs(l.bytes[..8]) == "cffaedfe0c000001", str("assemble_macho: a Mach-O object for arm64 ", err5));
+}
+
+// The unpredictable forms the assembler refuses, as llvm-mc does (GNU as
+// warns), and the architecture's optional #0 after an atomic's base, which
+// GNU as takes and llvm-mc does not.
+fn test_unpredictable() {
+    let bad: const u8[:][8] = ["stxr w0, x0, [x1]", "stxr w1, x0, [x1]", "stxr wzr, wzr, [x1]", "stlxp w1, x0, x1, [x2]",
+                               "stxp w2, x0, x1, [x2]", "ldraa x0, [x0, #8]!", "prfm #24, [x0, x1]", "prfum ir, [x0]"];
+    for t in bad {
+        let b, err = arm64::assemble(t);
+        check(err.len > 0, str("refuses ", t));
+    }
+    let good: const u8[:][6] = ["cas x0, x1, [x2, #0]", "casp x0, x1, x2, x3, [x4, #0]", "ldadd x0, x1, [x2, #0]",
+                                "stadd x0, [x1, #0]", "swpal w0, w1, [sp, #0]", "stxr wzr, x1, [sp]"];
+    let want: const u8[:][6] = ["417ca0c8", "827c2048", "410020f8", "3f0020f8", "e183e0b8", "e17f1fc8"];
+    for t, k in good {
+        let b, err = arm64::assemble(t);
+        check(err == "" && hexs(b) == want[k], str(t, ": ", hexs(b), " ", err));
+    }
 }
 
 // The regression baseline.
@@ -228,6 +254,7 @@ fn main() {
     test_programs();
     test_origin();
     test_errors();
+    test_unpredictable();
     print("ok ", checks - failed, " of ", checks, " unit checks");
     baseline(update);
     if failed > 0 { print(failed, " failures"); exit(1); }

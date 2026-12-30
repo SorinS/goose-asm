@@ -284,7 +284,8 @@ fn split_items(p: Prog&, src: const u8[:]) {
             i += 1;
             continue;
         }
-        if c == '\n' || c == ';' {
+        // a ';' in a comment is the comment's
+        if c == '\n' || (c == ';' && cut < 0) {
             let end = if cut >= 0 { cut } else { i };
             add_statement(p, src, start, end, stmt_line);
             if c == '\n' { line += 1; line_start = true; }

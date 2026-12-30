@@ -32,6 +32,10 @@ import arm64.loadstore;
 import arm64.system;
 import arm64.fp;
 import arm64.neon;
+import arm64.atomic;
+import arm64.memory;
+import arm64.integer;
+import arm64.structs;
 import arm64.disasm;
 import arm64.disasm_neon;
 import arm64.program;
@@ -204,6 +208,11 @@ let EXTRA_MNEMONICS2: const u8[:][23] = [
     "ext", "movi", "mvni", "dup", "umov", "smov", "ins", "ld1", "st1", "orn", "bic",
 ];
 
+// The aliases and structure loads and stores of the extensions.
+let EXTRA_MNEMONICS3: const u8[:][13] = [
+    "bfc", "rev64", "cmpp", "ld2", "ld3", "ld4", "st2", "st3", "st4", "ld1r", "ld2r", "ld3r", "ld4r",
+];
+
 // mnemonics is every mnemonic the assembler takes, the b.<cond> branches
 // among them, sorted, each once.
 fn mnemonics() -> u8[..16][>..] {
@@ -212,6 +221,7 @@ fn mnemonics() -> u8[..16][>..] {
     for ins in insns { all.push(ins.name); }
     for m in EXTRA_MNEMONICS { all.push(m); }
     for m in EXTRA_MNEMONICS2 { all.push(m); }
+    for m in EXTRA_MNEMONICS3 { all.push(m); }
     for c in COND_NAMES {
         var b: u8[..16] = "b.";
         b.append(c);

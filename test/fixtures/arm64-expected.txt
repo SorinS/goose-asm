@@ -988,7 +988,7 @@ line	wfe	5f2003d5	wfe
 line	wfi	7f2003d5	wfi
 line	sev	9f2003d5	sev
 line	sevl	bf2003d5	sevl
-line	hint #6	df2003d5	hint #6
+line	hint #6	df2003d5	dgh
 line	hint #127	ff2f03d5	hint #127
 line	hint #0	1f2003d5	nop
 line	dmb sy	bf3f03d5	dmb sy
@@ -1088,8 +1088,10 @@ line	tlbi vaae1, x7	678708d5	tlbi vaae1, x7
 line	tlbi vaae1is, x7	678308d5	tlbi vaae1is, x7
 line	tlbi aside1, x7	478708d5	tlbi aside1, x7
 line	tlbi vale1, x7	a78708d5	tlbi vale1, x7
-line	sys #3, c7, c5, #1, x0	20750bd5	sys #3, c7, c5, #1, x0
-line	sys #0, c7, c5, #0	1f7508d5	sys #0, c7, c5, #0
+line	sys #3, c7, c5, #1, x0	20750bd5	ic ivau, x0
+line	sys #0, c7, c5, #0	1f7508d5	ic iallu
+line	sys #1, c7, c0, #0, x9	097009d5	sys #1, c7, c0, #0, x9
+line	sys #5, c9, c4, #2	5f940dd5	sys #5, c9, c4, #2
 line	sys #7, c15, c15, #7, x30	feff0fd5	sys #7, c15, c15, #7, x30
 line	svc #0	010000d4	svc #0
 line	svc #65535	e1ff1fd4	svc #65535
@@ -1106,6 +1108,1032 @@ line	brk #0x10	000220d4	brk #16
 line	hlt #0	000040d4	hlt #0
 line	hlt #65535	e0ff5fd4	hlt #65535
 line	hlt #0x10	000240d4	hlt #16
+line	crc32b w0, w1, w2	2040c21a	crc32b w0, w1, w2
+line	crc32b w29, w30, wzr	dd43df1a	crc32b w29, w30, wzr
+line	crc32h w0, w1, w2	2044c21a	crc32h w0, w1, w2
+line	crc32h w29, w30, wzr	dd47df1a	crc32h w29, w30, wzr
+line	crc32w w0, w1, w2	2048c21a	crc32w w0, w1, w2
+line	crc32w w29, w30, wzr	dd4bdf1a	crc32w w29, w30, wzr
+line	crc32cb w0, w1, w2	2050c21a	crc32cb w0, w1, w2
+line	crc32cb w29, w30, wzr	dd53df1a	crc32cb w29, w30, wzr
+line	crc32ch w0, w1, w2	2054c21a	crc32ch w0, w1, w2
+line	crc32ch w29, w30, wzr	dd57df1a	crc32ch w29, w30, wzr
+line	crc32cw w0, w1, w2	2058c21a	crc32cw w0, w1, w2
+line	crc32cw w29, w30, wzr	dd5bdf1a	crc32cw w29, w30, wzr
+line	crc32x w0, w1, x2	204cc29a	crc32x w0, w1, x2
+line	crc32x w30, wzr, x29	fe4fdd9a	crc32x w30, wzr, x29
+line	crc32cx w0, w1, x2	205cc29a	crc32cx w0, w1, x2
+line	crc32cx w30, wzr, x29	fe5fdd9a	crc32cx w30, wzr, x29
+line	abs x0, x1	2020c0da	abs x0, x1
+line	abs w29, wzr	fd23c05a	abs w29, wzr
+line	abs xzr, x30	df23c0da	abs xzr, x30
+line	cnt x0, x1	201cc0da	cnt x0, x1
+line	cnt w29, wzr	fd1fc05a	cnt w29, wzr
+line	cnt xzr, x30	df1fc0da	cnt xzr, x30
+line	ctz x0, x1	2018c0da	ctz x0, x1
+line	ctz w29, wzr	fd1bc05a	ctz w29, wzr
+line	ctz xzr, x30	df1bc0da	ctz xzr, x30
+line	smax x0, x1, x2	2060c29a	smax x0, x1, x2
+line	smax w29, w30, wzr	dd63df1a	smax w29, w30, wzr
+line	smax x0, x1, #-128	2000c291	smax x0, x1, #-128
+line	smax w29, wzr, #127	fdffc111	smax w29, wzr, #127
+line	smax x2, x3, #0x10	6240c091	smax x2, x3, #16
+line	umax x0, x1, x2	2064c29a	umax x0, x1, x2
+line	umax w29, w30, wzr	dd67df1a	umax w29, w30, wzr
+line	umax x0, x1, #0	2000c491	umax x0, x1, #0
+line	umax w29, wzr, #255	fdffc711	umax w29, wzr, #255
+line	umax x2, x3, #0x10	6240c491	umax x2, x3, #16
+line	smin x0, x1, x2	2068c29a	smin x0, x1, x2
+line	smin w29, w30, wzr	dd6bdf1a	smin w29, w30, wzr
+line	smin x0, x1, #-128	2000ca91	smin x0, x1, #-128
+line	smin w29, wzr, #127	fdffc911	smin w29, wzr, #127
+line	smin x2, x3, #0x10	6240c891	smin x2, x3, #16
+line	umin x0, x1, x2	206cc29a	umin x0, x1, x2
+line	umin w29, w30, wzr	dd6fdf1a	umin w29, w30, wzr
+line	umin x0, x1, #0	2000cc91	umin x0, x1, #0
+line	umin w29, wzr, #255	fdffcf11	umin w29, wzr, #255
+line	umin x2, x3, #0x10	6240cc91	umin x2, x3, #16
+line	pacia x0, x1	2000c1da	pacia x0, x1
+line	pacia x30, sp	fe03c1da	pacia x30, sp
+line	pacia xzr, x29	bf03c1da	pacia xzr, x29
+line	pacib x0, x1	2004c1da	pacib x0, x1
+line	pacib x30, sp	fe07c1da	pacib x30, sp
+line	pacib xzr, x29	bf07c1da	pacib xzr, x29
+line	pacda x0, x1	2008c1da	pacda x0, x1
+line	pacda x30, sp	fe0bc1da	pacda x30, sp
+line	pacda xzr, x29	bf0bc1da	pacda xzr, x29
+line	pacdb x0, x1	200cc1da	pacdb x0, x1
+line	pacdb x30, sp	fe0fc1da	pacdb x30, sp
+line	pacdb xzr, x29	bf0fc1da	pacdb xzr, x29
+line	autia x0, x1	2010c1da	autia x0, x1
+line	autia x30, sp	fe13c1da	autia x30, sp
+line	autia xzr, x29	bf13c1da	autia xzr, x29
+line	autib x0, x1	2014c1da	autib x0, x1
+line	autib x30, sp	fe17c1da	autib x30, sp
+line	autib xzr, x29	bf17c1da	autib xzr, x29
+line	autda x0, x1	2018c1da	autda x0, x1
+line	autda x30, sp	fe1bc1da	autda x30, sp
+line	autda xzr, x29	bf1bc1da	autda xzr, x29
+line	autdb x0, x1	201cc1da	autdb x0, x1
+line	autdb x30, sp	fe1fc1da	autdb x30, sp
+line	autdb xzr, x29	bf1fc1da	autdb xzr, x29
+line	paciza x0	e023c1da	paciza x0
+line	paciza xzr	ff23c1da	paciza xzr
+line	pacizb x0	e027c1da	pacizb x0
+line	pacizb xzr	ff27c1da	pacizb xzr
+line	pacdza x0	e02bc1da	pacdza x0
+line	pacdza xzr	ff2bc1da	pacdza xzr
+line	pacdzb x0	e02fc1da	pacdzb x0
+line	pacdzb xzr	ff2fc1da	pacdzb xzr
+line	autiza x0	e033c1da	autiza x0
+line	autiza xzr	ff33c1da	autiza xzr
+line	autizb x0	e037c1da	autizb x0
+line	autizb xzr	ff37c1da	autizb xzr
+line	autdza x0	e03bc1da	autdza x0
+line	autdza xzr	ff3bc1da	autdza xzr
+line	autdzb x0	e03fc1da	autdzb x0
+line	autdzb xzr	ff3fc1da	autdzb xzr
+line	xpaci x0	e043c1da	xpaci x0
+line	xpaci xzr	ff43c1da	xpaci xzr
+line	xpacd x0	e047c1da	xpacd x0
+line	xpacd xzr	ff47c1da	xpacd xzr
+line	pacga x0, x1, x2	2030c29a	pacga x0, x1, x2
+line	pacga x30, xzr, sp	fe33df9a	pacga x30, xzr, sp
+line	irg x0, x1	2010df9a	irg x0, x1
+line	irg sp, sp, x2	ff13c29a	irg sp, sp, x2
+line	irg x30, x29	be13df9a	irg x30, x29
+line	irg x3, x4, xzr	8310df9a	irg x3, x4
+line	gmi x0, x1, x2	2014c29a	gmi x0, x1, x2
+line	gmi xzr, sp, x30	ff17de9a	gmi xzr, sp, x30
+line	subp x0, x1, x2	2000c29a	subp x0, x1, x2
+line	subp xzr, sp, sp	ff03df9a	subp xzr, sp, sp
+line	subps x0, x1, x2	2000c2ba	subps x0, x1, x2
+line	subps xzr, sp, sp	ff03dfba	subps xzr, sp, sp
+line	cmpp x0, x1	1f00c1ba	subps xzr, x0, x1
+line	cmpp sp, x2	ff03c2ba	subps xzr, sp, x2
+line	addg x0, x1, #16, #1	20048191	addg x0, x1, #16, #1
+line	addg sp, sp, #1008, #15	ff3fbf91	addg sp, sp, #1008, #15
+line	addg x30, x29, #0, #0	be038091	addg x30, x29, #0, #0
+line	subg x0, x1, #16, #1	200481d1	subg x0, x1, #16, #1
+line	subg sp, sp, #1008, #15	ff3fbfd1	subg sp, sp, #1008, #15
+line	subg x30, x29, #0, #0	be0380d1	subg x30, x29, #0, #0
+line	cfinv	1f4000d5	cfinv
+line	xaflag	3f4000d5	xaflag
+line	axflag	5f4000d5	axflag
+line	rmif x0, #3, #4	048401ba	rmif x0, #3, #4
+line	rmif x30, #63, #15	cf871fba	rmif x30, #63, #15
+line	rmif xzr, #0, #0	e00700ba	rmif xzr, #0, #0
+line	setf8 w0	0d08003a	setf8 w0
+line	setf8 wzr	ed0b003a	setf8 wzr
+line	setf16 w0	0d48003a	setf16 w0
+line	setf16 wzr	ed4b003a	setf16 wzr
+line	bfc x0, #4, #8	e01f7cb3	bfm x0, xzr, #60, #7
+line	bfc w0, #0, #32	e07f0033	bfm w0, wzr, #0, #31
+line	bfc x30, #63, #1	fe0341b3	bfm x30, xzr, #1, #0
+line	rev64 x0, x1	200cc0da	rev x0, x1
+line	stxrb w0, w1, [x2]	417c0008	stxrb w0, w1, [x2]
+line	stxrb w29, w30, [sp]	fe7f1d08	stxrb w29, w30, [sp]
+line	stxrb w7, w8, [x9, #0]	287d0708	stxrb w7, w8, [x9]
+line	stlxrb w0, w1, [x2]	41fc0008	stlxrb w0, w1, [x2]
+line	stlxrb w29, w30, [sp]	feff1d08	stlxrb w29, w30, [sp]
+line	stlxrb w7, w8, [x9, #0]	28fd0708	stlxrb w7, w8, [x9]
+line	ldxrb w0, [x1]	207c5f08	ldxrb w0, [x1]
+line	ldxrb wzr, [sp]	ff7f5f08	ldxrb wzr, [sp]
+line	ldxrb w2, [x3, #0]	627c5f08	ldxrb w2, [x3]
+line	ldaxrb w0, [x1]	20fc5f08	ldaxrb w0, [x1]
+line	ldaxrb wzr, [sp]	ffff5f08	ldaxrb wzr, [sp]
+line	ldaxrb w2, [x3, #0]	62fc5f08	ldaxrb w2, [x3]
+line	stllrb w0, [x1]	207c9f08	stllrb w0, [x1]
+line	stllrb wzr, [sp]	ff7f9f08	stllrb wzr, [sp]
+line	stllrb w2, [x3, #0]	627c9f08	stllrb w2, [x3]
+line	stlrb w0, [x1]	20fc9f08	stlrb w0, [x1]
+line	stlrb wzr, [sp]	ffff9f08	stlrb wzr, [sp]
+line	stlrb w2, [x3, #0]	62fc9f08	stlrb w2, [x3]
+line	ldlarb w0, [x1]	207cdf08	ldlarb w0, [x1]
+line	ldlarb wzr, [sp]	ff7fdf08	ldlarb wzr, [sp]
+line	ldlarb w2, [x3, #0]	627cdf08	ldlarb w2, [x3]
+line	ldarb w0, [x1]	20fcdf08	ldarb w0, [x1]
+line	ldarb wzr, [sp]	ffffdf08	ldarb wzr, [sp]
+line	ldarb w2, [x3, #0]	62fcdf08	ldarb w2, [x3]
+line	casb w0, w1, [x2]	417ca008	casb w0, w1, [x2]
+line	casb w30, wzr, [sp]	ff7fbe08	casb w30, wzr, [sp]
+line	casab w0, w1, [x2]	417ce008	casab w0, w1, [x2]
+line	casab w30, wzr, [sp]	ff7ffe08	casab w30, wzr, [sp]
+line	caslb w0, w1, [x2]	41fca008	caslb w0, w1, [x2]
+line	caslb w30, wzr, [sp]	ffffbe08	caslb w30, wzr, [sp]
+line	casalb w0, w1, [x2]	41fce008	casalb w0, w1, [x2]
+line	casalb w30, wzr, [sp]	fffffe08	casalb w30, wzr, [sp]
+line	stxrh w0, w1, [x2]	417c0048	stxrh w0, w1, [x2]
+line	stxrh w29, w30, [sp]	fe7f1d48	stxrh w29, w30, [sp]
+line	stxrh w7, w8, [x9, #0]	287d0748	stxrh w7, w8, [x9]
+line	stlxrh w0, w1, [x2]	41fc0048	stlxrh w0, w1, [x2]
+line	stlxrh w29, w30, [sp]	feff1d48	stlxrh w29, w30, [sp]
+line	stlxrh w7, w8, [x9, #0]	28fd0748	stlxrh w7, w8, [x9]
+line	ldxrh w0, [x1]	207c5f48	ldxrh w0, [x1]
+line	ldxrh wzr, [sp]	ff7f5f48	ldxrh wzr, [sp]
+line	ldxrh w2, [x3, #0]	627c5f48	ldxrh w2, [x3]
+line	ldaxrh w0, [x1]	20fc5f48	ldaxrh w0, [x1]
+line	ldaxrh wzr, [sp]	ffff5f48	ldaxrh wzr, [sp]
+line	ldaxrh w2, [x3, #0]	62fc5f48	ldaxrh w2, [x3]
+line	stllrh w0, [x1]	207c9f48	stllrh w0, [x1]
+line	stllrh wzr, [sp]	ff7f9f48	stllrh wzr, [sp]
+line	stllrh w2, [x3, #0]	627c9f48	stllrh w2, [x3]
+line	stlrh w0, [x1]	20fc9f48	stlrh w0, [x1]
+line	stlrh wzr, [sp]	ffff9f48	stlrh wzr, [sp]
+line	stlrh w2, [x3, #0]	62fc9f48	stlrh w2, [x3]
+line	ldlarh w0, [x1]	207cdf48	ldlarh w0, [x1]
+line	ldlarh wzr, [sp]	ff7fdf48	ldlarh wzr, [sp]
+line	ldlarh w2, [x3, #0]	627cdf48	ldlarh w2, [x3]
+line	ldarh w0, [x1]	20fcdf48	ldarh w0, [x1]
+line	ldarh wzr, [sp]	ffffdf48	ldarh wzr, [sp]
+line	ldarh w2, [x3, #0]	62fcdf48	ldarh w2, [x3]
+line	cash w0, w1, [x2]	417ca048	cash w0, w1, [x2]
+line	cash w30, wzr, [sp]	ff7fbe48	cash w30, wzr, [sp]
+line	casah w0, w1, [x2]	417ce048	casah w0, w1, [x2]
+line	casah w30, wzr, [sp]	ff7ffe48	casah w30, wzr, [sp]
+line	caslh w0, w1, [x2]	41fca048	caslh w0, w1, [x2]
+line	caslh w30, wzr, [sp]	ffffbe48	caslh w30, wzr, [sp]
+line	casalh w0, w1, [x2]	41fce048	casalh w0, w1, [x2]
+line	casalh w30, wzr, [sp]	fffffe48	casalh w30, wzr, [sp]
+line	stxr w0, w1, [x2]	417c0088	stxr w0, w1, [x2]
+line	stxr w29, w30, [sp]	fe7f1d88	stxr w29, w30, [sp]
+line	stxr w3, x4, [x5]	a47c03c8	stxr w3, x4, [x5]
+line	stxr wzr, x30, [x6]	de7c1fc8	stxr wzr, x30, [x6]
+line	stxr w7, w8, [x9, #0]	287d0788	stxr w7, w8, [x9]
+line	stlxr w0, w1, [x2]	41fc0088	stlxr w0, w1, [x2]
+line	stlxr w29, w30, [sp]	feff1d88	stlxr w29, w30, [sp]
+line	stlxr w3, x4, [x5]	a4fc03c8	stlxr w3, x4, [x5]
+line	stlxr wzr, x30, [x6]	defc1fc8	stlxr wzr, x30, [x6]
+line	stlxr w7, w8, [x9, #0]	28fd0788	stlxr w7, w8, [x9]
+line	ldxr w0, [x1]	207c5f88	ldxr w0, [x1]
+line	ldxr wzr, [sp]	ff7f5f88	ldxr wzr, [sp]
+line	ldxr x30, [x29]	be7f5fc8	ldxr x30, [x29]
+line	ldxr w2, [x3, #0]	627c5f88	ldxr w2, [x3]
+line	ldaxr w0, [x1]	20fc5f88	ldaxr w0, [x1]
+line	ldaxr wzr, [sp]	ffff5f88	ldaxr wzr, [sp]
+line	ldaxr x30, [x29]	beff5fc8	ldaxr x30, [x29]
+line	ldaxr w2, [x3, #0]	62fc5f88	ldaxr w2, [x3]
+line	stllr w0, [x1]	207c9f88	stllr w0, [x1]
+line	stllr wzr, [sp]	ff7f9f88	stllr wzr, [sp]
+line	stllr x30, [x29]	be7f9fc8	stllr x30, [x29]
+line	stllr w2, [x3, #0]	627c9f88	stllr w2, [x3]
+line	stlr w0, [x1]	20fc9f88	stlr w0, [x1]
+line	stlr wzr, [sp]	ffff9f88	stlr wzr, [sp]
+line	stlr x30, [x29]	beff9fc8	stlr x30, [x29]
+line	stlr w2, [x3, #0]	62fc9f88	stlr w2, [x3]
+line	ldlar w0, [x1]	207cdf88	ldlar w0, [x1]
+line	ldlar wzr, [sp]	ff7fdf88	ldlar wzr, [sp]
+line	ldlar x30, [x29]	be7fdfc8	ldlar x30, [x29]
+line	ldlar w2, [x3, #0]	627cdf88	ldlar w2, [x3]
+line	ldar w0, [x1]	20fcdf88	ldar w0, [x1]
+line	ldar wzr, [sp]	ffffdf88	ldar wzr, [sp]
+line	ldar x30, [x29]	beffdfc8	ldar x30, [x29]
+line	ldar w2, [x3, #0]	62fcdf88	ldar w2, [x3]
+line	cas w0, w1, [x2]	417ca088	cas w0, w1, [x2]
+line	cas w30, wzr, [sp]	ff7fbe88	cas w30, wzr, [sp]
+line	cas x3, x4, [x5]	a47ca3c8	cas x3, x4, [x5]
+line	casa w0, w1, [x2]	417ce088	casa w0, w1, [x2]
+line	casa w30, wzr, [sp]	ff7ffe88	casa w30, wzr, [sp]
+line	casa x3, x4, [x5]	a47ce3c8	casa x3, x4, [x5]
+line	casl w0, w1, [x2]	41fca088	casl w0, w1, [x2]
+line	casl w30, wzr, [sp]	ffffbe88	casl w30, wzr, [sp]
+line	casl x3, x4, [x5]	a4fca3c8	casl x3, x4, [x5]
+line	casal w0, w1, [x2]	41fce088	casal w0, w1, [x2]
+line	casal w30, wzr, [sp]	fffffe88	casal w30, wzr, [sp]
+line	casal x3, x4, [x5]	a4fce3c8	casal x3, x4, [x5]
+line	stxp w0, x1, x2, [x3]	610820c8	stxp w0, x1, x2, [x3]
+line	stxp w0, w1, w2, [x3]	61082088	stxp w0, w1, w2, [x3]
+line	stxp wzr, x29, x30, [sp]	fd7b3fc8	stxp wzr, x29, x30, [sp]
+line	stlxp w0, x1, x2, [x3]	618820c8	stlxp w0, x1, x2, [x3]
+line	stlxp w0, w1, w2, [x3]	61882088	stlxp w0, w1, w2, [x3]
+line	stlxp wzr, x29, x30, [sp]	fdfb3fc8	stlxp wzr, x29, x30, [sp]
+line	ldxp x0, x1, [x2]	40047fc8	ldxp x0, x1, [x2]
+line	ldxp w29, wzr, [sp]	fd7f7f88	ldxp w29, wzr, [sp]
+line	ldxp x3, x3, [x4]	830c7fc8	ldxp x3, x3, [x4]
+line	ldaxp x0, x1, [x2]	40847fc8	ldaxp x0, x1, [x2]
+line	ldaxp w29, wzr, [sp]	fdff7f88	ldaxp w29, wzr, [sp]
+line	ldaxp x3, x3, [x4]	838c7fc8	ldaxp x3, x3, [x4]
+line	casp x0, x1, x2, x3, [x4]	827c2048	casp x0, x1, x2, x3, [x4]
+line	casp w28, w29, w30, wzr, [sp]	fe7f3c08	casp w28, w29, w30, wzr, [sp]
+line	casp x30, xzr, x6, x7, [x8]	067d3e48	casp x30, xzr, x6, x7, [x8]
+line	caspa x0, x1, x2, x3, [x4]	827c6048	caspa x0, x1, x2, x3, [x4]
+line	caspa w28, w29, w30, wzr, [sp]	fe7f7c08	caspa w28, w29, w30, wzr, [sp]
+line	caspa x30, xzr, x6, x7, [x8]	067d7e48	caspa x30, xzr, x6, x7, [x8]
+line	caspl x0, x1, x2, x3, [x4]	82fc2048	caspl x0, x1, x2, x3, [x4]
+line	caspl w28, w29, w30, wzr, [sp]	feff3c08	caspl w28, w29, w30, wzr, [sp]
+line	caspl x30, xzr, x6, x7, [x8]	06fd3e48	caspl x30, xzr, x6, x7, [x8]
+line	caspal x0, x1, x2, x3, [x4]	82fc6048	caspal x0, x1, x2, x3, [x4]
+line	caspal w28, w29, w30, wzr, [sp]	feff7c08	caspal w28, w29, w30, wzr, [sp]
+line	caspal x30, xzr, x6, x7, [x8]	06fd7e48	caspal x30, xzr, x6, x7, [x8]
+line	ldadd x0, x1, [x2]	410020f8	ldadd x0, x1, [x2]
+line	ldadd w29, wzr, [sp]	ff033db8	ldadd w29, wzr, [sp]
+line	ldaddb w3, w4, [x5]	a4002338	ldaddb w3, w4, [x5]
+line	ldaddh wzr, w30, [x6]	de003f78	ldaddh wzr, w30, [x6]
+line	ldadda x0, x1, [x2]	4100a0f8	ldadda x0, x1, [x2]
+line	ldadda w29, wzr, [sp]	ff03bdb8	ldadda w29, wzr, [sp]
+line	ldaddab w3, w4, [x5]	a400a338	ldaddab w3, w4, [x5]
+line	ldaddah wzr, w30, [x6]	de00bf78	ldaddah wzr, w30, [x6]
+line	ldaddal x0, x1, [x2]	4100e0f8	ldaddal x0, x1, [x2]
+line	ldaddal w29, wzr, [sp]	ff03fdb8	ldaddal w29, wzr, [sp]
+line	ldaddalb w3, w4, [x5]	a400e338	ldaddalb w3, w4, [x5]
+line	ldaddalh wzr, w30, [x6]	de00ff78	ldaddalh wzr, w30, [x6]
+line	ldaddl x0, x1, [x2]	410060f8	ldaddl x0, x1, [x2]
+line	ldaddl w29, wzr, [sp]	ff037db8	ldaddl w29, wzr, [sp]
+line	ldaddlb w3, w4, [x5]	a4006338	ldaddlb w3, w4, [x5]
+line	ldaddlh wzr, w30, [x6]	de007f78	ldaddlh wzr, w30, [x6]
+line	stadd x0, [x1]	3f0020f8	ldadd x0, xzr, [x1]
+line	stadd w2, [sp]	ff0322b8	ldadd w2, wzr, [sp]
+line	staddb w3, [x4]	9f002338	ldaddb w3, wzr, [x4]
+line	staddh w5, [x6]	df002578	ldaddh w5, wzr, [x6]
+line	staddl x0, [x1]	3f0060f8	ldaddl x0, xzr, [x1]
+line	staddl w2, [sp]	ff0362b8	ldaddl w2, wzr, [sp]
+line	staddlb w3, [x4]	9f006338	ldaddlb w3, wzr, [x4]
+line	staddlh w5, [x6]	df006578	ldaddlh w5, wzr, [x6]
+line	ldclr x0, x1, [x2]	411020f8	ldclr x0, x1, [x2]
+line	ldclr w29, wzr, [sp]	ff133db8	ldclr w29, wzr, [sp]
+line	ldclrb w3, w4, [x5]	a4102338	ldclrb w3, w4, [x5]
+line	ldclrh wzr, w30, [x6]	de103f78	ldclrh wzr, w30, [x6]
+line	ldclra x0, x1, [x2]	4110a0f8	ldclra x0, x1, [x2]
+line	ldclra w29, wzr, [sp]	ff13bdb8	ldclra w29, wzr, [sp]
+line	ldclrab w3, w4, [x5]	a410a338	ldclrab w3, w4, [x5]
+line	ldclrah wzr, w30, [x6]	de10bf78	ldclrah wzr, w30, [x6]
+line	ldclral x0, x1, [x2]	4110e0f8	ldclral x0, x1, [x2]
+line	ldclral w29, wzr, [sp]	ff13fdb8	ldclral w29, wzr, [sp]
+line	ldclralb w3, w4, [x5]	a410e338	ldclralb w3, w4, [x5]
+line	ldclralh wzr, w30, [x6]	de10ff78	ldclralh wzr, w30, [x6]
+line	ldclrl x0, x1, [x2]	411060f8	ldclrl x0, x1, [x2]
+line	ldclrl w29, wzr, [sp]	ff137db8	ldclrl w29, wzr, [sp]
+line	ldclrlb w3, w4, [x5]	a4106338	ldclrlb w3, w4, [x5]
+line	ldclrlh wzr, w30, [x6]	de107f78	ldclrlh wzr, w30, [x6]
+line	stclr x0, [x1]	3f1020f8	ldclr x0, xzr, [x1]
+line	stclr w2, [sp]	ff1322b8	ldclr w2, wzr, [sp]
+line	stclrb w3, [x4]	9f102338	ldclrb w3, wzr, [x4]
+line	stclrh w5, [x6]	df102578	ldclrh w5, wzr, [x6]
+line	stclrl x0, [x1]	3f1060f8	ldclrl x0, xzr, [x1]
+line	stclrl w2, [sp]	ff1362b8	ldclrl w2, wzr, [sp]
+line	stclrlb w3, [x4]	9f106338	ldclrlb w3, wzr, [x4]
+line	stclrlh w5, [x6]	df106578	ldclrlh w5, wzr, [x6]
+line	ldeor x0, x1, [x2]	412020f8	ldeor x0, x1, [x2]
+line	ldeor w29, wzr, [sp]	ff233db8	ldeor w29, wzr, [sp]
+line	ldeorb w3, w4, [x5]	a4202338	ldeorb w3, w4, [x5]
+line	ldeorh wzr, w30, [x6]	de203f78	ldeorh wzr, w30, [x6]
+line	ldeora x0, x1, [x2]	4120a0f8	ldeora x0, x1, [x2]
+line	ldeora w29, wzr, [sp]	ff23bdb8	ldeora w29, wzr, [sp]
+line	ldeorab w3, w4, [x5]	a420a338	ldeorab w3, w4, [x5]
+line	ldeorah wzr, w30, [x6]	de20bf78	ldeorah wzr, w30, [x6]
+line	ldeoral x0, x1, [x2]	4120e0f8	ldeoral x0, x1, [x2]
+line	ldeoral w29, wzr, [sp]	ff23fdb8	ldeoral w29, wzr, [sp]
+line	ldeoralb w3, w4, [x5]	a420e338	ldeoralb w3, w4, [x5]
+line	ldeoralh wzr, w30, [x6]	de20ff78	ldeoralh wzr, w30, [x6]
+line	ldeorl x0, x1, [x2]	412060f8	ldeorl x0, x1, [x2]
+line	ldeorl w29, wzr, [sp]	ff237db8	ldeorl w29, wzr, [sp]
+line	ldeorlb w3, w4, [x5]	a4206338	ldeorlb w3, w4, [x5]
+line	ldeorlh wzr, w30, [x6]	de207f78	ldeorlh wzr, w30, [x6]
+line	steor x0, [x1]	3f2020f8	ldeor x0, xzr, [x1]
+line	steor w2, [sp]	ff2322b8	ldeor w2, wzr, [sp]
+line	steorb w3, [x4]	9f202338	ldeorb w3, wzr, [x4]
+line	steorh w5, [x6]	df202578	ldeorh w5, wzr, [x6]
+line	steorl x0, [x1]	3f2060f8	ldeorl x0, xzr, [x1]
+line	steorl w2, [sp]	ff2362b8	ldeorl w2, wzr, [sp]
+line	steorlb w3, [x4]	9f206338	ldeorlb w3, wzr, [x4]
+line	steorlh w5, [x6]	df206578	ldeorlh w5, wzr, [x6]
+line	ldset x0, x1, [x2]	413020f8	ldset x0, x1, [x2]
+line	ldset w29, wzr, [sp]	ff333db8	ldset w29, wzr, [sp]
+line	ldsetb w3, w4, [x5]	a4302338	ldsetb w3, w4, [x5]
+line	ldseth wzr, w30, [x6]	de303f78	ldseth wzr, w30, [x6]
+line	ldseta x0, x1, [x2]	4130a0f8	ldseta x0, x1, [x2]
+line	ldseta w29, wzr, [sp]	ff33bdb8	ldseta w29, wzr, [sp]
+line	ldsetab w3, w4, [x5]	a430a338	ldsetab w3, w4, [x5]
+line	ldsetah wzr, w30, [x6]	de30bf78	ldsetah wzr, w30, [x6]
+line	ldsetal x0, x1, [x2]	4130e0f8	ldsetal x0, x1, [x2]
+line	ldsetal w29, wzr, [sp]	ff33fdb8	ldsetal w29, wzr, [sp]
+line	ldsetalb w3, w4, [x5]	a430e338	ldsetalb w3, w4, [x5]
+line	ldsetalh wzr, w30, [x6]	de30ff78	ldsetalh wzr, w30, [x6]
+line	ldsetl x0, x1, [x2]	413060f8	ldsetl x0, x1, [x2]
+line	ldsetl w29, wzr, [sp]	ff337db8	ldsetl w29, wzr, [sp]
+line	ldsetlb w3, w4, [x5]	a4306338	ldsetlb w3, w4, [x5]
+line	ldsetlh wzr, w30, [x6]	de307f78	ldsetlh wzr, w30, [x6]
+line	stset x0, [x1]	3f3020f8	ldset x0, xzr, [x1]
+line	stset w2, [sp]	ff3322b8	ldset w2, wzr, [sp]
+line	stsetb w3, [x4]	9f302338	ldsetb w3, wzr, [x4]
+line	stseth w5, [x6]	df302578	ldseth w5, wzr, [x6]
+line	stsetl x0, [x1]	3f3060f8	ldsetl x0, xzr, [x1]
+line	stsetl w2, [sp]	ff3362b8	ldsetl w2, wzr, [sp]
+line	stsetlb w3, [x4]	9f306338	ldsetlb w3, wzr, [x4]
+line	stsetlh w5, [x6]	df306578	ldsetlh w5, wzr, [x6]
+line	ldsmax x0, x1, [x2]	414020f8	ldsmax x0, x1, [x2]
+line	ldsmax w29, wzr, [sp]	ff433db8	ldsmax w29, wzr, [sp]
+line	ldsmaxb w3, w4, [x5]	a4402338	ldsmaxb w3, w4, [x5]
+line	ldsmaxh wzr, w30, [x6]	de403f78	ldsmaxh wzr, w30, [x6]
+line	ldsmaxa x0, x1, [x2]	4140a0f8	ldsmaxa x0, x1, [x2]
+line	ldsmaxa w29, wzr, [sp]	ff43bdb8	ldsmaxa w29, wzr, [sp]
+line	ldsmaxab w3, w4, [x5]	a440a338	ldsmaxab w3, w4, [x5]
+line	ldsmaxah wzr, w30, [x6]	de40bf78	ldsmaxah wzr, w30, [x6]
+line	ldsmaxal x0, x1, [x2]	4140e0f8	ldsmaxal x0, x1, [x2]
+line	ldsmaxal w29, wzr, [sp]	ff43fdb8	ldsmaxal w29, wzr, [sp]
+line	ldsmaxalb w3, w4, [x5]	a440e338	ldsmaxalb w3, w4, [x5]
+line	ldsmaxalh wzr, w30, [x6]	de40ff78	ldsmaxalh wzr, w30, [x6]
+line	ldsmaxl x0, x1, [x2]	414060f8	ldsmaxl x0, x1, [x2]
+line	ldsmaxl w29, wzr, [sp]	ff437db8	ldsmaxl w29, wzr, [sp]
+line	ldsmaxlb w3, w4, [x5]	a4406338	ldsmaxlb w3, w4, [x5]
+line	ldsmaxlh wzr, w30, [x6]	de407f78	ldsmaxlh wzr, w30, [x6]
+line	stsmax x0, [x1]	3f4020f8	ldsmax x0, xzr, [x1]
+line	stsmax w2, [sp]	ff4322b8	ldsmax w2, wzr, [sp]
+line	stsmaxb w3, [x4]	9f402338	ldsmaxb w3, wzr, [x4]
+line	stsmaxh w5, [x6]	df402578	ldsmaxh w5, wzr, [x6]
+line	stsmaxl x0, [x1]	3f4060f8	ldsmaxl x0, xzr, [x1]
+line	stsmaxl w2, [sp]	ff4362b8	ldsmaxl w2, wzr, [sp]
+line	stsmaxlb w3, [x4]	9f406338	ldsmaxlb w3, wzr, [x4]
+line	stsmaxlh w5, [x6]	df406578	ldsmaxlh w5, wzr, [x6]
+line	ldsmin x0, x1, [x2]	415020f8	ldsmin x0, x1, [x2]
+line	ldsmin w29, wzr, [sp]	ff533db8	ldsmin w29, wzr, [sp]
+line	ldsminb w3, w4, [x5]	a4502338	ldsminb w3, w4, [x5]
+line	ldsminh wzr, w30, [x6]	de503f78	ldsminh wzr, w30, [x6]
+line	ldsmina x0, x1, [x2]	4150a0f8	ldsmina x0, x1, [x2]
+line	ldsmina w29, wzr, [sp]	ff53bdb8	ldsmina w29, wzr, [sp]
+line	ldsminab w3, w4, [x5]	a450a338	ldsminab w3, w4, [x5]
+line	ldsminah wzr, w30, [x6]	de50bf78	ldsminah wzr, w30, [x6]
+line	ldsminal x0, x1, [x2]	4150e0f8	ldsminal x0, x1, [x2]
+line	ldsminal w29, wzr, [sp]	ff53fdb8	ldsminal w29, wzr, [sp]
+line	ldsminalb w3, w4, [x5]	a450e338	ldsminalb w3, w4, [x5]
+line	ldsminalh wzr, w30, [x6]	de50ff78	ldsminalh wzr, w30, [x6]
+line	ldsminl x0, x1, [x2]	415060f8	ldsminl x0, x1, [x2]
+line	ldsminl w29, wzr, [sp]	ff537db8	ldsminl w29, wzr, [sp]
+line	ldsminlb w3, w4, [x5]	a4506338	ldsminlb w3, w4, [x5]
+line	ldsminlh wzr, w30, [x6]	de507f78	ldsminlh wzr, w30, [x6]
+line	stsmin x0, [x1]	3f5020f8	ldsmin x0, xzr, [x1]
+line	stsmin w2, [sp]	ff5322b8	ldsmin w2, wzr, [sp]
+line	stsminb w3, [x4]	9f502338	ldsminb w3, wzr, [x4]
+line	stsminh w5, [x6]	df502578	ldsminh w5, wzr, [x6]
+line	stsminl x0, [x1]	3f5060f8	ldsminl x0, xzr, [x1]
+line	stsminl w2, [sp]	ff5362b8	ldsminl w2, wzr, [sp]
+line	stsminlb w3, [x4]	9f506338	ldsminlb w3, wzr, [x4]
+line	stsminlh w5, [x6]	df506578	ldsminlh w5, wzr, [x6]
+line	ldumax x0, x1, [x2]	416020f8	ldumax x0, x1, [x2]
+line	ldumax w29, wzr, [sp]	ff633db8	ldumax w29, wzr, [sp]
+line	ldumaxb w3, w4, [x5]	a4602338	ldumaxb w3, w4, [x5]
+line	ldumaxh wzr, w30, [x6]	de603f78	ldumaxh wzr, w30, [x6]
+line	ldumaxa x0, x1, [x2]	4160a0f8	ldumaxa x0, x1, [x2]
+line	ldumaxa w29, wzr, [sp]	ff63bdb8	ldumaxa w29, wzr, [sp]
+line	ldumaxab w3, w4, [x5]	a460a338	ldumaxab w3, w4, [x5]
+line	ldumaxah wzr, w30, [x6]	de60bf78	ldumaxah wzr, w30, [x6]
+line	ldumaxal x0, x1, [x2]	4160e0f8	ldumaxal x0, x1, [x2]
+line	ldumaxal w29, wzr, [sp]	ff63fdb8	ldumaxal w29, wzr, [sp]
+line	ldumaxalb w3, w4, [x5]	a460e338	ldumaxalb w3, w4, [x5]
+line	ldumaxalh wzr, w30, [x6]	de60ff78	ldumaxalh wzr, w30, [x6]
+line	ldumaxl x0, x1, [x2]	416060f8	ldumaxl x0, x1, [x2]
+line	ldumaxl w29, wzr, [sp]	ff637db8	ldumaxl w29, wzr, [sp]
+line	ldumaxlb w3, w4, [x5]	a4606338	ldumaxlb w3, w4, [x5]
+line	ldumaxlh wzr, w30, [x6]	de607f78	ldumaxlh wzr, w30, [x6]
+line	stumax x0, [x1]	3f6020f8	ldumax x0, xzr, [x1]
+line	stumax w2, [sp]	ff6322b8	ldumax w2, wzr, [sp]
+line	stumaxb w3, [x4]	9f602338	ldumaxb w3, wzr, [x4]
+line	stumaxh w5, [x6]	df602578	ldumaxh w5, wzr, [x6]
+line	stumaxl x0, [x1]	3f6060f8	ldumaxl x0, xzr, [x1]
+line	stumaxl w2, [sp]	ff6362b8	ldumaxl w2, wzr, [sp]
+line	stumaxlb w3, [x4]	9f606338	ldumaxlb w3, wzr, [x4]
+line	stumaxlh w5, [x6]	df606578	ldumaxlh w5, wzr, [x6]
+line	ldumin x0, x1, [x2]	417020f8	ldumin x0, x1, [x2]
+line	ldumin w29, wzr, [sp]	ff733db8	ldumin w29, wzr, [sp]
+line	lduminb w3, w4, [x5]	a4702338	lduminb w3, w4, [x5]
+line	lduminh wzr, w30, [x6]	de703f78	lduminh wzr, w30, [x6]
+line	ldumina x0, x1, [x2]	4170a0f8	ldumina x0, x1, [x2]
+line	ldumina w29, wzr, [sp]	ff73bdb8	ldumina w29, wzr, [sp]
+line	lduminab w3, w4, [x5]	a470a338	lduminab w3, w4, [x5]
+line	lduminah wzr, w30, [x6]	de70bf78	lduminah wzr, w30, [x6]
+line	lduminal x0, x1, [x2]	4170e0f8	lduminal x0, x1, [x2]
+line	lduminal w29, wzr, [sp]	ff73fdb8	lduminal w29, wzr, [sp]
+line	lduminalb w3, w4, [x5]	a470e338	lduminalb w3, w4, [x5]
+line	lduminalh wzr, w30, [x6]	de70ff78	lduminalh wzr, w30, [x6]
+line	lduminl x0, x1, [x2]	417060f8	lduminl x0, x1, [x2]
+line	lduminl w29, wzr, [sp]	ff737db8	lduminl w29, wzr, [sp]
+line	lduminlb w3, w4, [x5]	a4706338	lduminlb w3, w4, [x5]
+line	lduminlh wzr, w30, [x6]	de707f78	lduminlh wzr, w30, [x6]
+line	stumin x0, [x1]	3f7020f8	ldumin x0, xzr, [x1]
+line	stumin w2, [sp]	ff7322b8	ldumin w2, wzr, [sp]
+line	stuminb w3, [x4]	9f702338	lduminb w3, wzr, [x4]
+line	stuminh w5, [x6]	df702578	lduminh w5, wzr, [x6]
+line	stuminl x0, [x1]	3f7060f8	lduminl x0, xzr, [x1]
+line	stuminl w2, [sp]	ff7362b8	lduminl w2, wzr, [sp]
+line	stuminlb w3, [x4]	9f706338	lduminlb w3, wzr, [x4]
+line	stuminlh w5, [x6]	df706578	lduminlh w5, wzr, [x6]
+line	swp x0, x1, [x2]	418020f8	swp x0, x1, [x2]
+line	swp w29, wzr, [sp]	ff833db8	swp w29, wzr, [sp]
+line	swpb w3, w4, [x5]	a4802338	swpb w3, w4, [x5]
+line	swph w6, w7, [x8]	07812678	swph w6, w7, [x8]
+line	swpa x0, x1, [x2]	4180a0f8	swpa x0, x1, [x2]
+line	swpa w29, wzr, [sp]	ff83bdb8	swpa w29, wzr, [sp]
+line	swpab w3, w4, [x5]	a480a338	swpab w3, w4, [x5]
+line	swpah w6, w7, [x8]	0781a678	swpah w6, w7, [x8]
+line	swpal x0, x1, [x2]	4180e0f8	swpal x0, x1, [x2]
+line	swpal w29, wzr, [sp]	ff83fdb8	swpal w29, wzr, [sp]
+line	swpalb w3, w4, [x5]	a480e338	swpalb w3, w4, [x5]
+line	swpalh w6, w7, [x8]	0781e678	swpalh w6, w7, [x8]
+line	swpl x0, x1, [x2]	418060f8	swpl x0, x1, [x2]
+line	swpl w29, wzr, [sp]	ff837db8	swpl w29, wzr, [sp]
+line	swplb w3, w4, [x5]	a4806338	swplb w3, w4, [x5]
+line	swplh w6, w7, [x8]	07816678	swplh w6, w7, [x8]
+line	ldapr x0, [x1]	20c0bff8	ldapr x0, [x1]
+line	ldapr w30, [sp]	fec3bfb8	ldapr w30, [sp]
+line	ldaprb w0, [x1]	20c0bf38	ldaprb w0, [x1]
+line	ldaprh wzr, [x2]	5fc0bf78	ldaprh wzr, [x2]
+line	ldapr x3, [x4, #0]	83c0bff8	ldapr x3, [x4]
+line	ldapur x0, [x1]	200040d9	ldapur x0, [x1]
+line	ldapur x29, [sp, #-256]	fd0350d9	ldapur x29, [sp, #-256]
+line	ldapur x30, [x2, #255]	5ef04fd9	ldapur x30, [x2, #255]
+line	ldapur w0, [x1]	20004099	ldapur w0, [x1]
+line	ldapur w29, [sp, #-256]	fd035099	ldapur w29, [sp, #-256]
+line	ldapur w30, [x2, #255]	5ef04f99	ldapur w30, [x2, #255]
+line	ldapurb w0, [x1]	20004019	ldapurb w0, [x1]
+line	ldapurb w29, [sp, #-256]	fd035019	ldapurb w29, [sp, #-256]
+line	ldapurb w30, [x2, #255]	5ef04f19	ldapurb w30, [x2, #255]
+line	ldapurh w0, [x1]	20004059	ldapurh w0, [x1]
+line	ldapurh w29, [sp, #-256]	fd035059	ldapurh w29, [sp, #-256]
+line	ldapurh w30, [x2, #255]	5ef04f59	ldapurh w30, [x2, #255]
+line	ldapursb w0, [x1]	2000c019	ldapursb w0, [x1]
+line	ldapursb w29, [sp, #-256]	fd03d019	ldapursb w29, [sp, #-256]
+line	ldapursb w30, [x2, #255]	5ef0cf19	ldapursb w30, [x2, #255]
+line	ldapursb x0, [x1]	20008019	ldapursb x0, [x1]
+line	ldapursb x29, [sp, #-256]	fd039019	ldapursb x29, [sp, #-256]
+line	ldapursb x30, [x2, #255]	5ef08f19	ldapursb x30, [x2, #255]
+line	ldapursh w0, [x1]	2000c059	ldapursh w0, [x1]
+line	ldapursh w29, [sp, #-256]	fd03d059	ldapursh w29, [sp, #-256]
+line	ldapursh w30, [x2, #255]	5ef0cf59	ldapursh w30, [x2, #255]
+line	ldapursh x0, [x1]	20008059	ldapursh x0, [x1]
+line	ldapursh x29, [sp, #-256]	fd039059	ldapursh x29, [sp, #-256]
+line	ldapursh x30, [x2, #255]	5ef08f59	ldapursh x30, [x2, #255]
+line	ldapursw x0, [x1]	20008099	ldapursw x0, [x1]
+line	ldapursw x29, [sp, #-256]	fd039099	ldapursw x29, [sp, #-256]
+line	ldapursw x30, [x2, #255]	5ef08f99	ldapursw x30, [x2, #255]
+line	stlur x0, [x1]	200000d9	stlur x0, [x1]
+line	stlur xzr, [sp, #-256]	ff0310d9	stlur xzr, [sp, #-256]
+line	stlur x30, [x2, #255]	5ef00fd9	stlur x30, [x2, #255]
+line	stlur w0, [x1]	20000099	stlur w0, [x1]
+line	stlur wzr, [sp, #-256]	ff031099	stlur wzr, [sp, #-256]
+line	stlur w30, [x2, #255]	5ef00f99	stlur w30, [x2, #255]
+line	stlurb w0, [x1]	20000019	stlurb w0, [x1]
+line	stlurb wzr, [sp, #-256]	ff031019	stlurb wzr, [sp, #-256]
+line	stlurb w30, [x2, #255]	5ef00f19	stlurb w30, [x2, #255]
+line	stlurh w0, [x1]	20000059	stlurh w0, [x1]
+line	stlurh wzr, [sp, #-256]	ff031059	stlurh wzr, [sp, #-256]
+line	stlurh w30, [x2, #255]	5ef00f59	stlurh w30, [x2, #255]
+line	sttr x0, [x1]	200800f8	sttr x0, [x1]
+line	sttr xzr, [sp, #-256]	ff0b10f8	sttr xzr, [sp, #-256]
+line	sttr x30, [x2, #255]	5ef80ff8	sttr x30, [x2, #255]
+line	ldtr x0, [x1]	200840f8	ldtr x0, [x1]
+line	ldtr x29, [sp, #-256]	fd0b50f8	ldtr x29, [sp, #-256]
+line	ldtr x30, [x2, #255]	5ef84ff8	ldtr x30, [x2, #255]
+line	ldtr w0, [x1]	200840b8	ldtr w0, [x1]
+line	ldtr w29, [sp, #-256]	fd0b50b8	ldtr w29, [sp, #-256]
+line	ldtr w30, [x2, #255]	5ef84fb8	ldtr w30, [x2, #255]
+line	ldtrb w0, [x1]	20084038	ldtrb w0, [x1]
+line	ldtrb w29, [sp, #-256]	fd0b5038	ldtrb w29, [sp, #-256]
+line	ldtrb w30, [x2, #255]	5ef84f38	ldtrb w30, [x2, #255]
+line	ldtrh w0, [x1]	20084078	ldtrh w0, [x1]
+line	ldtrh w29, [sp, #-256]	fd0b5078	ldtrh w29, [sp, #-256]
+line	ldtrh w30, [x2, #255]	5ef84f78	ldtrh w30, [x2, #255]
+line	ldtrsb w0, [x1]	2008c038	ldtrsb w0, [x1]
+line	ldtrsb w29, [sp, #-256]	fd0bd038	ldtrsb w29, [sp, #-256]
+line	ldtrsb w30, [x2, #255]	5ef8cf38	ldtrsb w30, [x2, #255]
+line	ldtrsb x0, [x1]	20088038	ldtrsb x0, [x1]
+line	ldtrsb x29, [sp, #-256]	fd0b9038	ldtrsb x29, [sp, #-256]
+line	ldtrsb x30, [x2, #255]	5ef88f38	ldtrsb x30, [x2, #255]
+line	ldtrsh w0, [x1]	2008c078	ldtrsh w0, [x1]
+line	ldtrsh w29, [sp, #-256]	fd0bd078	ldtrsh w29, [sp, #-256]
+line	ldtrsh w30, [x2, #255]	5ef8cf78	ldtrsh w30, [x2, #255]
+line	ldtrsh x0, [x1]	20088078	ldtrsh x0, [x1]
+line	ldtrsh x29, [sp, #-256]	fd0b9078	ldtrsh x29, [sp, #-256]
+line	ldtrsh x30, [x2, #255]	5ef88f78	ldtrsh x30, [x2, #255]
+line	ldtrsw x0, [x1]	200880b8	ldtrsw x0, [x1]
+line	ldtrsw x29, [sp, #-256]	fd0b90b8	ldtrsw x29, [sp, #-256]
+line	ldtrsw x30, [x2, #255]	5ef88fb8	ldtrsw x30, [x2, #255]
+line	sttrb w0, [x1]	20080038	sttrb w0, [x1]
+line	sttrb w29, [sp, #-256]	fd0b1038	sttrb w29, [sp, #-256]
+line	sttrb w30, [x2, #255]	5ef80f38	sttrb w30, [x2, #255]
+line	sttrh w0, [x1]	20080078	sttrh w0, [x1]
+line	sttrh w29, [sp, #-256]	fd0b1078	sttrh w29, [sp, #-256]
+line	sttrh w30, [x2, #255]	5ef80f78	sttrh w30, [x2, #255]
+line	sttr w0, [x1]	200800b8	sttr w0, [x1]
+line	sttr wzr, [sp, #8]	ff8b00b8	sttr wzr, [sp, #8]
+line	stnp x0, x1, [x2]	400400a8	stnp x0, x1, [x2]
+line	stnp x29, x30, [sp, #504]	fdfb1fa8	stnp x29, x30, [sp, #504]
+line	stnp xzr, x3, [x4, #-512]	9f0c20a8	stnp xzr, x3, [x4, #-512]
+line	stnp w0, w1, [x2, #252]	40841f28	stnp w0, w1, [x2, #252]
+line	stnp w3, wzr, [sp, #-256]	e37f2028	stnp w3, wzr, [sp, #-256]
+line	stnp s0, s1, [x2]	4004002c	stnp s0, s1, [x2]
+line	stnp s30, s31, [sp, #252]	feff1f2c	stnp s30, s31, [sp, #252]
+line	stnp s4, s5, [x6, #-256]	c414202c	stnp s4, s5, [x6, #-256]
+line	stnp d0, d1, [x2]	4004006c	stnp d0, d1, [x2]
+line	stnp d30, d31, [sp, #504]	feff1f6c	stnp d30, d31, [sp, #504]
+line	stnp d4, d5, [x6, #-512]	c414206c	stnp d4, d5, [x6, #-512]
+line	stnp q0, q1, [x2]	400400ac	stnp q0, q1, [x2]
+line	stnp q30, q31, [sp, #1008]	feff1fac	stnp q30, q31, [sp, #1008]
+line	stnp q4, q5, [x6, #-1024]	c41420ac	stnp q4, q5, [x6, #-1024]
+line	ldnp x0, x1, [x2]	400440a8	ldnp x0, x1, [x2]
+line	ldnp x29, x30, [sp, #504]	fdfb5fa8	ldnp x29, x30, [sp, #504]
+line	ldnp xzr, x3, [x4, #-512]	9f0c60a8	ldnp xzr, x3, [x4, #-512]
+line	ldnp w0, w1, [x2, #252]	40845f28	ldnp w0, w1, [x2, #252]
+line	ldnp w3, wzr, [sp, #-256]	e37f6028	ldnp w3, wzr, [sp, #-256]
+line	ldnp s0, s1, [x2]	4004402c	ldnp s0, s1, [x2]
+line	ldnp s30, s31, [sp, #252]	feff5f2c	ldnp s30, s31, [sp, #252]
+line	ldnp s4, s5, [x6, #-256]	c414602c	ldnp s4, s5, [x6, #-256]
+line	ldnp d0, d1, [x2]	4004406c	ldnp d0, d1, [x2]
+line	ldnp d30, d31, [sp, #504]	feff5f6c	ldnp d30, d31, [sp, #504]
+line	ldnp d4, d5, [x6, #-512]	c414606c	ldnp d4, d5, [x6, #-512]
+line	ldnp q0, q1, [x2]	400440ac	ldnp q0, q1, [x2]
+line	ldnp q30, q31, [sp, #1008]	feff5fac	ldnp q30, q31, [sp, #1008]
+line	ldnp q4, q5, [x6, #-1024]	c41460ac	ldnp q4, q5, [x6, #-1024]
+line	ldnp x0, x0, [x1]	200040a8	ldnp x0, x0, [x1]
+line	prfm pldl1keep, [x0]	000080f9	prfm pldl1keep, [x0]
+line	prfm pldl1strm, [x1, #8]	210480f9	prfm pldl1strm, [x1, #8]
+line	prfm pldl2keep, [sp, #32760]	e2ffbff9	prfm pldl2keep, [sp, #32760]
+line	prfm pldslckeep, [x2]	460080f9	prfm pldslckeep, [x2]
+line	prfm pstslcstrm, [x3]	770080f9	prfm pstslcstrm, [x3]
+line	prfm ir, [x4]	980080f9	prfm ir, [x4]
+line	prfm #24, [x7]	f80080f9	prfm ir, [x7]
+line	prfm #25, [x8]	190180f9	prfm #25, [x8]
+line	prfm #31, [x5]	bf0080f9	prfm #31, [x5]
+line	prfm #0, [x6]	c00080f9	prfm pldl1keep, [x6]
+line	prfm pstl2strm, [x0, x1, lsl #3]	1378a1f8	prfm pstl2strm, [x0, x1, lsl #3]
+line	prfm plil3keep, [x0, w1, sxtw]	0cc8a1f8	prfm plil3keep, [x0, w1, sxtw]
+line	prfm pstl3strm, [x0, x1]	1568a1f8	prfm pstl3strm, [x0, x1]
+line	prfm plil1strm, [sp, w30, uxtw #3]	e95bbef8	prfm plil1strm, [sp, w30, uxtw #3]
+line	prfm pldl3keep, [x2, xzr, sxtx]	44e8bff8	prfm pldl3keep, [x2, xzr, sxtx]
+line	prfm plil3keep, #8	4c0000d8	prfm plil3keep, #8
+line	prfm pldl1keep, #-1048576	000080d8	prfm pldl1keep, #-1048576
+line	prfm #30, #1048572	feff7fd8	prfm #30, #1048572
+line	prfm #24, #4	380000d8	prfm #24, #4
+line	rprfm pldkeep, x1, [x2]	5848a1f8	rprfm pldkeep, x1, [x2]
+line	rprfm pstkeep, xzr, [sp]	f94bbff8	rprfm pstkeep, xzr, [sp]
+line	rprfm pldstrm, x30, [x29]	bc4bbef8	rprfm pldstrm, x30, [x29]
+line	rprfm pststrm, x3, [x4]	9d48a3f8	rprfm pststrm, x3, [x4]
+line	rprfm #2, x5, [x6]	da48a5f8	rprfm #2, x5, [x6]
+line	rprfm #63, x7, [x8]	1ff9a7f8	rprfm #63, x7, [x8]
+line	rprfm #0, x9, [x10]	5849a9f8	rprfm pldkeep, x9, [x10]
+line	prfum pldl1keep, [x0, #-1]	00f09ff8	prfum pldl1keep, [x0, #-1]
+line	prfum pstl1keep, [x1, #255]	30f08ff8	prfum pstl1keep, [x1, #255]
+line	prfum pstslckeep, [sp]	f60380f8	prfum pstslckeep, [sp]
+line	prfum #24, [x7]	f80080f8	prfum #24, [x7]
+line	prfm pldl1keep, [x0, #4]	004080f8	prfum pldl1keep, [x0, #4]
+line	prfm pldl2strm, [x0, #-8]	03809ff8	prfum pldl2strm, [x0, #-8]
+line	ldraa x0, [x1]	200420f8	ldraa x0, [x1]
+line	ldraa x30, [sp, #-4096]	fe0760f8	ldraa x30, [sp, #-4096]
+line	ldraa xzr, [x2, #4088]	5ff43ff8	ldraa xzr, [x2, #4088]
+line	ldraa x3, [x4, #8]!	831c20f8	ldraa x3, [x4, #8]!
+line	ldraa x5, [sp, #-8]!	e5ff7ff8	ldraa x5, [sp, #-8]!
+line	ldrab x0, [x1]	2004a0f8	ldrab x0, [x1]
+line	ldrab x30, [sp, #-4096]	fe07e0f8	ldrab x30, [sp, #-4096]
+line	ldrab xzr, [x2, #4088]	5ff4bff8	ldrab xzr, [x2, #4088]
+line	ldrab x3, [x4, #8]!	831ca0f8	ldrab x3, [x4, #8]!
+line	ldrab x5, [sp, #-8]!	e5fffff8	ldrab x5, [sp, #-8]!
+line	ldg x0, [x1]	200060d9	ldg x0, [x1]
+line	ldg x30, [sp, #-4096]	fe0370d9	ldg x30, [sp, #-4096]
+line	ldg xzr, [x2, #4080]	5ff06fd9	ldg xzr, [x2, #4080]
+line	stg x0, [x1]	200820d9	stg x0, [x1]
+line	stg sp, [x2, #16]	5f1820d9	stg sp, [x2, #16]
+line	stg x30, [sp, #-4096]	fe0b30d9	stg x30, [sp, #-4096]
+line	stg x3, [x4, #4080]!	83fc2fd9	stg x3, [x4, #4080]!
+line	stg x5, [x6], #-16	c5f43fd9	stg x5, [x6], #-16
+line	stzg x0, [x1]	200860d9	stzg x0, [x1]
+line	stzg sp, [x2, #16]	5f1860d9	stzg sp, [x2, #16]
+line	stzg x30, [sp, #-4096]	fe0b70d9	stzg x30, [sp, #-4096]
+line	stzg x3, [x4, #4080]!	83fc6fd9	stzg x3, [x4, #4080]!
+line	stzg x5, [x6], #-16	c5f47fd9	stzg x5, [x6], #-16
+line	st2g x0, [x1]	2008a0d9	st2g x0, [x1]
+line	st2g sp, [x2, #16]	5f18a0d9	st2g sp, [x2, #16]
+line	st2g x30, [sp, #-4096]	fe0bb0d9	st2g x30, [sp, #-4096]
+line	st2g x3, [x4, #4080]!	83fcafd9	st2g x3, [x4, #4080]!
+line	st2g x5, [x6], #-16	c5f4bfd9	st2g x5, [x6], #-16
+line	stz2g x0, [x1]	2008e0d9	stz2g x0, [x1]
+line	stz2g sp, [x2, #16]	5f18e0d9	stz2g sp, [x2, #16]
+line	stz2g x30, [sp, #-4096]	fe0bf0d9	stz2g x30, [sp, #-4096]
+line	stz2g x3, [x4, #4080]!	83fcefd9	stz2g x3, [x4, #4080]!
+line	stz2g x5, [x6], #-16	c5f4ffd9	stz2g x5, [x6], #-16
+line	stgp x0, x1, [x2]	40040069	stgp x0, x1, [x2]
+line	stgp x29, x30, [sp, #1008]	fdfb1f69	stgp x29, x30, [sp, #1008]
+line	stgp xzr, x3, [x4, #-1024]!	9f0ca069	stgp xzr, x3, [x4, #-1024]!
+line	stgp x5, xzr, [x6], #16	c5fc8068	stgp x5, xzr, [x6], #16
+line	ldgm x0, [x1]	2000e0d9	ldgm x0, [x1]
+line	ldgm xzr, [sp]	ff03e0d9	ldgm xzr, [sp]
+line	stgm x0, [x1]	2000a0d9	stgm x0, [x1]
+line	stgm xzr, [sp]	ff03a0d9	stgm xzr, [sp]
+line	stzgm x0, [x1]	200020d9	stzgm x0, [x1]
+line	stzgm xzr, [sp]	ff0320d9	stzgm xzr, [sp]
+line	ld2 {v30.8b, v31.8b}, [x0]	1e80400c	ld2 {v30.8b, v31.8b}, [x0]
+line	ld2 {v2.16b, v3.16b}, [x1]	2280404c	ld2 {v2.16b, v3.16b}, [x1]
+line	ld2 {v2.16b, v3.16b}, [sp], #32	e283df4c	ld2 {v2.16b, v3.16b}, [sp], #32
+line	ld2 {v6.4h, v7.4h}, [x2]	4684400c	ld2 {v6.4h, v7.4h}, [x2]
+line	ld2 {v10.8h, v11.8h}, [x3]	6a84404c	ld2 {v10.8h, v11.8h}, [x3]
+line	ld2 {v10.8h, v11.8h}, [x0], x30	0a84de4c	ld2 {v10.8h, v11.8h}, [x0], x30
+line	ld2 {v14.2s, v15.2s}, [x4]	8e88400c	ld2 {v14.2s, v15.2s}, [x4]
+line	ld2 {v14.2s, v15.2s}, [x1], #16	2e88df0c	ld2 {v14.2s, v15.2s}, [x1], #16
+line	ld2 {v18.4s, v19.4s}, [x5]	b288404c	ld2 {v18.4s, v19.4s}, [x5]
+line	ld2 {v26.2d, v27.2d}, [x7]	fa8c404c	ld2 {v26.2d, v27.2d}, [x7]
+line	ld2 {v26.2d, v27.2d}, [sp], #32	fa8fdf4c	ld2 {v26.2d, v27.2d}, [sp], #32
+line	ld3 {v30.8b, v31.8b, v0.8b}, [x0]	1e40400c	ld3 {v30.8b, v31.8b, v0.8b}, [x0]
+line	ld3 {v2.16b, v3.16b, v4.16b}, [x1]	2240404c	ld3 {v2.16b, v3.16b, v4.16b}, [x1]
+line	ld3 {v2.16b, v3.16b, v4.16b}, [sp], #48	e243df4c	ld3 {v2.16b, v3.16b, v4.16b}, [sp], #48
+line	ld3 {v6.4h, v7.4h, v8.4h}, [x2]	4644400c	ld3 {v6.4h, v7.4h, v8.4h}, [x2]
+line	ld3 {v10.8h, v11.8h, v12.8h}, [x3]	6a44404c	ld3 {v10.8h, v11.8h, v12.8h}, [x3]
+line	ld3 {v10.8h, v11.8h, v12.8h}, [x0], x30	0a44de4c	ld3 {v10.8h, v11.8h, v12.8h}, [x0], x30
+line	ld3 {v14.2s, v15.2s, v16.2s}, [x4]	8e48400c	ld3 {v14.2s, v15.2s, v16.2s}, [x4]
+line	ld3 {v14.2s, v15.2s, v16.2s}, [x1], #24	2e48df0c	ld3 {v14.2s, v15.2s, v16.2s}, [x1], #24
+line	ld3 {v18.4s, v19.4s, v20.4s}, [x5]	b248404c	ld3 {v18.4s, v19.4s, v20.4s}, [x5]
+line	ld3 {v26.2d, v27.2d, v28.2d}, [x7]	fa4c404c	ld3 {v26.2d, v27.2d, v28.2d}, [x7]
+line	ld3 {v26.2d, v27.2d, v28.2d}, [sp], #48	fa4fdf4c	ld3 {v26.2d, v27.2d, v28.2d}, [sp], #48
+line	ld4 {v30.8b, v31.8b, v0.8b, v1.8b}, [x0]	1e00400c	ld4 {v30.8b, v31.8b, v0.8b, v1.8b}, [x0]
+line	ld4 {v2.16b, v3.16b, v4.16b, v5.16b}, [x1]	2200404c	ld4 {v2.16b, v3.16b, v4.16b, v5.16b}, [x1]
+line	ld4 {v2.16b, v3.16b, v4.16b, v5.16b}, [sp], #64	e203df4c	ld4 {v2.16b, v3.16b, v4.16b, v5.16b}, [sp], #64
+line	ld4 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]	4604400c	ld4 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]
+line	ld4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x3]	6a04404c	ld4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x3]
+line	ld4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x0], x30	0a04de4c	ld4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x0], x30
+line	ld4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x4]	8e08400c	ld4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x4]
+line	ld4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x1], #32	2e08df0c	ld4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x1], #32
+line	ld4 {v18.4s, v19.4s, v20.4s, v21.4s}, [x5]	b208404c	ld4 {v18.4s, v19.4s, v20.4s, v21.4s}, [x5]
+line	ld4 {v26.2d, v27.2d, v28.2d, v29.2d}, [x7]	fa0c404c	ld4 {v26.2d, v27.2d, v28.2d, v29.2d}, [x7]
+line	ld4 {v26.2d, v27.2d, v28.2d, v29.2d}, [sp], #64	fa0fdf4c	ld4 {v26.2d, v27.2d, v28.2d, v29.2d}, [sp], #64
+line	st2 {v30.8b, v31.8b}, [x0]	1e80000c	st2 {v30.8b, v31.8b}, [x0]
+line	st2 {v2.16b, v3.16b}, [x1]	2280004c	st2 {v2.16b, v3.16b}, [x1]
+line	st2 {v2.16b, v3.16b}, [sp], #32	e2839f4c	st2 {v2.16b, v3.16b}, [sp], #32
+line	st2 {v6.4h, v7.4h}, [x2]	4684000c	st2 {v6.4h, v7.4h}, [x2]
+line	st2 {v10.8h, v11.8h}, [x3]	6a84004c	st2 {v10.8h, v11.8h}, [x3]
+line	st2 {v10.8h, v11.8h}, [x0], x30	0a849e4c	st2 {v10.8h, v11.8h}, [x0], x30
+line	st2 {v14.2s, v15.2s}, [x4]	8e88000c	st2 {v14.2s, v15.2s}, [x4]
+line	st2 {v14.2s, v15.2s}, [x1], #16	2e889f0c	st2 {v14.2s, v15.2s}, [x1], #16
+line	st2 {v18.4s, v19.4s}, [x5]	b288004c	st2 {v18.4s, v19.4s}, [x5]
+line	st2 {v26.2d, v27.2d}, [x7]	fa8c004c	st2 {v26.2d, v27.2d}, [x7]
+line	st2 {v26.2d, v27.2d}, [sp], #32	fa8f9f4c	st2 {v26.2d, v27.2d}, [sp], #32
+line	st3 {v30.8b, v31.8b, v0.8b}, [x0]	1e40000c	st3 {v30.8b, v31.8b, v0.8b}, [x0]
+line	st3 {v2.16b, v3.16b, v4.16b}, [x1]	2240004c	st3 {v2.16b, v3.16b, v4.16b}, [x1]
+line	st3 {v2.16b, v3.16b, v4.16b}, [sp], #48	e2439f4c	st3 {v2.16b, v3.16b, v4.16b}, [sp], #48
+line	st3 {v6.4h, v7.4h, v8.4h}, [x2]	4644000c	st3 {v6.4h, v7.4h, v8.4h}, [x2]
+line	st3 {v10.8h, v11.8h, v12.8h}, [x3]	6a44004c	st3 {v10.8h, v11.8h, v12.8h}, [x3]
+line	st3 {v10.8h, v11.8h, v12.8h}, [x0], x30	0a449e4c	st3 {v10.8h, v11.8h, v12.8h}, [x0], x30
+line	st3 {v14.2s, v15.2s, v16.2s}, [x4]	8e48000c	st3 {v14.2s, v15.2s, v16.2s}, [x4]
+line	st3 {v14.2s, v15.2s, v16.2s}, [x1], #24	2e489f0c	st3 {v14.2s, v15.2s, v16.2s}, [x1], #24
+line	st3 {v18.4s, v19.4s, v20.4s}, [x5]	b248004c	st3 {v18.4s, v19.4s, v20.4s}, [x5]
+line	st3 {v26.2d, v27.2d, v28.2d}, [x7]	fa4c004c	st3 {v26.2d, v27.2d, v28.2d}, [x7]
+line	st3 {v26.2d, v27.2d, v28.2d}, [sp], #48	fa4f9f4c	st3 {v26.2d, v27.2d, v28.2d}, [sp], #48
+line	st4 {v30.8b, v31.8b, v0.8b, v1.8b}, [x0]	1e00000c	st4 {v30.8b, v31.8b, v0.8b, v1.8b}, [x0]
+line	st4 {v2.16b, v3.16b, v4.16b, v5.16b}, [x1]	2200004c	st4 {v2.16b, v3.16b, v4.16b, v5.16b}, [x1]
+line	st4 {v2.16b, v3.16b, v4.16b, v5.16b}, [sp], #64	e2039f4c	st4 {v2.16b, v3.16b, v4.16b, v5.16b}, [sp], #64
+line	st4 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]	4604000c	st4 {v6.4h, v7.4h, v8.4h, v9.4h}, [x2]
+line	st4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x3]	6a04004c	st4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x3]
+line	st4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x0], x30	0a049e4c	st4 {v10.8h, v11.8h, v12.8h, v13.8h}, [x0], x30
+line	st4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x4]	8e08000c	st4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x4]
+line	st4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x1], #32	2e089f0c	st4 {v14.2s, v15.2s, v16.2s, v17.2s}, [x1], #32
+line	st4 {v18.4s, v19.4s, v20.4s, v21.4s}, [x5]	b208004c	st4 {v18.4s, v19.4s, v20.4s, v21.4s}, [x5]
+line	st4 {v26.2d, v27.2d, v28.2d, v29.2d}, [x7]	fa0c004c	st4 {v26.2d, v27.2d, v28.2d, v29.2d}, [x7]
+line	st4 {v26.2d, v27.2d, v28.2d, v29.2d}, [sp], #64	fa0f9f4c	st4 {v26.2d, v27.2d, v28.2d, v29.2d}, [sp], #64
+line	ld1r {v31.8b}, [x0]	1fc0400d	ld1r {v31.8b}, [x0]
+line	ld1r {v31.8b}, [sp], #1	ffc3df0d	ld1r {v31.8b}, [sp], #1
+line	ld1r {v3.16b}, [x1]	23c0404d	ld1r {v3.16b}, [x1]
+line	ld1r {v7.4h}, [x2]	47c4400d	ld1r {v7.4h}, [x2]
+line	ld1r {v11.8h}, [x3]	6bc4404d	ld1r {v11.8h}, [x3]
+line	ld1r {v11.8h}, [sp], #2	ebc7df4d	ld1r {v11.8h}, [sp], #2
+line	ld1r {v15.2s}, [x4]	8fc8400d	ld1r {v15.2s}, [x4]
+line	ld1r {v19.4s}, [x5]	b3c8404d	ld1r {v19.4s}, [x5]
+line	ld1r {v19.4s}, [x9], x8	33c9c84d	ld1r {v19.4s}, [x9], x8
+line	ld1r {v23.1d}, [x6]	d7cc400d	ld1r {v23.1d}, [x6]
+line	ld1r {v23.1d}, [sp], #8	f7cfdf0d	ld1r {v23.1d}, [sp], #8
+line	ld1r {v27.2d}, [x7]	fbcc404d	ld1r {v27.2d}, [x7]
+line	ld2r {v31.8b, v0.8b}, [x0]	1fc0600d	ld2r {v31.8b, v0.8b}, [x0]
+line	ld2r {v31.8b, v0.8b}, [sp], #2	ffc3ff0d	ld2r {v31.8b, v0.8b}, [sp], #2
+line	ld2r {v3.16b, v4.16b}, [x1]	23c0604d	ld2r {v3.16b, v4.16b}, [x1]
+line	ld2r {v7.4h, v8.4h}, [x2]	47c4600d	ld2r {v7.4h, v8.4h}, [x2]
+line	ld2r {v11.8h, v12.8h}, [x3]	6bc4604d	ld2r {v11.8h, v12.8h}, [x3]
+line	ld2r {v11.8h, v12.8h}, [sp], #4	ebc7ff4d	ld2r {v11.8h, v12.8h}, [sp], #4
+line	ld2r {v15.2s, v16.2s}, [x4]	8fc8600d	ld2r {v15.2s, v16.2s}, [x4]
+line	ld2r {v19.4s, v20.4s}, [x5]	b3c8604d	ld2r {v19.4s, v20.4s}, [x5]
+line	ld2r {v19.4s, v20.4s}, [x9], x8	33c9e84d	ld2r {v19.4s, v20.4s}, [x9], x8
+line	ld2r {v23.1d, v24.1d}, [x6]	d7cc600d	ld2r {v23.1d, v24.1d}, [x6]
+line	ld2r {v23.1d, v24.1d}, [sp], #16	f7cfff0d	ld2r {v23.1d, v24.1d}, [sp], #16
+line	ld2r {v27.2d, v28.2d}, [x7]	fbcc604d	ld2r {v27.2d, v28.2d}, [x7]
+line	ld3r {v31.8b, v0.8b, v1.8b}, [x0]	1fe0400d	ld3r {v31.8b, v0.8b, v1.8b}, [x0]
+line	ld3r {v31.8b, v0.8b, v1.8b}, [sp], #3	ffe3df0d	ld3r {v31.8b, v0.8b, v1.8b}, [sp], #3
+line	ld3r {v3.16b, v4.16b, v5.16b}, [x1]	23e0404d	ld3r {v3.16b, v4.16b, v5.16b}, [x1]
+line	ld3r {v7.4h, v8.4h, v9.4h}, [x2]	47e4400d	ld3r {v7.4h, v8.4h, v9.4h}, [x2]
+line	ld3r {v11.8h, v12.8h, v13.8h}, [x3]	6be4404d	ld3r {v11.8h, v12.8h, v13.8h}, [x3]
+line	ld3r {v11.8h, v12.8h, v13.8h}, [sp], #6	ebe7df4d	ld3r {v11.8h, v12.8h, v13.8h}, [sp], #6
+line	ld3r {v15.2s, v16.2s, v17.2s}, [x4]	8fe8400d	ld3r {v15.2s, v16.2s, v17.2s}, [x4]
+line	ld3r {v19.4s, v20.4s, v21.4s}, [x5]	b3e8404d	ld3r {v19.4s, v20.4s, v21.4s}, [x5]
+line	ld3r {v19.4s, v20.4s, v21.4s}, [x9], x8	33e9c84d	ld3r {v19.4s, v20.4s, v21.4s}, [x9], x8
+line	ld3r {v23.1d, v24.1d, v25.1d}, [x6]	d7ec400d	ld3r {v23.1d, v24.1d, v25.1d}, [x6]
+line	ld3r {v23.1d, v24.1d, v25.1d}, [sp], #24	f7efdf0d	ld3r {v23.1d, v24.1d, v25.1d}, [sp], #24
+line	ld3r {v27.2d, v28.2d, v29.2d}, [x7]	fbec404d	ld3r {v27.2d, v28.2d, v29.2d}, [x7]
+line	ld4r {v31.8b, v0.8b, v1.8b, v2.8b}, [x0]	1fe0600d	ld4r {v31.8b, v0.8b, v1.8b, v2.8b}, [x0]
+line	ld4r {v31.8b, v0.8b, v1.8b, v2.8b}, [sp], #4	ffe3ff0d	ld4r {v31.8b, v0.8b, v1.8b, v2.8b}, [sp], #4
+line	ld4r {v3.16b, v4.16b, v5.16b, v6.16b}, [x1]	23e0604d	ld4r {v3.16b, v4.16b, v5.16b, v6.16b}, [x1]
+line	ld4r {v7.4h, v8.4h, v9.4h, v10.4h}, [x2]	47e4600d	ld4r {v7.4h, v8.4h, v9.4h, v10.4h}, [x2]
+line	ld4r {v11.8h, v12.8h, v13.8h, v14.8h}, [x3]	6be4604d	ld4r {v11.8h, v12.8h, v13.8h, v14.8h}, [x3]
+line	ld4r {v11.8h, v12.8h, v13.8h, v14.8h}, [sp], #8	ebe7ff4d	ld4r {v11.8h, v12.8h, v13.8h, v14.8h}, [sp], #8
+line	ld4r {v15.2s, v16.2s, v17.2s, v18.2s}, [x4]	8fe8600d	ld4r {v15.2s, v16.2s, v17.2s, v18.2s}, [x4]
+line	ld4r {v19.4s, v20.4s, v21.4s, v22.4s}, [x5]	b3e8604d	ld4r {v19.4s, v20.4s, v21.4s, v22.4s}, [x5]
+line	ld4r {v19.4s, v20.4s, v21.4s, v22.4s}, [x9], x8	33e9e84d	ld4r {v19.4s, v20.4s, v21.4s, v22.4s}, [x9], x8
+line	ld4r {v23.1d, v24.1d, v25.1d, v26.1d}, [x6]	d7ec600d	ld4r {v23.1d, v24.1d, v25.1d, v26.1d}, [x6]
+line	ld4r {v23.1d, v24.1d, v25.1d, v26.1d}, [sp], #32	f7efff0d	ld4r {v23.1d, v24.1d, v25.1d, v26.1d}, [sp], #32
+line	ld4r {v27.2d, v28.2d, v29.2d, v30.2d}, [x7]	fbec604d	ld4r {v27.2d, v28.2d, v29.2d, v30.2d}, [x7]
+line	ld1 {v29.b}[0], [x0]	1d00400d	ld1 {v29.b}[0], [x0]
+line	ld1 {v29.b}[0], [sp], #1	fd03df0d	ld1 {v29.b}[0], [sp], #1
+line	ld1 {v12.b}[15], [x0]	0c1c404d	ld1 {v12.b}[15], [x0]
+line	ld1 {v12.b}[15], [x3], x27	6c1cdb4d	ld1 {v12.b}[15], [x3], x27
+line	ld1 {v2.h}[0], [x1]	2240400d	ld1 {v2.h}[0], [x1]
+line	ld1 {v2.h}[0], [sp], #2	e243df0d	ld1 {v2.h}[0], [sp], #2
+line	ld1 {v9.h}[7], [x1]	2958404d	ld1 {v9.h}[7], [x1]
+line	ld1 {v9.h}[7], [x3], x28	6958dc4d	ld1 {v9.h}[7], [x3], x28
+line	ld1 {v7.s}[0], [x2]	4780400d	ld1 {v7.s}[0], [x2]
+line	ld1 {v7.s}[0], [sp], #4	e783df0d	ld1 {v7.s}[0], [sp], #4
+line	ld1 {v10.s}[3], [x2]	4a90404d	ld1 {v10.s}[3], [x2]
+line	ld1 {v10.s}[3], [x3], x29	6a90dd4d	ld1 {v10.s}[3], [x3], x29
+line	ld1 {v12.d}[0], [x3]	6c84400d	ld1 {v12.d}[0], [x3]
+line	ld1 {v12.d}[0], [sp], #8	ec87df0d	ld1 {v12.d}[0], [sp], #8
+line	ld1 {v13.d}[1], [x3]	6d84404d	ld1 {v13.d}[1], [x3]
+line	ld1 {v13.d}[1], [x3], x30	6d84de4d	ld1 {v13.d}[1], [x3], x30
+line	ld2 {v29.b, v30.b}[0], [x0]	1d00600d	ld2 {v29.b, v30.b}[0], [x0]
+line	ld2 {v29.b, v30.b}[0], [sp], #2	fd03ff0d	ld2 {v29.b, v30.b}[0], [sp], #2
+line	ld2 {v12.b, v13.b}[15], [x0]	0c1c604d	ld2 {v12.b, v13.b}[15], [x0]
+line	ld2 {v12.b, v13.b}[15], [x3], x27	6c1cfb4d	ld2 {v12.b, v13.b}[15], [x3], x27
+line	ld2 {v2.h, v3.h}[0], [x1]	2240600d	ld2 {v2.h, v3.h}[0], [x1]
+line	ld2 {v2.h, v3.h}[0], [sp], #4	e243ff0d	ld2 {v2.h, v3.h}[0], [sp], #4
+line	ld2 {v9.h, v10.h}[7], [x1]	2958604d	ld2 {v9.h, v10.h}[7], [x1]
+line	ld2 {v9.h, v10.h}[7], [x3], x28	6958fc4d	ld2 {v9.h, v10.h}[7], [x3], x28
+line	ld2 {v7.s, v8.s}[0], [x2]	4780600d	ld2 {v7.s, v8.s}[0], [x2]
+line	ld2 {v7.s, v8.s}[0], [sp], #8	e783ff0d	ld2 {v7.s, v8.s}[0], [sp], #8
+line	ld2 {v10.s, v11.s}[3], [x2]	4a90604d	ld2 {v10.s, v11.s}[3], [x2]
+line	ld2 {v10.s, v11.s}[3], [x3], x29	6a90fd4d	ld2 {v10.s, v11.s}[3], [x3], x29
+line	ld2 {v12.d, v13.d}[0], [x3]	6c84600d	ld2 {v12.d, v13.d}[0], [x3]
+line	ld2 {v12.d, v13.d}[0], [sp], #16	ec87ff0d	ld2 {v12.d, v13.d}[0], [sp], #16
+line	ld2 {v13.d, v14.d}[1], [x3]	6d84604d	ld2 {v13.d, v14.d}[1], [x3]
+line	ld2 {v13.d, v14.d}[1], [x3], x30	6d84fe4d	ld2 {v13.d, v14.d}[1], [x3], x30
+line	ld3 {v29.b, v30.b, v31.b}[0], [x0]	1d20400d	ld3 {v29.b, v30.b, v31.b}[0], [x0]
+line	ld3 {v29.b, v30.b, v31.b}[0], [sp], #3	fd23df0d	ld3 {v29.b, v30.b, v31.b}[0], [sp], #3
+line	ld3 {v12.b, v13.b, v14.b}[15], [x0]	0c3c404d	ld3 {v12.b, v13.b, v14.b}[15], [x0]
+line	ld3 {v12.b, v13.b, v14.b}[15], [x3], x27	6c3cdb4d	ld3 {v12.b, v13.b, v14.b}[15], [x3], x27
+line	ld3 {v2.h, v3.h, v4.h}[0], [x1]	2260400d	ld3 {v2.h, v3.h, v4.h}[0], [x1]
+line	ld3 {v2.h, v3.h, v4.h}[0], [sp], #6	e263df0d	ld3 {v2.h, v3.h, v4.h}[0], [sp], #6
+line	ld3 {v9.h, v10.h, v11.h}[7], [x1]	2978404d	ld3 {v9.h, v10.h, v11.h}[7], [x1]
+line	ld3 {v9.h, v10.h, v11.h}[7], [x3], x28	6978dc4d	ld3 {v9.h, v10.h, v11.h}[7], [x3], x28
+line	ld3 {v7.s, v8.s, v9.s}[0], [x2]	47a0400d	ld3 {v7.s, v8.s, v9.s}[0], [x2]
+line	ld3 {v7.s, v8.s, v9.s}[0], [sp], #12	e7a3df0d	ld3 {v7.s, v8.s, v9.s}[0], [sp], #12
+line	ld3 {v10.s, v11.s, v12.s}[3], [x2]	4ab0404d	ld3 {v10.s, v11.s, v12.s}[3], [x2]
+line	ld3 {v10.s, v11.s, v12.s}[3], [x3], x29	6ab0dd4d	ld3 {v10.s, v11.s, v12.s}[3], [x3], x29
+line	ld3 {v12.d, v13.d, v14.d}[0], [x3]	6ca4400d	ld3 {v12.d, v13.d, v14.d}[0], [x3]
+line	ld3 {v12.d, v13.d, v14.d}[0], [sp], #24	eca7df0d	ld3 {v12.d, v13.d, v14.d}[0], [sp], #24
+line	ld3 {v13.d, v14.d, v15.d}[1], [x3]	6da4404d	ld3 {v13.d, v14.d, v15.d}[1], [x3]
+line	ld3 {v13.d, v14.d, v15.d}[1], [x3], x30	6da4de4d	ld3 {v13.d, v14.d, v15.d}[1], [x3], x30
+line	ld4 {v29.b, v30.b, v31.b, v0.b}[0], [x0]	1d20600d	ld4 {v29.b, v30.b, v31.b, v0.b}[0], [x0]
+line	ld4 {v29.b, v30.b, v31.b, v0.b}[0], [sp], #4	fd23ff0d	ld4 {v29.b, v30.b, v31.b, v0.b}[0], [sp], #4
+line	ld4 {v12.b, v13.b, v14.b, v15.b}[15], [x0]	0c3c604d	ld4 {v12.b, v13.b, v14.b, v15.b}[15], [x0]
+line	ld4 {v12.b, v13.b, v14.b, v15.b}[15], [x3], x27	6c3cfb4d	ld4 {v12.b, v13.b, v14.b, v15.b}[15], [x3], x27
+line	ld4 {v2.h, v3.h, v4.h, v5.h}[0], [x1]	2260600d	ld4 {v2.h, v3.h, v4.h, v5.h}[0], [x1]
+line	ld4 {v2.h, v3.h, v4.h, v5.h}[0], [sp], #8	e263ff0d	ld4 {v2.h, v3.h, v4.h, v5.h}[0], [sp], #8
+line	ld4 {v9.h, v10.h, v11.h, v12.h}[7], [x1]	2978604d	ld4 {v9.h, v10.h, v11.h, v12.h}[7], [x1]
+line	ld4 {v9.h, v10.h, v11.h, v12.h}[7], [x3], x28	6978fc4d	ld4 {v9.h, v10.h, v11.h, v12.h}[7], [x3], x28
+line	ld4 {v7.s, v8.s, v9.s, v10.s}[0], [x2]	47a0600d	ld4 {v7.s, v8.s, v9.s, v10.s}[0], [x2]
+line	ld4 {v7.s, v8.s, v9.s, v10.s}[0], [sp], #16	e7a3ff0d	ld4 {v7.s, v8.s, v9.s, v10.s}[0], [sp], #16
+line	ld4 {v10.s, v11.s, v12.s, v13.s}[3], [x2]	4ab0604d	ld4 {v10.s, v11.s, v12.s, v13.s}[3], [x2]
+line	ld4 {v10.s, v11.s, v12.s, v13.s}[3], [x3], x29	6ab0fd4d	ld4 {v10.s, v11.s, v12.s, v13.s}[3], [x3], x29
+line	ld4 {v12.d, v13.d, v14.d, v15.d}[0], [x3]	6ca4600d	ld4 {v12.d, v13.d, v14.d, v15.d}[0], [x3]
+line	ld4 {v12.d, v13.d, v14.d, v15.d}[0], [sp], #32	eca7ff0d	ld4 {v12.d, v13.d, v14.d, v15.d}[0], [sp], #32
+line	ld4 {v13.d, v14.d, v15.d, v16.d}[1], [x3]	6da4604d	ld4 {v13.d, v14.d, v15.d, v16.d}[1], [x3]
+line	ld4 {v13.d, v14.d, v15.d, v16.d}[1], [x3], x30	6da4fe4d	ld4 {v13.d, v14.d, v15.d, v16.d}[1], [x3], x30
+line	st1 {v29.b}[0], [x0]	1d00000d	st1 {v29.b}[0], [x0]
+line	st1 {v29.b}[0], [sp], #1	fd039f0d	st1 {v29.b}[0], [sp], #1
+line	st1 {v12.b}[15], [x0]	0c1c004d	st1 {v12.b}[15], [x0]
+line	st1 {v12.b}[15], [x3], x27	6c1c9b4d	st1 {v12.b}[15], [x3], x27
+line	st1 {v2.h}[0], [x1]	2240000d	st1 {v2.h}[0], [x1]
+line	st1 {v2.h}[0], [sp], #2	e2439f0d	st1 {v2.h}[0], [sp], #2
+line	st1 {v9.h}[7], [x1]	2958004d	st1 {v9.h}[7], [x1]
+line	st1 {v9.h}[7], [x3], x28	69589c4d	st1 {v9.h}[7], [x3], x28
+line	st1 {v7.s}[0], [x2]	4780000d	st1 {v7.s}[0], [x2]
+line	st1 {v7.s}[0], [sp], #4	e7839f0d	st1 {v7.s}[0], [sp], #4
+line	st1 {v10.s}[3], [x2]	4a90004d	st1 {v10.s}[3], [x2]
+line	st1 {v10.s}[3], [x3], x29	6a909d4d	st1 {v10.s}[3], [x3], x29
+line	st1 {v12.d}[0], [x3]	6c84000d	st1 {v12.d}[0], [x3]
+line	st1 {v12.d}[0], [sp], #8	ec879f0d	st1 {v12.d}[0], [sp], #8
+line	st1 {v13.d}[1], [x3]	6d84004d	st1 {v13.d}[1], [x3]
+line	st1 {v13.d}[1], [x3], x30	6d849e4d	st1 {v13.d}[1], [x3], x30
+line	st2 {v29.b, v30.b}[0], [x0]	1d00200d	st2 {v29.b, v30.b}[0], [x0]
+line	st2 {v29.b, v30.b}[0], [sp], #2	fd03bf0d	st2 {v29.b, v30.b}[0], [sp], #2
+line	st2 {v12.b, v13.b}[15], [x0]	0c1c204d	st2 {v12.b, v13.b}[15], [x0]
+line	st2 {v12.b, v13.b}[15], [x3], x27	6c1cbb4d	st2 {v12.b, v13.b}[15], [x3], x27
+line	st2 {v2.h, v3.h}[0], [x1]	2240200d	st2 {v2.h, v3.h}[0], [x1]
+line	st2 {v2.h, v3.h}[0], [sp], #4	e243bf0d	st2 {v2.h, v3.h}[0], [sp], #4
+line	st2 {v9.h, v10.h}[7], [x1]	2958204d	st2 {v9.h, v10.h}[7], [x1]
+line	st2 {v9.h, v10.h}[7], [x3], x28	6958bc4d	st2 {v9.h, v10.h}[7], [x3], x28
+line	st2 {v7.s, v8.s}[0], [x2]	4780200d	st2 {v7.s, v8.s}[0], [x2]
+line	st2 {v7.s, v8.s}[0], [sp], #8	e783bf0d	st2 {v7.s, v8.s}[0], [sp], #8
+line	st2 {v10.s, v11.s}[3], [x2]	4a90204d	st2 {v10.s, v11.s}[3], [x2]
+line	st2 {v10.s, v11.s}[3], [x3], x29	6a90bd4d	st2 {v10.s, v11.s}[3], [x3], x29
+line	st2 {v12.d, v13.d}[0], [x3]	6c84200d	st2 {v12.d, v13.d}[0], [x3]
+line	st2 {v12.d, v13.d}[0], [sp], #16	ec87bf0d	st2 {v12.d, v13.d}[0], [sp], #16
+line	st2 {v13.d, v14.d}[1], [x3]	6d84204d	st2 {v13.d, v14.d}[1], [x3]
+line	st2 {v13.d, v14.d}[1], [x3], x30	6d84be4d	st2 {v13.d, v14.d}[1], [x3], x30
+line	st3 {v29.b, v30.b, v31.b}[0], [x0]	1d20000d	st3 {v29.b, v30.b, v31.b}[0], [x0]
+line	st3 {v29.b, v30.b, v31.b}[0], [sp], #3	fd239f0d	st3 {v29.b, v30.b, v31.b}[0], [sp], #3
+line	st3 {v12.b, v13.b, v14.b}[15], [x0]	0c3c004d	st3 {v12.b, v13.b, v14.b}[15], [x0]
+line	st3 {v12.b, v13.b, v14.b}[15], [x3], x27	6c3c9b4d	st3 {v12.b, v13.b, v14.b}[15], [x3], x27
+line	st3 {v2.h, v3.h, v4.h}[0], [x1]	2260000d	st3 {v2.h, v3.h, v4.h}[0], [x1]
+line	st3 {v2.h, v3.h, v4.h}[0], [sp], #6	e2639f0d	st3 {v2.h, v3.h, v4.h}[0], [sp], #6
+line	st3 {v9.h, v10.h, v11.h}[7], [x1]	2978004d	st3 {v9.h, v10.h, v11.h}[7], [x1]
+line	st3 {v9.h, v10.h, v11.h}[7], [x3], x28	69789c4d	st3 {v9.h, v10.h, v11.h}[7], [x3], x28
+line	st3 {v7.s, v8.s, v9.s}[0], [x2]	47a0000d	st3 {v7.s, v8.s, v9.s}[0], [x2]
+line	st3 {v7.s, v8.s, v9.s}[0], [sp], #12	e7a39f0d	st3 {v7.s, v8.s, v9.s}[0], [sp], #12
+line	st3 {v10.s, v11.s, v12.s}[3], [x2]	4ab0004d	st3 {v10.s, v11.s, v12.s}[3], [x2]
+line	st3 {v10.s, v11.s, v12.s}[3], [x3], x29	6ab09d4d	st3 {v10.s, v11.s, v12.s}[3], [x3], x29
+line	st3 {v12.d, v13.d, v14.d}[0], [x3]	6ca4000d	st3 {v12.d, v13.d, v14.d}[0], [x3]
+line	st3 {v12.d, v13.d, v14.d}[0], [sp], #24	eca79f0d	st3 {v12.d, v13.d, v14.d}[0], [sp], #24
+line	st3 {v13.d, v14.d, v15.d}[1], [x3]	6da4004d	st3 {v13.d, v14.d, v15.d}[1], [x3]
+line	st3 {v13.d, v14.d, v15.d}[1], [x3], x30	6da49e4d	st3 {v13.d, v14.d, v15.d}[1], [x3], x30
+line	st4 {v29.b, v30.b, v31.b, v0.b}[0], [x0]	1d20200d	st4 {v29.b, v30.b, v31.b, v0.b}[0], [x0]
+line	st4 {v29.b, v30.b, v31.b, v0.b}[0], [sp], #4	fd23bf0d	st4 {v29.b, v30.b, v31.b, v0.b}[0], [sp], #4
+line	st4 {v12.b, v13.b, v14.b, v15.b}[15], [x0]	0c3c204d	st4 {v12.b, v13.b, v14.b, v15.b}[15], [x0]
+line	st4 {v12.b, v13.b, v14.b, v15.b}[15], [x3], x27	6c3cbb4d	st4 {v12.b, v13.b, v14.b, v15.b}[15], [x3], x27
+line	st4 {v2.h, v3.h, v4.h, v5.h}[0], [x1]	2260200d	st4 {v2.h, v3.h, v4.h, v5.h}[0], [x1]
+line	st4 {v2.h, v3.h, v4.h, v5.h}[0], [sp], #8	e263bf0d	st4 {v2.h, v3.h, v4.h, v5.h}[0], [sp], #8
+line	st4 {v9.h, v10.h, v11.h, v12.h}[7], [x1]	2978204d	st4 {v9.h, v10.h, v11.h, v12.h}[7], [x1]
+line	st4 {v9.h, v10.h, v11.h, v12.h}[7], [x3], x28	6978bc4d	st4 {v9.h, v10.h, v11.h, v12.h}[7], [x3], x28
+line	st4 {v7.s, v8.s, v9.s, v10.s}[0], [x2]	47a0200d	st4 {v7.s, v8.s, v9.s, v10.s}[0], [x2]
+line	st4 {v7.s, v8.s, v9.s, v10.s}[0], [sp], #16	e7a3bf0d	st4 {v7.s, v8.s, v9.s, v10.s}[0], [sp], #16
+line	st4 {v10.s, v11.s, v12.s, v13.s}[3], [x2]	4ab0204d	st4 {v10.s, v11.s, v12.s, v13.s}[3], [x2]
+line	st4 {v10.s, v11.s, v12.s, v13.s}[3], [x3], x29	6ab0bd4d	st4 {v10.s, v11.s, v12.s, v13.s}[3], [x3], x29
+line	st4 {v12.d, v13.d, v14.d, v15.d}[0], [x3]	6ca4200d	st4 {v12.d, v13.d, v14.d, v15.d}[0], [x3]
+line	st4 {v12.d, v13.d, v14.d, v15.d}[0], [sp], #32	eca7bf0d	st4 {v12.d, v13.d, v14.d, v15.d}[0], [sp], #32
+line	st4 {v13.d, v14.d, v15.d, v16.d}[1], [x3]	6da4204d	st4 {v13.d, v14.d, v15.d, v16.d}[1], [x3]
+line	st4 {v13.d, v14.d, v15.d, v16.d}[1], [x3], x30	6da4be4d	st4 {v13.d, v14.d, v15.d, v16.d}[1], [x3], x30
+line	braa x0, x1	01081fd7	braa x0, x1
+line	braa x30, sp	df0b1fd7	braa x30, sp
+line	braa xzr, x29	fd0b1fd7	braa xzr, x29
+line	brab x0, x1	010c1fd7	brab x0, x1
+line	brab x30, sp	df0f1fd7	brab x30, sp
+line	brab xzr, x29	fd0f1fd7	brab xzr, x29
+line	blraa x0, x1	01083fd7	blraa x0, x1
+line	blraa x30, sp	df0b3fd7	blraa x30, sp
+line	blraa xzr, x29	fd0b3fd7	blraa xzr, x29
+line	blrab x0, x1	010c3fd7	blrab x0, x1
+line	blrab x30, sp	df0f3fd7	blrab x30, sp
+line	blrab xzr, x29	fd0f3fd7	blrab xzr, x29
+line	braaz x0	1f081fd6	braaz x0
+line	braaz x30	df0b1fd6	braaz x30
+line	brabz x0	1f0c1fd6	brabz x0
+line	brabz x30	df0f1fd6	brabz x30
+line	blraaz x0	1f083fd6	blraaz x0
+line	blraaz x30	df0b3fd6	blraaz x30
+line	blrabz x0	1f0c3fd6	blrabz x0
+line	blrabz x30	df0f3fd6	blrabz x30
+line	retaa	ff0b5fd6	retaa
+line	retab	ff0f5fd6	retab
+line	eretaa	ff0b9fd6	eretaa
+line	eretab	ff0f9fd6	eretab
+line	drps	e003bfd6	drps
+line	dgh	df2003d5	dgh
+line	xpaclri	ff2003d5	xpaclri
+line	pacia1716	1f2103d5	pacia1716
+line	pacib1716	5f2103d5	pacib1716
+line	autia1716	9f2103d5	autia1716
+line	autib1716	df2103d5	autib1716
+line	esb	1f2203d5	esb
+line	csdb	9f2203d5	csdb
+line	clrbhb	df2203d5	clrbhb
+line	paciaz	1f2303d5	paciaz
+line	paciasp	3f2303d5	paciasp
+line	pacibz	5f2303d5	pacibz
+line	pacibsp	7f2303d5	pacibsp
+line	autiaz	9f2303d5	autiaz
+line	autiasp	bf2303d5	autiasp
+line	autibz	df2303d5	autibz
+line	autibsp	ff2303d5	autibsp
+line	ssbb	9f3003d5	ssbb
+line	pssbb	9f3403d5	pssbb
+line	sb	ff3003d5	sb
+line	psb csync	3f2203d5	psb csync
+line	tsb csync	5f2203d5	tsb csync
+line	gcsb dsync	7f2203d5	gcsb dsync
+line	chkfeat x16	1f2503d5	chkfeat x16
+line	bti r	1f2403d5	bti r
+line	bti c	5f2403d5	bti c
+line	bti j	9f2403d5	bti j
+line	bti jc	df2403d5	bti jc
+line	bti	1f2403d5	bti r
+line	hint #9	3f2103d5	hint #9
+line	hint #41	3f2503d5	hint #41
+line	hint #34	5f2403d5	bti c
+line	clrex	5f3f03d5	clrex
+line	clrex #0	5f3003d5	clrex #0
+line	clrex #5	5f3503d5	clrex #5
+line	clrex #15	5f3f03d5	clrex
+line	dc ivac, x12	2c7608d5	dc ivac, x12
+line	dc isw, x9	497608d5	dc isw, x9
+line	dc igvac, x15	6f7608d5	dc igvac, x15
+line	dc igsw, x12	8c7608d5	dc igsw, x12
+line	dc igdvac, x18	b27608d5	dc igdvac, x18
+line	dc igdsw, x15	cf7608d5	dc igdsw, x15
+line	dc csw, x9	497a08d5	dc csw, x9
+line	dc cgsw, x12	8c7a08d5	dc cgsw, x12
+line	dc cgdsw, x15	cf7a08d5	dc cgdsw, x15
+line	dc cisw, x12	4c7e08d5	dc cisw, x12
+line	dc cigsw, x15	8f7e08d5	dc cigsw, x15
+line	dc cigdsw, x18	d27e08d5	dc cigdsw, x18
+line	dc zva, x9	29740bd5	dc zva, x9
+line	dc gva, x9	69740bd5	dc gva, x9
+line	dc gzva, x12	8c740bd5	dc gzva, x12
+line	dc cvac, x12	2c7a0bd5	dc cvac, x12
+line	dc cgvac, x15	6f7a0bd5	dc cgvac, x15
+line	dc cgdvac, x18	b27a0bd5	dc cgdvac, x18
+line	dc cvau, x12	2c7b0bd5	dc cvau, x12
+line	dc cvap, x12	2c7c0bd5	dc cvap, x12
+line	dc cgvap, x15	6f7c0bd5	dc cgvap, x15
+line	dc cgdvap, x18	b27c0bd5	dc cgdvap, x18
+line	dc cvadp, x15	2f7d0bd5	dc cvadp, x15
+line	dc cgvadp, x18	727d0bd5	dc cgvadp, x18
+line	dc cgdvadp, x21	b57d0bd5	dc cgdvadp, x21
+line	dc civac, x15	2f7e0bd5	dc civac, x15
+line	dc cigvac, x18	727e0bd5	dc cigvac, x18
+line	dc cigdvac, x21	b57e0bd5	dc cigdvac, x21
+line	dc ZVA, x0	20740bd5	dc zva, x0
+line	ic ialluis	1f7108d5	ic ialluis
+line	ic iallu	1f7508d5	ic iallu
+line	ic ivau, x2	22750bd5	ic ivau, x2
+line	ic ivau, xzr	3f750bd5	ic ivau, xzr
+line	at s1e1r, x20	147808d5	at s1e1r, x20
+line	at s1e1w, x20	347808d5	at s1e1w, x20
+line	at s1e0r, x20	547808d5	at s1e0r, x20
+line	at s1e0w, x20	747808d5	at s1e0w, x20
+line	at s1e1rp, x24	187908d5	at s1e1rp, x24
+line	at s1e1wp, x24	387908d5	at s1e1wp, x24
+line	at s1e1a, x20	547908d5	at s1e1a, x20
+line	at s1e2r, x20	14780cd5	at s1e2r, x20
+line	at s1e2w, x20	34780cd5	at s1e2w, x20
+line	at s12e1r, x24	98780cd5	at s12e1r, x24
+line	at s12e1w, x24	b8780cd5	at s12e1w, x24
+line	at s12e0r, x24	d8780cd5	at s12e0r, x24
+line	at s12e0w, x24	f8780cd5	at s12e0w, x24
+line	at s1e2a, x20	54790cd5	at s1e2a, x20
+line	at s1e3r, x20	14780ed5	at s1e3r, x20
+line	at s1e3w, x20	34780ed5	at s1e3w, x20
+line	at s1e3a, x20	54790ed5	at s1e3a, x20
+line	sysl x0, #3, c7, c5, #1	20752bd5	sysl x0, #3, c7, c5, #1
+line	sysl xzr, #0, c0, c0, #0	1f0028d5	sysl xzr, #0, c0, c0, #0
+line	sysl x30, #7, c15, c15, #7	feff2fd5	sysl x30, #7, c15, c15, #7
+line	wfet x0	001003d5	wfet x0
+line	wfet xzr	1f1003d5	wfet xzr
+line	wfit x0	201003d5	wfit x0
+line	wfit xzr	3f1003d5	wfit xzr
+line	dcps1	0100a0d4	dcps1
+line	dcps1 #5	a100a0d4	dcps1 #5
+line	dcps1 #65535	e1ffbfd4	dcps1 #65535
+line	dcps1 #0	0100a0d4	dcps1
+line	dcps2	0200a0d4	dcps2
+line	dcps2 #5	a200a0d4	dcps2 #5
+line	dcps2 #65535	e2ffbfd4	dcps2 #65535
+line	dcps2 #0	0200a0d4	dcps2
+line	dcps3	0300a0d4	dcps3
+line	dcps3 #5	a300a0d4	dcps3 #5
+line	dcps3 #65535	e3ffbfd4	dcps3 #65535
+line	dcps3 #0	0300a0d4	dcps3
+line	udf #0	00000000	udf #0
+line	udf #65535	ffff0000	udf #65535
+line	udf #0x10	10000000	udf #16
 line	fmul s0, s1, s2	2008221e	fmul s0, s1, s2
 line	fmul d29, d30, d31	dd0b7f1e	fmul d29, d30, d31
 line	fmul h3, h4, h5	8308e51e	fmul h3, h4, h5
@@ -1617,107 +2645,6 @@ line	mov v0.d[1], x0	001c184e	ins v0.d[1], x0
 line	mov v1.b[15], v2.b[0]	41041f6e	ins v1.b[15], v2.b[0]
 line	mov w0, v1.s[3]	203c1c0e	umov w0, v1.s[3]
 line	mov x0, v1.d[1]	203c184e	umov x0, v1.d[1]
-line	crc32b w0, w1, w2	error	arm64 "crc32b w0, w1, w2": unknown instruction "crc32b"
-line	crc32h w0, w1, w2	error	arm64 "crc32h w0, w1, w2": unknown instruction "crc32h"
-line	crc32w w0, w1, w2	error	arm64 "crc32w w0, w1, w2": unknown instruction "crc32w"
-line	crc32x w0, w1, x2	error	arm64 "crc32x w0, w1, x2": unknown instruction "crc32x"
-line	crc32cb w0, w1, w2	error	arm64 "crc32cb w0, w1, w2": unknown instruction "crc32cb"
-line	crc32ch w0, w1, w2	error	arm64 "crc32ch w0, w1, w2": unknown instruction "crc32ch"
-line	crc32cw w0, w1, w2	error	arm64 "crc32cw w0, w1, w2": unknown instruction "crc32cw"
-line	crc32cx w0, w1, x2	error	arm64 "crc32cx w0, w1, x2": unknown instruction "crc32cx"
-line	bfc x0, #4, #8	error	arm64 "bfc x0, #4, #8": unknown instruction "bfc"
-line	rev64 x0, x1	error	arm64 "rev64 x0, x1": unknown instruction "rev64"
-line	udf #0	error	arm64 "udf #0": unknown instruction "udf"
-line	cfinv	error	arm64 "cfinv": unknown instruction "cfinv"
-line	pacia x0, x1	error	arm64 "pacia x0, x1": unknown instruction "pacia"
-line	autia x0, x1	error	arm64 "autia x0, x1": unknown instruction "autia"
-line	xpaci x0	error	arm64 "xpaci x0": unknown instruction "xpaci"
-line	addg x0, x1, #16, #1	error	arm64 "addg x0, x1, #16, #1": unknown instruction "addg"
-line	ldxr x0, [x1]	error	arm64 "ldxr x0, [x1]": unknown instruction "ldxr"
-line	ldxrb w0, [x1]	error	arm64 "ldxrb w0, [x1]": unknown instruction "ldxrb"
-line	ldxrh w0, [x1]	error	arm64 "ldxrh w0, [x1]": unknown instruction "ldxrh"
-line	ldaxr x0, [x1]	error	arm64 "ldaxr x0, [x1]": unknown instruction "ldaxr"
-line	ldxp x0, x1, [x2]	error	arm64 "ldxp x0, x1, [x2]": unknown instruction "ldxp"
-line	ldaxp w0, w1, [x2]	error	arm64 "ldaxp w0, w1, [x2]": unknown instruction "ldaxp"
-line	stxr w0, x1, [x2]	error	arm64 "stxr w0, x1, [x2]": unknown instruction "stxr"
-line	stxrb w0, w1, [x2]	error	arm64 "stxrb w0, w1, [x2]": unknown instruction "stxrb"
-line	stlxr w0, x1, [x2]	error	arm64 "stlxr w0, x1, [x2]": unknown instruction "stlxr"
-line	stxp w0, x1, x2, [x3]	error	arm64 "stxp w0, x1, x2, [x3]": unknown instruction "stxp"
-line	stlxp w0, w1, w2, [x3]	error	arm64 "stlxp w0, w1, w2, [x3]": unknown instruction "stlxp"
-line	ldar x0, [x1]	error	arm64 "ldar x0, [x1]": unknown instruction "ldar"
-line	ldarb w0, [x1]	error	arm64 "ldarb w0, [x1]": unknown instruction "ldarb"
-line	ldarh w0, [x1]	error	arm64 "ldarh w0, [x1]": unknown instruction "ldarh"
-line	stlr x0, [x1]	error	arm64 "stlr x0, [x1]": unknown instruction "stlr"
-line	stlrb w0, [x1]	error	arm64 "stlrb w0, [x1]": unknown instruction "stlrb"
-line	stlrh w0, [x1]	error	arm64 "stlrh w0, [x1]": unknown instruction "stlrh"
-line	ldapr x0, [x1]	error	arm64 "ldapr x0, [x1]": unknown instruction "ldapr"
-line	ldaprb w0, [x1]	error	arm64 "ldaprb w0, [x1]": unknown instruction "ldaprb"
-line	ldapur x0, [x1, #8]	error	arm64 "ldapur x0, [x1, #8]": unknown instruction "ldapur"
-line	stlur w0, [x1, #-4]	error	arm64 "stlur w0, [x1, #-4]": unknown instruction "stlur"
-line	ldnp x0, x1, [x2, #16]	error	arm64 "ldnp x0, x1, [x2, #16]": unknown instruction "ldnp"
-line	stnp w0, w1, [x2]	error	arm64 "stnp w0, w1, [x2]": unknown instruction "stnp"
-line	ldnp q0, q1, [x2]	error	arm64 "ldnp q0, q1, [x2]": unknown instruction "ldnp"
-line	ldtr x0, [x1, #8]	error	arm64 "ldtr x0, [x1, #8]": unknown instruction "ldtr"
-line	sttrb w0, [x1]	error	arm64 "sttrb w0, [x1]": unknown instruction "sttrb"
-line	prfm pldl1keep, [x0]	error	arm64 "prfm pldl1keep, [x0]": unknown instruction "prfm"
-line	prfm pstl2strm, [x0, x1, lsl #3]	error	arm64 "prfm pstl2strm, [x0, x1, lsl #3]": unknown instruction "prfm"
-line	prfm plil3keep, #8	error	arm64 "prfm plil3keep, #8": unknown instruction "prfm"
-line	prfum pldl1keep, [x0, #-1]	error	arm64 "prfum pldl1keep, [x0, #-1]": unknown instruction "prfum"
-line	ldadd x0, x1, [x2]	error	arm64 "ldadd x0, x1, [x2]": unknown instruction "ldadd"
-line	ldaddal w0, w1, [x2]	error	arm64 "ldaddal w0, w1, [x2]": unknown instruction "ldaddal"
-line	ldclr x0, x1, [x2]	error	arm64 "ldclr x0, x1, [x2]": unknown instruction "ldclr"
-line	ldeor x0, x1, [x2]	error	arm64 "ldeor x0, x1, [x2]": unknown instruction "ldeor"
-line	ldset x0, x1, [x2]	error	arm64 "ldset x0, x1, [x2]": unknown instruction "ldset"
-line	ldsmax x0, x1, [x2]	error	arm64 "ldsmax x0, x1, [x2]": unknown instruction "ldsmax"
-line	ldumin w0, w1, [x2]	error	arm64 "ldumin w0, w1, [x2]": unknown instruction "ldumin"
-line	swp x0, x1, [x2]	error	arm64 "swp x0, x1, [x2]": unknown instruction "swp"
-line	swpal w0, w1, [x2]	error	arm64 "swpal w0, w1, [x2]": unknown instruction "swpal"
-line	cas x0, x1, [x2]	error	arm64 "cas x0, x1, [x2]": unknown instruction "cas"
-line	casal w0, w1, [x2]	error	arm64 "casal w0, w1, [x2]": unknown instruction "casal"
-line	casp x0, x1, x2, x3, [x4]	error	arm64 "casp x0, x1, x2, x3, [x4]": unknown instruction "casp"
-line	stadd x0, [x1]	error	arm64 "stadd x0, [x1]": unknown instruction "stadd"
-line	ldaddb w0, w1, [x2]	error	arm64 "ldaddb w0, w1, [x2]": unknown instruction "ldaddb"
-line	ldraa x0, [x1]	error	arm64 "ldraa x0, [x1]": unknown instruction "ldraa"
-line	ldg x0, [x1]	error	arm64 "ldg x0, [x1]": unknown instruction "ldg"
-line	ld2 {v0.4s, v1.4s}, [x0]	error	arm64 "ld2 {v0.4s, v1.4s}, [x0]": unknown instruction "ld2"
-line	ld3 {v0.8h, v1.8h, v2.8h}, [x0], #48	error	arm64 "ld3 {v0.8h, v1.8h, v2.8h}, [x0], #48": unknown instruction "ld3"
-line	ld4 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0]	error	arm64 "ld4 {v0.16b, v1.16b, v2.16b, v3.16b}, [x0]": unknown instruction "ld4"
-line	st2 {v0.2d, v1.2d}, [x0]	error	arm64 "st2 {v0.2d, v1.2d}, [x0]": unknown instruction "st2"
-line	st4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x0], x1	error	arm64 "st4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x0], x1": unknown instruction "st4"
-line	ld1r {v0.4s}, [x0]	error	arm64 "ld1r {v0.4s}, [x0]": unknown instruction "ld1r"
-line	ld2r {v0.8b, v1.8b}, [x0], #2	error	arm64 "ld2r {v0.8b, v1.8b}, [x0], #2": unknown instruction "ld2r"
-line	ld1 {v0.s}[1], [x0]	error	arm64 "ld1 {v0.s}[1], [x0]": bad register list "{v0.s}[1]"
-line	st1 {v0.d}[1], [x0], #8	error	arm64 "st1 {v0.d}[1], [x0], #8": bad register list "{v0.d}[1]"
-line	ld4 {v0.s, v1.s, v2.s, v3.s}[3], [x0]	error	arm64 "ld4 {v0.s, v1.s, v2.s, v3.s}[3], [x0]": unknown instruction "ld4"
-line	braa x0, x1	error	arm64 "braa x0, x1": unknown instruction "braa"
-line	blraa x0, x1	error	arm64 "blraa x0, x1": unknown instruction "blraa"
-line	braaz x0	error	arm64 "braaz x0": unknown instruction "braaz"
-line	retaa	error	arm64 "retaa": unknown instruction "retaa"
-line	eretaa	error	arm64 "eretaa": unknown instruction "eretaa"
-line	blraaz x0	error	arm64 "blraaz x0": unknown instruction "blraaz"
-line	retab	error	arm64 "retab": unknown instruction "retab"
-line	clrex	error	arm64 "clrex": unknown instruction "clrex"
-line	clrex #5	error	arm64 "clrex #5": unknown instruction "clrex"
-line	dc zva, x0	error	arm64 "dc zva, x0": unknown instruction "dc"
-line	dc civac, x1	error	arm64 "dc civac, x1": unknown instruction "dc"
-line	ic ivau, x2	error	arm64 "ic ivau, x2": unknown instruction "ic"
-line	ic iallu	error	arm64 "ic iallu": unknown instruction "ic"
-line	at s1e1r, x3	error	arm64 "at s1e1r, x3": unknown instruction "at"
-line	sysl x0, #3, c7, c5, #1	error	arm64 "sysl x0, #3, c7, c5, #1": unknown instruction "sysl"
-line	esb	error	arm64 "esb": unknown instruction "esb"
-line	csdb	error	arm64 "csdb": unknown instruction "csdb"
-line	ssbb	error	arm64 "ssbb": unknown instruction "ssbb"
-line	pssbb	error	arm64 "pssbb": unknown instruction "pssbb"
-line	sb	error	arm64 "sb": unknown instruction "sb"
-line	bti c	error	arm64 "bti c": unknown instruction "bti"
-line	paciasp	error	arm64 "paciasp": unknown instruction "paciasp"
-line	autiasp	error	arm64 "autiasp": unknown instruction "autiasp"
-line	xpaclri	error	arm64 "xpaclri": unknown instruction "xpaclri"
-line	dcps1	error	arm64 "dcps1": unknown instruction "dcps1"
-line	drps	error	arm64 "drps": unknown instruction "drps"
-line	tsb csync	error	arm64 "tsb csync": unknown instruction "tsb"
-line	dgh	error	arm64 "dgh": unknown instruction "dgh"
-line	wfet x0	error	arm64 "wfet x0": unknown instruction "wfet"
 line	fmov d0, #1.0	error	arm64 "fmov d0, #1.0": bad GPR operand
 line	fmov s1, #-2.5	error	arm64 "fmov s1, #-2.5": bad GPR operand
 line	fmov h2, #0.5	error	arm64 "fmov h2, #0.5": bad GPR operand
@@ -1890,6 +2817,47 @@ line	ext v0.16b, v1.16b, v2.16b, #16	error	arm64 "ext v0.16b, v1.16b, v2.16b, #1
 line	movi v0.2d, #0x1234	error	arm64 "movi v0.2d, #0x1234": movi .2d immediate 0x1234: each byte must be 0x00 or 0xff
 line	fmov d0, w1	error	arm64 "fmov d0, w1": fmov GPR/FP width mismatch
 line	fcvt s0, s1	error	arm64 "fcvt s0, s1": bad fcvt operands
+line	casp x1, x2, x3, x4, [x5]	error	arm64 "casp x1, x2, x3, x4, [x5]": a register pair must start at an even register
+line	casp x0, x2, x4, x5, [x6]	error	arm64 "casp x0, x2, x4, x5, [x6]": a register pair must be two consecutive registers
+line	stxr w0, x1, [x2, #8]	error	arm64 "stxr w0, x1, [x2, #8]": bad memory operand "[x2, #8]": [Xn|SP] or [Xn|SP, #0]
+line	ldxrb x0, [x1]	error	arm64 "ldxrb x0, [x1]": bad register operand
+line	stxr x0, x1, [x2]	error	arm64 "stxr x0, x1, [x2]": bad register operand
+line	ldadd x0, w1, [x2]	error	arm64 "ldadd x0, w1, [x2]": bad register operand
+line	ldaddb x0, x1, [x2]	error	arm64 "ldaddb x0, x1, [x2]": bad register operand
+line	ldapursw w0, [x1]	error	arm64 "ldapursw w0, [x1]": bad register operand
+line	irg x0, x1, sp	error	arm64 "irg x0, x1, sp": bad register operand
+line	gmi sp, x1, x2	error	arm64 "gmi sp, x1, x2": bad register operand
+line	addg x0, x1, #8, #0	error	arm64 "addg x0, x1, #8, #0": offset must be a multiple of 16 in 0..1008
+line	addg x0, x1, #0, #16	error	arm64 "addg x0, x1, #0, #16": tag offset must be 0..15
+line	pacia sp, x0	error	arm64 "pacia sp, x0": bad register operand
+line	pacia x0, xzr	error	arm64 "pacia x0, xzr": bad register operand
+line	braa x0, xzr	error	arm64 "braa x0, xzr": bad register operand
+line	retaa x0	error	arm64 "retaa x0": retaa expects 0 operands
+line	ldraa x0, [x1, #4]	error	arm64 "ldraa x0, [x1, #4]": offset 4 is not a multiple of 8 in -4096..4088
+line	ldraa x0, [x1, #4096]	error	arm64 "ldraa x0, [x1, #4096]": offset 4096 is not a multiple of 8 in -4096..4088
+line	ldg x0, [x1, #8]	error	arm64 "ldg x0, [x1, #8]": offset 8 is not a multiple of 16 in -4096..4080
+line	stgp x0, x1, [x2, #8]	error	arm64 "stgp x0, x1, [x2, #8]": offset 8 is not a multiple of 16 in -1024..1008
+line	smax x0, x1, #128	error	arm64 "smax x0, x1, #128": smax immediate must be -128..127
+line	umax x0, x1, #-1	error	arm64 "umax x0, x1, #-1": umax immediate must be 0..255
+line	rmif x0, #64, #0	error	arm64 "rmif x0, #64, #0": rmif shift must be 0..63
+line	setf8 x0	error	arm64 "setf8 x0": bad register operand
+line	udf #65536	error	arm64 "udf #65536": udf immediate must be 0..65535
+line	clrex #16	error	arm64 "clrex #16": clrex immediate must be 0..15
+line	dc zva	error	arm64 "dc zva": dc zva needs a register
+line	ic iallu, x0	error	arm64 "ic iallu, x0": ic iallu takes no register
+line	bfc w0, #4, #29	error	arm64 "bfc w0, #4, #29": unknown instruction "bfc"
+line	ldnp x0, x1, [x2, #16]!	error	arm64 "ldnp x0, x1, [x2, #16]!": ldnp takes an offset, not a written-back base
+line	ldtr x0, [x1, #256]	error	arm64 "ldtr x0, [x1, #256]": offset 256 out of signed 9-bit range
+line	prfm #32, [x0]	error	arm64 "prfm #32, [x0]": bad prefetch operation "#32"
+line	crc32x w0, w1, w2	error	arm64 "crc32x w0, w1, w2": bad register operand
+line	abs sp, x1	error	arm64 "abs sp, x1": bad register operand
+line	rprfm #64, x1, [x2]	error	arm64 "rprfm #64, x1, [x2]": bad range prefetch operation "#64"
+line	ld2 {v0.1d, v1.1d}, [x0]	error	arm64 "ld2 {v0.1d, v1.1d}, [x0]": invalid .1d arrangement
+line	ld1 {v0.s, v1.s}[1], [x0]	error	arm64 "ld1 {v0.s, v1.s}[1], [x0]": ld1 needs a list of 1 register
+line	ld1r {v0.4s}, [x0], #8	error	arm64 "ld1r {v0.4s}, [x0], #8": ld1r post-index immediate must be 4
+line	ld1 {v0.s}[4], [x0]	error	arm64 "ld1 {v0.s}[4], [x0]": bad register list "{v0.s}[4]"
+line	ld2 {v0.s, v2.s}[1], [x0]	error	arm64 "ld2 {v0.s, v2.s}[1], [x0]": bad register list "{v0.s, v2.s}[1]"
+line	ld2 {v0.4s, v1.4s}, [x0], #16	error	arm64 "ld2 {v0.4s, v1.4s}, [x0], #16": ld2 post-index immediate must be 32
 object	hello	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000f8020000000000000000000040000000000040000a000900fd7bbfa9fd0300910000009000000091000000940700009401000090220040b90100001400008052fd7bc1a8c0035fd6c0035fd6000000000700000000000000000000000000000068656c6c6f0000000000000000000000000000000000000000000000000000000000000003000100000000000000000000000000000000000000000003000300000000000000000000000000000000000000000003000500000000000000000000000000000000000100000000000100000000000000000000000000000000000400000000000600000000000000000000000000000000000800000000000100300000000000000000000000000000000f00000000000300000000000000000000000000000000000000000003000600000000000000000000000000000000001700000000000300000000000000000000000000000000001a00000000000300040000000000000000000000000000001e000000000003000c000000000000000000000000000000220000001200010000000000000000003000000000000000270000001000000000000000000000000000000000000000002478006d73670068656c70657200636f756e746572002464007074720072656c006d61696e007075747300000000000800000000000000130100000800000000000000000000000c000000000000001501000008000000000000000000000010000000000000001b0100000d00000000000000000000001800000000000000130100000200000000000000000000001c000000000000001d0100000200000000000000000000000400000000000000010100000800000000000000000000000c0000000000000005010000080000000000000000000000002e73796d746162002e737472746162002e7368737472746162002e72656c612e74657874002e72656c612e64617461002e627373002e726f6461746100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000100000006000000000000000000000000000000400000000000000034000000000000000000000000000000040000000000000000000000000000001b0000000400000040000000000000000000000000000000100200000000000078000000000000000700000001000000080000000000000018000000000000002b00000001000000030000000000000000000000000000007800000000000000100000000000000000000000000000000800000000000000000000000000000026000000040000004000000000000000000000000000000088020000000000003000000000000000070000000300000008000000000000001800000000000000310000000800000003000000000000000000000000000000880000000000000000000000000000000000000000000000010000000000000000000000000000003600000001000000020000000000000000000000000000008800000000000000060000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000090000000000000005001000000000000080000000c00000008000000000000001800000000000000090000000300000000000000000000000000000000000000e0010000000000002c00000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000b8020000000000003e00000000000000000000000000000001000000000000000000000000000000
 object	byte-then-code	7f454c460201010000000000000000000100b7000100000000000000000000000000000000000000a00100000000000000000000400000000000400007000600010000001f2003d51f2003d5030000001f2003d50000000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000001000000000000000000000000000000000004000000000001000800000000000000000000000000000008000000000001000c00000000000000000000000000000001000000000001000c0000000000000000000000000000000c00000000000100100000000000000000000000000000000100000000000100010000000000000000000000000000000c000000000001000400000000000000000000000000000000246400666f6f0062617200247800002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000001400000000000000000000000000000004000000000000000000000000000000210000000100000003000000000000000000000000000000540000000000000000000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000005400000000000000000000000000000000000000000000000100000000000000000000000000000001000000020000000000000000000000000000000000000058000000000000000801000000000000050000000b0000000800000000000000180000000000000009000000030000000000000000000000000000000000000060010000000000000f000000000000000000000000000000010000000000000000000000000000001100000003000000000000000000000000000000000000006f010000000000002c00000000000000000000000000000001000000000000000000000000000000
 object	data-word-zero	7f454c460201010000000000000000000100b70001000000000000000000000000000000000000003001000000000000000000004000000000004000070006001f2003d501000000000000000200000000000000000000000000000000000000000000000000000000000000030001000000000000000000000000000000000000000000030002000000000000000000000000000000000000000000030003000000000000000000000000000000000001000000000002000400000000000000000000000000000005000000000002000800000000000000000000000000000004000000000001000000000000000000000000000000000000246400247800002e73796d746162002e737472746162002e7368737472746162002e74657874002e64617461002e627373000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001b000000010000000600000000000000000000000000000040000000000000000400000000000000000000000000000004000000000000000000000000000000210000000100000003000000000000000000000000000000440000000000000009000000000000000000000000000000010000000000000000000000000000002700000008000000030000000000000000000000000000004d0000000000000000000000000000000000000000000000010000000000000000000000000000000100000002000000000000000000000000000000000000005000000000000000a800000000000000050000000700000008000000000000001800000000000000090000000300000000000000000000000000000000000000f8000000000000000700000000000000000000000000000001000000000000000000000000000000110000000300000000000000000000000000000000000000ff000000000000002c00000000000000000000000000000001000000000000000000000000000000

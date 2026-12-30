@@ -307,3 +307,11 @@ example-arm64-macho: build-arm64 ## Assemble, link (CC) and run examples/arm64 a
 example-arm64-qemu: build-arm64 ## Link examples/arm64 for bare metal and run them on QEMU (aarch64-elf-gcc/-ld, qemu-system-aarch64)
 	$(call echo,"examples/arm64 on QEMU's virt machine")
 	@sh $(ROOT)/examples/arm64/qemu.sh $(BIN)/goose-asm-arm64
+
+# The instructions run natively (test/native/run.sh): each test/native/*.s
+# assembled as a Mach-O object, linked with its C harness (CC) and run.
+# macOS on Apple silicon; elsewhere it says so and passes.
+.PHONY: test-arm64-native
+test-arm64-native: build-arm64 ## Run the instructions natively against C's results (CC): macOS on Apple silicon
+	$(call echo,"The AArch64 instructions run natively")
+	@sh $(ROOT)/test/native/run.sh $(BIN)/goose-asm-arm64 $(CC)

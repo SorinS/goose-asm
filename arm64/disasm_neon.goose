@@ -193,39 +193,6 @@ fn dis_copy(out: u8[>..]&, w: u32) -> u8[>..] {
     return unknown_word(w);
 }
 
-// dis_ld_st1 decodes ld1 and st1 (multiple structures) of 1 to 4 registers.
-fn dis_ld_st1(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let load = bits(w, 22, 1) == 1;
-    let post = bits(w, 23, 1) == 1;
-    let rm = bits(w, 16, 5);
-    let opcode = bits(w, 12, 4);
-    let size = bits(w, 10, 2);
-    let rn = bits(w, 5, 5);
-    let rt = bits(w, 0, 5);
-    if bits(w, 21, 1) != 0 || (!post && rm != 0) { return unknown_word(w); }
-    var count: u32 = 0;
-    if opcode == 7 { count = 1; } else if opcode == 10 { count = 2; } else if opcode == 6 { count = 3; } else if opcode == 2 { count = 4; }
-    else { return unknown_word(w); }
-    out.append(if load { "ld1 {" } else { "st1 {" });
-    for i in count {
-        if i > 0 { out.append(", "); }
-        put_vec(out, (rt + i) % 32, q, size);
-    }
-    out.append("}, [");
-    put_reg(out, rn, true, true);
-    out.push(']');
-    if post {
-        if rm == 31 {
-            format(out, ", #", (8 << q) * count);
-        } else {
-            out.append(", ");
-            put_reg(out, rm, true, false);
-        }
-    }
-    return ok();
-}
-
 // dis_by_elem decodes mul, mla, mls, fmul, fmla and fmls by element.
 fn dis_by_elem(out: u8[>..]&, w: u32) -> u8[>..] {
     let q = bits(w, 30, 1);

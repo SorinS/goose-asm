@@ -69,8 +69,25 @@ let EXTEND_NAMES:  const u8[:][8] = ["uxtb", "uxth", "uxtw", "uxtx", "sxtb", "sx
 
 // dis_word appends the text of w to out: an error, or "".
 fn dis_word(out: u8[>..]&, w: u32) -> u8[>..] {
+    if (w >> 16) == 0 {
+        format(out, "udf #", w);
+        return ok();
+    }
     let op0 = bits(w, 23, 6);
     if op0 == 0x22 { return dis_add_sub_imm(out, w); }
+    if op0 == 0x23 {
+        if bits(w, 22, 1) == 0 { return dis_addg(out, w); }
+        return dis_cssc_imm(out, w);
+    }
+    if bits(w, 24, 6) == 0x08 { return dis_excl(out, w); }
+    if bits(w, 24, 6) == 0x19 {
+        // ldapur and stlur (bit 21 0, bits 11-10 0); the tag loads and stores
+        // (size 3, bit 21 1)
+        if bits(w, 21, 1) == 0 && bits(w, 10, 2) == 0 { return dis_unscaled_family(out, w, true); }
+        if bits(w, 30, 2) == 3 && bits(w, 21, 1) == 1 { return dis_mte_mem(out, w); }
+        return unknown_word(w);
+    }
+    if bits(w, 21, 10) == 0x1D6 && bits(w, 10, 6) == 0 { return dis_subp(out, w); }
     if op0 == 0x24 { return dis_logical_imm(out, w); }
     if op0 == 0x25 { return dis_move_wide(out, w); }
     if op0 == 0x26 { return dis_bitfield(out, w); }
@@ -85,12 +102,27 @@ fn dis_word(out: u8[>..]&, w: u32) -> u8[>..] {
     if bits(w, 24, 5) == 0x0B { return dis_add_sub_reg(out, w); }
     if bits(w, 24, 5) == 0x0A { return dis_logical_reg(out, w); }
     if (w & 0x3B000000) == 0x18000000 { return dis_literal(out, w); }
-    if bits(w, 24, 6) == 0x39 || bits(w, 24, 6) == 0x38 { return dis_load_store(out, w); }
+    if bits(w, 24, 6) == 0x38 {
+        // the atomic operations (bit 21 1, bits 11-10 00), ldraa and ldrab
+        // (bit 21 1, bit 10 1), the unprivileged loads and stores (bit 21 0,
+        // bits 11-10 10)
+        if bits(w, 21, 1) == 1 && bits(w, 10, 2) == 0 { return dis_lse(out, w); }
+        if bits(w, 21, 1) == 1 && bits(w, 10, 1) == 1 {
+            if bits(w, 30, 2) != 3 { return unknown_word(w); }
+            return dis_ldra(out, w);
+        }
+        if bits(w, 21, 1) == 0 && bits(w, 10, 2) == 2 { return dis_unscaled_family(out, w, false); }
+    }
+    if bits(w, 24, 6) == 0x39 || bits(w, 24, 6) == 0x38 {
+        if bits(w, 30, 2) == 3 && bits(w, 22, 2) == 2 { return dis_prfm(out, w); }
+        return dis_load_store(out, w);
+    }
     if bits(w, 24, 6) == 0x3C || bits(w, 24, 6) == 0x3D { return dis_fp_load_store(out, w); }
     if bits(w, 24, 7) & 0x5F == 0x1E { return dis_fp_data(out, w); }
     if bits(w, 24, 7) & 0x5F == 0x1F { return dis_fp_arith3(out, w); }
     if (w >> 24) & 0x9F == 0x0E { return dis_simd(out, w); }
-    if (w >> 24) & 0xBF == 0x0C { return dis_ld_st1(out, w); }
+    if (w >> 24) & 0xBF == 0x0C { return dis_ld_st_multi(out, w); }
+    if (w >> 24) & 0xBF == 0x0D { return dis_ld_st_single(out, w); }
     if (w >> 24) & 0x9F == 0x0F {
         if bits(w, 10, 1) == 0 { return dis_by_elem(out, w); }
         if bits(w, 23, 1) == 0 { return dis_shift_imm(out, w); }
@@ -270,7 +302,7 @@ fn dis_adr(out: u8[>..]&, w: u32) -> u8[>..] {
 }
 
 fn dis_carry(out: u8[>..]&, w: u32) -> u8[>..] {
-    if bits(w, 10, 6) != 0 { return unknown_word(w); }
+    if bits(w, 10, 6) != 0 { return dis_flagm(out, w); }
     let is64 = bits(w, 31, 1) == 1;
     let names: const u8[:][4] = ["adc", "adcs", "sbc", "sbcs"];
     out.append(names[(bits(w, 30, 1) << 1 | bits(w, 29, 1)) as i64]);
@@ -364,6 +396,63 @@ fn dis_dp2(out: u8[>..]&, w: u32) -> u8[>..] {
     if bits(w, 29, 1) != 0 { return unknown_word(w); }
     let is64 = bits(w, 31, 1) == 1;
     let opc = bits(w, 10, 6);
+    let rd = bits(w, 0, 5);
+    let rn = bits(w, 5, 5);
+    let rm = bits(w, 16, 5);
+    if opc >= 0x10 && opc <= 0x17 {
+        // crc32: sf for the doubleword ones alone
+        let sz = opc & 3;
+        if is64 != (sz == 3) { return unknown_word(w); }
+        let names: const u8[:][4] = ["b", "h", "w", "x"];
+        format(out, if (opc & 4) != 0 { "crc32c" } else { "crc32" }, names[sz as i64], " ");
+        put_reg(out, rd, false, false);
+        out.append(", ");
+        put_reg(out, rn, false, false);
+        out.append(", ");
+        put_reg(out, rm, sz == 3, false);
+        return ok();
+    }
+    if opc >= 0x18 && opc <= 0x1B {
+        let names: const u8[:][4] = ["smax", "umax", "smin", "umin"];
+        format(out, names[(opc - 0x18) as i64], " ");
+        put_reg(out, rd, is64, false);
+        out.append(", ");
+        put_reg(out, rn, is64, false);
+        out.append(", ");
+        put_reg(out, rm, is64, false);
+        return ok();
+    }
+    if opc == 0 || opc == 4 || opc == 5 || opc == 0xC {
+        if !is64 { return unknown_word(w); }
+        if opc == 0 { return dis_subp(out, w); }
+        if opc == 0xC {
+            out.append("pacga ");
+            put_reg(out, rd, true, false);
+            out.append(", ");
+            put_reg(out, rn, true, false);
+            out.append(", ");
+            put_reg(out, rm, true, true);
+            return ok();
+        }
+        if opc == 4 {
+            out.append("irg ");
+            put_reg(out, rd, true, true);
+            out.append(", ");
+            put_reg(out, rn, true, true);
+            if rm != 31 {
+                out.append(", ");
+                put_reg(out, rm, true, false);
+            }
+            return ok();
+        }
+        out.append("gmi ");
+        put_reg(out, rd, true, false);
+        out.append(", ");
+        put_reg(out, rn, true, true);
+        out.append(", ");
+        put_reg(out, rm, true, false);
+        return ok();
+    }
     var name: const u8[:] = "";
     if opc == 2 { name = "udiv"; } else if opc == 3 { name = "sdiv"; }
     else if opc == 8 { name = "lslv"; } else if opc == 9 { name = "lsrv"; }
@@ -378,12 +467,29 @@ fn dis_dp2(out: u8[>..]&, w: u32) -> u8[>..] {
     return ok();
 }
 
+// dis_subp decodes subp and subps (the 2-source group's opcode 0, sf set,
+// S for subps).
+fn dis_subp(out: u8[>..]&, w: u32) -> u8[>..] {
+    if bits(w, 31, 1) != 1 { return unknown_word(w); }
+    format(out, if bits(w, 29, 1) == 1 { "subps " } else { "subp " });
+    put_reg(out, bits(w, 0, 5), true, false);
+    out.append(", ");
+    put_reg(out, bits(w, 5, 5), true, true);
+    out.append(", ");
+    put_reg(out, bits(w, 16, 5), true, true);
+    return ok();
+}
+
 fn dis_dp1(out: u8[>..]&, w: u32) -> u8[>..] {
+    if bits(w, 16, 5) == 1 { return dis_pac(out, w); }
     if bits(w, 29, 1) != 0 || bits(w, 16, 5) != 0 { return unknown_word(w); }
     let is64 = bits(w, 31, 1) == 1;
     let opc = bits(w, 10, 6);
     var name: const u8[:] = "";
-    if opc == 0 { name = "rbit"; }
+    if opc == 6 { name = "ctz"; }
+    else if opc == 7 { name = "cnt"; }
+    else if opc == 8 { name = "abs"; }
+    else if opc == 0 { name = "rbit"; }
     else if opc == 1 { name = "rev16"; }
     else if opc == 2 { name = if is64 { "rev32" } else { "rev" }; }
     else if opc == 3 && is64 { name = "rev"; }
@@ -503,6 +609,7 @@ fn dis_ls_mode(out: u8[>..]&, w: u32, store: bool, suffix: const u8[:], rt: cons
 fn dis_literal(out: u8[>..]&, w: u32) -> u8[>..] {
     let opc = bits(w, 30, 2);
     let v = bits(w, 26, 1) == 1;
+    if opc == 3 && !v { return dis_prfm_literal(out, w); }
     let off = sext(bits(w, 5, 19), 19) << 2;
     let rt = bits(w, 0, 5);
     if v {
@@ -525,9 +632,9 @@ fn dis_pair(out: u8[>..]&, w: u32) -> u8[>..] {
     let v = bits(w, 26, 1) == 1;
     let l = bits(w, 22, 1);
     let mode = bits(w, 23, 2);
-    if mode == 0 { return unknown_word(w); }
+    if opc == 1 && !v && l == 0 && mode != 0 { return dis_stgp(out, w); }
     let imm7 = sext(bits(w, 15, 7), 7);
-    var name:  const u8[:] = if l == 1 { "ldp" } else { "stp" };
+    var name:  const u8[:] = if mode == 0 { if l == 1 { "ldnp" } else { "stnp" } } else { if l == 1 { "ldp" } else { "stp" } };
     var scale: i64         = 0;
     var rt1:   u8[>..]     = [];
     var rt2:   u8[>..]     = [];
@@ -541,7 +648,7 @@ fn dis_pair(out: u8[>..]&, w: u32) -> u8[>..] {
         var is64 = false;
         if opc == 0 { scale = 4; }
         else if opc == 1 {
-            if l == 0 { return unknown_word(w); }
+            if l == 0 || mode == 0 { return unknown_word(w); }
             name = "ldpsw";
             is64 = true;
             scale = 4;
@@ -556,10 +663,10 @@ fn dis_pair(out: u8[>..]&, w: u32) -> u8[>..] {
     let t2 = bits(w, 10, 5);
     // unpredictable: a pair load of one register twice, a written-back base
     // that is also a transfer register
-    if l == 1 && t1 == t2 { return unknown_word(w); }
-    if !v && mode != 2 && rn != 31 && (t1 == rn || t2 == rn) { return unknown_word(w); }
+    if l == 1 && t1 == t2 && mode != 0 { return unknown_word(w); }
+    if !v && mode != 2 && mode != 0 && rn != 31 && (t1 == rn || t2 == rn) { return unknown_word(w); }
     format(out, name, " ", rt1, ", ", rt2, ", ");
-    if mode == 2 {
+    if mode == 2 || mode == 0 {
         put_mem(out, rn, off);
     } else if mode == 3 {
         out.push('[');
@@ -606,6 +713,12 @@ fn dis_system(out: u8[>..]&, w: u32) -> u8[>..] {
     if (w & 0xFFF8F01F) == 0xD500401F {
         let op1 = bits(w, 16, 3);
         let op2 = bits(w, 5, 3);
+        if op1 == 0 && op2 <= 2 {
+            // cfinv, xaflag, axflag
+            if bits(w, 8, 4) != 0 { return unknown_word(w); }
+            out.append(if op2 == 0 { "cfinv" } else if op2 == 1 { "xaflag" } else { "axflag" });
+            return ok();
+        }
         for f in PSTATE_FIELDS {
             if f.op1 == op1 && f.op2 == op2 {
                 format(out, "msr ", f.name, ", #", bits(w, 8, 4));
@@ -615,9 +728,18 @@ fn dis_system(out: u8[>..]&, w: u32) -> u8[>..] {
         return unknown_word(w);
     }
     if (w & 0xFFFFF01F) == 0xD503201F {
-        let n = bits(w, 8, 4) << 3 | bits(w, 5, 3);
-        if n < 6 { out.append(HINT_NAMES[n as i64]); }
-        else { format(out, "hint #", n); }
+        put_hint(out, bits(w, 8, 4) << 3 | bits(w, 5, 3));
+        return ok();
+    }
+    if (w & 0xFFFFFFC0) == 0xD5031000 {
+        out.append(if bits(w, 5, 1) == 1 { "wfit " } else { "wfet " });
+        put_reg(out, bits(w, 0, 5), true, false);
+        return ok();
+    }
+    if (w & 0xFFF80000) == 0xD5280000 {
+        out.append("sysl ");
+        put_reg(out, bits(w, 0, 5), true, false);
+        format(out, ", #", bits(w, 16, 3), ", c", bits(w, 12, 4), ", c", bits(w, 8, 4), ", #", bits(w, 5, 3));
         return ok();
     }
     if (w & 0xFFFFF01F) == 0xD503301F {
@@ -628,9 +750,16 @@ fn dis_system(out: u8[>..]&, w: u32) -> u8[>..] {
             if crm != 15 { format(out, " #", crm); }
             return ok();
         }
+        if op2 == 2 {
+            out.append("clrex");
+            if crm != 15 { format(out, " #", crm); }
+            return ok();
+        }
+        if op2 == 7 && crm == 0 { out.append("sb"); return ok(); }
         if op2 != 4 && op2 != 5 { return unknown_word(w); }
-        // dsb #0 and #4 are other instructions (ssbb, pssbb); dmb's are free
-        if op2 == 4 && (crm == 0 || crm == 4) { return unknown_word(w); }
+        // dsb #0 and #4 are ssbb and pssbb; dmb's are free
+        if op2 == 4 && crm == 0 { out.append("ssbb"); return ok(); }
+        if op2 == 4 && crm == 4 { out.append("pssbb"); return ok(); }
         out.append(if op2 == 4 { "dsb " } else { "dmb " });
         let name = BARRIER_NAMES[crm as i64];
         if name.len > 0 { out.append(name); } else { format(out, "#", crm); }
@@ -643,6 +772,7 @@ fn dis_system(out: u8[>..]&, w: u32) -> u8[>..] {
         let crm = bits(w, 8, 4);
         let op2 = bits(w, 5, 3);
         let rt = bits(w, 0, 5);
+        if crn == 7 && put_sys_op(out, op1, crm, op2, rt) { return ok(); }
         if crn == 8 {
             for t in TLBI_OPS {
                 if t.op1 == op1 && t.crm == crm && t.op2 == op2 && (t.reg || rt == 31) {
@@ -674,6 +804,10 @@ fn dis_exception(out: u8[>..]&, w: u32) -> u8[>..] {
     else if k == 3 { format(out, "smc #", imm); }
     else if k == 4 { format(out, "brk #", imm); }
     else if k == 8 { format(out, "hlt #", imm); }
+    else if k >= 21 && k <= 23 {
+        format(out, "dcps", k - 20);
+        if imm != 0 { format(out, " #", imm); }
+    }
     else { return unknown_word(w); }
     return ok();
 }
@@ -710,6 +844,8 @@ fn dis_test_branch(out: u8[>..]&, w: u32) -> u8[>..] {
 
 fn dis_branch_reg(out: u8[>..]&, w: u32) -> u8[>..] {
     if w == 0xD69F03E0 { out.append("eret"); return ok(); }
+    if w == 0xD6BF03E0 { out.append("drps"); return ok(); }
+    if bits(w, 11, 5) == 1 { return dis_pac_branch(out, w); }
     let rn = bits(w, 5, 5);
     if (w & 0xFE1FFC1F) != 0xD61F0000 { return unknown_word(w); }
     let opc = bits(w, 21, 4);
