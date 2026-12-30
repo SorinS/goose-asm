@@ -71,8 +71,8 @@ let macho_attrs_a: const MachoName[7] = [
 // cstring_literals", or GNU's ".rodata", "a", ...) or .text's, .data's or
 // .bss's name.
 fn macho_section(p: Prog&, ops: const u8[:][:]) -> u8[>..] {
-    var key: u8[..40] = [];
-    var flags: i64 = 0;
+    var key:   u8[..40] = [];
+    var flags: i64      = 0;
     var rodata = false;
     var drop = false;
     let first = unquote_name(ops[0]);
@@ -272,7 +272,7 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
     for &m, i in ms { num[m.k] = i + 1; }
 
     // The layout: each section at its alignment, the zerofill ones last.
-    var addr: i64 = 0;
+    var addr:     i64 = 0;
     var filesize: i64 = 0;
     for &m in ms {
         addr = align_up(addr, 1 << m.align);
@@ -287,10 +287,10 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
     // has a local ltmpN at its start (N its number less one), made with the
     // section, as llvm-mc makes them: a relocation of a place before any
     // other symbol of its section names it.
-    var names: u8[>..] = [];
-    var syms: MachoSym[>..] = [];
-    var of_sym: i64[>..] = [];  // per program symbol, its MachoSym, -1 for none
-    var order: i64[>..] = [];
+    var names:  u8[>..]       = [];
+    var syms:   MachoSym[>..] = [];
+    var of_sym: i64[>..]      = []; // per program symbol, its MachoSym, -1 for none
+    var order:  i64[>..]      = [];
     for i in symtab.syms.len { order.push(i); of_sym.push(-1); }
     sort(order) { a, b => symtab.syms[a].order < symtab.syms[b].order };
     for &m, i in ms {
@@ -333,9 +333,9 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
         of_sym[i] = syms.len;
         syms.push(m);
     }
-    var table: i64[>..] = [];
+    var table:  i64[>..] = [];
     var extdef: i64[>..] = [];
-    var undef: i64[>..] = [];
+    var undef:  i64[>..] = [];
     for &m, i in syms {
         if m.ntype & 1 == 0 { table.push(i); }
         else if m.ntype & 0xE != 0 { extdef.push(i); }

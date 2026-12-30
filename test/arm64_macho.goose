@@ -28,8 +28,8 @@ import sys from "SorinS/goose-sys@v1.0.0";
 import sys.process;
 import arm64_objects;
 
-var clang: u8[>..];
-var tmp:   u8[>..];
+var clang:  u8[>..];
+var tmp:    u8[>..];
 var report: u8[>..];
 
 // An MObj is a Mach-O object as read: per section its names (seg,sect),
@@ -126,7 +126,7 @@ fn place(out: u8[>..]&, o: MObj&, y: i64, add: i64) {
 // meanings writes an object's symbols and relocations as lines that mean
 // the same in both objects, sorted.
 fn meanings(o: MObj&, out: u8[>..]&) {
-    var buf: u8[>..] = [];      // the lines, back to back
+    var buf:  u8[>..]  = [];    // the lines, back to back
     var ends: i64[>..] = [];
     for y in o.yends.len {
         let n = yname(o, y);
@@ -138,7 +138,7 @@ fn meanings(o: MObj&, out: u8[>..]&) {
     var i = 0;
     while i < o.rsect.len {
         var w = o.rword[i];
-        var add: i64 = 0;
+        var add: i64     = 0;
         var sub: u8[>..] = [];
         if (w >> 28) == 10 {
             // ARM64_RELOC_ADDEND: the next one's addend, 24 bits signed.
@@ -348,8 +348,8 @@ fn main() {
         if !read_macho(g, l.bytes) { print("FAIL ", name, ": not a Mach-O object"); continue; }
         // The external names (without their underscore) and the defined
         // ones, and where .rodata went.
-        var ext: u8[>..] = [];
-        var defined: u8[>..] = [];
+        var ext:        u8[>..]     = [];
+        var defined:    u8[>..]     = [];
         var rodata_seg: const u8[:] = "__TEXT";
         for y in g.yends.len {
             let yn = yname(g, y);

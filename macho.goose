@@ -273,10 +273,10 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
     var emits: Emit[>..] = [];
     let serr = object_emits(emits, p, syms, "unrecognized");
     if serr.len > 0 { return copy(serr); }
-    var names: u8[>..] = [];
+    var names: u8[>..]      = [];
     var msyms: MachSym[>..] = [];
-    var nodes: RbNode[>..] = [];
-    var roots: i64[>..] = [];
+    var nodes: RbNode[>..]  = [];
+    var roots: i64[>..]     = [];
     roots.push_n(-1, nprog);
     var abs_root = -1;
     var ext_sym: i64[>..] = [];     // per extern's or common's segment, its symbol's number
@@ -337,15 +337,15 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
     // in as it fills them.
     var order: i64[>..] = [];
     for k in nprog { order.push(k); }
-    var data: u8[>..] = [];
+    var data:   u8[>..]  = [];
     var dstart: i64[>..] = [];
     object_data(data, dstart, p, o, order);
     // With cfi, the functions' unwind information (cfi.goose).
     var cfns: CfiFn[>..] = [];
-    var cops: u8[>..] = [];
+    var cops: u8[>..]    = [];
     if cfi { cfi_analyze(cfns, cops, cfi_why, p, o, syms, data, dstart); }
-    var rels: MachRel[>..] = [];
-    var extreloc: bool[>..] = [];
+    var rels:     MachRel[>..] = [];
+    var extreloc: bool[>..]    = [];
     extreloc.push_n(false, nprog);
     for &f in o.fx {
         if f.fseg < 0 || f.fseg >= nprog || p.secs[f.fseg].nobits { continue; }
@@ -452,8 +452,8 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
     }
 
     // The sections: the program's, then the DWARF ones.
-    var ms: MachSect[>..] = [];
-    var blobs: u8[>..] = [];
+    var ms:    MachSect[>..] = [];
+    var blobs: u8[>..]       = [];
     for &s, k in p.secs {
         var m = MachSect { seg: s.mseg, sect: s.msect, flags: s.mflags, align: if s.malign < 0 { 0 } else { s.malign },
                            size: s.len, zerofill: s.mflags & 0xFF == S_ZEROFILL, data_at: blobs.len, extreloc: extreloc[k],
@@ -464,9 +464,9 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
     for &r in rels { ms[r.sec].nreloc++; }
     if debug {
         var d_abbrev: u8[>..] = [];
-        var d_info: u8[>..] = [];
-        var d_line: u8[>..] = [];
-        var d_str: u8[>..] = [];
+        var d_info:   u8[>..] = [];
+        var d_line:   u8[>..] = [];
+        var d_str:    u8[>..] = [];
         let base = if debug_base.len > 0 { debug_base } else { base_name(file_name) };
         macho_dwarf(d_abbrev, d_info, d_line, d_str, p, pre, base, debug_dir);
         let dnames: const u8[:][4] = ["__debug_abbrev", "__debug_info", "__debug_line", "__debug_str"];
@@ -496,7 +496,7 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
     // once the layout has placed the sections).
     var eh_sect = -1;
     var efns: CfiFn[>..] = [];
-    var eops: u8[>..] = [];
+    var eops: u8[>..]    = [];
     if cfns.len > 0 {
         // An FDE for each piece of a function between the symbols in it: the
         // linker gives each symbol of a section an unwind entry of its own,
@@ -540,7 +540,7 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
     strtab.push(0);
     var nsyms = 0;
     var extdef: i64[>..] = [];
-    var undef: i64[>..] = [];
+    var undef:  i64[>..] = [];
     for &s, i in msyms {
         if s.ntype & N_EXT == 0 {
             s.snum = nsyms;
@@ -566,7 +566,7 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
 
     // The layout: each section at its alignment in the segment's addresses,
     // and in the file after the one before at a 4-byte boundary.
-    var vmsize: i64 = 0;
+    var vmsize:   i64 = 0;
     var filesize: i64 = 0;
     for &m in ms {
         m.addr = align_up(vmsize, 1 << m.align);
@@ -706,12 +706,12 @@ fn macho_object(p: Prog&, o: Out&, syms: SymTab&, file_name: const u8[:], pre: c
 // sizes) and one subprogram; .debug_abbrev. No relocations.
 fn macho_dwarf(abbrev: u8[>..]&, info: u8[>..]&, line: u8[>..]&, dstr: u8[>..]&, p: const Prog&, pre: const PreprocessResult&,
                base: const u8[:], dir: const u8[:]) {
-    var files: i64[>..] = [];       // the debug files, in the order they are first named (from 1)
-    var file_dir: i64[>..] = [];    // each one's directory (from 0)
-    var dirs: const u8[:][>..] = [];
-    var sects: DwarfSect[>..] = [];
-    var bytes: u8[>..] = [];
-    var chunks: DwarfChunk[>..] = [];
+    var files:    i64[>..]         = []; // the debug files, in the order they are first named (from 1)
+    var file_dir: i64[>..]         = []; // each one's directory (from 0)
+    var dirs:     const u8[:][>..] = [];
+    var sects:    DwarfSect[>..]   = [];
+    var bytes:    u8[>..]          = [];
+    var chunks:   DwarfChunk[>..]  = [];
     var cur_file = 0;
     var cur_line = 1;
     var immcall = false;
