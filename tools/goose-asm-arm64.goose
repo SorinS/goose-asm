@@ -1,17 +1,21 @@
 // goose-asm-arm64: assemble AArch64 source, in the syntax GNU as and
-// llvm-mc read, to a flat binary or an ELF64 object; or disassemble a flat
-// binary.
+// llvm-mc read, to a flat binary, an ELF64 object or a Mach-O object; or
+// disassemble a flat binary.
 //
-//     goose-asm-arm64 [-f bin|elf] [-o outfile] [--origin ADDR] [--] file.s
+//     goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-o outfile] [--origin ADDR] [--] file.s
 //     goose-asm-arm64 -d [--origin ADDR] [-o outfile] [--] file.bin
 //
 // -f bin, a flat binary, is the default: the sections that have contents,
 // in the order they were made, each at its alignment, from ADDR (0 unless
 // --origin). -f elf writes an ELF64 relocatable object for AArch64, byte
-// for byte as GNU as writes it. Without -o the output is the input's name
-// without its extension, with ".o" for an object (goose-asm-arm64.out when
-// that would be the input itself). On an error nothing is written, the
-// message names the file and line, and the exit code is 1.
+// for byte as GNU as writes it; -f macho a Mach-O object for arm64, which
+// Apple's linker links (macOS on Apple silicon). --gprefix STR puts STR
+// before the names of a Mach-O object's global and undefined symbols:
+// --gprefix _ gives C's names on Darwin, their leading underscore. Without
+// -o the output is the input's name without its extension, with ".o" for
+// an object (goose-asm-arm64.out when that would be the input itself). On
+// an error nothing is written, the message names the file and line, and
+// the exit code is 1.
 //
 // -d writes the instructions of a flat binary, one a line, as text that
 // assembles to the same bytes: the canonical instruction (never an alias),
@@ -27,9 +31,12 @@ import asm.arm64;
 
 fn usage() {
     write_stderr("""
-        usage: goose-asm-arm64 [-f bin|elf] [-o outfile] [--origin ADDR] [--] file.s
+        usage: goose-asm-arm64 [-f bin|elf|macho] [--gprefix STR] [-o outfile] [--origin ADDR] [--] file.s
                goose-asm-arm64 -d [--origin ADDR] [-o outfile] [--] file.bin
-          -f format     the output: bin, a flat binary (the default); elf, an ELF64 object
+          -f format     the output: bin, a flat binary (the default); elf, an ELF64 object; macho, a
+                        Mach-O object for arm64 (macOS)
+          --gprefix STR put STR before a Mach-O object's global and undefined symbols' names
+                        (--gprefix _ for C's names on Darwin)
           -o outfile    where the output goes (default: file.s's name without its extension,
                         .o for an object; standard output for -d)
           --origin ADDR the flat binary's load address (decimal or 0x hexadecimal)
@@ -116,6 +123,7 @@ fn main() {
     fmt.append("bin");
     var origin: i64 = 0;
     var dis = false;
+    var gprefix: u8[>..] = [];
     let a = args();
     var i = 1;
     var rest = false;
@@ -125,11 +133,13 @@ fn main() {
         if !rest && (s == "-h" || s == "--help") { usage(); exit(0); }
         if !rest && s == "-v" { print("goose-asm-arm64 ", asm::VERSION); exit(0); }
         if !rest && s == "-d" { dis = true; i += 1; continue; }
-        if !rest && (s == "-f" || s == "-o" || s == "--origin") {
+        if !rest && s.len > 10 && s[..10] == "--gprefix=" { gprefix.clear(); gprefix.append(s[10..]); i += 1; continue; }
+        if !rest && (s == "-f" || s == "-o" || s == "--origin" || s == "--gprefix") {
             if i + 1 >= a.len { fatal(str("option ", s, " needs a value")); }
             let v = a[i + 1];
             if s == "-f" { fmt.clear(); fmt.append(v); }
             else if s == "-o" { output.clear(); output.append(v); }
+            else if s == "--gprefix" { gprefix.clear(); gprefix.append(v); }
             else {
                 let o, ok = parse_addr(v);
                 if !ok { fatal(str("bad origin ", v)); }
@@ -155,10 +165,13 @@ fn main() {
         if !write_file(output, text) { fatal(str("cannot write ", output)); }
         exit(0);
     }
-    if fmt != "bin" && fmt != "elf" && fmt != "elf64" { fatal(str("unknown output format ", fmt, " (bin or elf)")); }
+    let macho = fmt == "macho" || fmt == "macho64";
+    if fmt != "bin" && fmt != "elf" && fmt != "elf64" && !macho { fatal(str("unknown output format ", fmt, " (bin, elf or macho)")); }
+    if gprefix.len > 0 && !macho { fatal("--gprefix is for a Mach-O object (-f macho)"); }
     let obj = fmt != "bin";
     var l = arm64::Listing { .. };
-    let err = if obj { arm64::assemble_object(l, data) } else { arm64::assemble_listing_at(l, data, origin) };
+    let err = if macho { arm64::assemble_macho(l, data, gprefix) } else if obj { arm64::assemble_object(l, data) }
+              else { arm64::assemble_listing_at(l, data, origin) };
     if err.len > 0 {
         var msg: u8[>..] = [];
         format(msg, input);

@@ -65,7 +65,9 @@ fn needs_reloc(v: Val) -> bool {
     if v.sect != cur_sect { return true; }
     if v.sym >= 0 {
         let s = symtab.syms[v.sym];
-        if s.global || s.weak || !s.defined { return true; }
+        // (In Mach-O a global symbol is not preempted: a reference within
+        // its section is resolved, as llvm-mc resolves it.)
+        if (s.global && !macho_mode) || s.weak || !s.defined { return true; }
     }
     return false;
 }

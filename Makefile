@@ -259,6 +259,14 @@ difftest-arm64: ## Against llvm-mc, GNU as and objdump (LLVM_MC, GAS, OBJDUMP; R
 	$(call echo,"AArch64 differential tests")
 	cd $(ROOT) && $(GOOSE) run test/arm64_difftest.goose -- $(if $(REPORT),--report $(REPORT))
 
+# The Mach-O objects against Apple clang's assembler (test/arm64_macho.goose):
+# each object case written again in Apple's syntax, the sections' bytes the
+# same, the symbols and relocations meaning the same. macOS.
+.PHONY: difftest-arm64-macho
+difftest-arm64-macho: ## The Mach-O objects against Apple clang's assembler (CLANG; REPORT=file): macOS
+	$(call echo,"AArch64 Mach-O objects against clang")
+	cd $(ROOT) && $(GOOSE) run test/arm64_macho.goose -- $(if $(CLANG),--clang $(CLANG)) $(if $(REPORT),--report $(REPORT))
+
 .PHONY: baseline-arm64
 baseline-arm64: ## Rewrite test/fixtures/arm64-expected.txt from goose-asm's results
 	$(call echo,"Rewriting the AArch64 baseline")
@@ -282,6 +290,14 @@ deepmind-arm64: ## Decode the sweep's words with DeepMind's AArch64 model (GRAKE
 	@mkdir -p $(ROOT)/build
 	sh $(ROOT)/tools/arm64-decode/build.sh $(GRAKEN) $(ROOT)/build/arm64_decode
 	cd $(ROOT) && $(GOOSE) run test/arm64_deepmind.goose -- --decoder $(ROOT)/build/arm64_decode $(if $(REPORT),--report $(REPORT))
+
+# examples/arm64 as Mach-O objects: assembled with goose-asm-arm64 -f macho
+# --gprefix _, linked with CC and run (examples/arm64/run-macho.sh: hello,
+# calls, and macho.s's Mach-O relocations). macOS on Apple silicon.
+.PHONY: example-arm64-macho
+example-arm64-macho: build-arm64 ## Assemble, link (CC) and run examples/arm64 as Mach-O objects: macOS on Apple silicon
+	$(call echo,"examples/arm64 as Mach-O objects with $(CC)")
+	@sh $(ROOT)/examples/arm64/run-macho.sh $(BIN)/goose-asm-arm64 $(CC)
 
 # examples/arm64 without an AArch64 Linux: linked statically with GNU ld for
 # bare metal (aarch64-elf-ld; CC compiles calls.c freestanding) beside a

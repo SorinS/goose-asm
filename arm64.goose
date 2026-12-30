@@ -36,6 +36,7 @@ import arm64.disasm;
 import arm64.disasm_neon;
 import arm64.program;
 import arm64.elf;
+import arm64.macho;
 
 // strip_comment is a line without its comment: // to the end, or /* */.
 fn strip_comment(s: const u8[:]) -> const u8[:] {

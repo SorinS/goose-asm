@@ -153,6 +153,8 @@ fn test_errors() {
     check(err3 == "arm64 \".frob 1\": unknown directive .frob", str("error: ", err3));
     let err4 = arm64::assemble_object(l, ".text\nbl puts\n");
     check(err4 == "" && l.bytes.len > 64 && l.bytes[0] == 0x7F && l.bytes[1] == 'E' && l.bytes[18] == 183, "assemble_object: an ELF64 object for AArch64");
+    let err5 = arm64::assemble_macho(l, ".text\nbl puts\n", "_");
+    check(err5 == "" && l.bytes.len > 32 && hexs(l.bytes[..8]) == "cffaedfe0c000001", str("assemble_macho: a Mach-O object for arm64 ", err5));
 }
 
 // The regression baseline.
@@ -182,6 +184,17 @@ fn baseline(update: bool) {
         format(out, "object\t", a64objects::case_name(cases, i), "\t");
         if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
     }
+    // Every case as a Mach-O object (C's names with their underscore), and
+    // the Mach-O cases.
+    var mcases = a64objects::Cases { .. };
+    a64objects::build(mcases);
+    a64objects::build_macho(mcases);
+    for i in mcases.ends.len {
+        var l = arm64::Listing { .. };
+        let err = arm64::assemble_macho(l, a64objects::case_text(mcases, i), "_");
+        format(out, "macho\t", a64objects::case_name(mcases, i), "\t");
+        if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
+    }
     let path = "test/fixtures/arm64-expected.txt";
     if update {
         if !write_file(path, out) { abort(str("cannot write ", path)); }
@@ -191,7 +204,7 @@ fn baseline(update: bool) {
     var want: u8[>..] = [];
     if !read_file(path, want) { check(false, str("cannot read ", path)); return; }
     if want == out {
-        print("ok ", sw.lines.len, " sweep lines and ", cases.ends.len, " objects as recorded");
+        print("ok ", sw.lines.len, " sweep lines, ", cases.ends.len, " objects and ", mcases.ends.len, " Mach-O objects as recorded");
         return;
     }
     let a = split(want, '\n');

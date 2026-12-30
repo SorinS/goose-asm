@@ -166,3 +166,80 @@ fn build(c: Cases&) {
     add(c, "examples/arm64/qemu-rt.s", embed_file("../examples/arm64/qemu-rt.s"));
     add(c, "fill-and-strings", ".data\n.fill 3, 2, 0x4142\n.ascii \"ab\\n\\t\\\"\\101\\x42\"\n.string \"z\"\n.text\n.inst 0xd503201f, 0xd65f03c0\n");
 }
+
+// build_macho adds the cases for Mach-O objects alone (test/arm64.goose
+// assembles every case as a Mach-O object too, test/arm64_macho.goose holds
+// them to clang's): relocations with addends and against the symbol at or
+// before a place (a section's ltmp among them), GOT loads, an address less
+// '.' in another section, sections by Apple's names with types and
+// attributes, weak and private external symbols, .build_version; what
+// Mach-O cannot relocate; and examples/arm64/macho.s.
+fn build_macho(c: Cases&) {
+    add(c, "macho-addends-and-atoms", """
+        	.text
+        	.globl	f
+        f:	adrp	x0, ext+16
+        	add	x0, x0, :lo12:ext+16
+        	adrp	x1, tab+8
+        	ldr	x1, [x1, :lo12:tab+8]
+        	bl	ext
+        	bl	ext+8
+        	b	g
+        	bl	f
+        	adrp	x2, :got:c
+        	ldr	x2, [x2, :got_lo12:c]
+        	adrp	x3, .Lrd
+        	add	x3, x3, :lo12:.Lrd
+        	ldr	w4, [x3, :lo12:.Lrd+4]
+        	ret
+        	.globl g
+        g:	ret
+        	.data
+        	.p2align 3
+        tab:	.quad	ext
+        	.quad	ext + 8
+        	.quad	f
+        	.quad	tab + 4
+        	.quad	.Lrd
+        	.word	ext - .
+        	.word	0
+        	.section .rodata
+        	.p2align 3
+        rd:	.quad 0
+        .Lrd:	.quad 1
+        """);
+    add(c, "macho-sections-and-bindings", """
+        	.build_version macos, 12, 0 sdk_version 13, 1
+        	.section __TEXT,__cstring,cstring_literals
+        str1:	.asciz	"hello"
+        	.section __DATA,__mydata
+        	.p2align 2
+        dat1:	.word	3
+        	.section __DATA,__bss2,zerofill
+        	.p2align 4
+        zer1:	.zero	16
+        	.section __TEXT,__text2,regular,pure_instructions
+        	.globl	h
+        	.hidden	h
+        h:	adrp	x0, str1
+        	add	x0, x0, :lo12:str1
+        	adrp	x1, dat1
+        	ldr	w1, [x1, :lo12:dat1]
+        	adrp	x2, zer1
+        	add	x2, x2, :lo12:zer1
+        	ret
+        	.text
+        	.globl	w
+        	.weak	w
+        w:	bl	wext
+        	.weak	wext
+        	bl	h
+        	ret
+        """);
+    add(c, "macho-rodata-first-label", ".text\n.globl main\nmain: adrp x0, .LC0\nadd x0, x0, :lo12:.LC0\nb puts\n.section .rodata\n.LC0: .string \"hi\"\n.section __DATA,__const\n.quad .LC0\n");
+    add(c, "macho-no-relocation", ".text\ncbz x0, far\n.data\nfar: .word 1\n");
+    add(c, "macho-no-place", ".section .text.hot,\"ax\"\nret\n");
+    add(c, "macho-note-not-empty", ".section .note.GNU-stack,\"\",@progbits\n.word 1\n");
+    add(c, "macho-got-addend", ".text\nadrp x0, :got:ext+8\nldr x0, [x0, :got_lo12:ext+8]\n");
+    add(c, "examples/arm64/macho.s", embed_file("../examples/arm64/macho.s"));
+}

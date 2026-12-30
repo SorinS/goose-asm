@@ -74,6 +74,15 @@ struct Sect {
     base:     i64 = 0,
     order:    i64 = 0,
     mapstate: i64 = 0,
+    // A Mach-O object's (macho.goose): the section's type and attributes
+    // (its name is "SEGMENT,SECTION"); whether it is .rodata's, which an
+    // object puts in __TEXT unless it is relocated; whether it is a section
+    // Mach-O has no place for (.note.GNU-stack), left out, and must stay
+    // empty; whether it holds instructions.
+    mflags:   i64  = 0,
+    mrodata:  bool = false,
+    mdrop:    bool = false,
+    code:     bool = false,
 }
 
 // A MapSym is a mapping symbol: where code ($x) or data ($d) starts in a
@@ -131,6 +140,13 @@ var prev_sect:   i64  = 0;     // the section before the last switch, for .previ
 var ended:       bool = false; // .end was seen
 var obj_mode:    bool = false;
 var origin_addr: i64  = 0;
+// A Mach-O object (macho.goose): its sections by Mach-O's names, references
+// within a section resolved; and its build_version (platform, minimum OS,
+// SDK; macOS 11.0, the first on Apple silicon, by default).
+var macho_mode:  bool = false;
+var macho_platform: i64 = 1;
+var macho_minos: i64 = 0xB0000;
+var macho_sdk:   i64 = 0;
 
 fn sect_name(p: Prog&, k: i64) -> const u8[:] {
     let s = p.secs[k];
@@ -452,6 +468,7 @@ fn run_statement(p: Prog&, text: const u8[:], item: i64) -> u8[>..] {
     mapping_state(p, true);
     // instructions are 4-byte aligned: GNU as pads after data with zeros, a
     // $d over the padding and $x after it
+    p.secs[cur_sect].code = true;
     let loc = p.secs[cur_sect].loc;
     if (loc & 3) != 0 { code_align(p, 2, -1); }
     let mnem, rest = split_line(text);
@@ -509,6 +526,7 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     cur_pc = p.secs[cur_sect].loc;
     if name == ".text" || name == ".data" || name == ".bss" {
         if args.len > 0 { return err_text("subsections are not supported"); }
+        if macho_mode { return macho_section(p, [name][..]); }
         return section(p, name, "", false, "");
     }
     if name == ".section" || name == ".pushsection" {
@@ -516,6 +534,7 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
         split_operands(args, ops);
         if ops.len == 0 || ops[0].len == 0 { return err_text("missing section name"); }
         if name == ".pushsection" { p.stack.push(cur_sect); }
+        if macho_mode { return macho_section(p, ops); }
         let flags = if ops.len > 1 { ops[1] } else { "" };
         let typ = if ops.len > 2 { ops[2] } else { "" };
         let ent = if ops.len > 3 { ops[3] } else { "" };
@@ -601,6 +620,8 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     if name == ".fill" { return fill(p, args); }
     if name == ".align" || name == ".p2align" || name == ".balign" { return align(p, name, args); }
     if name == ".arch" || name == ".arch_extension" || name == ".cpu" { return err_text(""); }
+    if macho_mode && name == ".build_version" { return macho_build_version(args); }
+    if macho_mode && name == ".subsections_via_symbols" { return err_text(".subsections_via_symbols is not supported"); }
     if name == ".end" { ended = true; return err_text(""); }
     return str("unknown directive ", name);
 }
@@ -947,19 +968,38 @@ fn finish_maps(p: Prog&) {
 // assemble_prog assembles src: obj for an ELF object, else a flat image at
 // origin. l gets the bytes and spans.
 fn assemble_prog(p: Prog&, l: Listing&, src: const u8[:], obj: bool, origin: i64) -> u8[>..] {
+    return assemble_prog_in(p, l, src, obj, false, origin);
+}
+
+// assemble_prog_in is assemble_prog for an object of a kind: macho for a
+// Mach-O one (macho.goose), else ELF.
+fn assemble_prog_in(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: bool, origin: i64) -> u8[>..] {
     reset_symbols();
     order_next = 0;
     late.clear();
     local_count.clear();
     sect_base.clear();
     obj_mode = obj;
+    macho_mode = obj && macho;
+    macho_platform = 1;
+    macho_minos = 0xB0000;
+    macho_sdk = 0;
     origin_addr = origin;
     cur_obj = obj;
     split_items(p, src);
-    // GNU as makes .text, .data and .bss first
-    new_sect(p, ".text", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, 0);
-    new_sect(p, ".data", SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0);
-    new_sect(p, ".bss", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, 0);
+    // GNU as makes .text, .data and .bss first (a Mach-O object's
+    // __TEXT,__text, __DATA,__data and __DATA,__bss)
+    if macho_mode {
+        new_sect(p, "__TEXT,__text", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, 0);
+        p.secs[0].mflags = 0x80000000;
+        new_sect(p, "__DATA,__data", SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0);
+        new_sect(p, "__DATA,__bss", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, 0);
+        p.secs[2].mflags = 1;
+    } else {
+        new_sect(p, ".text", SHT_PROGBITS, SHF_ALLOC | SHF_EXECINSTR, 0);
+        new_sect(p, ".data", SHT_PROGBITS, SHF_ALLOC | SHF_WRITE, 0);
+        new_sect(p, ".bss", SHT_NOBITS, SHF_ALLOC | SHF_WRITE, 0);
+    }
     cur_pass = 1;
     var err = run_items(p, src, l);
     if err.len > 0 { return err; }
