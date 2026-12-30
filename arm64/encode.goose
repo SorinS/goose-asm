@@ -288,7 +288,7 @@ fn encode_add_sub(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
     let rn, ok2 = parse_reg(ops[1]);
     if !ok1 || !ok2 { return fail("bad register operand"); }
     if rd.is64 != rn.is64 { return fail("mismatched register widths"); }
-    if is_imm_operand(ops[2]) {
+    if is_imm_operand(ops[2]) || has_modifier(ops[2]) {
         // Rn is the stack pointer here; Rd too, but for adds and subs, whose
         // 31 is the zero register.
         if !not_zr(rn) || (ins.s == 0 && !not_zr(rd)) || (ins.s == 1 && !not_sp(rd)) {

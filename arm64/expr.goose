@@ -64,6 +64,7 @@ struct Sym {
     rel_sym:  i64  = -1,         // an .equ of a value relative to an undefined or global symbol: that symbol
     common:   bool = false,      // .comm made it (value: its alignment; size: its size)
     tls:      bool = false,      // a thread-local relocation names it (it is STT_TLS)
+    nodead:   bool = false,      // .no_dead_strip (a Mach-O object's N_NO_DEAD_STRIP)
     used:     bool = false,      // a statement refers to it
     order:    i64  = 0,          // when it was first named (an object keeps that order)
 }
@@ -343,6 +344,18 @@ recursive fn unary(s: const u8[:], lx: Lexer&, err: u8[>..]&) -> Val {
         while lx.pos < s.len && is_name_byte(s[lx.pos]) { lx.pos += 1; }
         let name = s[start..lx.pos];
         if name == "." { return Val { off: cur_pc, sect: cur_sect }; }
+        // Apple's relocation syntax, sym@PAGE (whose operator the operand's
+        // reader took): in a Mach-O object
+        if lx.pos + 1 < s.len && s[lx.pos] == '@' && ascii::is_alpha(s[lx.pos + 1]) {
+            if !macho_mode {
+                var e: u8[>..] = [];
+                format(e, "Apple's relocation syntax (", s[start..], ") is for a Mach-O object (-f macho)");
+                err.append(e);
+                return Val { .. };
+            }
+            lx.pos += 1;
+            while lx.pos < s.len && is_name_byte(s[lx.pos]) { lx.pos += 1; }
+        }
         return symbol_value(name, err);
     }
     var e: u8[>..] = [];

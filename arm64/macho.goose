@@ -45,6 +45,9 @@ let ARM64_RELOC_PAGEOFF12 = 4;
 let ARM64_RELOC_GOT_LOAD_PAGE21 = 5;
 let ARM64_RELOC_GOT_LOAD_PAGEOFF12 = 6;
 let ARM64_RELOC_ADDEND = 10;
+let ARM64_RELOC_TLVP_LOAD_PAGE21 = 8;
+let ARM64_RELOC_TLVP_LOAD_PAGEOFF12 = 9;
+let MH_SUBSECTIONS_VIA_SYMBOLS = 0x2000;
 let MACHO_PURE_INSTRUCTIONS = 0x80000000;
 let MACHO_SOME_INSTRUCTIONS = 0x400;
 
@@ -52,12 +55,33 @@ let MACHO_SOME_INSTRUCTIONS = 0x400;
 // in Apple's assembler, and their bits.
 struct MachoName { name: const u8[:], bits: i64 }
 
-let macho_types: const MachoName[10] = [
+let macho_types: const MachoName[18] = [
     MachoName { "regular", 0 }, MachoName { "zerofill", 1 }, MachoName { "cstring_literals", 2 },
     MachoName { "4byte_literals", 3 }, MachoName { "8byte_literals", 4 }, MachoName { "literal_pointers", 5 },
+    MachoName { "non_lazy_symbol_pointers", 6 }, MachoName { "lazy_symbol_pointers", 7 },
     MachoName { "mod_init_funcs", 9 }, MachoName { "mod_term_funcs", 10 }, MachoName { "coalesced", 11 },
-    MachoName { "16byte_literals", 14 },
+    MachoName { "interposing", 13 }, MachoName { "16byte_literals", 14 },
+    MachoName { "thread_local_regular", 0x11 }, MachoName { "thread_local_zerofill", 0x12 },
+    MachoName { "thread_local_variables", 0x13 }, MachoName { "thread_local_variable_pointers", 0x14 },
+    MachoName { "thread_local_init_function_pointers", 0x15 },
 ];
+
+// is_zerofill_type says whether a section type has no bytes in the file:
+// zerofill and thread_local_zerofill.
+fn is_zerofill_type(t: i64) -> bool { t == 1 || t == 0x12 }
+
+// is_literal_type says whether a section's type has its contents atomized
+// by themselves, not by symbols (cstring and the literals, the pointers,
+// the initializers): a temporary label there that a relocation names is
+// kept in the symbol table, as llvm-mc keeps it.
+fn is_literal_type(t: i64) -> bool {
+    return t == 2 || t == 3 || t == 4 || t == 5 || t == 6 || t == 7 || t == 9 || t == 10 || t == 13 || t == 14 || t == 0x14;
+}
+
+// Whether .subsections_via_symbols was given: the header's
+// MH_SUBSECTIONS_VIA_SYMBOLS, and a reference to a symbol in another atom
+// of its section is relocated.
+var macho_subsections: bool = false;
 
 let macho_attrs_a: const MachoName[7] = [
     MachoName { "pure_instructions", 0x80000000 }, MachoName { "no_toc", 0x40000000 },
@@ -89,6 +113,7 @@ fn macho_section(p: Prog&, ops: const u8[:][:]) -> u8[>..] {
         key.append(sect);
         if seg == "__TEXT" && sect == "__text" { flags = MACHO_PURE_INSTRUCTIONS; }
         else if seg == "__DATA" && (sect == "__bss" || sect == "__common") { flags = 1; }
+        else if seg == "__DATA" && sect == "__thread_bss" { flags = 0x12; }
         else if seg == "__TEXT" && sect == "__cstring" { flags = 2; }
         if ops.len >= 3 {
             let t = trim(ops[2]);
@@ -108,37 +133,79 @@ fn macho_section(p: Prog&, ops: const u8[:][:]) -> u8[>..] {
                 if !found { return str("unknown section attribute ", quoted(w)); }
             }
         }
-    } else if first == ".text" {
-        key.append("__TEXT,__text");
-        flags = MACHO_PURE_INSTRUCTIONS;
-    } else if first == ".data" {
-        key.append("__DATA,__data");
-    } else if first == ".bss" {
-        key.append("__DATA,__bss");
-        flags = 1;
-    } else if first == ".rodata" {
-        key.append("__DATA,__const");
-        rodata = true;
-    } else if starts_with(first, ".note") && first.len <= 40 {
-        // GNU's notes (.note.GNU-stack): no place in Mach-O; left out.
-        key.append(first);
-        drop = true;
     } else {
-        return str("section ", quoted(first), " has no Mach-O name: name it as Apple's assembler does (.section __DATA,__name)");
+        // GNU's names, where clang puts what they hold on Darwin
+        let f = if ops.len > 1 { unquote_name(ops[1]) } else { "" };
+        var merge = false;
+        var strings = false;
+        for c in f {
+            if c == 'G' || c == '?' { return err_text("a section group (G) has no place in a Mach-O object"); }
+            if c == 'M' { merge = true; }
+            if c == 'S' { strings = true; }
+        }
+        var entsize: i64 = 0;
+        if merge && ops.len > 3 {
+            let v, ok = parse_imm(ops[3]);
+            if ok { entsize = v; }
+        }
+        if first == ".text" || starts_with(first, ".text.") {
+            key.append("__TEXT,__text");
+            flags = MACHO_PURE_INSTRUCTIONS;
+        } else if first == ".data.rel.ro" || starts_with(first, ".data.rel.ro.") {
+            key.append("__DATA,__const");
+        } else if first == ".data" || starts_with(first, ".data.") {
+            key.append("__DATA,__data");
+        } else if first == ".bss" || starts_with(first, ".bss.") {
+            key.append("__DATA,__bss");
+            flags = 1;
+        } else if first == ".rodata" || starts_with(first, ".rodata.") || first == ".rodata1" {
+            // mergeable strings of bytes are C strings, mergeable 4, 8 and
+            // 16-byte constants literals; the rest constants
+            if merge && strings && entsize == 1 {
+                key.append("__TEXT,__cstring");
+                flags = 2;
+            } else if merge && !strings && (entsize == 4 || entsize == 8 || entsize == 16) {
+                format(key, "__TEXT,__literal", entsize);
+                flags = if entsize == 4 { 3 } else if entsize == 8 { 4 } else { 14 };
+            } else {
+                key.append("__DATA,__const");
+                rodata = true;
+            }
+        } else if first == ".init_array" || starts_with(first, ".init_array.") {
+            key.append("__DATA,__mod_init_func");
+            flags = 9;
+        } else if first == ".fini_array" || starts_with(first, ".fini_array.") {
+            key.append("__DATA,__mod_term_func");
+            flags = 10;
+        } else if first == ".tdata" || starts_with(first, ".tdata.") {
+            key.append("__DATA,__thread_data");
+            flags = 0x11;
+        } else if first == ".tbss" || starts_with(first, ".tbss.") {
+            key.append("__DATA,__thread_bss");
+            flags = 0x12;
+        } else if starts_with(first, ".note") && first.len <= 40 {
+            // GNU's notes (.note.GNU-stack): no place in Mach-O; left out.
+            key.append(first);
+            drop = true;
+        } else {
+            return str("section ", quoted(first), " has no Mach-O name: name it as Apple's assembler does (.section __DATA,__name)");
+        }
     }
     let k0 = find_sect(p, key);
     if k0 >= 0 {
-        // A directive naming __DATA,__const itself keeps it in __DATA.
-        if by_name { p.secs[k0].mrodata = false; }
+        // A directive naming __DATA,__const itself (or .data.rel.ro) keeps
+        // it in __DATA.
+        if by_name || !rodata { p.secs[k0].mrodata = false; }
         switch_to(p, k0);
         return err_text("");
     }
     if cur_pass == 2 { return str("internal error: section ", quoted(key), " made in the second pass"); }
-    let zerofill = flags & 0xFF == 1;
+    let zerofill = is_zerofill_type(flags & 0xFF);
     let exec = flags & (MACHO_PURE_INSTRUCTIONS | MACHO_SOME_INSTRUCTIONS) != 0;
     let k = new_sect(p, key, if zerofill { SHT_NOBITS } else { SHT_PROGBITS },
                      SHF_ALLOC | (if exec { SHF_EXECINSTR } else { 0 }), 0);
     p.secs[k].mflags = flags;
+    if is_literal_type(flags & 0xFF) { sect_bits[k] |= SB_LITERAL; }
     p.secs[k].mrodata = rodata;
     p.secs[k].mdrop = drop;
     switch_to(p, k);
@@ -290,7 +357,11 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
     var names:  u8[>..]       = [];
     var syms:   MachoSym[>..] = [];
     var of_sym: i64[>..]      = []; // per program symbol, its MachoSym, -1 for none
-    var order:  i64[>..]      = [];
+    // the temporary labels a relocation names (in a literal section), kept
+    var kept: bool[>..] = [];
+    for i in symtab.syms.len { kept.push(false); }
+    for r in p.relocs { if r.sym >= 0 && !emits_name(sym_name(r.sym)) { kept[r.sym] = true; } }
+    var order: i64[>..] = [];
     for i in symtab.syms.len { order.push(i); of_sym.push(-1); }
     sort(order) { a, b => symtab.syms[a].order < symtab.syms[b].order };
     for &m, i in ms {
@@ -302,14 +373,15 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
     for i in order {
         let s = symtab.syms[i];
         let name = sym_name(i);
-        if !emits_name(name) { continue; }
+        if !emits_name(name) && !kept[i] { continue; }
         let ext = s.global || s.weak || !s.defined;
         if s.defined && s.sect < 0 && s.sect != SECT_ABS { continue; } // set relative to an undefined symbol: not written
         if s.defined && s.rel_sym >= 0 { continue; }
         if !s.defined && !s.global && !s.weak && !s.used { continue; }
         var m = MachoSym { sym: i, at: names.len, order: s.order, .. };
         if ext { names.append(prefix); }
-        names.append(name);
+        // (a kept .L label is Darwin's L one)
+        names.append(if kept[i] && name.len > 1 && name[0] == '.' { name[1..] } else { name });
         m.end = names.len;
         if s.defined {
             if s.sect == SECT_ABS {
@@ -327,6 +399,7 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
             if ext { m.ntype |= 1; }
             if ext && s.vis == 2 { m.ntype |= 0x10; }   // .hidden: a private external
             if s.weak { m.desc = 0x80; }                // N_WEAK_DEF
+            if s.nodead { m.desc |= 0x20; }             // N_NO_DEAD_STRIP
         } else {
             m.ntype = 1;              // N_UNDF, N_EXT
             if s.weak { m.desc = 0x40; }                // N_WEAK_REF
@@ -414,6 +487,8 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
         }
         else if t == R_AARCH64_ADR_GOT_PAGE { typ = ARM64_RELOC_GOT_LOAD_PAGE21; pcrel = 1; }
         else if t == R_AARCH64_LD64_GOT_LO12_NC { typ = ARM64_RELOC_GOT_LOAD_PAGEOFF12; }
+        else if t == R_MACHO_TLVP_PAGE21 { typ = ARM64_RELOC_TLVP_LOAD_PAGE21; pcrel = 1; }
+        else if t == R_MACHO_TLVP_PAGEOFF12 { typ = ARM64_RELOC_TLVP_LOAD_PAGEOFF12; }
         else if t == R_AARCH64_ABS64 || t == R_AARCH64_ABS32 || t == R_AARCH64_PREL64 || t == R_AARCH64_PREL32 {
             typ = ARM64_RELOC_UNSIGNED;
             length = if t == R_AARCH64_ABS64 || t == R_AARCH64_PREL64 { 3 } else { 2 };
@@ -448,8 +523,9 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
         if target < 0 {
             return err_text("a reference in code to a local label with no symbol before it in its section, which Mach-O cannot relocate");
         }
-        if typ == ARM64_RELOC_GOT_LOAD_PAGE21 || typ == ARM64_RELOC_GOT_LOAD_PAGEOFF12 {
-            if addend != 0 { return err_text("a GOT reference cannot have an addend"); }
+        if typ == ARM64_RELOC_GOT_LOAD_PAGE21 || typ == ARM64_RELOC_GOT_LOAD_PAGEOFF12 || typ == ARM64_RELOC_TLVP_LOAD_PAGE21 ||
+           typ == ARM64_RELOC_TLVP_LOAD_PAGEOFF12 {
+            if addend != 0 { return err_text("a GOT or TLV reference cannot have an addend"); }
         } else if addend != 0 {
             if addend < -(1 << 23) || addend >= (1 << 23) { return str("addend ", addend, " does not fit Mach-O's 24 bits"); }
             rels.push(MachoRel { sect: k, addr: r.off, snum: addend & 0xFFFFFF, ext: 0, typ: ARM64_RELOC_ADDEND, grp: grp });
@@ -475,7 +551,7 @@ fn write_macho(p: Prog&, out: u8[>..]&, prefix: const u8[:]) -> u8[>..] {
     put32(out, 1);                       // MH_OBJECT
     put32(out, 4);
     put32(out, sizeofcmds as u64);
-    put32(out, 0);
+    put32(out, (if macho_subsections { MH_SUBSECTIONS_VIA_SYMBOLS } else { 0 }) as u64);
     put32(out, 0);
     put32(out, 0x19);                    // LC_SEGMENT_64
     put32(out, (72 + 80 * nsect) as u64);
@@ -576,4 +652,41 @@ fn reloc_name(t: i64) -> const u8[:] {
 fn assemble_macho(l: Listing&, src: const u8[:], prefix: const u8[:]) -> u8[>..] {
     let opts = Options { format: "macho", prefix: prefix };
     return assemble_file(l, src, opts, no_file);
+}
+
+// The atoms of a Mach-O object's sections, as llvm-mc finds them: each
+// linker-visible symbol (not a temporary label) begins one, by section and
+// address, the latest made of those at one address last; built when the
+// first pass has placed them, for the second.
+var atom_syms: i64[>..];
+
+fn atom_less(a: i64, b: i64) -> bool {
+    let x = symtab.syms[a];
+    let y = symtab.syms[b];
+    if x.sect != y.sect { return x.sect < y.sect; }
+    if x.value != y.value { return x.value < y.value; }
+    return x.order < y.order;
+}
+
+fn build_atoms() {
+    atom_syms.clear();
+    for s, i in symtab.syms {
+        if s.defined && s.sect >= 0 && s.rel_sym < 0 && emits_name(sym_name(i)) { atom_syms.push(i); }
+    }
+    sort(atom_syms) { a, b => atom_less(a, b) };
+}
+
+// atom_at is the atom at an offset of a section (its symbol), -1 for none.
+fn atom_at(sect: i64, off: i64) -> i64 {
+    var lo = 0;
+    var hi = atom_syms.len;
+    // the first entry past (sect, off)
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        let s = symtab.syms[atom_syms[mid]];
+        if s.sect < sect || (s.sect == sect && s.value <= off) { lo = mid + 1; } else { hi = mid; }
+    }
+    if lo == 0 { return -1; }
+    let k = atom_syms[lo - 1];
+    return if symtab.syms[k].sect == sect { k } else { -1 };
 }

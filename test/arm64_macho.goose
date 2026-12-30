@@ -5,9 +5,10 @@
 // operators as @PAGE, @PAGEOFF, @GOTPAGE and @GOTPAGEOFF; Darwin's
 // underscore on the external names; GNU's .L temporaries as Darwin's L
 // ones; .weak as .weak_definition or .weak_reference; .hidden as
-// .private_extern; .rodata as __TEXT,__const or __DATA,__const, where
-// goose-asm put it; .type, .size and the notes left out) and assembled by
-// clang -c -arch arm64. The objects must have the same bytes in each
+// .private_extern; GNU's section names as Apple's, where goose-asm put
+// them; .type, .size and the notes left out) and assembled by clang -c
+// -arch arm64; the cases in Apple's syntax (build_apple) go to it as they
+// are, and to goose-asm without a prefix. The objects must have the same bytes in each
 // section, and their symbols and relocations must mean the same: a symbol
 // by its name, type, description and place (a section and an offset in
 // it), a relocation by its place, type, length and the place it reaches,
@@ -216,8 +217,8 @@ fn apple(out: u8[>..]&, src: const u8[:], ext: const u8[:], defined: const u8[:]
         let rest = trim(t[j..]);
         if first == ".type" || first == ".size" || first == ".protected" || first == ".internal" || first == ".local" { continue; }
         if first == ".section" && rest.len >= 5 && rest[..5] == ".note" { continue; }
-        if first == ".section" && (rest == ".rodata" || (rest.len > 8 && rest[..8] == ".rodata,")) {
-            format(out, "\t.section ", rodata_seg, ",__const\n");
+        if first == ".section" && rest.len > 0 && rest[0] == '.' {
+            format(out, "\t.section ", apple_section(rest, rodata_seg), "\n");
             continue;
         }
         if first == ".weak" || first == ".hidden" {
@@ -264,7 +265,8 @@ fn apple(out: u8[>..]&, src: const u8[:], ext: const u8[:], defined: const u8[:]
                 if in_list(ext, name) { out.push('_'); }
                 out.append(dname);
                 if pending.len > 0 { out.append(pending); pending = ""; }
-                else if is_adrp && commas == 1 && name != first && !(name.len >= 2 && name[0] == 'x' && name[1] >= '0' && name[1] <= '9') {
+                else if is_adrp && commas == 1 && name != first && !(name.len >= 2 && name[0] == 'x' && name[1] >= '0' && name[1] <= '9') &&
+                        !(e < code.len && code[e] == '@') {
                     out.append("@PAGE");
                 }
                 i = e;
@@ -278,15 +280,40 @@ fn apple(out: u8[>..]&, src: const u8[:], ext: const u8[:], defined: const u8[:]
     }
 }
 
+// apple_section is the Apple name of a GNU section, as goose-asm maps it
+// (".rodata" and its kin to rodata_seg's __const, where goose-asm put it).
+fn apple_section(rest: const u8[:], rodata_seg: const u8[:]) -> u8[>..] {
+    let parts = split(rest, ',');
+    let n = trim(parts[0]);
+    let f = if parts.len > 1 { trim(parts[1]) } else { "" };
+    let merge = find(f, "M") >= 0;
+    let strings = find(f, "S") >= 0;
+    let ent = if parts.len > 3 { trim(parts[3]) } else { "" };
+    fn under(p: const u8[:]) -> bool { n == p || (n.len > p.len && n[..p.len] == p && n[p.len] == '.') }
+    if under(".text") { return str("__TEXT,__text,regular,pure_instructions"); }
+    if under(".data.rel.ro") { return str("__DATA,__const"); }
+    if under(".data") { return str("__DATA,__data"); }
+    if under(".bss") { return str("__DATA,__bss,zerofill"); }
+    if under(".rodata") {
+        if merge && strings && ent == "1" { return str("__TEXT,__cstring,cstring_literals"); }
+        if merge && !strings && (ent == "4" || ent == "8" || ent == "16") { return str("__TEXT,__literal", ent, ",", ent, "byte_literals"); }
+        return str(rodata_seg, ",__const");
+    }
+    if under(".init_array") { return str("__DATA,__mod_init_func,mod_init_funcs"); }
+    if under(".fini_array") { return str("__DATA,__mod_term_func,mod_term_funcs"); }
+    if under(".tdata") { return str("__DATA,__thread_data,thread_local_regular"); }
+    if under(".tbss") { return str("__DATA,__thread_bss,thread_local_zerofill"); }
+    return str(n);
+}
+
 // The cases known to differ from llvm-mc's, and why.
 struct Known { name: const u8[:], why: const u8[:] }
 
-let known: const Known[5] = [
+let known: const Known[4] = [
     Known { "byte-then-code", "llvm-mc does not align an instruction after a .byte; goose-asm pads it to a word, as GNU as does" },
-    Known { "constants-and-bindings", "llvm-mc takes L for Darwin's temporary prefix (GNU's is .L)" },
     Known { "incbin-in-code", "llvm-mc does not align an instruction after .incbin's bytes; goose-asm pads it to a word, as GNU as does" },
     Known { "macro-arguments-by-blanks", "llvm-mc for Darwin does not separate a macro's arguments by blanks (x2 5 is one, x25); GNU as does, and goose-asm" },
-    Known { "examples/arm64/calls.s", "an address less '.' within its section (.word seven - .) is a number in goose-asm's, a SUBTRACTOR and UNSIGNED pair in llvm-mc's" },
+    Known { "examples/arm64/calls.s", "an address less '.' within its section (.word seven - .) is a number in goose-asm's; llvm-mc's is a SUBTRACTOR and UNSIGNED pair where an alignment is between them" },
 ];
 
 fn run(prog: const u8[:], argv: const u8[:][:], out: u8[>..]&) -> i64 {
@@ -335,12 +362,14 @@ fn main() {
     var cases = a64objects::Cases { .. };
     a64objects::build(cases);
     a64objects::build_macho(cases);
+    a64objects::build_apple(cases);
     // the files the cases' .include and .incbin read, beside them
     make_dir(str(tmp, "/", a64objects::INCLUDE_DIRS));
     for fname, fk in a64objects::FILE_NAMES {
         if !write_file(str(tmp, "/", fname), a64objects::FILE_TEXTS[fk]) { abort(str("cannot write ", fname)); }
     }
     let mopts = arm64::Options { format: "macho", prefix: "_", include_dirs: a64objects::INCLUDE_DIRS };
+    let aopts = arm64::Options { format: "macho", include_dirs: a64objects::INCLUDE_DIRS };
     var n = 0;
     var same = 0;
     var known_diff = 0;
@@ -350,7 +379,8 @@ fn main() {
         let name = a64objects::case_name(cases, i);
         let src = a64objects::case_text(cases, i);
         var l = arm64::Listing { .. };
-        let err = arm64::assemble_file(l, src, mopts, a64objects::read_case_file);
+        let apple_case = a64objects::is_apple(name);
+        let err = arm64::assemble_file(l, src, if apple_case { aopts } else { mopts }, a64objects::read_case_file);
         if err.len > 0 { refused++; format(report, "REFUSED ", name, ": ", err, "\n"); continue; }
         var g = MObj { .. };
         if !read_macho(g, l.bytes) { print("FAIL ", name, ": not a Mach-O object"); continue; }
@@ -367,7 +397,7 @@ fn main() {
         }
         for s in g.sends.len { if sname(g, s) == "__DATA,__const" { rodata_seg = "__DATA"; } }
         var asrc: u8[>..] = [];
-        apple(asrc, src, ext, defined, rodata_seg);
+        if apple_case { asrc.append(src); } else { apple(asrc, src, ext, defined, rodata_seg); }
         write_file(str(tmp, "/a.s"), asrc);
         delete_file(str(tmp, "/a.o"));
         var out: u8[>..] = [];

@@ -58,6 +58,11 @@ let R_AARCH64_TLS_LAST = 575;
 let R_AARCH64_TLSLE_ADD_TPREL_HI12 = 549;
 let R_AARCH64_TLSDESC_CALL = 569;
 
+// The relocations of Apple's @TLVPPAGE and @TLVPPAGEOFF, which only a
+// Mach-O object has (ARM64_RELOC_TLVP_LOAD_PAGE21 and _PAGEOFF12).
+let R_MACHO_TLVP_PAGE21 = 0x10008;
+let R_MACHO_TLVP_PAGEOFF12 = 0x10009;
+
 // is_got_reloc and is_tls_reloc say whether a relocation is of a GOT entry
 // (which is its symbol's) or thread-local; GNU as keeps either against its
 // symbol, a .L one too.
@@ -89,6 +94,12 @@ fn needs_reloc(v: Val) -> bool {
         // (In Mach-O a global symbol is not preempted: a reference within
         // its section is resolved, as llvm-mc resolves it.)
         if (s.global && !macho_mode) || s.weak || !s.defined { return true; }
+        // In Mach-O with .subsections_via_symbols, as llvm-mc does: a
+        // reference to a symbol of another atom (the linker may move it).
+        if macho_mode && macho_subsections && cur_pass == 2 && !v.pcrel && emits_name(sym_name(v.sym)) &&
+           v.sym != atom_at(cur_sect, cur_pc) {
+            return true;
+        }
     }
     return false;
 }
@@ -98,6 +109,7 @@ fn needs_reloc(v: Val) -> bool {
 let SB_MERGE = 1;
 let SB_TLS = 2;
 let SB_COMDAT = 4;
+let SB_LITERAL = 8;     // a Mach-O section atomized by its contents (is_literal_type)
 var sect_bits: i64[>..];
 
 // ask_fix records the relocation of type t for v: against v's symbol when
@@ -118,9 +130,10 @@ fn ask_fix(t: i64, v: Val) {
         let bits = if s.defined && s.sect >= 0 && s.sect < sect_bits.len { sect_bits[s.sect] } else { 0 };
         let addend = if s.defined { v.off - s.value } else { v.off };
         let named = emits_name(sym_name(v.sym));
-        // (a Mach-O object names a .L target by the symbol before it)
+        // (a Mach-O object names a .L target by the symbol before it, but in
+        // a section atomized by its contents, as llvm-mc does)
         if s.global || s.weak || !s.defined || (is_got_reloc(t) && (named || !macho_mode)) || tls || (bits & SB_TLS) != 0 ||
-           ((bits & SB_MERGE) != 0 && addend != 0) ||
+           ((bits & SB_MERGE) != 0 && addend != 0) || ((bits & SB_LITERAL) != 0 && !named) ||
            ((bits & SB_COMDAT) != 0 && s.sect != cur_sect && named) {
             f.sym = v.sym;
             f.addend = addend;
@@ -189,6 +202,7 @@ fn split_modifier(s: const u8[:]) -> u8[..32], const u8[:] {
     var t = trim(s);
     if t.len > 0 && t[0] == '#' { t = trim(t[1..]); }
     var name: u8[..32] = [];
+    if t.len >= 2 && t[0] != ':' { return apple_modifier(t); }
     if t.len < 2 || t[0] != ':' { return name, t; }
     var i = 1;
     while i < t.len && t[i] != ':' { i += 1; }
@@ -198,6 +212,40 @@ fn split_modifier(s: const u8[:]) -> u8[..32], const u8[:] {
         name.push(lower_byte(c));
     }
     return name, trim(t[i + 1..]);
+}
+
+// apple_modifier reads Apple's relocation syntax, a variant after a
+// symbol (sym@PAGE, sym@PAGEOFF, sym@GOTPAGE, sym@GOTPAGEOFF, sym@TLVPPAGE,
+// sym@TLVPPAGEOFF, an addend before or after it): GNU's operator it stands
+// for, and the expression (without the variant when it ends it; else the
+// expression reader skips it). The expression reader takes the variant in
+// a Mach-O object only.
+fn apple_modifier(t: const u8[:]) -> u8[..32], const u8[:] {
+    var name: u8[..32] = [];
+    var at = 1;
+    while at < t.len && !(t[at] == '@' && (is_name_byte(t[at - 1]) || t[at - 1] == ')') && at + 1 < t.len && ascii::is_alpha(t[at + 1])) {
+        if t[at] == '"' || t[at] == '\'' { return name, t; }
+        at += 1;
+    }
+    if at >= t.len { return name, t; }
+    var j = at + 1;
+    while j < t.len && is_name_byte(t[j]) { j += 1; }
+    let v = low(t[at + 1..j]);
+    if v == "page" { name.append("pg_hi21"); }
+    else if v == "pageoff" { name.append("lo12"); }
+    else if v == "gotpage" { name.append("got"); }
+    else if v == "gotpageoff" { name.append("got_lo12"); }
+    else if v == "tlvppage" { name.append("tlvppage"); }
+    else if v == "tlvppageoff" { name.append("tlvppageoff"); }
+    else {
+        name.push('@');
+        for c in v {
+            if name.len < 31 { name.push(c); }
+        }
+    }
+    // (in an ELF object the expression reader refuses the variant)
+    if trim(t[j..]).len == 0 && macho_mode { return name, trim(t[..at]); }
+    return name, t;
 }
 
 fn has_modifier(s: const u8[:]) -> bool {
@@ -224,7 +272,7 @@ struct RelocOp {
     signed: bool,
 }
 
-let reloc_ops: const RelocOp[57] = [
+let reloc_ops: const RelocOp[59] = [
     RelocOp { "lo12", 0, 0, 0, 277, [278, 284, 285, 286, 299], 0, 0, false, false },
     RelocOp { "pg_hi21", 0, 275, 0, 0, [0, 0, 0, 0, 0], 0, 0, false, false },
     RelocOp { "pg_hi21_nc", 0, 276, 0, 0, [0, 0, 0, 0, 0], 0, 0, false, false },
@@ -282,6 +330,8 @@ let reloc_ops: const RelocOp[57] = [
     RelocOp { "tprel_g1", 0, 0, 0, 0, [0, 0, 0, 0, 0], 545, 1, true, false },
     RelocOp { "tprel_g1_nc", 0, 0, 0, 0, [0, 0, 0, 0, 0], 546, 1, false, false },
     RelocOp { "tprel_g2", 0, 0, 0, 0, [0, 0, 0, 0, 0], 544, 2, true, false },
+    RelocOp { "tlvppage", 0, R_MACHO_TLVP_PAGE21, 0, 0, [0, 0, 0, 0, 0], 0, 0, false, false },
+    RelocOp { "tlvppageoff", 0, 0, 0, 0, [0, 0, 0, R_MACHO_TLVP_PAGEOFF12, 0], 0, 0, false, false },
 ];
 
 // find_reloc_op is the operator of that name (lower case), or -1.
@@ -304,7 +354,9 @@ fn op_value(name: const u8[:], expr: const u8[:], t: i64) -> Val, bool, u8[>..] 
     if e.len > 0 { return v, false, e; }
     if v.unknown && cur_pass == 1 { return v, true, e; }
     if v.pcrel { return v, false, str(":", name, ": of a PC-relative value"); }
-    let symbolic = is_got_reloc(t) || is_tls_reloc(t);
+    let tlvp = t == R_MACHO_TLVP_PAGE21 || t == R_MACHO_TLVP_PAGEOFF12;
+    if tlvp && !macho_mode { return v, false, err_text("@TLVPPAGE and @TLVPPAGEOFF are for a Mach-O object (-f macho)"); }
+    let symbolic = is_got_reloc(t) || is_tls_reloc(t) || tlvp;
     if symbolic && v.sym < 0 { return v, false, str(":", name, ": needs a symbol"); }
     if cur_obj && (symbolic || is_prel_movw(t) || !is_abs(v)) {
         if is_abs(v) { return v, false, str(":", name, ": needs a symbol in an object"); }

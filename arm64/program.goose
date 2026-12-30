@@ -505,9 +505,9 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     cur_pc = p.secs[cur_sect].loc;
     if name == ".text" || name == ".data" || name == ".bss" {
         if args.len > 0 { return err_text("subsections are not supported"); }
-        if macho_mode { return macho_section(p, [name][..]); }
         var ops: const u8[:][>..] = [];
         ops.push(name);
+        if macho_mode { return macho_section(p, ops); }
         return section(p, name, ops);
     }
     if name == ".section" || name == ".pushsection" {
@@ -599,7 +599,15 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     if name == ".align" || name == ".p2align" || name == ".balign" { return align(p, name, args); }
     if name == ".arch" || name == ".arch_extension" || name == ".cpu" { return err_text(""); }
     if macho_mode && name == ".build_version" { return macho_build_version(args); }
-    if macho_mode && name == ".subsections_via_symbols" { return err_text(".subsections_via_symbols is not supported"); }
+    if macho_mode && name == ".subsections_via_symbols" {
+        macho_subsections = true;
+        return err_text("");
+    }
+    if macho_mode && (name == ".private_extern" || name == ".weak_definition" || name == ".weak_reference" || name == ".no_dead_strip") {
+        return darwin_symbols(name, args);
+    }
+    if macho_mode && name == ".zerofill" { return zerofill(p, args, false); }
+    if macho_mode && name == ".tbss" { return zerofill(p, args, true); }
     if name == ".end" { ended = true; return err_text(""); }
     if name == ".incbin" { return incbin(p, args, item); }
     if name == ".tlsdesccall" { return tlsdesccall(p, args); }
@@ -917,6 +925,79 @@ fn incbin(p: Prog&, args: const u8[:], item: i64) -> u8[>..] {
     let at = rd.blob_at[blob] + skip;
     emit(p, rd.blobs[at..at + count]);
     return err_text("");
+}
+
+// darwin_symbols is a Mach-O object's .private_extern (a global symbol
+// the linker keeps from other images: .hidden's), .weak_definition and
+// .weak_reference (.weak's) and .no_dead_strip.
+fn darwin_symbols(name: const u8[:], args: const u8[:]) -> u8[>..] {
+    if args.len == 0 { return str("missing symbol name for ", name); }
+    for s in split(args, ',') {
+        let sname = trim(s);
+        if !is_label_name(sname) { return str("bad symbol name ", quoted(sname)); }
+        let sy .= symtab.syms[intern_sym(sname)];
+        if name == ".private_extern" {
+            sy.global = true;
+            sy.local = false;
+            sy.vis = 2;
+        } else if name == ".no_dead_strip" {
+            sy.nodead = true;
+        } else {
+            sy.weak = true;
+        }
+    }
+    return err_text("");
+}
+
+// zerofill is a Mach-O object's .zerofill SEGMENT, SECTION[, SYMBOL,
+// SIZE[, ALIGNMENT]] (with tbss, .tbss SYMBOL, SIZE[, ALIGNMENT] in
+// __DATA,__thread_bss): SIZE bytes of the zerofill section, at 2^ALIGNMENT,
+// named SYMBOL, the section made if new; the current section stays.
+fn zerofill(p: Prog&, args: const u8[:], tbss: bool) -> u8[>..] {
+    var ops: const u8[:][>..] = [];
+    split_operands(args, ops);
+    var first = 2;
+    var sops: const u8[:][>..] = [];
+    if tbss {
+        sops.push("__DATA");
+        sops.push("__thread_bss");
+        sops.push("thread_local_zerofill");
+        first = 0;
+        if ops.len < 2 || ops.len > 3 { return err_text(".tbss expects a symbol, a size and an alignment"); }
+    } else {
+        if ops.len != 2 && ops.len != 4 && ops.len != 5 { return err_text(".zerofill expects a segment, a section, then a symbol, a size and an alignment"); }
+        sops.push(ops[0]);
+        sops.push(ops[1]);
+        sops.push("zerofill");
+    }
+    let back = cur_sect;
+    let prev = prev_sect;
+    let serr = macho_section(p, sops);
+    if serr.len > 0 { return copy(serr); }
+    let k = cur_sect;
+    cur_sect = back;
+    prev_sect = prev;
+    if ops.len <= first { return err_text(""); }
+    let size, ok = parse_imm(ops[first + 1]);
+    if !ok || size < 0 { return err_text("layout: a zerofill needs a size known where it is"); }
+    var pow: i64 = 0;
+    if ops.len > first + 2 {
+        let a, ok2 = parse_imm(ops[first + 2]);
+        if !ok2 || a < 0 || a > 15 { return err_text("bad zerofill alignment"); }
+        pow = a;
+    }
+    cur_sect = k;
+    let s .= p.secs[k];
+    let unit: i64 = 1 << pow;
+    s.loc = (s.loc + unit - 1) & ~(unit - 1);
+    if s.align < unit { s.align = unit; }
+    let err = define_label(p, trim(ops[first]));
+    if err.len == 0 {
+        symtab.syms[find_sym(trim(ops[first]))].size = size;
+        emit_fill(p, size, 0);
+    }
+    cur_sect = back;
+    return err;
 }
 
 // tlsdesccall is .tlsdesccall SYMBOL: an R_AARCH64_TLSDESC_CALL at the
@@ -1393,6 +1474,8 @@ fn first_pass<R>(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho: bool
     macho_platform = 1;
     macho_minos = 0xB0000;
     macho_sdk = 0;
+    macho_subsections = false;
+    atom_syms.clear();
     origin_addr = origin;
     cur_obj = obj;
     // GNU as makes .text, .data and .bss first (a Mach-O object's
@@ -1464,6 +1547,7 @@ fn assemble_prog_in<R>(p: Prog&, l: Listing&, src: const u8[:], obj: bool, macho
     for k in p.secs.len { sect_base.push(if obj { 0 } else { p.secs[k].base }); }
     p.image.clear();
     for i in at { p.image.push(0); }
+    if macho_mode { build_atoms(); }
     cur_pass = 2;
     let err = run_items(p, rd.store, l);
     if err.len > 0 { return err; }

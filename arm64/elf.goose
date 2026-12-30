@@ -194,6 +194,8 @@ fn kept_name(out: u8[>..]&, name: const u8[:]) {
 // not the .L names nor the numeric local labels.
 fn emits_name(name: const u8[:]) -> bool {
     if name.len >= 2 && name[0] == '.' && name[1] == 'L' { return false; }
+    // (Darwin's temporaries are L ones)
+    if macho_mode && name.len > 0 && name[0] == 'L' { return false; }
     return name.len > 0 && name[0] != 2;
 }
 

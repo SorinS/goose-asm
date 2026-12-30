@@ -253,6 +253,24 @@ fn test_relocations() {
     }
 }
 
+// Mach-O: Apple's relocation syntax there alone, .subsections_via_symbols'
+// header flag, GNU's section names with no Mach-O place, groups.
+fn test_macho() {
+    var l = arm64::Listing { .. };
+    let e1 = arm64::assemble_object(l, "adrp x0, sym@PAGE\n");
+    check(find(e1, "Apple's relocation syntax (sym@PAGE) is for a Mach-O object") >= 0, str("@PAGE in an ELF object: ", e1));
+    let e2 = arm64::assemble_macho(l, ".text\nret\n.subsections_via_symbols\n", "_");
+    check(e2 == "" && l.bytes.len > 28 && l.bytes[25] == 0x20, str(".subsections_via_symbols: ", e2));
+    let e3 = arm64::assemble_macho(l, ".section .preinit_array,\"aw\"\n.quad 0\n", "_");
+    check(find(e3, "has no Mach-O name") >= 0, str(".preinit_array: ", e3));
+    let e4 = arm64::assemble_macho(l, ".section .text.f,\"axG\",@progbits,f,comdat\nret\n", "_");
+    check(find(e4, "a section group (G) has no place in a Mach-O object") >= 0, str("a group: ", e4));
+    let e5 = arm64::assemble_macho(l, "adrp x0, _v@TLVPPAGE\nldr x0, [x0, _v@TLVPPAGEOFF+8]\n", "");
+    check(find(e5, "cannot have an addend") >= 0, str("@TLVPPAGEOFF with an addend: ", e5));
+    let e6 = arm64::assemble_object(l, ".tbss x, 4\n");
+    check(find(e6, "unknown directive .tbss") >= 0, str(".tbss in an ELF object: ", e6));
+}
+
 // The regression baseline.
 fn baseline(update: bool) {
     var sw = a64sweep::Sweep { .. };
@@ -288,9 +306,12 @@ fn baseline(update: bool) {
     var mcases = a64objects::Cases { .. };
     a64objects::build(mcases);
     a64objects::build_macho(mcases);
+    a64objects::build_apple(mcases);
+    let aopts = arm64::Options { format: "macho", include_dirs: a64objects::INCLUDE_DIRS };
     for i in mcases.ends.len {
         var l = arm64::Listing { .. };
-        let err = arm64::assemble_file(l, a64objects::case_text(mcases, i), mopts, a64objects::read_case_file);
+        let apple = a64objects::is_apple(a64objects::case_name(mcases, i));
+        let err = arm64::assemble_file(l, a64objects::case_text(mcases, i), if apple { aopts } else { mopts }, a64objects::read_case_file);
         format(out, "macho\t", a64objects::case_name(mcases, i), "\t");
         if err.len > 0 { format(out, err, "\n"); } else { format(out, hexs(l.bytes), "\n"); }
     }
@@ -330,6 +351,7 @@ fn main() {
     test_unpredictable();
     test_reader();
     test_relocations();
+    test_macho();
     print("ok ", checks - failed, " of ", checks, " unit checks");
     baseline(update);
     if failed > 0 { print(failed, " failures"); exit(1); }

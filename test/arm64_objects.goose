@@ -644,7 +644,8 @@ fn build(c: Cases&) {
 // before a place (a section's ltmp among them), GOT loads, an address less
 // '.' in another section, sections by Apple's names with types and
 // attributes, weak and private external symbols, .build_version; what
-// Mach-O cannot relocate; and examples/arm64/macho.s.
+// Mach-O cannot relocate; examples/arm64/macho.s; GNU's section names and
+// .subsections_via_symbols.
 fn build_macho(c: Cases&) {
     add(c, "macho-addends-and-atoms", """
         	.text
@@ -709,8 +710,184 @@ fn build_macho(c: Cases&) {
         """);
     add(c, "macho-rodata-first-label", ".text\n.globl main\nmain: adrp x0, .LC0\nadd x0, x0, :lo12:.LC0\nb puts\n.section .rodata\n.LC0: .string \"hi\"\n.section __DATA,__const\n.quad .LC0\n");
     add(c, "macho-no-relocation", ".text\ncbz x0, far\n.data\nfar: .word 1\n");
-    add(c, "macho-no-place", ".section .text.hot,\"ax\"\nret\n");
+    add(c, "macho-no-place", ".section .preinit_array,\"aw\"\n.quad 0\n");
     add(c, "macho-note-not-empty", ".section .note.GNU-stack,\"\",@progbits\n.word 1\n");
     add(c, "macho-got-addend", ".text\nadrp x0, :got:ext+8\nldr x0, [x0, :got_lo12:ext+8]\n");
     add(c, "examples/arm64/macho.s", embed_file("../examples/arm64/macho.s"));
+    add(c, "macho-elf-sections", """
+        	.text
+        	.globl	main
+        main:	adrp	x0, .LC0
+        	add	x0, x0, :lo12:.LC0
+        	adrp	x1, k8
+        	ldr	d0, [x1, :lo12:k8]
+        	adrp	x2, ptr
+        	ldr	x2, [x2, :lo12:ptr]
+        	ret
+        	.section	.text.hot,"ax",@progbits
+        	.globl	hot
+        hot:	ret
+        	.section	.rodata.str1.1,"aMS",@progbits,1
+        .LC0:	.string	"hello"
+        	.section	.rodata.cst8,"aM",@progbits,8
+        	.p2align	3
+        k8:	.double	2.5
+        	.section	.rodata.tab,"a"
+        tab:	.word	1
+        	.section	.data.rel.ro,"aw"
+        	.p2align	3
+        ptr:	.xword	tab
+        	.section	.init_array,"aw"
+        	.p2align	3
+        	.xword	hot
+        	.section	.fini_array,"aw"
+        	.p2align	3
+        	.xword	main
+        	.section	.data.counter,"aw"
+        counter:	.word	7
+        	.section	.tdata,"awT",@progbits
+        	.p2align	2
+        tvinit:	.word	5
+        	.section	.tbss,"awT",@nobits
+        	.p2align	2
+        tzero:	.zero	4
+        """);
+    add(c, "macho-subsections", """
+        	.text
+        	.globl	f
+        f:	bl	g
+        	bl	f
+        	b	.Ltmp
+        	bl	local2
+        .Ltmp:	ret
+        	.globl	g
+        g:	ret
+        local2:	ret
+        	.data
+        	.p2align	3
+        	.quad	g
+        	.word	g - f
+        	.subsections_via_symbols
+        """);
 }
+
+// build_apple adds the Mach-O cases in Apple's syntax (C's names with their
+// underscore, @PAGE and the other variants, L temporaries, Darwin's
+// directives), which go to clang unchanged and are assembled without a
+// prefix: relocations with addends, private and weak symbols, a
+// thread-local variable, .subsections_via_symbols, .zerofill and Darwin's
+// .comm and .lcomm, and examples/arm64/tlv.s.
+fn build_apple(c: Cases&) {
+    add(c, "apple-relocations", """
+        // Apple's syntax: @PAGE, @PAGEOFF, @GOTPAGE, @GOTPAGEOFF with addends,
+        // L temporaries, private and weak symbols
+        	.text
+        	.globl	_f
+        _f:	adrp	x0, _ext@PAGE+8
+        	add	x0, x0, _ext@PAGEOFF+8
+        	adrp	x1, _ext@GOTPAGE
+        	ldr	x1, [x1, _ext@GOTPAGEOFF]
+        	adrp	x2, _tab@PAGE
+        	ldr	x2, [x2, _tab@PAGEOFF]
+        	adrp	x3, Lstr@PAGE
+        	add	x3, x3, Lstr@PAGEOFF
+        	adrp	x4, _wref@GOTPAGE
+        	ldr	x4, [x4, _wref@GOTPAGEOFF]
+        	b	_g
+        	.private_extern	_g
+        	.globl	_g
+        _g:	ret
+        	.globl	_wdef
+        	.weak_definition	_wdef
+        _wdef:	ret
+        	.weak_reference	_wref
+        	.data
+        	.p2align	3
+        _tab:	.quad	_ext
+        	.quad	Lstr
+        	.set	LK, 5
+        	.long	LK
+        	.section	__TEXT,__cstring,cstring_literals
+        Lstr:	.asciz	"apple"
+        """);
+    add(c, "apple-tlv", """
+        // A thread-local variable as clang writes one: its initial value in
+        // __thread_data (a zero one by .tbss in __thread_bss), its descriptor in
+        // __thread_vars, read through ARM64_RELOC_TLVP_LOAD_PAGE21 and PAGEOFF12
+        	.text
+        	.globl	_bump
+        	.p2align	2
+        _bump:	stp	x29, x30, [sp, #-16]!
+        	mov	x29, sp
+        	adrp	x0, _tlv_counter@TLVPPAGE
+        	ldr	x0, [x0, _tlv_counter@TLVPPAGEOFF]
+        	ldr	x8, [x0]
+        	blr	x8
+        	ldr	w8, [x0]
+        	add	w8, w8, #1
+        	str	w8, [x0]
+        	adrp	x0, _tlv_zero@TLVPPAGE
+        	ldr	x0, [x0, _tlv_zero@TLVPPAGEOFF]
+        	ldr	x9, [x0]
+        	blr	x9
+        	mov	x0, x8
+        	ldp	x29, x30, [sp], #16
+        	ret
+        	.section	__DATA,__thread_data,thread_local_regular
+        	.p2align	2
+        _tlv_counter$tlv$init:
+        	.long	41
+        	.section	__DATA,__thread_vars,thread_local_variables
+        	.globl	_tlv_counter
+        _tlv_counter:
+        	.quad	__tlv_bootstrap
+        	.quad	0
+        	.quad	_tlv_counter$tlv$init
+        	.tbss	_tlv_zero$tlv$init, 4, 2
+        	.globl	_tlv_zero
+        _tlv_zero:
+        	.quad	__tlv_bootstrap
+        	.quad	0
+        	.quad	_tlv_zero$tlv$init
+        """);
+    add(c, "apple-subsections", """
+        // .subsections_via_symbols: a branch to a symbol in another atom of its
+        // section is relocated (MH_SUBSECTIONS_VIA_SYMBOLS), to its own atom or a
+        // temporary resolved
+        	.text
+        	.globl	_f
+        _f:	bl	_g
+        	bl	_f
+        	b	Ltmp
+        	bl	local2
+        Ltmp:	ret
+        	.globl	_g
+        _g:	ret
+        local2:	ret
+        	.data
+        	.quad	_g
+        	.long	_g - _f
+        	.subsections_via_symbols
+        """);
+    add(c, "apple-zerofill", """
+        // .zerofill, .comm and .lcomm as Darwin's assembler takes them, their
+        // alignments powers of two
+        	.text
+        	.globl	_f
+        _f:	adrp	x0, _zbuf@PAGE
+        	add	x0, x0, _zbuf@PAGEOFF
+        	adrp	x1, _cbuf@GOTPAGE
+        	ldr	x1, [x1, _cbuf@GOTPAGEOFF]
+        	adrp	x2, _lbuf@PAGE
+        	add	x2, x2, _lbuf@PAGEOFF
+        	ret
+        	.zerofill	__DATA,__bss,_zbuf,64,4
+        	.comm	_cbuf,24,3
+        	.lcomm	_lbuf,12,2
+        	.zerofill	__DATA,__common2
+        """);
+    add(c, "apple-examples/arm64/tlv.s", embed_file("../examples/arm64/tlv.s"));
+}
+
+// is_apple says whether a case is in Apple's syntax (build_apple's).
+fn is_apple(name: const u8[:]) -> bool { starts_with(name, "apple-") }
