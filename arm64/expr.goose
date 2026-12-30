@@ -63,6 +63,7 @@ struct Sym {
     sized:    bool = false,      // .size gave it a size
     rel_sym:  i64  = -1,         // an .equ of a value relative to an undefined or global symbol: that symbol
     common:   bool = false,      // .comm made it (value: its alignment; size: its size)
+    tls:      bool = false,      // a thread-local relocation names it (it is STT_TLS)
     used:     bool = false,      // a statement refers to it
     order:    i64  = 0,          // when it was first named (an object keeps that order)
 }

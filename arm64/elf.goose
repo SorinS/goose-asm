@@ -281,7 +281,7 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
         if !emits_name(name) { continue; }
         let bind_global = s.global || s.weak;
         var shndx: u16 = 0;
-        var typ = s.typ;
+        var typ = if s.tls { STT_TLS } else { s.typ };
         if s.defined {
             if s.sect == SECT_ABS { shndx = SHN_ABS; }
             else if s.sect >= 0 {
@@ -313,7 +313,7 @@ fn write_elf(p: Prog&, out: u8[>..]&) -> u8[>..] {
             let s = symtab.syms[r.sym];
             if !s.defined || s.sect < 0 { continue; }
             kept[r.sym] = true;
-            let typ: u8 = if p.secs[s.sect].flags & SHF_TLS != 0 { STT_TLS } else { s.typ };
+            let typ: u8 = if s.tls || p.secs[s.sect].flags & SHF_TLS != 0 { STT_TLS } else { s.typ };
             locals.push(ElfSym { info: typ, other: s.vis, shndx: e.shidx[s.sect] as u16, value: s.value, size: s.size,
                                  order: KEPT_ORDER + nkept, sym: r.sym });
             nkept += 1;

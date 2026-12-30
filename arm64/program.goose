@@ -602,6 +602,7 @@ fn directive(p: Prog&, name: const u8[:], args: const u8[:], item: i64) -> u8[>.
     if macho_mode && name == ".subsections_via_symbols" { return err_text(".subsections_via_symbols is not supported"); }
     if name == ".end" { ended = true; return err_text(""); }
     if name == ".incbin" { return incbin(p, args, item); }
+    if name == ".tlsdesccall" { return tlsdesccall(p, args); }
     if name == ".comm" { return comm(p, args); }
     if name == ".lcomm" { return lcomm(p, args); }
     if name == ".file" { return file_directive(p, args); }
@@ -915,6 +916,21 @@ fn incbin(p: Prog&, args: const u8[:], item: i64) -> u8[>..] {
     mapping_state(p, false);
     let at = rd.blob_at[blob] + skip;
     emit(p, rd.blobs[at..at + count]);
+    return err_text("");
+}
+
+// tlsdesccall is .tlsdesccall SYMBOL: an R_AARCH64_TLSDESC_CALL at the
+// next instruction (the blr of a TLS descriptor's call), which lets the
+// linker relax the sequence.
+fn tlsdesccall(p: Prog&, args: const u8[:]) -> u8[>..] {
+    let v, err = eval_expr(trim(args));
+    if err.len > 0 { return err; }
+    if !obj_mode || macho_mode { return err_text(".tlsdesccall needs an ELF object (-f elf)"); }
+    if cur_pass != 2 { return err_text(""); }
+    if v.sym < 0 || v.pcrel { return err_text(".tlsdesccall needs a symbol"); }
+    ask_fix(R_AARCH64_TLSDESC_CALL, v);
+    p.relocs.push(Reloc { sect: cur_sect, off: p.secs[cur_sect].loc, typ: R_AARCH64_TLSDESC_CALL, sym: cur_fix.sym, tsect: cur_fix.sect,
+                          addend: cur_fix.addend });
     return err_text("");
 }
 

@@ -563,7 +563,10 @@ fn reloc_name(t: i64) -> const u8[:] {
     if t == R_AARCH64_TSTBR14 { return "tbz or tbnz"; }
     if t == R_AARCH64_LD_PREL_LO19 { return "a literal load"; }
     if t == R_AARCH64_ADR_PREL_LO21 { return "adr"; }
-    if t >= R_AARCH64_MOVW_UABS_G0 && t <= R_AARCH64_MOVW_UABS_G3 { return "a MOVW operator"; }
+    if (t >= R_AARCH64_MOVW_UABS_G0 && t <= 272) || is_prel_movw(t) { return "a MOVW operator"; }
+    if is_tls_reloc(t) { return "an ELF TLS operator"; }
+    if is_got_reloc(t) { return "this GOT operator"; }
+    if t == R_AARCH64_ADR_PREL_PG_HI21 + 1 { return ":pg_hi21_nc:"; }
     return "a 16-bit field";
 }
 

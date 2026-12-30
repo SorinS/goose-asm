@@ -235,6 +235,24 @@ fn test_reader() {
     check(e9 == "" && hexs(b9) == "337d274fffffff7f000080ff9a9999999999b93f256b", str(".float: ", hexs(b9), " ", e9));
 }
 
+// The relocation operators: the PC-relative and signed MOVW groups
+// resolved in a flat image (movz or movn by the sign), and what each
+// instruction refuses.
+fn test_relocations() {
+    let b1, e1 = arm64::assemble_program("start: nop\nmovz x0, #:prel_g0:there\nmovz x1, #:prel_g1:start\nthere: movz x2, #:abs_g0_s:-5\nmovn x3, #:abs_g1_s:0x30000\n");
+    check(e1 == "" && hexs(b1) == "1f2003d5000180d20100a092820080926300a0d2", str("PC-relative and signed MOVW in a flat image: ", hexs(b1), " ", e1));
+    let bad: const u8[:][8] = ["movk x0, #:prel_g0:sym", "sub x0, x1, #:lo12:sym", "ldr w0, [x1, :got_lo12:sym]", "ldr q0, [x1, #:tprel_lo12:sym]",
+                               "adr x0, :got:sym", "b :lo12:sym", "adrp x0, :got:sym", ".tlsdesccall sym"];
+    let want: const u8[:][8] = ["is not allowed for movk", "a relocation operator is for add", ":got_lo12: is for a 64-bit load",
+                                ":tprel_lo12: is not for a load or store of 16 bytes", "relocation operator :got: is not one adr takes",
+                                "is not one a branch takes", ":got: needs an object (-f elf)", ".tlsdesccall needs an ELF object"];
+    var l = arm64::Listing { .. };
+    for src, k in bad {
+        let e = if k < 6 { arm64::assemble_object(l, src) } else { arm64::assemble_listing(l, src) };
+        check(find(e, want[k]) >= 0, str("refuses ", src, ": ", e));
+    }
+}
+
 // The regression baseline.
 fn baseline(update: bool) {
     var sw = a64sweep::Sweep { .. };
@@ -311,6 +329,7 @@ fn main() {
     test_errors();
     test_unpredictable();
     test_reader();
+    test_relocations();
     print("ok ", checks - failed, " of ", checks, " unit checks");
     baseline(update);
     if failed > 0 { print(failed, " failures"); exit(1); }

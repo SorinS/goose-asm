@@ -436,6 +436,206 @@ fn build(c: Cases&) {
         	.xword	k8
         	.xword	s2
         """);
+    add(c, "tls-relocations", """
+        	.text
+        	.globl	tls_le
+        tls_le:	mrs	x0, tpidr_el0
+        	add	x0, x0, #:tprel_hi12:tv, lsl #12
+        	add	x0, x0, #:tprel_lo12_nc:tv
+        	ldr	w1, [x0, #:tprel_lo12_nc:tv]
+        	ldr	x2, [x0, #:tprel_lo12:tv2]
+        	ldrb	w2, [x0, #:tprel_lo12:tv2]
+        	movk	x3, #:tprel_g0_nc:tv
+        	movn	x4, #:tprel_g1:ext_tls
+        	add	x5, x5, #:tprel_lo12_nc:.Ltv
+        	add	x5, x5, #:tprel_lo12_nc:.Ltv+4
+        	ret
+        	.globl	tls_ie
+        tls_ie:	adrp	x0, :gottprel:ext_tls
+        	ldr	x0, [x0, #:gottprel_lo12:ext_tls]
+        	mrs	x1, tpidr_el0
+        	ldr	w0, [x1, x0]
+        	ret
+        	.globl	tls_desc
+        tls_desc:
+        	adrp	x0, :tlsdesc:ext_tls
+        	ldr	x1, [x0, #:tlsdesc_lo12:ext_tls]
+        	add	x0, x0, :tlsdesc_lo12:ext_tls
+        	.tlsdesccall ext_tls
+        	blr	x1
+        	ret
+        	.globl	tls_ld
+        tls_ld:	add	x0, x0, #:dtprel_lo12_nc:tv
+        	ldr	w1, [x0, #:dtprel_lo12:tv]
+        	ldrh	w1, [x0, #:dtprel_lo12_nc:tv]
+        	movn	x2, #:dtprel_g1:tv
+        	movk	x2, #:dtprel_g0_nc:tv
+        	ret
+        	.section .tbss,"awT",@nobits
+        	.p2align 2
+        	.type	tv, %object
+        tv:	.zero	4
+        	.section .tdata,"awT",@progbits
+        	.p2align 3
+        tv2:	.xword	7
+        .Ltv:	.word	1, 2
+        """);
+    add(c, "tls-relocations-gnu", """
+        	.text
+        	add	x0, x1, #:dtprel_hi12:tv
+        	movz	x0, #:tprel_g1:tv
+        	movz	x0, #:tprel_g2:tv
+        	adr	x0, :tlsgd:tv
+        	adr	x0, :tlsldm:tv
+        	adr	x0, :tlsdesc:tv
+        	ldr	x0, :tlsdesc:tv
+        	ldr	x0, :gottprel:tv
+        	movz	x0, #:gottprel_g1:tv
+        	movk	x0, #:gottprel_g0_nc:tv
+        	movz	x0, #:tlsgd_g1:tv
+        	movk	x0, #:tlsgd_g0_nc:tv
+        	movz	x0, #:tlsdesc_off_g1:tv
+        	movk	x0, #:tlsdesc_off_g0_nc:tv
+        	movz	x0, #:dtprel_g2:tv
+        	movk	x0, #:dtprel_g1_nc:tv
+        	movz	x0, #:gotoff_g1:ext
+        	movk	x0, #:gotoff_g0_nc:ext
+        	ldr	x0, [x1, #:gotoff_lo15:ext]
+        	add	x0, x1, #:tprel:tv
+        	adrp	x0, :tlsgd:ext_tls
+        	add	x0, x0, :tlsgd_lo12:ext_tls
+        	bl	__tls_get_addr
+        	adrp	x0, :tlsldm:tv
+        	add	x0, x0, :tlsldm_lo12_nc:tv
+        	adrp	x7, :pg_hi21:ext2
+        	ret
+        	.section .tdata,"awT",@progbits
+        tv:	.word	1
+        """);
+    add(c, "prel-and-signed-movw", """
+        	.text
+        	movz	x0, #:prel_g3:far
+        	movk	x0, #:prel_g2_nc:far
+        	movk	x0, #:prel_g1_nc:far
+        	movk	x0, #:prel_g0_nc:far
+        	movz	x1, #:prel_g1:here
+        	movn	x2, #:prel_g0:ext
+        here:	movz	x3, #:abs_g0_s:ext
+        	movn	x4, #:abs_g1_s:ext
+        	movz	x5, #:abs_g2_s:ext
+        	movz	x6, #:abs_g0_s:-5
+        	movz	x7, #:abs_g1_s:0x50000
+        	movn	x8, #:abs_g0_s:5
+        	movz	w9, #:abs_g1_s:-0x20000
+        	ret
+        	.data
+        far:	.word	0
+        """);
+    add(c, "got-forms", """
+        	.text
+        	ldr	x0, :got:ext
+        	ldr	w1, :got:ext
+        	adrp	x2, :got:.Lloc
+        	ldr	x2, [x2, :got_lo12:.Lloc]
+        	ldr	x3, :got:.Lloc
+        	ldr	x4, [x5, #:gotpage_lo15:ext]
+        	ldr	d6, [x5, #:got_lo12:ext]
+        	adrp	x6, :pg_hi21_nc:ext
+        	ret
+        	.data
+        .Lloc:	.word	1
+        """);
+    add(c, "relocation-operators", """
+        	.text
+        	movz x0, #:abs_g0:sym
+        	movz x0, #:abs_g0_nc:sym
+        	movz x0, #:abs_g0_s:sym
+        	movz x0, #:abs_g1:sym
+        	movz x0, #:abs_g1_nc:sym
+        	movz x0, #:abs_g1_s:sym
+        	movz x0, #:abs_g2:sym
+        	movz x0, #:abs_g2_nc:sym
+        	movz x0, #:abs_g2_s:sym
+        	movz x0, #:abs_g3:sym
+        	movz x0, #:prel_g0:sym
+        	movz x0, #:prel_g0_nc:sym
+        	movz x0, #:prel_g1:sym
+        	movz x0, #:prel_g1_nc:sym
+        	movz x0, #:prel_g2:sym
+        	movz x0, #:prel_g2_nc:sym
+        	movz x0, #:prel_g3:sym
+        	movz x0, #:gotoff_g0_nc:sym
+        	movz x0, #:gotoff_g1:sym
+        	movz x0, #:gottprel_g0_nc:sym
+        	movz x0, #:gottprel_g1:sym
+        	movz x0, #:tlsgd_g0_nc:sym
+        	movz x0, #:tlsgd_g1:sym
+        	movz x0, #:tlsdesc_off_g0_nc:sym
+        	movz x0, #:tlsdesc_off_g1:sym
+        	movz x0, #:dtprel_g0:sym
+        	movz x0, #:dtprel_g0_nc:sym
+        	movz x0, #:dtprel_g1:sym
+        	movz x0, #:dtprel_g1_nc:sym
+        	movz x0, #:dtprel_g2:sym
+        	movz x0, #:tprel_g0:sym
+        	movz x0, #:tprel_g0_nc:sym
+        	movz x0, #:tprel_g1:sym
+        	movz x0, #:tprel_g1_nc:sym
+        	movz x0, #:tprel_g2:sym
+        	add x0, x1, #:lo12:sym
+        	add x0, x1, #:tprel:sym
+        	add x0, x1, #:tprel_lo12:sym
+        	add x0, x1, #:tprel_hi12:sym
+        	add x0, x1, #:tprel_lo12_nc:sym
+        	add x0, x1, #:dtprel_lo12:sym
+        	add x0, x1, #:dtprel_lo12_nc:sym
+        	add x0, x1, #:dtprel_hi12:sym
+        	add x0, x1, #:tlsgd_lo12:sym
+        	add x0, x1, #:tlsldm_lo12_nc:sym
+        	add x0, x1, #:tlsdesc_lo12:sym
+        	ldrb w0, [x1, #:lo12:sym]
+        	ldrh w0, [x1, #:lo12:sym]
+        	ldr w0, [x1, #:lo12:sym]
+        	ldr x0, [x1, #:lo12:sym]
+        	ldrb w0, [x1, #:tprel_lo12:sym]
+        	ldrh w0, [x1, #:tprel_lo12:sym]
+        	ldr w0, [x1, #:tprel_lo12:sym]
+        	ldr x0, [x1, #:tprel_lo12:sym]
+        	ldrb w0, [x1, #:tprel_lo12_nc:sym]
+        	ldrh w0, [x1, #:tprel_lo12_nc:sym]
+        	ldr w0, [x1, #:tprel_lo12_nc:sym]
+        	ldr x0, [x1, #:tprel_lo12_nc:sym]
+        	ldrb w0, [x1, #:dtprel_lo12:sym]
+        	ldrh w0, [x1, #:dtprel_lo12:sym]
+        	ldr w0, [x1, #:dtprel_lo12:sym]
+        	ldr x0, [x1, #:dtprel_lo12:sym]
+        	ldrb w0, [x1, #:dtprel_lo12_nc:sym]
+        	ldrh w0, [x1, #:dtprel_lo12_nc:sym]
+        	ldr w0, [x1, #:dtprel_lo12_nc:sym]
+        	ldr x0, [x1, #:dtprel_lo12_nc:sym]
+        	ldr q0, [x1, #:lo12:sym]
+        	ldr x0, [x1, #:got_lo12:sym]
+        	ldr x0, [x1, #:gotpage_lo15:sym]
+        	ldr x0, [x1, #:gotoff_lo15:sym]
+        	ldr x0, [x1, #:gottprel_lo12:sym]
+        	ldr x0, [x1, #:tlsdesc_lo12:sym]
+        	adrp x0, sym
+        	adrp x0, :pg_hi21:sym
+        	adrp x0, :pg_hi21_nc:sym
+        	adrp x0, :got:sym
+        	adrp x0, :tlsgd:sym
+        	adrp x0, :tlsldm:sym
+        	adrp x0, :tlsdesc:sym
+        	adrp x0, :gottprel:sym
+        	adr x0, sym
+        	adr x0, :tlsgd:sym
+        	adr x0, :tlsldm:sym
+        	adr x0, :tlsdesc:sym
+        	ldr x0, sym
+        	ldr x0, :got:sym
+        	ldr x0, :gottprel:sym
+        	ldr x0, :tlsdesc:sym
+        """);
 }
 
 // build_macho adds the cases for Mach-O objects alone (test/arm64.goose

@@ -298,10 +298,18 @@ fn encode_add_sub(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
         var imm: i64 = 0;
         var sh:  u32 = 0;
         if has_modifier(ops[2]) {
-            if ops.len == 4 { return fail("a relocated immediate takes no shift"); }
-            let v, err = lo12_value(ops[2], R_AARCH64_ADD_ABS_LO12_NC, 0);
+            // add alone takes one, with lsl #12 or the operator's own shift
+            if ins.op != 0 || ins.s != 0 { return fail("a relocation operator is for add"); }
+            var lsl12 = false;
+            if ops.len == 4 {
+                let t, amt, ok3 = parse_shift(ops[3], false);
+                if !ok3 || t != 0 || (amt != 0 && amt != 12) { return fail("add/sub immediate shift must be lsl #0 or lsl #12"); }
+                lsl12 = amt == 12;
+            }
+            let v, hi, err = add_lo12_value(ops[2]);
             if err.len > 0 { return 0, err; }
             imm = v;
+            if lsl12 || hi { sh = 1; }
         } else {
             let v, ok = parse_imm(ops[2]);
             if !ok { return fail("bad immediate"); }
@@ -451,12 +459,14 @@ fn encode_move_wide(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
     if !ok || !not_sp(rd) { return fail("bad register operand"); }
     var imm: i64 = 0;
     var hw:  u32 = 0;
+    var opc = ins.opc;
     if has_modifier(ops[1]) {
         if ops.len == 3 { return fail("a relocated immediate takes no shift"); }
-        let v, g, err = movw_value(ops[1]);
+        let v, g, opc2, err = movw_value(ops[1], ins.opc);
         if err.len > 0 { return 0, err; }
         imm = v;
         hw = g as u32;
+        opc = opc2;
     } else {
         let v, ok2 = parse_imm(ops[1]);
         if !ok2 || v < 0 || v > 0xFFFF { return fail("move-wide immediate must be 0..0xFFFF (use the hw shift for high halves)"); }
@@ -468,7 +478,7 @@ fn encode_move_wide(ins: Insn, ops: const u8[:][:]) -> u32, u8[>..] {
         }
     }
     if !rd.is64 && hw > 1 { return fail("32-bit move-wide shift must be lsl #0 or #16"); }
-    return 0x12800000 | sf(rd) | ins.opc << 29 | hw << 21 | (imm as u32) << 5 | rd.num, err_text("");
+    return 0x12800000 | sf(rd) | opc << 29 | hw << 21 | (imm as u32) << 5 | rd.num, err_text("");
 }
 
 // b and bl: a 26-bit word offset.
