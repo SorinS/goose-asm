@@ -1,6 +1,7 @@
 // arm64.disasm_neon: the SIMD and floating-point half of the disassembler:
-// the vector groups the assembler encodes, scalar floating point, and the
-// FP/SIMD loads and stores. Each decoder checks the fields that tell its
+// the dispatch to the Advanced SIMD groups (whose decoders are beside
+// their tables, in advsimd.goose and advsimd2.goose), the permutes, ext and the
+// copies, scalar floating point, and the FP/SIMD loads and stores. Each decoder checks the fields that tell its
 // instructions from their neighbours, so a word of another instruction is
 // an unknown encoding, never misread as one of these.
 
@@ -30,15 +31,39 @@ fn put_fp_reg(out: u8[>..]&, n: u32, nbits: i64) {
     format(out, n);
 }
 
-// The Advanced SIMD data groups the assembler encodes: across lanes, two
-// registers miscellaneous, permutes, ext, three same, copy.
+// The Advanced SIMD vector groups (0 Q U 01110 ...), told apart by their
+// fixed bits: three same (bit 21 and bit 10 set), three different (bit 21,
+// bits 11-10 00), two registers (bits 21-17 10000) and its half-precision
+// form (bits 22-17 111100), across lanes (11000), the AES ones (10100),
+// half-precision three same (bits 22-21 10, bits 15-14 00, bit 10), the
+// extra three-same group (bit 21 0, bits 15 and 10), the permutes, ext,
+// the copies, tbl and tbx.
 fn dis_simd(out: u8[>..]&, w: u32) -> u8[>..] {
+    if bits(w, 21, 1) == 1 && bits(w, 10, 1) == 1 { return dis_same3(out, w, false, false); }
+    if bits(w, 21, 1) == 1 && bits(w, 10, 2) == 0 { return dis_diff3(out, w, false); }
+    if bits(w, 17, 5) == 0x10 && bits(w, 10, 2) == 2 { return dis_misc2(out, w, false, false); }
     if bits(w, 17, 5) == 0x18 && bits(w, 10, 2) == 2 { return dis_across(out, w); }
-    if bits(w, 17, 5) == 0x10 && bits(w, 10, 2) == 2 { return dis_misc(out, w); }
+    if bits(w, 17, 6) == 0x3C && bits(w, 10, 2) == 2 { return dis_misc2(out, w, false, true); }
+    if bits(w, 21, 2) == 2 && bits(w, 14, 2) == 0 && bits(w, 10, 1) == 1 { return dis_same3(out, w, false, true); }
+    if bits(w, 21, 1) == 0 && bits(w, 15, 1) == 1 && bits(w, 10, 1) == 1 { return dis_extra3(out, w, false); }
     if bits(w, 29, 1) == 0 && bits(w, 21, 1) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 2) == 2 { return dis_permute(out, w); }
     if bits(w, 29, 1) == 1 && bits(w, 21, 3) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 1) == 0 { return dis_ext(out, w); }
-    if bits(w, 21, 1) == 1 && bits(w, 10, 1) == 1 { return dis_simd3(out, w); }
     if bits(w, 21, 3) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 1) == 1 { return dis_copy(out, w); }
+    if bits(w, 29, 1) == 0 && bits(w, 21, 3) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 2) == 0 { return dis_tbl(out, w); }
+    return unknown_word(w);
+}
+
+// The scalar groups (01 U 11110 ...): as the vector ones, and pairwise
+// (bits 21-17 11000), dup of an element (bits 23-21 000, bit 10).
+fn dis_simd_scalar(out: u8[>..]&, w: u32) -> u8[>..] {
+    if bits(w, 21, 1) == 1 && bits(w, 10, 1) == 1 { return dis_same3(out, w, true, false); }
+    if bits(w, 21, 1) == 1 && bits(w, 10, 2) == 0 { return dis_diff3(out, w, true); }
+    if bits(w, 17, 5) == 0x10 && bits(w, 10, 2) == 2 { return dis_misc2(out, w, true, false); }
+    if bits(w, 17, 5) == 0x18 && bits(w, 10, 2) == 2 { return dis_pairwise(out, w); }
+    if bits(w, 17, 6) == 0x3C && bits(w, 10, 2) == 2 { return dis_misc2(out, w, true, true); }
+    if bits(w, 21, 2) == 2 && bits(w, 14, 2) == 0 && bits(w, 10, 1) == 1 { return dis_same3(out, w, true, true); }
+    if bits(w, 21, 1) == 0 && bits(w, 15, 1) == 1 && bits(w, 10, 1) == 1 { return dis_extra3(out, w, true); }
+    if bits(w, 21, 3) == 0 && bits(w, 15, 1) == 0 && bits(w, 10, 1) == 1 { return dis_dup_scalar(out, w); }
     return unknown_word(w);
 }
 
@@ -69,63 +94,6 @@ fn dis_permute(out: u8[>..]&, w: u32) -> u8[>..] {
     put_vec(out, bits(w, 5, 5), q, size);
     out.append(", ");
     put_vec(out, bits(w, 16, 5), q, size);
-    return ok();
-}
-
-// dis_misc decodes abs, neg, cnt and not, and the conversions scvtf, ucvtf,
-// fcvtzs and fcvtzu.
-fn dis_misc(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let u = bits(w, 29, 1);
-    let size = bits(w, 22, 2);
-    let opcode = bits(w, 12, 5);
-    let rn = bits(w, 5, 5);
-    let rd = bits(w, 0, 5);
-    if (opcode == 0x1D && bits(w, 23, 1) == 0) || (opcode == 0x1B && bits(w, 23, 1) == 1) {
-        // bit 22 alone is the element size: .2s/.4s single, .2d double
-        let sz = bits(w, 22, 1);
-        if sz == 1 && q == 0 { return unknown_word(w); }
-        var name: const u8[:] = "";
-        if opcode == 0x1D { name = if u == 0 { "scvtf" } else { "ucvtf" }; }
-        else { name = if u == 0 { "fcvtzs" } else { "fcvtzu" }; }
-        let fsize = 2 | sz;
-        format(out, name, " ");
-        put_vec(out, rd, q, fsize);
-        out.append(", ");
-        put_vec(out, rn, q, fsize);
-        return ok();
-    }
-    var name: const u8[:] = "";
-    if opcode == 0x0B {
-        if size == 3 && q == 0 { return unknown_word(w); }
-        name = if u == 0 { "abs" } else { "neg" };
-    } else if opcode == 0x05 && size == 0 {
-        name = if u == 0 { "cnt" } else { "not" };
-    } else {
-        return unknown_word(w);
-    }
-    format(out, name, " ");
-    put_vec(out, rd, q, size);
-    out.append(", ");
-    put_vec(out, rn, q, size);
-    return ok();
-}
-
-fn dis_across(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let u = bits(w, 29, 1);
-    let size = bits(w, 22, 2);
-    let opcode = bits(w, 12, 5);
-    var name: const u8[:] = "";
-    if opcode == 0x1B && u == 0 { name = "addv"; }
-    else if opcode == 0x0A { name = if u == 0 { "smaxv" } else { "umaxv" }; }
-    else if opcode == 0x1A { name = if u == 0 { "sminv" } else { "uminv" }; }
-    else { return unknown_word(w); }
-    if size == 3 || (size == 2 && q == 0) { return unknown_word(w); }
-    format(out, name, " ");
-    put_fp_reg(out, bits(w, 0, 5), 8 << size);
-    out.append(", ");
-    put_vec(out, bits(w, 5, 5), q, size);
     return ok();
 }
 
@@ -191,194 +159,6 @@ fn dis_copy(out: u8[>..]&, w: u32) -> u8[>..] {
         return ok();
     }
     return unknown_word(w);
-}
-
-// dis_by_elem decodes mul, mla, mls, fmul, fmla and fmls by element.
-fn dis_by_elem(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let u = bits(w, 29, 1);
-    let size = bits(w, 22, 2);
-    let l = bits(w, 21, 1);
-    let m = bits(w, 20, 1);
-    let rm4 = bits(w, 16, 4);
-    let opcode = bits(w, 12, 4);
-    let h = bits(w, 11, 1);
-    var name: const u8[:] = "";
-    var fp = false;
-    if u == 0 && opcode == 8 { name = "mul"; }
-    else if u == 1 && opcode == 0 { name = "mla"; }
-    else if u == 1 && opcode == 4 { name = "mls"; }
-    else if u == 0 && opcode == 9 { name = "fmul"; fp = true; }
-    else if u == 0 && opcode == 1 { name = "fmla"; fp = true; }
-    else if u == 0 && opcode == 5 { name = "fmls"; fp = true; }
-    else { return unknown_word(w); }
-    if fp {
-        if size < 2 || (size == 3 && (l == 1 || q == 0)) { return unknown_word(w); }
-    } else if size != 1 && size != 2 {
-        return unknown_word(w);
-    }
-    var index: u32 = 0;
-    var rm:    u32 = 0;
-    if size == 1 { index = h << 2 | l << 1 | m; rm = rm4; }
-    else if size == 2 { index = h << 1 | l; rm = m << 4 | rm4; }
-    else { index = h; rm = m << 4 | rm4; }
-    format(out, name, " ");
-    put_vec(out, bits(w, 0, 5), q, size);
-    out.append(", ");
-    put_vec(out, bits(w, 5, 5), q, size);
-    out.append(", ");
-    put_elem(out, rm, size, index);
-    return ok();
-}
-
-// dis_mod_imm decodes movi and mvni (the modified-immediate forms the
-// assembler encodes).
-fn dis_mod_imm(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let op = bits(w, 29, 1);
-    let cmode = bits(w, 12, 4);
-    let imm8 = bits(w, 16, 3) << 5 | bits(w, 5, 5);
-    let rd = bits(w, 0, 5);
-    if bits(w, 11, 1) != 0 { return unknown_word(w); }
-    if cmode == 0xE && op == 1 {
-        if q == 0 { return unknown_word(w); }
-        var v: u64 = 0;
-        for i in 8 {
-            if (imm8 & (1 << i)) != 0 { v = v | ((0xFF as u64) << (8 * i)); }
-        }
-        out.append("movi ");
-        put_vec(out, rd, q, 3);
-        out.append(", #");
-        put_hex(out, v);
-        return ok();
-    }
-    if cmode == 0xE {
-        out.append("movi ");
-        put_vec(out, rd, q, 0);
-        out.append(", #");
-        put_hex(out, imm8);
-        return ok();
-    }
-    var size:  u32 = 0;
-    var shift: u32 = 0;
-    if (cmode & 0xD) == 0x8 { size = 1; shift = ((cmode >> 1) & 1) * 8; }
-    else if (cmode & 0x9) == 0 { size = 2; shift = ((cmode >> 1) & 3) * 8; }
-    else { return unknown_word(w); }
-    out.append(if op == 1 { "mvni " } else { "movi " });
-    put_vec(out, rd, q, size);
-    out.append(", #");
-    put_hex(out, imm8);
-    if shift != 0 { format(out, ", lsl #", shift); }
-    return ok();
-}
-
-// dis_shift_imm decodes shl, sshr, ushr, ssra and usra (and with immh 0,
-// the modified immediates).
-fn dis_shift_imm(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let u = bits(w, 29, 1);
-    let immh = bits(w, 19, 4);
-    let immb = bits(w, 16, 3);
-    let opcode = bits(w, 11, 5);
-    if immh == 0 { return dis_mod_imm(out, w); }
-    var name: const u8[:] = "";
-    if opcode == 0x0A && u == 0 { name = "shl"; }
-    else if opcode == 0x00 { name = if u == 0 { "sshr" } else { "ushr" }; }
-    else if opcode == 0x02 { name = if u == 0 { "ssra" } else { "usra" }; }
-    else { return unknown_word(w); }
-    var size: u32 = 0;
-    var b = immh;
-    while b > 1 { size += 1; b = b >> 1; }
-    if size == 3 && q == 0 { return unknown_word(w); }
-    let esize: i64 = 8 << size;
-    let immhb = (immh << 3 | immb) as i64;
-    let shift = if opcode == 0x0A { immhb - esize } else { 2 * esize - immhb };
-    format(out, name, " ");
-    put_vec(out, bits(w, 0, 5), q, size);
-    out.append(", ");
-    put_vec(out, bits(w, 5, 5), q, size);
-    format(out, ", #", shift);
-    return ok();
-}
-
-// dis_simd3 decodes the integer three-same instructions the assembler
-// encodes (and hands the floating-point ones to dis_simd3f).
-fn dis_simd3(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let u = bits(w, 29, 1);
-    let size = bits(w, 22, 2);
-    let opcode = bits(w, 11, 5);
-    if opcode >= 0x18 { return dis_simd3f(out, w); }
-    var name: const u8[:] = "";
-    var asize = size;
-    var max: u32 = 3;
-    if opcode == 0x10 { name = if u == 0 { "add" } else { "sub" }; }
-    else if opcode == 0x13 && u == 0 { name = "mul"; max = 2; }
-    else if opcode == 0x06 { name = if u == 0 { "cmgt" } else { "cmhi" }; }
-    else if opcode == 0x07 { name = if u == 0 { "cmge" } else { "cmhs" }; }
-    else if opcode == 0x11 { name = if u == 0 { "cmtst" } else { "cmeq" }; }
-    else if opcode == 0x17 && u == 0 { name = "addp"; }
-    else if opcode == 0x0C { name = if u == 0 { "smax" } else { "umax" }; max = 2; }
-    else if opcode == 0x0D { name = if u == 0 { "smin" } else { "umin" }; max = 2; }
-    else if opcode == 0x14 { name = if u == 0 { "smaxp" } else { "umaxp" }; max = 2; }
-    else if opcode == 0x15 { name = if u == 0 { "sminp" } else { "uminp" }; max = 2; }
-    else if opcode == 0x03 {
-        // the logical ones: the size field picks the operation; .8b or .16b
-        asize = 0;
-        if u == 1 {
-            if size != 0 { return unknown_word(w); }
-            name = "eor";
-        } else {
-            let names: const u8[:][4] = ["and", "bic", "orr", "orn"];
-            name = names[size as i64];
-        }
-    } else {
-        return unknown_word(w);
-    }
-    if opcode != 0x03 && (size > max || (size == 3 && q == 0)) { return unknown_word(w); }
-    format(out, name, " ");
-    put_vec(out, bits(w, 0, 5), q, asize);
-    out.append(", ");
-    put_vec(out, bits(w, 5, 5), q, asize);
-    out.append(", ");
-    put_vec(out, bits(w, 16, 5), q, asize);
-    return ok();
-}
-
-// dis_simd3f decodes the floating-point three-same instructions: .2s, .4s
-// (bit 22 0) or .2d (1).
-fn dis_simd3f(out: u8[>..]&, w: u32) -> u8[>..] {
-    let q = bits(w, 30, 1);
-    let u = bits(w, 29, 1);
-    let a = bits(w, 23, 1);
-    let sz = bits(w, 22, 1);
-    let opcode = bits(w, 11, 5);
-    let k = u << 6 | a << 5 | opcode;
-    var name: const u8[:] = "";
-    if k == 0x1A { name = "fadd"; }
-    else if k == (1 << 5 | 0x1A) { name = "fsub"; }
-    else if k == (1 << 6 | 0x1B) { name = "fmul"; }
-    else if k == (1 << 6 | 0x1F) { name = "fdiv"; }
-    else if k == 0x1E { name = "fmax"; }
-    else if k == (1 << 5 | 0x1E) { name = "fmin"; }
-    else if k == 0x18 { name = "fmaxnm"; }
-    else if k == (1 << 5 | 0x18) { name = "fminnm"; }
-    else if k == 0x1C { name = "fcmeq"; }
-    else if k == (1 << 6 | 0x1C) { name = "fcmge"; }
-    else if k == (1 << 6 | 1 << 5 | 0x1C) { name = "fcmgt"; }
-    else if k == (1 << 6 | 0x1A) { name = "faddp"; }
-    else if k == (1 << 6 | 0x1E) { name = "fmaxp"; }
-    else if k == (1 << 6 | 1 << 5 | 0x1E) { name = "fminp"; }
-    else { return unknown_word(w); }
-    if sz == 1 && q == 0 { return unknown_word(w); }
-    let size = 2 | sz;
-    format(out, name, " ");
-    put_vec(out, bits(w, 0, 5), q, size);
-    out.append(", ");
-    put_vec(out, bits(w, 5, 5), q, size);
-    out.append(", ");
-    put_vec(out, bits(w, 16, 5), q, size);
-    return ok();
 }
 
 // fp_width is the width in bits of an ftype: S 00, D 01, H 11; 0 for the

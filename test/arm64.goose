@@ -95,7 +95,8 @@ fn test_entry_points() {
     check(sorted && ms.len > 200, str("mnemonics: ", ms.len, ", sorted and once each"));
     check(arm64::is_mnemonic("add") && arm64::is_mnemonic("b.eq") && arm64::is_mnemonic("zip1") && !arm64::is_mnemonic("frob"), "is_mnemonic");
     check(arm64::is_mnemonic("ldaddalb") && arm64::is_mnemonic("ld4r") && arm64::is_mnemonic("bfc") && arm64::is_mnemonic("paciasp") &&
-          arm64::is_mnemonic("dc") && !arm64::is_mnemonic("ldaddla"), "is_mnemonic of the extensions");
+          arm64::is_mnemonic("dc") && !arm64::is_mnemonic("ldaddla") && arm64::is_mnemonic("sqrdmlah") && arm64::is_mnemonic("umlal2") &&
+          arm64::is_mnemonic("sqxtun2") && arm64::is_mnemonic("fcmla") && !arm64::is_mnemonic("sqadd2"), "is_mnemonic of the extensions");
 }
 
 // Programs: branches to labels forward and back (the bytes are GNU as's and

@@ -2751,82 +2751,1387 @@ line	mov v0.d[1], x0	001c184e	ins v0.d[1], x0
 line	mov v1.b[15], v2.b[0]	41041f6e	ins v1.b[15], v2.b[0]
 line	mov w0, v1.s[3]	203c1c0e	umov w0, v1.s[3]
 line	mov x0, v1.d[1]	203c184e	umov x0, v1.d[1]
-line	mla v0.4s, v1.4s, v2.4s	error	arm64 "mla v0.4s, v1.4s, v2.4s": unsupported SIMD op "mla"
-line	mls v0.8h, v1.8h, v2.8h	error	arm64 "mls v0.8h, v1.8h, v2.8h": unsupported SIMD op "mls"
-line	sqadd v0.16b, v1.16b, v2.16b	error	arm64 "sqadd v0.16b, v1.16b, v2.16b": unsupported SIMD op "sqadd"
-line	uqsub v0.4s, v1.4s, v2.4s	error	arm64 "uqsub v0.4s, v1.4s, v2.4s": unsupported SIMD op "uqsub"
-line	shadd v0.8b, v1.8b, v2.8b	error	arm64 "shadd v0.8b, v1.8b, v2.8b": unsupported SIMD op "shadd"
-line	urhadd v0.4h, v1.4h, v2.4h	error	arm64 "urhadd v0.4h, v1.4h, v2.4h": unsupported SIMD op "urhadd"
-line	sshl v0.2d, v1.2d, v2.2d	error	arm64 "sshl v0.2d, v1.2d, v2.2d": unsupported SIMD op "sshl"
-line	ushl v0.4s, v1.4s, v2.4s	error	arm64 "ushl v0.4s, v1.4s, v2.4s": unsupported SIMD op "ushl"
-line	sabd v0.16b, v1.16b, v2.16b	error	arm64 "sabd v0.16b, v1.16b, v2.16b": unsupported SIMD op "sabd"
-line	uaba v0.4s, v1.4s, v2.4s	error	arm64 "uaba v0.4s, v1.4s, v2.4s": unsupported SIMD op "uaba"
-line	bsl v0.16b, v1.16b, v2.16b	error	arm64 "bsl v0.16b, v1.16b, v2.16b": unsupported SIMD op "bsl"
-line	bit v0.8b, v1.8b, v2.8b	error	arm64 "bit v0.8b, v1.8b, v2.8b": unsupported SIMD op "bit"
-line	bif v0.16b, v1.16b, v2.16b	error	arm64 "bif v0.16b, v1.16b, v2.16b": unsupported SIMD op "bif"
-line	pmul v0.16b, v1.16b, v2.16b	error	arm64 "pmul v0.16b, v1.16b, v2.16b": unsupported SIMD op "pmul"
-line	sqdmulh v0.4s, v1.4s, v2.4s	error	arm64 "sqdmulh v0.4s, v1.4s, v2.4s": unsupported SIMD op "sqdmulh"
-line	fmla v0.4s, v1.4s, v2.4s	error	arm64 "fmla v0.4s, v1.4s, v2.4s": unsupported SIMD op "fmla"
-line	fmls v0.2d, v1.2d, v2.2d	error	arm64 "fmls v0.2d, v1.2d, v2.2d": unsupported SIMD op "fmls"
-line	fabd v0.4s, v1.4s, v2.4s	error	arm64 "fabd v0.4s, v1.4s, v2.4s": unsupported SIMD op "fabd"
-line	fmulx v0.2s, v1.2s, v2.2s	error	arm64 "fmulx v0.2s, v1.2s, v2.2s": unsupported SIMD op "fmulx"
-line	facge v0.4s, v1.4s, v2.4s	error	arm64 "facge v0.4s, v1.4s, v2.4s": unsupported SIMD op "facge"
-line	fneg v0.4s, v1.4s	error	arm64 "fneg v0.4s, v1.4s": unsupported SIMD op "fneg"
-line	fabs v0.2d, v1.2d	error	arm64 "fabs v0.2d, v1.2d": unsupported SIMD op "fabs"
-line	fsqrt v0.4s, v1.4s	error	arm64 "fsqrt v0.4s, v1.4s": unsupported SIMD op "fsqrt"
-line	frintn v0.2d, v1.2d	error	arm64 "frintn v0.2d, v1.2d": unsupported SIMD op "frintn"
-line	frecpe v0.4s, v1.4s	error	arm64 "frecpe v0.4s, v1.4s": unsupported SIMD op "frecpe"
-line	fcvtl v0.2d, v1.2s	error	arm64 "fcvtl v0.2d, v1.2s": unsupported SIMD op "fcvtl"
-line	fcvtn v0.2s, v1.2d	error	arm64 "fcvtn v0.2s, v1.2d": unsupported SIMD op "fcvtn"
-line	rev64 v0.16b, v1.16b	error	arm64 "rev64 v0.16b, v1.16b": unsupported SIMD op "rev64"
-line	rev32 v0.8h, v1.8h	error	arm64 "rev32 v0.8h, v1.8h": unsupported SIMD op "rev32"
-line	rev16 v0.16b, v1.16b	error	arm64 "rev16 v0.16b, v1.16b": unsupported SIMD op "rev16"
-line	rbit v0.8b, v1.8b	error	arm64 "rbit v0.8b, v1.8b": unsupported SIMD op "rbit"
-line	clz v0.4s, v1.4s	error	arm64 "clz v0.4s, v1.4s": unsupported SIMD op "clz"
-line	cls v0.8h, v1.8h	error	arm64 "cls v0.8h, v1.8h": unsupported SIMD op "cls"
-line	cmeq v0.4s, v1.4s, #0	error	arm64 "cmeq v0.4s, v1.4s, #0": bad SIMD register
-line	cmlt v0.16b, v1.16b, #0	error	arm64 "cmlt v0.16b, v1.16b, #0": unsupported SIMD op "cmlt"
-line	fcmeq v0.2d, v1.2d, #0.0	error	arm64 "fcmeq v0.2d, v1.2d, #0.0": bad SIMD register
-line	xtn v0.8b, v1.8h	error	arm64 "xtn v0.8b, v1.8h": unsupported SIMD op "xtn"
-line	xtn2 v0.16b, v1.8h	error	arm64 "xtn2 v0.16b, v1.8h": unsupported SIMD op "xtn2"
-line	sqxtn v0.4h, v1.4s	error	arm64 "sqxtn v0.4h, v1.4s": unsupported SIMD op "sqxtn"
-line	uxtl v0.8h, v1.8b	error	arm64 "uxtl v0.8h, v1.8b": unsupported SIMD op "uxtl"
-line	sxtl2 v0.4s, v1.8h	error	arm64 "sxtl2 v0.4s, v1.8h": unsupported SIMD op "sxtl2"
-line	ushll v0.2d, v1.2s, #3	error	arm64 "ushll v0.2d, v1.2s, #3": unsupported SIMD op "ushll"
-line	shrn v0.8b, v1.8h, #4	error	arm64 "shrn v0.8b, v1.8h, #4": unsupported SIMD op "shrn"
-line	rshrn2 v0.16b, v1.8h, #1	error	arm64 "rshrn2 v0.16b, v1.8h, #1": unsupported SIMD op "rshrn2"
-line	sli v0.4s, v1.4s, #5	error	arm64 "sli v0.4s, v1.4s, #5": unsupported SIMD op "sli"
-line	sri v0.2d, v1.2d, #7	error	arm64 "sri v0.2d, v1.2d, #7": unsupported SIMD op "sri"
-line	srshr v0.4s, v1.4s, #3	error	arm64 "srshr v0.4s, v1.4s, #3": unsupported SIMD op "srshr"
-line	sqshl v0.4s, v1.4s, #3	error	arm64 "sqshl v0.4s, v1.4s, #3": unsupported SIMD op "sqshl"
-line	tbl v0.16b, {v1.16b}, v2.16b	error	arm64 "tbl v0.16b, {v1.16b}, v2.16b": unsupported SIMD op "tbl"
-line	tbx v0.8b, {v1.16b, v2.16b}, v3.8b	error	arm64 "tbx v0.8b, {v1.16b, v2.16b}, v3.8b": unsupported SIMD op "tbx"
-line	saddl v0.8h, v1.8b, v2.8b	error	arm64 "saddl v0.8h, v1.8b, v2.8b": unsupported SIMD op "saddl"
-line	umull v0.2d, v1.2s, v2.2s	error	arm64 "umull v0.2d, v1.2s, v2.2s": unsupported SIMD op "umull"
-line	umlal2 v0.4s, v1.8h, v2.8h	error	arm64 "umlal2 v0.4s, v1.8h, v2.8h": unsupported SIMD op "umlal2"
-line	smull v0.4s, v1.4h, v2.h[3]	error	arm64 "smull v0.4s, v1.4h, v2.h[3]": unsupported SIMD op "smull"
-line	pmull v0.1q, v1.1d, v2.1d	error	arm64 "pmull v0.1q, v1.1d, v2.1d": unknown instruction "pmull"
-line	pmull2 v0.8h, v1.16b, v2.16b	error	arm64 "pmull2 v0.8h, v1.16b, v2.16b": unsupported SIMD op "pmull2"
-line	addhn v0.8b, v1.8h, v2.8h	error	arm64 "addhn v0.8b, v1.8h, v2.8h": unsupported SIMD op "addhn"
-line	uaddlv h0, v1.16b	error	arm64 "uaddlv h0, v1.16b": unknown instruction "uaddlv"
-line	fmaxv s0, v1.4s	error	arm64 "fmaxv s0, v1.4s": unknown instruction "fmaxv"
-line	addp d0, v1.2d	error	arm64 "addp d0, v1.2d": unknown instruction "addp"
-line	faddp s0, v1.2s	error	arm64 "faddp s0, v1.2s": unknown instruction "faddp"
-line	movi v0.4s, #0xff, msl #8	error	arm64 "movi v0.4s, #0xff, msl #8": bad movi shift
-line	fmov v0.4s, #1.0	error	arm64 "fmov v0.4s, #1.0": bad fmov operands
-line	orr v0.4s, #0xff, lsl #8	error	arm64 "orr v0.4s, #0xff, lsl #8": bad SIMD register
-line	bic v0.8h, #0x1	error	arm64 "bic v0.8h, #0x1": expected Vd, Vn, Vm
-line	sdot v0.4s, v1.16b, v2.16b	error	arm64 "sdot v0.4s, v1.16b, v2.16b": unsupported SIMD op "sdot"
-line	udot v0.4s, v1.16b, v2.4b[1]	error	arm64 "udot v0.4s, v1.16b, v2.4b[1]": unsupported SIMD op "udot"
-line	add d0, d1, d2	error	arm64 "add d0, d1, d2": bad register operand
-line	shl d0, d1, #3	error	arm64 "shl d0, d1, #3": unknown instruction "shl"
-line	ushr d0, d1, #63	error	arm64 "ushr d0, d1, #63": unknown instruction "ushr"
-line	cmeq d0, d1, d2	error	arm64 "cmeq d0, d1, d2": unknown instruction "cmeq"
-line	neg d0, d1	error	arm64 "neg d0, d1": unknown instruction "neg"
-line	mov s0, v1.s[1]	error	arm64 "mov s0, v1.s[1]": bad umov operands
-line	dup b0, v1.b[15]	error	arm64 "dup b0, v1.b[15]": dup needs a vector destination
-line	sqrdmulh v0.8h, v1.8h, v2.h[7]	error	arm64 "sqrdmulh v0.8h, v1.8h, v2.h[7]": unsupported SIMD op "sqrdmulh"
-line	fmla v0.8h, v1.8h, v2.8h	error	arm64 "fmla v0.8h, v1.8h, v2.8h": unsupported SIMD op "fmla"
+line	shadd v0.8b, v9.8b, v31.8b	20053f0e	shadd v0.8b, v9.8b, v31.8b
+line	shadd v3.16b, v12.16b, v28.16b	83053c4e	shadd v3.16b, v12.16b, v28.16b
+line	shadd v6.4h, v15.4h, v25.4h	e605790e	shadd v6.4h, v15.4h, v25.4h
+line	shadd v9.8h, v18.8h, v22.8h	4906764e	shadd v9.8h, v18.8h, v22.8h
+line	shadd v12.2s, v21.2s, v19.2s	ac06b30e	shadd v12.2s, v21.2s, v19.2s
+line	shadd v15.4s, v24.4s, v16.4s	0f07b04e	shadd v15.4s, v24.4s, v16.4s
+line	srhadd v0.8b, v9.8b, v31.8b	20153f0e	srhadd v0.8b, v9.8b, v31.8b
+line	srhadd v3.16b, v12.16b, v28.16b	83153c4e	srhadd v3.16b, v12.16b, v28.16b
+line	srhadd v6.4h, v15.4h, v25.4h	e615790e	srhadd v6.4h, v15.4h, v25.4h
+line	srhadd v9.8h, v18.8h, v22.8h	4916764e	srhadd v9.8h, v18.8h, v22.8h
+line	srhadd v12.2s, v21.2s, v19.2s	ac16b30e	srhadd v12.2s, v21.2s, v19.2s
+line	srhadd v15.4s, v24.4s, v16.4s	0f17b04e	srhadd v15.4s, v24.4s, v16.4s
+line	shsub v0.8b, v9.8b, v31.8b	20253f0e	shsub v0.8b, v9.8b, v31.8b
+line	shsub v3.16b, v12.16b, v28.16b	83253c4e	shsub v3.16b, v12.16b, v28.16b
+line	shsub v6.4h, v15.4h, v25.4h	e625790e	shsub v6.4h, v15.4h, v25.4h
+line	shsub v9.8h, v18.8h, v22.8h	4926764e	shsub v9.8h, v18.8h, v22.8h
+line	shsub v12.2s, v21.2s, v19.2s	ac26b30e	shsub v12.2s, v21.2s, v19.2s
+line	shsub v15.4s, v24.4s, v16.4s	0f27b04e	shsub v15.4s, v24.4s, v16.4s
+line	sabd v0.8b, v9.8b, v31.8b	20753f0e	sabd v0.8b, v9.8b, v31.8b
+line	sabd v3.16b, v12.16b, v28.16b	83753c4e	sabd v3.16b, v12.16b, v28.16b
+line	sabd v6.4h, v15.4h, v25.4h	e675790e	sabd v6.4h, v15.4h, v25.4h
+line	sabd v9.8h, v18.8h, v22.8h	4976764e	sabd v9.8h, v18.8h, v22.8h
+line	sabd v12.2s, v21.2s, v19.2s	ac76b30e	sabd v12.2s, v21.2s, v19.2s
+line	sabd v15.4s, v24.4s, v16.4s	0f77b04e	sabd v15.4s, v24.4s, v16.4s
+line	saba v0.8b, v9.8b, v31.8b	207d3f0e	saba v0.8b, v9.8b, v31.8b
+line	saba v3.16b, v12.16b, v28.16b	837d3c4e	saba v3.16b, v12.16b, v28.16b
+line	saba v6.4h, v15.4h, v25.4h	e67d790e	saba v6.4h, v15.4h, v25.4h
+line	saba v9.8h, v18.8h, v22.8h	497e764e	saba v9.8h, v18.8h, v22.8h
+line	saba v12.2s, v21.2s, v19.2s	ac7eb30e	saba v12.2s, v21.2s, v19.2s
+line	saba v15.4s, v24.4s, v16.4s	0f7fb04e	saba v15.4s, v24.4s, v16.4s
+line	mla v0.8b, v9.8b, v31.8b	20953f0e	mla v0.8b, v9.8b, v31.8b
+line	mla v3.16b, v12.16b, v28.16b	83953c4e	mla v3.16b, v12.16b, v28.16b
+line	mla v6.4h, v15.4h, v25.4h	e695790e	mla v6.4h, v15.4h, v25.4h
+line	mla v9.8h, v18.8h, v22.8h	4996764e	mla v9.8h, v18.8h, v22.8h
+line	mla v12.2s, v21.2s, v19.2s	ac96b30e	mla v12.2s, v21.2s, v19.2s
+line	mla v15.4s, v24.4s, v16.4s	0f97b04e	mla v15.4s, v24.4s, v16.4s
+line	uhadd v0.8b, v9.8b, v31.8b	20053f2e	uhadd v0.8b, v9.8b, v31.8b
+line	uhadd v3.16b, v12.16b, v28.16b	83053c6e	uhadd v3.16b, v12.16b, v28.16b
+line	uhadd v6.4h, v15.4h, v25.4h	e605792e	uhadd v6.4h, v15.4h, v25.4h
+line	uhadd v9.8h, v18.8h, v22.8h	4906766e	uhadd v9.8h, v18.8h, v22.8h
+line	uhadd v12.2s, v21.2s, v19.2s	ac06b32e	uhadd v12.2s, v21.2s, v19.2s
+line	uhadd v15.4s, v24.4s, v16.4s	0f07b06e	uhadd v15.4s, v24.4s, v16.4s
+line	urhadd v0.8b, v9.8b, v31.8b	20153f2e	urhadd v0.8b, v9.8b, v31.8b
+line	urhadd v3.16b, v12.16b, v28.16b	83153c6e	urhadd v3.16b, v12.16b, v28.16b
+line	urhadd v6.4h, v15.4h, v25.4h	e615792e	urhadd v6.4h, v15.4h, v25.4h
+line	urhadd v9.8h, v18.8h, v22.8h	4916766e	urhadd v9.8h, v18.8h, v22.8h
+line	urhadd v12.2s, v21.2s, v19.2s	ac16b32e	urhadd v12.2s, v21.2s, v19.2s
+line	urhadd v15.4s, v24.4s, v16.4s	0f17b06e	urhadd v15.4s, v24.4s, v16.4s
+line	uhsub v0.8b, v9.8b, v31.8b	20253f2e	uhsub v0.8b, v9.8b, v31.8b
+line	uhsub v3.16b, v12.16b, v28.16b	83253c6e	uhsub v3.16b, v12.16b, v28.16b
+line	uhsub v6.4h, v15.4h, v25.4h	e625792e	uhsub v6.4h, v15.4h, v25.4h
+line	uhsub v9.8h, v18.8h, v22.8h	4926766e	uhsub v9.8h, v18.8h, v22.8h
+line	uhsub v12.2s, v21.2s, v19.2s	ac26b32e	uhsub v12.2s, v21.2s, v19.2s
+line	uhsub v15.4s, v24.4s, v16.4s	0f27b06e	uhsub v15.4s, v24.4s, v16.4s
+line	uabd v0.8b, v9.8b, v31.8b	20753f2e	uabd v0.8b, v9.8b, v31.8b
+line	uabd v3.16b, v12.16b, v28.16b	83753c6e	uabd v3.16b, v12.16b, v28.16b
+line	uabd v6.4h, v15.4h, v25.4h	e675792e	uabd v6.4h, v15.4h, v25.4h
+line	uabd v9.8h, v18.8h, v22.8h	4976766e	uabd v9.8h, v18.8h, v22.8h
+line	uabd v12.2s, v21.2s, v19.2s	ac76b32e	uabd v12.2s, v21.2s, v19.2s
+line	uabd v15.4s, v24.4s, v16.4s	0f77b06e	uabd v15.4s, v24.4s, v16.4s
+line	uaba v0.8b, v9.8b, v31.8b	207d3f2e	uaba v0.8b, v9.8b, v31.8b
+line	uaba v3.16b, v12.16b, v28.16b	837d3c6e	uaba v3.16b, v12.16b, v28.16b
+line	uaba v6.4h, v15.4h, v25.4h	e67d792e	uaba v6.4h, v15.4h, v25.4h
+line	uaba v9.8h, v18.8h, v22.8h	497e766e	uaba v9.8h, v18.8h, v22.8h
+line	uaba v12.2s, v21.2s, v19.2s	ac7eb32e	uaba v12.2s, v21.2s, v19.2s
+line	uaba v15.4s, v24.4s, v16.4s	0f7fb06e	uaba v15.4s, v24.4s, v16.4s
+line	mls v0.8b, v9.8b, v31.8b	20953f2e	mls v0.8b, v9.8b, v31.8b
+line	mls v3.16b, v12.16b, v28.16b	83953c6e	mls v3.16b, v12.16b, v28.16b
+line	mls v6.4h, v15.4h, v25.4h	e695792e	mls v6.4h, v15.4h, v25.4h
+line	mls v9.8h, v18.8h, v22.8h	4996766e	mls v9.8h, v18.8h, v22.8h
+line	mls v12.2s, v21.2s, v19.2s	ac96b32e	mls v12.2s, v21.2s, v19.2s
+line	mls v15.4s, v24.4s, v16.4s	0f97b06e	mls v15.4s, v24.4s, v16.4s
+line	sqadd v0.8b, v9.8b, v31.8b	200d3f0e	sqadd v0.8b, v9.8b, v31.8b
+line	sqadd v3.16b, v12.16b, v28.16b	830d3c4e	sqadd v3.16b, v12.16b, v28.16b
+line	sqadd v6.4h, v15.4h, v25.4h	e60d790e	sqadd v6.4h, v15.4h, v25.4h
+line	sqadd v9.8h, v18.8h, v22.8h	490e764e	sqadd v9.8h, v18.8h, v22.8h
+line	sqadd v12.2s, v21.2s, v19.2s	ac0eb30e	sqadd v12.2s, v21.2s, v19.2s
+line	sqadd v15.4s, v24.4s, v16.4s	0f0fb04e	sqadd v15.4s, v24.4s, v16.4s
+line	sqadd v21.2d, v30.2d, v10.2d	d50fea4e	sqadd v21.2d, v30.2d, v10.2d
+line	sqsub v0.8b, v9.8b, v31.8b	202d3f0e	sqsub v0.8b, v9.8b, v31.8b
+line	sqsub v3.16b, v12.16b, v28.16b	832d3c4e	sqsub v3.16b, v12.16b, v28.16b
+line	sqsub v6.4h, v15.4h, v25.4h	e62d790e	sqsub v6.4h, v15.4h, v25.4h
+line	sqsub v9.8h, v18.8h, v22.8h	492e764e	sqsub v9.8h, v18.8h, v22.8h
+line	sqsub v12.2s, v21.2s, v19.2s	ac2eb30e	sqsub v12.2s, v21.2s, v19.2s
+line	sqsub v15.4s, v24.4s, v16.4s	0f2fb04e	sqsub v15.4s, v24.4s, v16.4s
+line	sqsub v21.2d, v30.2d, v10.2d	d52fea4e	sqsub v21.2d, v30.2d, v10.2d
+line	sshl v0.8b, v9.8b, v31.8b	20453f0e	sshl v0.8b, v9.8b, v31.8b
+line	sshl v3.16b, v12.16b, v28.16b	83453c4e	sshl v3.16b, v12.16b, v28.16b
+line	sshl v6.4h, v15.4h, v25.4h	e645790e	sshl v6.4h, v15.4h, v25.4h
+line	sshl v9.8h, v18.8h, v22.8h	4946764e	sshl v9.8h, v18.8h, v22.8h
+line	sshl v12.2s, v21.2s, v19.2s	ac46b30e	sshl v12.2s, v21.2s, v19.2s
+line	sshl v15.4s, v24.4s, v16.4s	0f47b04e	sshl v15.4s, v24.4s, v16.4s
+line	sshl v21.2d, v30.2d, v10.2d	d547ea4e	sshl v21.2d, v30.2d, v10.2d
+line	sqshl v0.8b, v9.8b, v31.8b	204d3f0e	sqshl v0.8b, v9.8b, v31.8b
+line	sqshl v3.16b, v12.16b, v28.16b	834d3c4e	sqshl v3.16b, v12.16b, v28.16b
+line	sqshl v6.4h, v15.4h, v25.4h	e64d790e	sqshl v6.4h, v15.4h, v25.4h
+line	sqshl v9.8h, v18.8h, v22.8h	494e764e	sqshl v9.8h, v18.8h, v22.8h
+line	sqshl v12.2s, v21.2s, v19.2s	ac4eb30e	sqshl v12.2s, v21.2s, v19.2s
+line	sqshl v15.4s, v24.4s, v16.4s	0f4fb04e	sqshl v15.4s, v24.4s, v16.4s
+line	sqshl v21.2d, v30.2d, v10.2d	d54fea4e	sqshl v21.2d, v30.2d, v10.2d
+line	srshl v0.8b, v9.8b, v31.8b	20553f0e	srshl v0.8b, v9.8b, v31.8b
+line	srshl v3.16b, v12.16b, v28.16b	83553c4e	srshl v3.16b, v12.16b, v28.16b
+line	srshl v6.4h, v15.4h, v25.4h	e655790e	srshl v6.4h, v15.4h, v25.4h
+line	srshl v9.8h, v18.8h, v22.8h	4956764e	srshl v9.8h, v18.8h, v22.8h
+line	srshl v12.2s, v21.2s, v19.2s	ac56b30e	srshl v12.2s, v21.2s, v19.2s
+line	srshl v15.4s, v24.4s, v16.4s	0f57b04e	srshl v15.4s, v24.4s, v16.4s
+line	srshl v21.2d, v30.2d, v10.2d	d557ea4e	srshl v21.2d, v30.2d, v10.2d
+line	sqrshl v0.8b, v9.8b, v31.8b	205d3f0e	sqrshl v0.8b, v9.8b, v31.8b
+line	sqrshl v3.16b, v12.16b, v28.16b	835d3c4e	sqrshl v3.16b, v12.16b, v28.16b
+line	sqrshl v6.4h, v15.4h, v25.4h	e65d790e	sqrshl v6.4h, v15.4h, v25.4h
+line	sqrshl v9.8h, v18.8h, v22.8h	495e764e	sqrshl v9.8h, v18.8h, v22.8h
+line	sqrshl v12.2s, v21.2s, v19.2s	ac5eb30e	sqrshl v12.2s, v21.2s, v19.2s
+line	sqrshl v15.4s, v24.4s, v16.4s	0f5fb04e	sqrshl v15.4s, v24.4s, v16.4s
+line	sqrshl v21.2d, v30.2d, v10.2d	d55fea4e	sqrshl v21.2d, v30.2d, v10.2d
+line	uqadd v0.8b, v9.8b, v31.8b	200d3f2e	uqadd v0.8b, v9.8b, v31.8b
+line	uqadd v3.16b, v12.16b, v28.16b	830d3c6e	uqadd v3.16b, v12.16b, v28.16b
+line	uqadd v6.4h, v15.4h, v25.4h	e60d792e	uqadd v6.4h, v15.4h, v25.4h
+line	uqadd v9.8h, v18.8h, v22.8h	490e766e	uqadd v9.8h, v18.8h, v22.8h
+line	uqadd v12.2s, v21.2s, v19.2s	ac0eb32e	uqadd v12.2s, v21.2s, v19.2s
+line	uqadd v15.4s, v24.4s, v16.4s	0f0fb06e	uqadd v15.4s, v24.4s, v16.4s
+line	uqadd v21.2d, v30.2d, v10.2d	d50fea6e	uqadd v21.2d, v30.2d, v10.2d
+line	uqsub v0.8b, v9.8b, v31.8b	202d3f2e	uqsub v0.8b, v9.8b, v31.8b
+line	uqsub v3.16b, v12.16b, v28.16b	832d3c6e	uqsub v3.16b, v12.16b, v28.16b
+line	uqsub v6.4h, v15.4h, v25.4h	e62d792e	uqsub v6.4h, v15.4h, v25.4h
+line	uqsub v9.8h, v18.8h, v22.8h	492e766e	uqsub v9.8h, v18.8h, v22.8h
+line	uqsub v12.2s, v21.2s, v19.2s	ac2eb32e	uqsub v12.2s, v21.2s, v19.2s
+line	uqsub v15.4s, v24.4s, v16.4s	0f2fb06e	uqsub v15.4s, v24.4s, v16.4s
+line	uqsub v21.2d, v30.2d, v10.2d	d52fea6e	uqsub v21.2d, v30.2d, v10.2d
+line	ushl v0.8b, v9.8b, v31.8b	20453f2e	ushl v0.8b, v9.8b, v31.8b
+line	ushl v3.16b, v12.16b, v28.16b	83453c6e	ushl v3.16b, v12.16b, v28.16b
+line	ushl v6.4h, v15.4h, v25.4h	e645792e	ushl v6.4h, v15.4h, v25.4h
+line	ushl v9.8h, v18.8h, v22.8h	4946766e	ushl v9.8h, v18.8h, v22.8h
+line	ushl v12.2s, v21.2s, v19.2s	ac46b32e	ushl v12.2s, v21.2s, v19.2s
+line	ushl v15.4s, v24.4s, v16.4s	0f47b06e	ushl v15.4s, v24.4s, v16.4s
+line	ushl v21.2d, v30.2d, v10.2d	d547ea6e	ushl v21.2d, v30.2d, v10.2d
+line	uqshl v0.8b, v9.8b, v31.8b	204d3f2e	uqshl v0.8b, v9.8b, v31.8b
+line	uqshl v3.16b, v12.16b, v28.16b	834d3c6e	uqshl v3.16b, v12.16b, v28.16b
+line	uqshl v6.4h, v15.4h, v25.4h	e64d792e	uqshl v6.4h, v15.4h, v25.4h
+line	uqshl v9.8h, v18.8h, v22.8h	494e766e	uqshl v9.8h, v18.8h, v22.8h
+line	uqshl v12.2s, v21.2s, v19.2s	ac4eb32e	uqshl v12.2s, v21.2s, v19.2s
+line	uqshl v15.4s, v24.4s, v16.4s	0f4fb06e	uqshl v15.4s, v24.4s, v16.4s
+line	uqshl v21.2d, v30.2d, v10.2d	d54fea6e	uqshl v21.2d, v30.2d, v10.2d
+line	urshl v0.8b, v9.8b, v31.8b	20553f2e	urshl v0.8b, v9.8b, v31.8b
+line	urshl v3.16b, v12.16b, v28.16b	83553c6e	urshl v3.16b, v12.16b, v28.16b
+line	urshl v6.4h, v15.4h, v25.4h	e655792e	urshl v6.4h, v15.4h, v25.4h
+line	urshl v9.8h, v18.8h, v22.8h	4956766e	urshl v9.8h, v18.8h, v22.8h
+line	urshl v12.2s, v21.2s, v19.2s	ac56b32e	urshl v12.2s, v21.2s, v19.2s
+line	urshl v15.4s, v24.4s, v16.4s	0f57b06e	urshl v15.4s, v24.4s, v16.4s
+line	urshl v21.2d, v30.2d, v10.2d	d557ea6e	urshl v21.2d, v30.2d, v10.2d
+line	uqrshl v0.8b, v9.8b, v31.8b	205d3f2e	uqrshl v0.8b, v9.8b, v31.8b
+line	uqrshl v3.16b, v12.16b, v28.16b	835d3c6e	uqrshl v3.16b, v12.16b, v28.16b
+line	uqrshl v6.4h, v15.4h, v25.4h	e65d792e	uqrshl v6.4h, v15.4h, v25.4h
+line	uqrshl v9.8h, v18.8h, v22.8h	495e766e	uqrshl v9.8h, v18.8h, v22.8h
+line	uqrshl v12.2s, v21.2s, v19.2s	ac5eb32e	uqrshl v12.2s, v21.2s, v19.2s
+line	uqrshl v15.4s, v24.4s, v16.4s	0f5fb06e	uqrshl v15.4s, v24.4s, v16.4s
+line	uqrshl v21.2d, v30.2d, v10.2d	d55fea6e	uqrshl v21.2d, v30.2d, v10.2d
+line	sqdmulh v6.4h, v15.4h, v25.4h	e6b5790e	sqdmulh v6.4h, v15.4h, v25.4h
+line	sqdmulh v9.8h, v18.8h, v22.8h	49b6764e	sqdmulh v9.8h, v18.8h, v22.8h
+line	sqdmulh v12.2s, v21.2s, v19.2s	acb6b30e	sqdmulh v12.2s, v21.2s, v19.2s
+line	sqdmulh v15.4s, v24.4s, v16.4s	0fb7b04e	sqdmulh v15.4s, v24.4s, v16.4s
+line	sqrdmulh v6.4h, v15.4h, v25.4h	e6b5792e	sqrdmulh v6.4h, v15.4h, v25.4h
+line	sqrdmulh v9.8h, v18.8h, v22.8h	49b6766e	sqrdmulh v9.8h, v18.8h, v22.8h
+line	sqrdmulh v12.2s, v21.2s, v19.2s	acb6b32e	sqrdmulh v12.2s, v21.2s, v19.2s
+line	sqrdmulh v15.4s, v24.4s, v16.4s	0fb7b06e	sqrdmulh v15.4s, v24.4s, v16.4s
+line	pmul v0.8b, v9.8b, v31.8b	209d3f2e	pmul v0.8b, v9.8b, v31.8b
+line	pmul v3.16b, v12.16b, v28.16b	839d3c6e	pmul v3.16b, v12.16b, v28.16b
+line	bsl v0.8b, v9.8b, v31.8b	201d7f2e	bsl v0.8b, v9.8b, v31.8b
+line	bsl v3.16b, v12.16b, v28.16b	831d7c6e	bsl v3.16b, v12.16b, v28.16b
+line	bit v0.8b, v9.8b, v31.8b	201dbf2e	bit v0.8b, v9.8b, v31.8b
+line	bit v3.16b, v12.16b, v28.16b	831dbc6e	bit v3.16b, v12.16b, v28.16b
+line	bif v0.8b, v9.8b, v31.8b	201dff2e	bif v0.8b, v9.8b, v31.8b
+line	bif v3.16b, v12.16b, v28.16b	831dfc6e	bif v3.16b, v12.16b, v28.16b
+line	sqadd b0, b31, b9	e00f295e	sqadd b0, b31, b9
+line	sqadd h7, h30, h10	c70f6a5e	sqadd h7, h30, h10
+line	sqadd s14, s29, s11	ae0fab5e	sqadd s14, s29, s11
+line	sqadd d21, d28, d12	950fec5e	sqadd d21, d28, d12
+line	sqsub b0, b31, b9	e02f295e	sqsub b0, b31, b9
+line	sqsub h7, h30, h10	c72f6a5e	sqsub h7, h30, h10
+line	sqsub s14, s29, s11	ae2fab5e	sqsub s14, s29, s11
+line	sqsub d21, d28, d12	952fec5e	sqsub d21, d28, d12
+line	sqshl b0, b31, b9	e04f295e	sqshl b0, b31, b9
+line	sqshl h7, h30, h10	c74f6a5e	sqshl h7, h30, h10
+line	sqshl s14, s29, s11	ae4fab5e	sqshl s14, s29, s11
+line	sqshl d21, d28, d12	954fec5e	sqshl d21, d28, d12
+line	sqrshl b0, b31, b9	e05f295e	sqrshl b0, b31, b9
+line	sqrshl h7, h30, h10	c75f6a5e	sqrshl h7, h30, h10
+line	sqrshl s14, s29, s11	ae5fab5e	sqrshl s14, s29, s11
+line	sqrshl d21, d28, d12	955fec5e	sqrshl d21, d28, d12
+line	uqadd b0, b31, b9	e00f297e	uqadd b0, b31, b9
+line	uqadd h7, h30, h10	c70f6a7e	uqadd h7, h30, h10
+line	uqadd s14, s29, s11	ae0fab7e	uqadd s14, s29, s11
+line	uqadd d21, d28, d12	950fec7e	uqadd d21, d28, d12
+line	uqsub b0, b31, b9	e02f297e	uqsub b0, b31, b9
+line	uqsub h7, h30, h10	c72f6a7e	uqsub h7, h30, h10
+line	uqsub s14, s29, s11	ae2fab7e	uqsub s14, s29, s11
+line	uqsub d21, d28, d12	952fec7e	uqsub d21, d28, d12
+line	uqshl b0, b31, b9	e04f297e	uqshl b0, b31, b9
+line	uqshl h7, h30, h10	c74f6a7e	uqshl h7, h30, h10
+line	uqshl s14, s29, s11	ae4fab7e	uqshl s14, s29, s11
+line	uqshl d21, d28, d12	954fec7e	uqshl d21, d28, d12
+line	uqrshl b0, b31, b9	e05f297e	uqrshl b0, b31, b9
+line	uqrshl h7, h30, h10	c75f6a7e	uqrshl h7, h30, h10
+line	uqrshl s14, s29, s11	ae5fab7e	uqrshl s14, s29, s11
+line	uqrshl d21, d28, d12	955fec7e	uqrshl d21, d28, d12
+line	cmgt d21, d28, d12	9537ec5e	cmgt d21, d28, d12
+line	cmge d21, d28, d12	953fec5e	cmge d21, d28, d12
+line	sshl d21, d28, d12	9547ec5e	sshl d21, d28, d12
+line	srshl d21, d28, d12	9557ec5e	srshl d21, d28, d12
+line	add d21, d28, d12	9587ec5e	add d21, d28, d12
+line	cmtst d21, d28, d12	958fec5e	cmtst d21, d28, d12
+line	cmhi d21, d28, d12	9537ec7e	cmhi d21, d28, d12
+line	cmhs d21, d28, d12	953fec7e	cmhs d21, d28, d12
+line	ushl d21, d28, d12	9547ec7e	ushl d21, d28, d12
+line	urshl d21, d28, d12	9557ec7e	urshl d21, d28, d12
+line	sub d21, d28, d12	9587ec7e	sub d21, d28, d12
+line	cmeq d21, d28, d12	958fec7e	cmeq d21, d28, d12
+line	sqdmulh h7, h30, h10	c7b76a5e	sqdmulh h7, h30, h10
+line	sqdmulh s14, s29, s11	aeb7ab5e	sqdmulh s14, s29, s11
+line	sqrdmulh h7, h30, h10	c7b76a7e	sqrdmulh h7, h30, h10
+line	sqrdmulh s14, s29, s11	aeb7ab7e	sqrdmulh s14, s29, s11
+line	fmla v12.2s, v21.2s, v19.2s	acce330e	fmla v12.2s, v21.2s, v19.2s
+line	fmla v15.4s, v24.4s, v16.4s	0fcf304e	fmla v15.4s, v24.4s, v16.4s
+line	fmla v21.2d, v30.2d, v10.2d	d5cf6a4e	fmla v21.2d, v30.2d, v10.2d
+line	fmls v12.2s, v21.2s, v19.2s	acceb30e	fmls v12.2s, v21.2s, v19.2s
+line	fmls v15.4s, v24.4s, v16.4s	0fcfb04e	fmls v15.4s, v24.4s, v16.4s
+line	fmls v21.2d, v30.2d, v10.2d	d5cfea4e	fmls v21.2d, v30.2d, v10.2d
+line	fmulx v12.2s, v21.2s, v19.2s	acde330e	fmulx v12.2s, v21.2s, v19.2s
+line	fmulx v15.4s, v24.4s, v16.4s	0fdf304e	fmulx v15.4s, v24.4s, v16.4s
+line	fmulx v21.2d, v30.2d, v10.2d	d5df6a4e	fmulx v21.2d, v30.2d, v10.2d
+line	frecps v12.2s, v21.2s, v19.2s	acfe330e	frecps v12.2s, v21.2s, v19.2s
+line	frecps v15.4s, v24.4s, v16.4s	0fff304e	frecps v15.4s, v24.4s, v16.4s
+line	frecps v21.2d, v30.2d, v10.2d	d5ff6a4e	frecps v21.2d, v30.2d, v10.2d
+line	frsqrts v12.2s, v21.2s, v19.2s	acfeb30e	frsqrts v12.2s, v21.2s, v19.2s
+line	frsqrts v15.4s, v24.4s, v16.4s	0fffb04e	frsqrts v15.4s, v24.4s, v16.4s
+line	frsqrts v21.2d, v30.2d, v10.2d	d5ffea4e	frsqrts v21.2d, v30.2d, v10.2d
+line	fmaxnmp v12.2s, v21.2s, v19.2s	acc6332e	fmaxnmp v12.2s, v21.2s, v19.2s
+line	fmaxnmp v15.4s, v24.4s, v16.4s	0fc7306e	fmaxnmp v15.4s, v24.4s, v16.4s
+line	fmaxnmp v21.2d, v30.2d, v10.2d	d5c76a6e	fmaxnmp v21.2d, v30.2d, v10.2d
+line	fminnmp v12.2s, v21.2s, v19.2s	acc6b32e	fminnmp v12.2s, v21.2s, v19.2s
+line	fminnmp v15.4s, v24.4s, v16.4s	0fc7b06e	fminnmp v15.4s, v24.4s, v16.4s
+line	fminnmp v21.2d, v30.2d, v10.2d	d5c7ea6e	fminnmp v21.2d, v30.2d, v10.2d
+line	facge v12.2s, v21.2s, v19.2s	acee332e	facge v12.2s, v21.2s, v19.2s
+line	facge v15.4s, v24.4s, v16.4s	0fef306e	facge v15.4s, v24.4s, v16.4s
+line	facge v21.2d, v30.2d, v10.2d	d5ef6a6e	facge v21.2d, v30.2d, v10.2d
+line	facgt v12.2s, v21.2s, v19.2s	aceeb32e	facgt v12.2s, v21.2s, v19.2s
+line	facgt v15.4s, v24.4s, v16.4s	0fefb06e	facgt v15.4s, v24.4s, v16.4s
+line	facgt v21.2d, v30.2d, v10.2d	d5efea6e	facgt v21.2d, v30.2d, v10.2d
+line	fabd v12.2s, v21.2s, v19.2s	acd6b32e	fabd v12.2s, v21.2s, v19.2s
+line	fabd v15.4s, v24.4s, v16.4s	0fd7b06e	fabd v15.4s, v24.4s, v16.4s
+line	fabd v21.2d, v30.2d, v10.2d	d5d7ea6e	fabd v21.2d, v30.2d, v10.2d
+line	fmaxnm v6.4h, v15.4h, v25.4h	e605590e	fmaxnm v6.4h, v15.4h, v25.4h
+line	fmaxnm v9.8h, v18.8h, v22.8h	4906564e	fmaxnm v9.8h, v18.8h, v22.8h
+line	fmla v6.4h, v15.4h, v25.4h	e60d590e	fmla v6.4h, v15.4h, v25.4h
+line	fmla v9.8h, v18.8h, v22.8h	490e564e	fmla v9.8h, v18.8h, v22.8h
+line	fadd v6.4h, v15.4h, v25.4h	e615590e	fadd v6.4h, v15.4h, v25.4h
+line	fadd v9.8h, v18.8h, v22.8h	4916564e	fadd v9.8h, v18.8h, v22.8h
+line	fmulx v6.4h, v15.4h, v25.4h	e61d590e	fmulx v6.4h, v15.4h, v25.4h
+line	fmulx v9.8h, v18.8h, v22.8h	491e564e	fmulx v9.8h, v18.8h, v22.8h
+line	fcmeq v6.4h, v15.4h, v25.4h	e625590e	fcmeq v6.4h, v15.4h, v25.4h
+line	fcmeq v9.8h, v18.8h, v22.8h	4926564e	fcmeq v9.8h, v18.8h, v22.8h
+line	fmax v6.4h, v15.4h, v25.4h	e635590e	fmax v6.4h, v15.4h, v25.4h
+line	fmax v9.8h, v18.8h, v22.8h	4936564e	fmax v9.8h, v18.8h, v22.8h
+line	frecps v6.4h, v15.4h, v25.4h	e63d590e	frecps v6.4h, v15.4h, v25.4h
+line	frecps v9.8h, v18.8h, v22.8h	493e564e	frecps v9.8h, v18.8h, v22.8h
+line	fminnm v6.4h, v15.4h, v25.4h	e605d90e	fminnm v6.4h, v15.4h, v25.4h
+line	fminnm v9.8h, v18.8h, v22.8h	4906d64e	fminnm v9.8h, v18.8h, v22.8h
+line	fmls v6.4h, v15.4h, v25.4h	e60dd90e	fmls v6.4h, v15.4h, v25.4h
+line	fmls v9.8h, v18.8h, v22.8h	490ed64e	fmls v9.8h, v18.8h, v22.8h
+line	fsub v6.4h, v15.4h, v25.4h	e615d90e	fsub v6.4h, v15.4h, v25.4h
+line	fsub v9.8h, v18.8h, v22.8h	4916d64e	fsub v9.8h, v18.8h, v22.8h
+line	fmin v6.4h, v15.4h, v25.4h	e635d90e	fmin v6.4h, v15.4h, v25.4h
+line	fmin v9.8h, v18.8h, v22.8h	4936d64e	fmin v9.8h, v18.8h, v22.8h
+line	frsqrts v6.4h, v15.4h, v25.4h	e63dd90e	frsqrts v6.4h, v15.4h, v25.4h
+line	frsqrts v9.8h, v18.8h, v22.8h	493ed64e	frsqrts v9.8h, v18.8h, v22.8h
+line	fmaxnmp v6.4h, v15.4h, v25.4h	e605592e	fmaxnmp v6.4h, v15.4h, v25.4h
+line	fmaxnmp v9.8h, v18.8h, v22.8h	4906566e	fmaxnmp v9.8h, v18.8h, v22.8h
+line	faddp v6.4h, v15.4h, v25.4h	e615592e	faddp v6.4h, v15.4h, v25.4h
+line	faddp v9.8h, v18.8h, v22.8h	4916566e	faddp v9.8h, v18.8h, v22.8h
+line	fmul v6.4h, v15.4h, v25.4h	e61d592e	fmul v6.4h, v15.4h, v25.4h
+line	fmul v9.8h, v18.8h, v22.8h	491e566e	fmul v9.8h, v18.8h, v22.8h
+line	fcmge v6.4h, v15.4h, v25.4h	e625592e	fcmge v6.4h, v15.4h, v25.4h
+line	fcmge v9.8h, v18.8h, v22.8h	4926566e	fcmge v9.8h, v18.8h, v22.8h
+line	facge v6.4h, v15.4h, v25.4h	e62d592e	facge v6.4h, v15.4h, v25.4h
+line	facge v9.8h, v18.8h, v22.8h	492e566e	facge v9.8h, v18.8h, v22.8h
+line	fmaxp v6.4h, v15.4h, v25.4h	e635592e	fmaxp v6.4h, v15.4h, v25.4h
+line	fmaxp v9.8h, v18.8h, v22.8h	4936566e	fmaxp v9.8h, v18.8h, v22.8h
+line	fdiv v6.4h, v15.4h, v25.4h	e63d592e	fdiv v6.4h, v15.4h, v25.4h
+line	fdiv v9.8h, v18.8h, v22.8h	493e566e	fdiv v9.8h, v18.8h, v22.8h
+line	fminnmp v6.4h, v15.4h, v25.4h	e605d92e	fminnmp v6.4h, v15.4h, v25.4h
+line	fminnmp v9.8h, v18.8h, v22.8h	4906d66e	fminnmp v9.8h, v18.8h, v22.8h
+line	fabd v6.4h, v15.4h, v25.4h	e615d92e	fabd v6.4h, v15.4h, v25.4h
+line	fabd v9.8h, v18.8h, v22.8h	4916d66e	fabd v9.8h, v18.8h, v22.8h
+line	fcmgt v6.4h, v15.4h, v25.4h	e625d92e	fcmgt v6.4h, v15.4h, v25.4h
+line	fcmgt v9.8h, v18.8h, v22.8h	4926d66e	fcmgt v9.8h, v18.8h, v22.8h
+line	facgt v6.4h, v15.4h, v25.4h	e62dd92e	facgt v6.4h, v15.4h, v25.4h
+line	facgt v9.8h, v18.8h, v22.8h	492ed66e	facgt v9.8h, v18.8h, v22.8h
+line	fminp v6.4h, v15.4h, v25.4h	e635d92e	fminp v6.4h, v15.4h, v25.4h
+line	fminp v9.8h, v18.8h, v22.8h	4936d66e	fminp v9.8h, v18.8h, v22.8h
+line	fmulx h7, h30, h10	c71f4a5e	fmulx h7, h30, h10
+line	fmulx s14, s29, s11	aedf2b5e	fmulx s14, s29, s11
+line	fmulx d21, d28, d12	95df6c5e	fmulx d21, d28, d12
+line	fcmeq h7, h30, h10	c7274a5e	fcmeq h7, h30, h10
+line	fcmeq s14, s29, s11	aee72b5e	fcmeq s14, s29, s11
+line	fcmeq d21, d28, d12	95e76c5e	fcmeq d21, d28, d12
+line	frecps h7, h30, h10	c73f4a5e	frecps h7, h30, h10
+line	frecps s14, s29, s11	aeff2b5e	frecps s14, s29, s11
+line	frecps d21, d28, d12	95ff6c5e	frecps d21, d28, d12
+line	frsqrts h7, h30, h10	c73fca5e	frsqrts h7, h30, h10
+line	frsqrts s14, s29, s11	aeffab5e	frsqrts s14, s29, s11
+line	frsqrts d21, d28, d12	95ffec5e	frsqrts d21, d28, d12
+line	fcmge h7, h30, h10	c7274a7e	fcmge h7, h30, h10
+line	fcmge s14, s29, s11	aee72b7e	fcmge s14, s29, s11
+line	fcmge d21, d28, d12	95e76c7e	fcmge d21, d28, d12
+line	facge h7, h30, h10	c72f4a7e	facge h7, h30, h10
+line	facge s14, s29, s11	aeef2b7e	facge s14, s29, s11
+line	facge d21, d28, d12	95ef6c7e	facge d21, d28, d12
+line	fabd h7, h30, h10	c717ca7e	fabd h7, h30, h10
+line	fabd s14, s29, s11	aed7ab7e	fabd s14, s29, s11
+line	fabd d21, d28, d12	95d7ec7e	fabd d21, d28, d12
+line	fcmgt h7, h30, h10	c727ca7e	fcmgt h7, h30, h10
+line	fcmgt s14, s29, s11	aee7ab7e	fcmgt s14, s29, s11
+line	fcmgt d21, d28, d12	95e7ec7e	fcmgt d21, d28, d12
+line	facgt h7, h30, h10	c72fca7e	facgt h7, h30, h10
+line	facgt s14, s29, s11	aeefab7e	facgt s14, s29, s11
+line	facgt d21, d28, d12	95efec7e	facgt d21, d28, d12
+line	fmlal v0.2s, v1.2h, v2.2h	20ec220e	fmlal v0.2s, v1.2h, v2.2h
+line	fmlal v29.4s, v30.4h, v31.4h	ddef3f4e	fmlal v29.4s, v30.4h, v31.4h
+line	fmlsl v0.2s, v1.2h, v2.2h	20eca20e	fmlsl v0.2s, v1.2h, v2.2h
+line	fmlsl v29.4s, v30.4h, v31.4h	ddefbf4e	fmlsl v29.4s, v30.4h, v31.4h
+line	fmlal2 v0.2s, v1.2h, v2.2h	20cc222e	fmlal2 v0.2s, v1.2h, v2.2h
+line	fmlal2 v29.4s, v30.4h, v31.4h	ddcf3f6e	fmlal2 v29.4s, v30.4h, v31.4h
+line	fmlsl2 v0.2s, v1.2h, v2.2h	20cca22e	fmlsl2 v0.2s, v1.2h, v2.2h
+line	fmlsl2 v29.4s, v30.4h, v31.4h	ddcfbf6e	fmlsl2 v29.4s, v30.4h, v31.4h
+line	saddl v0.4h, v10.8b, v31.8b	error	arm64 "saddl v0.4h, v10.8b, v31.8b": bad operands for saddl
+line	saddl v1.2s, v11.4h, v30.4h	error	arm64 "saddl v1.2s, v11.4h, v30.4h": bad operands for saddl
+line	saddl v2.2d, v12.2s, v29.2s	8201bd0e	saddl v2.2d, v12.2s, v29.2s
+line	saddl2 v3.8h, v12.16b, v30.16b	83013e4e	saddl2 v3.8h, v12.16b, v30.16b
+line	saddl2 v4.4s, v13.8h, v29.8h	a4017d4e	saddl2 v4.4s, v13.8h, v29.8h
+line	saddl2 v5.2d, v14.4s, v28.4s	c501bc4e	saddl2 v5.2d, v14.4s, v28.4s
+line	ssubl v0.4h, v10.8b, v31.8b	error	arm64 "ssubl v0.4h, v10.8b, v31.8b": bad operands for ssubl
+line	ssubl v1.2s, v11.4h, v30.4h	error	arm64 "ssubl v1.2s, v11.4h, v30.4h": bad operands for ssubl
+line	ssubl v2.2d, v12.2s, v29.2s	8221bd0e	ssubl v2.2d, v12.2s, v29.2s
+line	ssubl2 v3.8h, v12.16b, v30.16b	83213e4e	ssubl2 v3.8h, v12.16b, v30.16b
+line	ssubl2 v4.4s, v13.8h, v29.8h	a4217d4e	ssubl2 v4.4s, v13.8h, v29.8h
+line	ssubl2 v5.2d, v14.4s, v28.4s	c521bc4e	ssubl2 v5.2d, v14.4s, v28.4s
+line	sabal v0.4h, v10.8b, v31.8b	error	arm64 "sabal v0.4h, v10.8b, v31.8b": bad operands for sabal
+line	sabal v1.2s, v11.4h, v30.4h	error	arm64 "sabal v1.2s, v11.4h, v30.4h": bad operands for sabal
+line	sabal v2.2d, v12.2s, v29.2s	8251bd0e	sabal v2.2d, v12.2s, v29.2s
+line	sabal2 v3.8h, v12.16b, v30.16b	83513e4e	sabal2 v3.8h, v12.16b, v30.16b
+line	sabal2 v4.4s, v13.8h, v29.8h	a4517d4e	sabal2 v4.4s, v13.8h, v29.8h
+line	sabal2 v5.2d, v14.4s, v28.4s	c551bc4e	sabal2 v5.2d, v14.4s, v28.4s
+line	sabdl v0.4h, v10.8b, v31.8b	error	arm64 "sabdl v0.4h, v10.8b, v31.8b": bad operands for sabdl
+line	sabdl v1.2s, v11.4h, v30.4h	error	arm64 "sabdl v1.2s, v11.4h, v30.4h": bad operands for sabdl
+line	sabdl v2.2d, v12.2s, v29.2s	8271bd0e	sabdl v2.2d, v12.2s, v29.2s
+line	sabdl2 v3.8h, v12.16b, v30.16b	83713e4e	sabdl2 v3.8h, v12.16b, v30.16b
+line	sabdl2 v4.4s, v13.8h, v29.8h	a4717d4e	sabdl2 v4.4s, v13.8h, v29.8h
+line	sabdl2 v5.2d, v14.4s, v28.4s	c571bc4e	sabdl2 v5.2d, v14.4s, v28.4s
+line	smlal v0.4h, v10.8b, v31.8b	error	arm64 "smlal v0.4h, v10.8b, v31.8b": bad operands for smlal
+line	smlal v1.2s, v11.4h, v30.4h	error	arm64 "smlal v1.2s, v11.4h, v30.4h": bad operands for smlal
+line	smlal v2.2d, v12.2s, v29.2s	8281bd0e	smlal v2.2d, v12.2s, v29.2s
+line	smlal2 v3.8h, v12.16b, v30.16b	83813e4e	smlal2 v3.8h, v12.16b, v30.16b
+line	smlal2 v4.4s, v13.8h, v29.8h	a4817d4e	smlal2 v4.4s, v13.8h, v29.8h
+line	smlal2 v5.2d, v14.4s, v28.4s	c581bc4e	smlal2 v5.2d, v14.4s, v28.4s
+line	smlsl v0.4h, v10.8b, v31.8b	error	arm64 "smlsl v0.4h, v10.8b, v31.8b": bad operands for smlsl
+line	smlsl v1.2s, v11.4h, v30.4h	error	arm64 "smlsl v1.2s, v11.4h, v30.4h": bad operands for smlsl
+line	smlsl v2.2d, v12.2s, v29.2s	82a1bd0e	smlsl v2.2d, v12.2s, v29.2s
+line	smlsl2 v3.8h, v12.16b, v30.16b	83a13e4e	smlsl2 v3.8h, v12.16b, v30.16b
+line	smlsl2 v4.4s, v13.8h, v29.8h	a4a17d4e	smlsl2 v4.4s, v13.8h, v29.8h
+line	smlsl2 v5.2d, v14.4s, v28.4s	c5a1bc4e	smlsl2 v5.2d, v14.4s, v28.4s
+line	smull v0.4h, v10.8b, v31.8b	error	arm64 "smull v0.4h, v10.8b, v31.8b": bad operands for smull
+line	smull v1.2s, v11.4h, v30.4h	error	arm64 "smull v1.2s, v11.4h, v30.4h": bad operands for smull
+line	smull v2.2d, v12.2s, v29.2s	82c1bd0e	smull v2.2d, v12.2s, v29.2s
+line	smull2 v3.8h, v12.16b, v30.16b	83c13e4e	smull2 v3.8h, v12.16b, v30.16b
+line	smull2 v4.4s, v13.8h, v29.8h	a4c17d4e	smull2 v4.4s, v13.8h, v29.8h
+line	smull2 v5.2d, v14.4s, v28.4s	c5c1bc4e	smull2 v5.2d, v14.4s, v28.4s
+line	uaddl v0.4h, v10.8b, v31.8b	error	arm64 "uaddl v0.4h, v10.8b, v31.8b": bad operands for uaddl
+line	uaddl v1.2s, v11.4h, v30.4h	error	arm64 "uaddl v1.2s, v11.4h, v30.4h": bad operands for uaddl
+line	uaddl v2.2d, v12.2s, v29.2s	8201bd2e	uaddl v2.2d, v12.2s, v29.2s
+line	uaddl2 v3.8h, v12.16b, v30.16b	83013e6e	uaddl2 v3.8h, v12.16b, v30.16b
+line	uaddl2 v4.4s, v13.8h, v29.8h	a4017d6e	uaddl2 v4.4s, v13.8h, v29.8h
+line	uaddl2 v5.2d, v14.4s, v28.4s	c501bc6e	uaddl2 v5.2d, v14.4s, v28.4s
+line	usubl v0.4h, v10.8b, v31.8b	error	arm64 "usubl v0.4h, v10.8b, v31.8b": bad operands for usubl
+line	usubl v1.2s, v11.4h, v30.4h	error	arm64 "usubl v1.2s, v11.4h, v30.4h": bad operands for usubl
+line	usubl v2.2d, v12.2s, v29.2s	8221bd2e	usubl v2.2d, v12.2s, v29.2s
+line	usubl2 v3.8h, v12.16b, v30.16b	83213e6e	usubl2 v3.8h, v12.16b, v30.16b
+line	usubl2 v4.4s, v13.8h, v29.8h	a4217d6e	usubl2 v4.4s, v13.8h, v29.8h
+line	usubl2 v5.2d, v14.4s, v28.4s	c521bc6e	usubl2 v5.2d, v14.4s, v28.4s
+line	uabal v0.4h, v10.8b, v31.8b	error	arm64 "uabal v0.4h, v10.8b, v31.8b": bad operands for uabal
+line	uabal v1.2s, v11.4h, v30.4h	error	arm64 "uabal v1.2s, v11.4h, v30.4h": bad operands for uabal
+line	uabal v2.2d, v12.2s, v29.2s	8251bd2e	uabal v2.2d, v12.2s, v29.2s
+line	uabal2 v3.8h, v12.16b, v30.16b	83513e6e	uabal2 v3.8h, v12.16b, v30.16b
+line	uabal2 v4.4s, v13.8h, v29.8h	a4517d6e	uabal2 v4.4s, v13.8h, v29.8h
+line	uabal2 v5.2d, v14.4s, v28.4s	c551bc6e	uabal2 v5.2d, v14.4s, v28.4s
+line	uabdl v0.4h, v10.8b, v31.8b	error	arm64 "uabdl v0.4h, v10.8b, v31.8b": bad operands for uabdl
+line	uabdl v1.2s, v11.4h, v30.4h	error	arm64 "uabdl v1.2s, v11.4h, v30.4h": bad operands for uabdl
+line	uabdl v2.2d, v12.2s, v29.2s	8271bd2e	uabdl v2.2d, v12.2s, v29.2s
+line	uabdl2 v3.8h, v12.16b, v30.16b	83713e6e	uabdl2 v3.8h, v12.16b, v30.16b
+line	uabdl2 v4.4s, v13.8h, v29.8h	a4717d6e	uabdl2 v4.4s, v13.8h, v29.8h
+line	uabdl2 v5.2d, v14.4s, v28.4s	c571bc6e	uabdl2 v5.2d, v14.4s, v28.4s
+line	umlal v0.4h, v10.8b, v31.8b	error	arm64 "umlal v0.4h, v10.8b, v31.8b": bad operands for umlal
+line	umlal v1.2s, v11.4h, v30.4h	error	arm64 "umlal v1.2s, v11.4h, v30.4h": bad operands for umlal
+line	umlal v2.2d, v12.2s, v29.2s	8281bd2e	umlal v2.2d, v12.2s, v29.2s
+line	umlal2 v3.8h, v12.16b, v30.16b	83813e6e	umlal2 v3.8h, v12.16b, v30.16b
+line	umlal2 v4.4s, v13.8h, v29.8h	a4817d6e	umlal2 v4.4s, v13.8h, v29.8h
+line	umlal2 v5.2d, v14.4s, v28.4s	c581bc6e	umlal2 v5.2d, v14.4s, v28.4s
+line	umlsl v0.4h, v10.8b, v31.8b	error	arm64 "umlsl v0.4h, v10.8b, v31.8b": bad operands for umlsl
+line	umlsl v1.2s, v11.4h, v30.4h	error	arm64 "umlsl v1.2s, v11.4h, v30.4h": bad operands for umlsl
+line	umlsl v2.2d, v12.2s, v29.2s	82a1bd2e	umlsl v2.2d, v12.2s, v29.2s
+line	umlsl2 v3.8h, v12.16b, v30.16b	83a13e6e	umlsl2 v3.8h, v12.16b, v30.16b
+line	umlsl2 v4.4s, v13.8h, v29.8h	a4a17d6e	umlsl2 v4.4s, v13.8h, v29.8h
+line	umlsl2 v5.2d, v14.4s, v28.4s	c5a1bc6e	umlsl2 v5.2d, v14.4s, v28.4s
+line	umull v0.4h, v10.8b, v31.8b	error	arm64 "umull v0.4h, v10.8b, v31.8b": bad operands for umull
+line	umull v1.2s, v11.4h, v30.4h	error	arm64 "umull v1.2s, v11.4h, v30.4h": bad operands for umull
+line	umull v2.2d, v12.2s, v29.2s	82c1bd2e	umull v2.2d, v12.2s, v29.2s
+line	umull2 v3.8h, v12.16b, v30.16b	83c13e6e	umull2 v3.8h, v12.16b, v30.16b
+line	umull2 v4.4s, v13.8h, v29.8h	a4c17d6e	umull2 v4.4s, v13.8h, v29.8h
+line	umull2 v5.2d, v14.4s, v28.4s	c5c1bc6e	umull2 v5.2d, v14.4s, v28.4s
+line	sqdmlal v1.2s, v11.4h, v30.4h	error	arm64 "sqdmlal v1.2s, v11.4h, v30.4h": bad operands for sqdmlal
+line	sqdmlal v2.2d, v12.2s, v29.2s	8291bd0e	sqdmlal v2.2d, v12.2s, v29.2s
+line	sqdmlal2 v4.4s, v13.8h, v29.8h	a4917d4e	sqdmlal2 v4.4s, v13.8h, v29.8h
+line	sqdmlal2 v5.2d, v14.4s, v28.4s	c591bc4e	sqdmlal2 v5.2d, v14.4s, v28.4s
+line	sqdmlsl v1.2s, v11.4h, v30.4h	error	arm64 "sqdmlsl v1.2s, v11.4h, v30.4h": bad operands for sqdmlsl
+line	sqdmlsl v2.2d, v12.2s, v29.2s	82b1bd0e	sqdmlsl v2.2d, v12.2s, v29.2s
+line	sqdmlsl2 v4.4s, v13.8h, v29.8h	a4b17d4e	sqdmlsl2 v4.4s, v13.8h, v29.8h
+line	sqdmlsl2 v5.2d, v14.4s, v28.4s	c5b1bc4e	sqdmlsl2 v5.2d, v14.4s, v28.4s
+line	sqdmull v1.2s, v11.4h, v30.4h	error	arm64 "sqdmull v1.2s, v11.4h, v30.4h": bad operands for sqdmull
+line	sqdmull v2.2d, v12.2s, v29.2s	82d1bd0e	sqdmull v2.2d, v12.2s, v29.2s
+line	sqdmull2 v4.4s, v13.8h, v29.8h	a4d17d4e	sqdmull2 v4.4s, v13.8h, v29.8h
+line	sqdmull2 v5.2d, v14.4s, v28.4s	c5d1bc4e	sqdmull2 v5.2d, v14.4s, v28.4s
+line	saddw v0.8h, v1.8h, v2.8b	2010220e	saddw v0.8h, v1.8h, v2.8b
+line	saddw v3.4s, v4.4s, v31.4h	83107f0e	saddw v3.4s, v4.4s, v31.4h
+line	saddw v29.2d, v30.2d, v5.2s	dd13a50e	saddw v29.2d, v30.2d, v5.2s
+line	saddw2 v0.8h, v1.8h, v2.16b	2010224e	saddw2 v0.8h, v1.8h, v2.16b
+line	saddw2 v29.2d, v30.2d, v31.4s	dd13bf4e	saddw2 v29.2d, v30.2d, v31.4s
+line	ssubw v0.8h, v1.8h, v2.8b	2030220e	ssubw v0.8h, v1.8h, v2.8b
+line	ssubw v3.4s, v4.4s, v31.4h	83307f0e	ssubw v3.4s, v4.4s, v31.4h
+line	ssubw v29.2d, v30.2d, v5.2s	dd33a50e	ssubw v29.2d, v30.2d, v5.2s
+line	ssubw2 v0.8h, v1.8h, v2.16b	2030224e	ssubw2 v0.8h, v1.8h, v2.16b
+line	ssubw2 v29.2d, v30.2d, v31.4s	dd33bf4e	ssubw2 v29.2d, v30.2d, v31.4s
+line	uaddw v0.8h, v1.8h, v2.8b	2010222e	uaddw v0.8h, v1.8h, v2.8b
+line	uaddw v3.4s, v4.4s, v31.4h	83107f2e	uaddw v3.4s, v4.4s, v31.4h
+line	uaddw v29.2d, v30.2d, v5.2s	dd13a52e	uaddw v29.2d, v30.2d, v5.2s
+line	uaddw2 v0.8h, v1.8h, v2.16b	2010226e	uaddw2 v0.8h, v1.8h, v2.16b
+line	uaddw2 v29.2d, v30.2d, v31.4s	dd13bf6e	uaddw2 v29.2d, v30.2d, v31.4s
+line	usubw v0.8h, v1.8h, v2.8b	2030222e	usubw v0.8h, v1.8h, v2.8b
+line	usubw v3.4s, v4.4s, v31.4h	83307f2e	usubw v3.4s, v4.4s, v31.4h
+line	usubw v29.2d, v30.2d, v5.2s	dd33a52e	usubw v29.2d, v30.2d, v5.2s
+line	usubw2 v0.8h, v1.8h, v2.16b	2030226e	usubw2 v0.8h, v1.8h, v2.16b
+line	usubw2 v29.2d, v30.2d, v31.4s	dd33bf6e	usubw2 v29.2d, v30.2d, v31.4s
+line	addhn v0.8b, v1.8h, v2.8h	2040220e	addhn v0.8b, v1.8h, v2.8h
+line	addhn v3.4h, v4.4s, v31.4s	83407f0e	addhn v3.4h, v4.4s, v31.4s
+line	addhn v29.2s, v30.2d, v5.2d	dd43a50e	addhn v29.2s, v30.2d, v5.2d
+line	addhn2 v0.16b, v1.8h, v2.8h	2040224e	addhn2 v0.16b, v1.8h, v2.8h
+line	addhn2 v29.4s, v30.2d, v31.2d	dd43bf4e	addhn2 v29.4s, v30.2d, v31.2d
+line	subhn v0.8b, v1.8h, v2.8h	2060220e	subhn v0.8b, v1.8h, v2.8h
+line	subhn v3.4h, v4.4s, v31.4s	83607f0e	subhn v3.4h, v4.4s, v31.4s
+line	subhn v29.2s, v30.2d, v5.2d	dd63a50e	subhn v29.2s, v30.2d, v5.2d
+line	subhn2 v0.16b, v1.8h, v2.8h	2060224e	subhn2 v0.16b, v1.8h, v2.8h
+line	subhn2 v29.4s, v30.2d, v31.2d	dd63bf4e	subhn2 v29.4s, v30.2d, v31.2d
+line	raddhn v0.8b, v1.8h, v2.8h	2040222e	raddhn v0.8b, v1.8h, v2.8h
+line	raddhn v3.4h, v4.4s, v31.4s	83407f2e	raddhn v3.4h, v4.4s, v31.4s
+line	raddhn v29.2s, v30.2d, v5.2d	dd43a52e	raddhn v29.2s, v30.2d, v5.2d
+line	raddhn2 v0.16b, v1.8h, v2.8h	2040226e	raddhn2 v0.16b, v1.8h, v2.8h
+line	raddhn2 v29.4s, v30.2d, v31.2d	dd43bf6e	raddhn2 v29.4s, v30.2d, v31.2d
+line	rsubhn v0.8b, v1.8h, v2.8h	2060222e	rsubhn v0.8b, v1.8h, v2.8h
+line	rsubhn v3.4h, v4.4s, v31.4s	83607f2e	rsubhn v3.4h, v4.4s, v31.4s
+line	rsubhn v29.2s, v30.2d, v5.2d	dd63a52e	rsubhn v29.2s, v30.2d, v5.2d
+line	rsubhn2 v0.16b, v1.8h, v2.8h	2060226e	rsubhn2 v0.16b, v1.8h, v2.8h
+line	rsubhn2 v29.4s, v30.2d, v31.2d	dd63bf6e	rsubhn2 v29.4s, v30.2d, v31.2d
+line	pmull v0.8h, v1.8b, v2.8b	20e0220e	pmull v0.8h, v1.8b, v2.8b
+line	pmull v29.1q, v30.1d, v31.1d	dde3ff0e	pmull v29.1q, v30.1d, v31.1d
+line	pmull2 v0.8h, v1.16b, v2.16b	20e0224e	pmull2 v0.8h, v1.16b, v2.16b
+line	pmull2 v29.1q, v30.2d, v31.2d	dde3ff4e	pmull2 v29.1q, v30.2d, v31.2d
+line	sqdmlal s0, h1, h2	2090625e	sqdmlal s0, h1, h2
+line	sqdmlal d29, s30, s31	dd93bf5e	sqdmlal d29, s30, s31
+line	sqdmlsl s0, h1, h2	20b0625e	sqdmlsl s0, h1, h2
+line	sqdmlsl d29, s30, s31	ddb3bf5e	sqdmlsl d29, s30, s31
+line	sqdmull s0, h1, h2	20d0625e	sqdmull s0, h1, h2
+line	sqdmull d29, s30, s31	ddd3bf5e	sqdmull d29, s30, s31
+line	sqrdmlah v6.4h, v15.4h, v25.4h	e685592e	sqrdmlah v6.4h, v15.4h, v25.4h
+line	sqrdmlah v9.8h, v18.8h, v22.8h	4986566e	sqrdmlah v9.8h, v18.8h, v22.8h
+line	sqrdmlah v12.2s, v21.2s, v19.2s	ac86932e	sqrdmlah v12.2s, v21.2s, v19.2s
+line	sqrdmlah v15.4s, v24.4s, v16.4s	0f87906e	sqrdmlah v15.4s, v24.4s, v16.4s
+line	sqrdmlah h7, h30, h10	c7874a7e	sqrdmlah h7, h30, h10
+line	sqrdmlah s14, s29, s11	ae878b7e	sqrdmlah s14, s29, s11
+line	sqrdmlsh v6.4h, v15.4h, v25.4h	e68d592e	sqrdmlsh v6.4h, v15.4h, v25.4h
+line	sqrdmlsh v9.8h, v18.8h, v22.8h	498e566e	sqrdmlsh v9.8h, v18.8h, v22.8h
+line	sqrdmlsh v12.2s, v21.2s, v19.2s	ac8e932e	sqrdmlsh v12.2s, v21.2s, v19.2s
+line	sqrdmlsh v15.4s, v24.4s, v16.4s	0f8f906e	sqrdmlsh v15.4s, v24.4s, v16.4s
+line	sqrdmlsh h7, h30, h10	c78f4a7e	sqrdmlsh h7, h30, h10
+line	sqrdmlsh s14, s29, s11	ae8f8b7e	sqrdmlsh s14, s29, s11
+line	sdot v0.2s, v1.8b, v2.8b	2094820e	sdot v0.2s, v1.8b, v2.8b
+line	sdot v29.4s, v30.16b, v31.16b	dd979f4e	sdot v29.4s, v30.16b, v31.16b
+line	udot v0.2s, v1.8b, v2.8b	2094822e	udot v0.2s, v1.8b, v2.8b
+line	udot v29.4s, v30.16b, v31.16b	dd979f6e	udot v29.4s, v30.16b, v31.16b
+line	usdot v0.2s, v1.8b, v2.8b	209c820e	usdot v0.2s, v1.8b, v2.8b
+line	usdot v29.4s, v30.16b, v31.16b	dd9f9f4e	usdot v29.4s, v30.16b, v31.16b
+line	fcmla v2.4h, v12.4h, v29.4h, #0	82c55d2e	fcmla v2.4h, v12.4h, v29.4h, #0
+line	fcmla v3.8h, v13.8h, v28.8h, #90	a3cd5c6e	fcmla v3.8h, v13.8h, v28.8h, #90
+line	fcmla v4.2s, v14.2s, v27.2s, #180	c4d59b2e	fcmla v4.2s, v14.2s, v27.2s, #180
+line	fcmla v5.4s, v15.4s, v26.4s, #270	e5dd9a6e	fcmla v5.4s, v15.4s, v26.4s, #270
+line	fcmla v7.2d, v17.2d, v24.2d, #0	27c6d86e	fcmla v7.2d, v17.2d, v24.2d, #0
+line	fcadd v2.4h, v12.4h, v29.4h, #90	82e55d2e	fcadd v2.4h, v12.4h, v29.4h, #90
+line	fcadd v3.8h, v13.8h, v28.8h, #270	a3f55c6e	fcadd v3.8h, v13.8h, v28.8h, #270
+line	fcadd v4.2s, v14.2s, v27.2s, #90	c4e59b2e	fcadd v4.2s, v14.2s, v27.2s, #90
+line	fcadd v5.4s, v15.4s, v26.4s, #270	e5f59a6e	fcadd v5.4s, v15.4s, v26.4s, #270
+line	fcadd v7.2d, v17.2d, v24.2d, #270	27f6d86e	fcadd v7.2d, v17.2d, v24.2d, #270
+line	smmla v0.4s, v1.16b, v2.16b	20a4824e	smmla v0.4s, v1.16b, v2.16b
+line	smmla v29.4s, v30.16b, v31.16b	dda79f4e	smmla v29.4s, v30.16b, v31.16b
+line	ummla v0.4s, v1.16b, v2.16b	20a4826e	ummla v0.4s, v1.16b, v2.16b
+line	ummla v29.4s, v30.16b, v31.16b	dda79f6e	ummla v29.4s, v30.16b, v31.16b
+line	usmmla v0.4s, v1.16b, v2.16b	20ac824e	usmmla v0.4s, v1.16b, v2.16b
+line	usmmla v29.4s, v30.16b, v31.16b	ddaf9f4e	usmmla v29.4s, v30.16b, v31.16b
+line	bfdot v0.2s, v1.4h, v2.4h	20fc422e	bfdot v0.2s, v1.4h, v2.4h
+line	bfdot v29.4s, v30.8h, v31.8h	ddff5f6e	bfdot v29.4s, v30.8h, v31.8h
+line	bfmmla v0.4s, v1.8h, v2.8h	20ec426e	bfmmla v0.4s, v1.8h, v2.8h
+line	bfmmla v29.4s, v30.8h, v31.8h	ddef5f6e	bfmmla v29.4s, v30.8h, v31.8h
+line	bfmlalb v0.4s, v1.8h, v2.8h	20fcc22e	bfmlalb v0.4s, v1.8h, v2.8h
+line	bfmlalb v29.4s, v30.8h, v31.8h	ddffdf2e	bfmlalb v29.4s, v30.8h, v31.8h
+line	bfmlalt v0.4s, v1.8h, v2.8h	20fcc26e	bfmlalt v0.4s, v1.8h, v2.8h
+line	bfmlalt v29.4s, v30.8h, v31.8h	ddffdf6e	bfmlalt v29.4s, v30.8h, v31.8h
+line	sqdmulh v0.4h, v1.4h, v2.h[0]	20c0420f	sqdmulh v0.4h, v1.4h, v2.h[0]
+line	sqdmulh v29.8h, v30.8h, v15.h[7]	ddcb7f4f	sqdmulh v29.8h, v30.8h, v15.h[7]
+line	sqdmulh v3.2s, v4.2s, v31.s[3]	83c8bf0f	sqdmulh v3.2s, v4.2s, v31.s[3]
+line	sqdmulh v5.4s, v6.4s, v16.s[1]	c5c0b04f	sqdmulh v5.4s, v6.4s, v16.s[1]
+line	sqdmulh h0, h1, v2.h[7]	20c8725f	sqdmulh h0, h1, v2.h[7]
+line	sqdmulh s29, s30, v31.s[3]	ddcbbf5f	sqdmulh s29, s30, v31.s[3]
+line	sqrdmulh v0.4h, v1.4h, v2.h[0]	20d0420f	sqrdmulh v0.4h, v1.4h, v2.h[0]
+line	sqrdmulh v29.8h, v30.8h, v15.h[7]	dddb7f4f	sqrdmulh v29.8h, v30.8h, v15.h[7]
+line	sqrdmulh v3.2s, v4.2s, v31.s[3]	83d8bf0f	sqrdmulh v3.2s, v4.2s, v31.s[3]
+line	sqrdmulh v5.4s, v6.4s, v16.s[1]	c5d0b04f	sqrdmulh v5.4s, v6.4s, v16.s[1]
+line	sqrdmulh h0, h1, v2.h[7]	20d8725f	sqrdmulh h0, h1, v2.h[7]
+line	sqrdmulh s29, s30, v31.s[3]	dddbbf5f	sqrdmulh s29, s30, v31.s[3]
+line	sqrdmlah v0.4h, v1.4h, v2.h[0]	20d0422f	sqrdmlah v0.4h, v1.4h, v2.h[0]
+line	sqrdmlah v29.8h, v30.8h, v15.h[7]	dddb7f6f	sqrdmlah v29.8h, v30.8h, v15.h[7]
+line	sqrdmlah v3.2s, v4.2s, v31.s[3]	83d8bf2f	sqrdmlah v3.2s, v4.2s, v31.s[3]
+line	sqrdmlah v5.4s, v6.4s, v16.s[1]	c5d0b06f	sqrdmlah v5.4s, v6.4s, v16.s[1]
+line	sqrdmlah h0, h1, v2.h[7]	20d8727f	sqrdmlah h0, h1, v2.h[7]
+line	sqrdmlah s29, s30, v31.s[3]	dddbbf7f	sqrdmlah s29, s30, v31.s[3]
+line	sqrdmlsh v0.4h, v1.4h, v2.h[0]	20f0422f	sqrdmlsh v0.4h, v1.4h, v2.h[0]
+line	sqrdmlsh v29.8h, v30.8h, v15.h[7]	ddfb7f6f	sqrdmlsh v29.8h, v30.8h, v15.h[7]
+line	sqrdmlsh v3.2s, v4.2s, v31.s[3]	83f8bf2f	sqrdmlsh v3.2s, v4.2s, v31.s[3]
+line	sqrdmlsh v5.4s, v6.4s, v16.s[1]	c5f0b06f	sqrdmlsh v5.4s, v6.4s, v16.s[1]
+line	sqrdmlsh h0, h1, v2.h[7]	20f8727f	sqrdmlsh h0, h1, v2.h[7]
+line	sqrdmlsh s29, s30, v31.s[3]	ddfbbf7f	sqrdmlsh s29, s30, v31.s[3]
+line	smlal v0.4s, v1.4h, v2.h[0]	2020420f	smlal v0.4s, v1.4h, v2.h[0]
+line	smlal v29.2d, v30.2s, v31.s[3]	dd2bbf0f	smlal v29.2d, v30.2s, v31.s[3]
+line	smlal2 v0.4s, v1.8h, v15.h[7]	20287f4f	smlal2 v0.4s, v1.8h, v15.h[7]
+line	smlal2 v29.2d, v30.4s, v16.s[1]	dd23b04f	smlal2 v29.2d, v30.4s, v16.s[1]
+line	sqdmlal v0.4s, v1.4h, v2.h[0]	2030420f	sqdmlal v0.4s, v1.4h, v2.h[0]
+line	sqdmlal v29.2d, v30.2s, v31.s[3]	dd3bbf0f	sqdmlal v29.2d, v30.2s, v31.s[3]
+line	sqdmlal2 v0.4s, v1.8h, v15.h[7]	20387f4f	sqdmlal2 v0.4s, v1.8h, v15.h[7]
+line	sqdmlal2 v29.2d, v30.4s, v16.s[1]	dd33b04f	sqdmlal2 v29.2d, v30.4s, v16.s[1]
+line	smlsl v0.4s, v1.4h, v2.h[0]	2060420f	smlsl v0.4s, v1.4h, v2.h[0]
+line	smlsl v29.2d, v30.2s, v31.s[3]	dd6bbf0f	smlsl v29.2d, v30.2s, v31.s[3]
+line	smlsl2 v0.4s, v1.8h, v15.h[7]	20687f4f	smlsl2 v0.4s, v1.8h, v15.h[7]
+line	smlsl2 v29.2d, v30.4s, v16.s[1]	dd63b04f	smlsl2 v29.2d, v30.4s, v16.s[1]
+line	sqdmlsl v0.4s, v1.4h, v2.h[0]	2070420f	sqdmlsl v0.4s, v1.4h, v2.h[0]
+line	sqdmlsl v29.2d, v30.2s, v31.s[3]	dd7bbf0f	sqdmlsl v29.2d, v30.2s, v31.s[3]
+line	sqdmlsl2 v0.4s, v1.8h, v15.h[7]	20787f4f	sqdmlsl2 v0.4s, v1.8h, v15.h[7]
+line	sqdmlsl2 v29.2d, v30.4s, v16.s[1]	dd73b04f	sqdmlsl2 v29.2d, v30.4s, v16.s[1]
+line	smull v0.4s, v1.4h, v2.h[0]	20a0420f	smull v0.4s, v1.4h, v2.h[0]
+line	smull v29.2d, v30.2s, v31.s[3]	ddabbf0f	smull v29.2d, v30.2s, v31.s[3]
+line	smull2 v0.4s, v1.8h, v15.h[7]	20a87f4f	smull2 v0.4s, v1.8h, v15.h[7]
+line	smull2 v29.2d, v30.4s, v16.s[1]	dda3b04f	smull2 v29.2d, v30.4s, v16.s[1]
+line	sqdmull v0.4s, v1.4h, v2.h[0]	20b0420f	sqdmull v0.4s, v1.4h, v2.h[0]
+line	sqdmull v29.2d, v30.2s, v31.s[3]	ddbbbf0f	sqdmull v29.2d, v30.2s, v31.s[3]
+line	sqdmull2 v0.4s, v1.8h, v15.h[7]	20b87f4f	sqdmull2 v0.4s, v1.8h, v15.h[7]
+line	sqdmull2 v29.2d, v30.4s, v16.s[1]	ddb3b04f	sqdmull2 v29.2d, v30.4s, v16.s[1]
+line	umlal v0.4s, v1.4h, v2.h[0]	2020422f	umlal v0.4s, v1.4h, v2.h[0]
+line	umlal v29.2d, v30.2s, v31.s[3]	dd2bbf2f	umlal v29.2d, v30.2s, v31.s[3]
+line	umlal2 v0.4s, v1.8h, v15.h[7]	20287f6f	umlal2 v0.4s, v1.8h, v15.h[7]
+line	umlal2 v29.2d, v30.4s, v16.s[1]	dd23b06f	umlal2 v29.2d, v30.4s, v16.s[1]
+line	umlsl v0.4s, v1.4h, v2.h[0]	2060422f	umlsl v0.4s, v1.4h, v2.h[0]
+line	umlsl v29.2d, v30.2s, v31.s[3]	dd6bbf2f	umlsl v29.2d, v30.2s, v31.s[3]
+line	umlsl2 v0.4s, v1.8h, v15.h[7]	20687f6f	umlsl2 v0.4s, v1.8h, v15.h[7]
+line	umlsl2 v29.2d, v30.4s, v16.s[1]	dd63b06f	umlsl2 v29.2d, v30.4s, v16.s[1]
+line	umull v0.4s, v1.4h, v2.h[0]	20a0422f	umull v0.4s, v1.4h, v2.h[0]
+line	umull v29.2d, v30.2s, v31.s[3]	ddabbf2f	umull v29.2d, v30.2s, v31.s[3]
+line	umull2 v0.4s, v1.8h, v15.h[7]	20a87f6f	umull2 v0.4s, v1.8h, v15.h[7]
+line	umull2 v29.2d, v30.4s, v16.s[1]	dda3b06f	umull2 v29.2d, v30.4s, v16.s[1]
+line	sqdmlal s0, h1, v2.h[7]	2038725f	sqdmlal s0, h1, v2.h[7]
+line	sqdmlal d29, s30, v31.s[3]	dd3bbf5f	sqdmlal d29, s30, v31.s[3]
+line	sqdmlsl s0, h1, v2.h[7]	2078725f	sqdmlsl s0, h1, v2.h[7]
+line	sqdmlsl d29, s30, v31.s[3]	dd7bbf5f	sqdmlsl d29, s30, v31.s[3]
+line	sqdmull s0, h1, v2.h[7]	20b8725f	sqdmull s0, h1, v2.h[7]
+line	sqdmull d29, s30, v31.s[3]	ddbbbf5f	sqdmull d29, s30, v31.s[3]
+line	fmla v0.4h, v1.4h, v2.h[0]	2010020f	fmla v0.4h, v1.4h, v2.h[0]
+line	fmla v29.8h, v30.8h, v15.h[7]	dd1b3f4f	fmla v29.8h, v30.8h, v15.h[7]
+line	fmla h0, h1, v15.h[7]	20183f5f	fmla h0, h1, v15.h[7]
+line	fmla s2, s3, v31.s[3]	6218bf5f	fmla s2, s3, v31.s[3]
+line	fmla d29, d30, v16.d[1]	dd1bd05f	fmla d29, d30, v16.d[1]
+line	fmls v0.4h, v1.4h, v2.h[0]	2050020f	fmls v0.4h, v1.4h, v2.h[0]
+line	fmls v29.8h, v30.8h, v15.h[7]	dd5b3f4f	fmls v29.8h, v30.8h, v15.h[7]
+line	fmls h0, h1, v15.h[7]	20583f5f	fmls h0, h1, v15.h[7]
+line	fmls s2, s3, v31.s[3]	6258bf5f	fmls s2, s3, v31.s[3]
+line	fmls d29, d30, v16.d[1]	dd5bd05f	fmls d29, d30, v16.d[1]
+line	fmul v0.4h, v1.4h, v2.h[0]	2090020f	fmul v0.4h, v1.4h, v2.h[0]
+line	fmul v29.8h, v30.8h, v15.h[7]	dd9b3f4f	fmul v29.8h, v30.8h, v15.h[7]
+line	fmul h0, h1, v15.h[7]	20983f5f	fmul h0, h1, v15.h[7]
+line	fmul s2, s3, v31.s[3]	6298bf5f	fmul s2, s3, v31.s[3]
+line	fmul d29, d30, v16.d[1]	dd9bd05f	fmul d29, d30, v16.d[1]
+line	fmulx v0.4h, v1.4h, v2.h[0]	2090022f	fmulx v0.4h, v1.4h, v2.h[0]
+line	fmulx v29.8h, v30.8h, v15.h[7]	dd9b3f6f	fmulx v29.8h, v30.8h, v15.h[7]
+line	fmulx h0, h1, v15.h[7]	20983f7f	fmulx h0, h1, v15.h[7]
+line	fmulx s2, s3, v31.s[3]	6298bf7f	fmulx s2, s3, v31.s[3]
+line	fmulx d29, d30, v16.d[1]	dd9bd07f	fmulx d29, d30, v16.d[1]
+line	fmulx v0.2s, v1.2s, v2.s[0]	2090822f	fmulx v0.2s, v1.2s, v2.s[0]
+line	fmulx v29.4s, v30.4s, v31.s[3]	dd9bbf6f	fmulx v29.4s, v30.4s, v31.s[3]
+line	fmulx v3.2d, v4.2d, v20.d[1]	8398d46f	fmulx v3.2d, v4.2d, v20.d[1]
+line	sdot v0.2s, v1.8b, v2.4b[0]	20e0820f	sdot v0.2s, v1.8b, v2.4b[0]
+line	sdot v29.4s, v30.16b, v31.4b[3]	ddebbf4f	sdot v29.4s, v30.16b, v31.4b[3]
+line	udot v0.2s, v1.8b, v2.4b[0]	20e0822f	udot v0.2s, v1.8b, v2.4b[0]
+line	udot v29.4s, v30.16b, v31.4b[3]	ddebbf6f	udot v29.4s, v30.16b, v31.4b[3]
+line	sudot v0.2s, v1.8b, v2.4b[0]	20f0020f	sudot v0.2s, v1.8b, v2.4b[0]
+line	sudot v29.4s, v30.16b, v31.4b[3]	ddfb3f4f	sudot v29.4s, v30.16b, v31.4b[3]
+line	usdot v0.2s, v1.8b, v2.4b[0]	20f0820f	usdot v0.2s, v1.8b, v2.4b[0]
+line	usdot v29.4s, v30.16b, v31.4b[3]	ddfbbf4f	usdot v29.4s, v30.16b, v31.4b[3]
+line	bfdot v0.2s, v1.4h, v2.2h[0]	20f0420f	bfdot v0.2s, v1.4h, v2.2h[0]
+line	bfdot v29.4s, v30.8h, v31.2h[3]	ddfb7f4f	bfdot v29.4s, v30.8h, v31.2h[3]
+line	bfmlalb v0.4s, v1.8h, v2.h[0]	20f0c20f	bfmlalb v0.4s, v1.8h, v2.h[0]
+line	bfmlalb v29.4s, v30.8h, v15.h[7]	ddfbff0f	bfmlalb v29.4s, v30.8h, v15.h[7]
+line	bfmlalt v0.4s, v1.8h, v2.h[0]	20f0c24f	bfmlalt v0.4s, v1.8h, v2.h[0]
+line	bfmlalt v29.4s, v30.8h, v15.h[7]	ddfbff4f	bfmlalt v29.4s, v30.8h, v15.h[7]
+line	fmlal v0.2s, v1.2h, v2.h[0]	2000820f	fmlal v0.2s, v1.2h, v2.h[0]
+line	fmlal v29.4s, v30.4h, v15.h[7]	dd0bbf4f	fmlal v29.4s, v30.4h, v15.h[7]
+line	fmlsl v0.2s, v1.2h, v2.h[0]	2040820f	fmlsl v0.2s, v1.2h, v2.h[0]
+line	fmlsl v29.4s, v30.4h, v15.h[7]	dd4bbf4f	fmlsl v29.4s, v30.4h, v15.h[7]
+line	fmlal2 v0.2s, v1.2h, v2.h[0]	2080822f	fmlal2 v0.2s, v1.2h, v2.h[0]
+line	fmlal2 v29.4s, v30.4h, v15.h[7]	dd8bbf6f	fmlal2 v29.4s, v30.4h, v15.h[7]
+line	fmlsl2 v0.2s, v1.2h, v2.h[0]	20c0822f	fmlsl2 v0.2s, v1.2h, v2.h[0]
+line	fmlsl2 v29.4s, v30.4h, v15.h[7]	ddcbbf6f	fmlsl2 v29.4s, v30.4h, v15.h[7]
+line	fcmla v0.4h, v1.4h, v2.h[1], #0	2010622f	fcmla v0.4h, v1.4h, v2.h[1], #0
+line	fcmla v3.8h, v4.8h, v31.h[3], #90	83387f6f	fcmla v3.8h, v4.8h, v31.h[3], #90
+line	fcmla v29.4s, v30.4s, v16.s[1], #270	dd7b906f	fcmla v29.4s, v30.4s, v16.s[1], #270
+line	rev64 v0.8b, v31.8b	e00b200e	rev64 v0.8b, v31.8b
+line	rev64 v1.16b, v30.16b	c10b204e	rev64 v1.16b, v30.16b
+line	rev64 v2.4h, v29.4h	a20b600e	rev64 v2.4h, v29.4h
+line	rev64 v3.8h, v28.8h	830b604e	rev64 v3.8h, v28.8h
+line	rev64 v4.2s, v27.2s	640ba00e	rev64 v4.2s, v27.2s
+line	rev64 v5.4s, v26.4s	450ba04e	rev64 v5.4s, v26.4s
+line	cls v0.8b, v31.8b	e04b200e	cls v0.8b, v31.8b
+line	cls v1.16b, v30.16b	c14b204e	cls v1.16b, v30.16b
+line	cls v2.4h, v29.4h	a24b600e	cls v2.4h, v29.4h
+line	cls v3.8h, v28.8h	834b604e	cls v3.8h, v28.8h
+line	cls v4.2s, v27.2s	644ba00e	cls v4.2s, v27.2s
+line	cls v5.4s, v26.4s	454ba04e	cls v5.4s, v26.4s
+line	clz v0.8b, v31.8b	e04b202e	clz v0.8b, v31.8b
+line	clz v1.16b, v30.16b	c14b206e	clz v1.16b, v30.16b
+line	clz v2.4h, v29.4h	a24b602e	clz v2.4h, v29.4h
+line	clz v3.8h, v28.8h	834b606e	clz v3.8h, v28.8h
+line	clz v4.2s, v27.2s	644ba02e	clz v4.2s, v27.2s
+line	clz v5.4s, v26.4s	454ba06e	clz v5.4s, v26.4s
+line	rev32 v0.8b, v31.8b	e00b202e	rev32 v0.8b, v31.8b
+line	rev32 v1.16b, v30.16b	c10b206e	rev32 v1.16b, v30.16b
+line	rev32 v2.4h, v29.4h	a20b602e	rev32 v2.4h, v29.4h
+line	rev32 v3.8h, v28.8h	830b606e	rev32 v3.8h, v28.8h
+line	rev16 v0.8b, v1.8b	2018200e	rev16 v0.8b, v1.8b
+line	rev16 v30.16b, v31.16b	fe1b204e	rev16 v30.16b, v31.16b
+line	rbit v0.8b, v1.8b	2058602e	rbit v0.8b, v1.8b
+line	rbit v30.16b, v31.16b	fe5b606e	rbit v30.16b, v31.16b
+line	suqadd v0.8b, v31.8b	e03b200e	suqadd v0.8b, v31.8b
+line	suqadd v1.16b, v30.16b	c13b204e	suqadd v1.16b, v30.16b
+line	suqadd v2.4h, v29.4h	a23b600e	suqadd v2.4h, v29.4h
+line	suqadd v3.8h, v28.8h	833b604e	suqadd v3.8h, v28.8h
+line	suqadd v4.2s, v27.2s	643ba00e	suqadd v4.2s, v27.2s
+line	suqadd v5.4s, v26.4s	453ba04e	suqadd v5.4s, v26.4s
+line	suqadd v7.2d, v24.2d	073be04e	suqadd v7.2d, v24.2d
+line	suqadd b0, b31	e03b205e	suqadd b0, b31
+line	suqadd h1, h30	c13b605e	suqadd h1, h30
+line	suqadd s2, s29	a23ba05e	suqadd s2, s29
+line	suqadd d3, d28	833be05e	suqadd d3, d28
+line	sqabs v0.8b, v31.8b	e07b200e	sqabs v0.8b, v31.8b
+line	sqabs v1.16b, v30.16b	c17b204e	sqabs v1.16b, v30.16b
+line	sqabs v2.4h, v29.4h	a27b600e	sqabs v2.4h, v29.4h
+line	sqabs v3.8h, v28.8h	837b604e	sqabs v3.8h, v28.8h
+line	sqabs v4.2s, v27.2s	647ba00e	sqabs v4.2s, v27.2s
+line	sqabs v5.4s, v26.4s	457ba04e	sqabs v5.4s, v26.4s
+line	sqabs v7.2d, v24.2d	077be04e	sqabs v7.2d, v24.2d
+line	sqabs b0, b31	e07b205e	sqabs b0, b31
+line	sqabs h1, h30	c17b605e	sqabs h1, h30
+line	sqabs s2, s29	a27ba05e	sqabs s2, s29
+line	sqabs d3, d28	837be05e	sqabs d3, d28
+line	usqadd v0.8b, v31.8b	e03b202e	usqadd v0.8b, v31.8b
+line	usqadd v1.16b, v30.16b	c13b206e	usqadd v1.16b, v30.16b
+line	usqadd v2.4h, v29.4h	a23b602e	usqadd v2.4h, v29.4h
+line	usqadd v3.8h, v28.8h	833b606e	usqadd v3.8h, v28.8h
+line	usqadd v4.2s, v27.2s	643ba02e	usqadd v4.2s, v27.2s
+line	usqadd v5.4s, v26.4s	453ba06e	usqadd v5.4s, v26.4s
+line	usqadd v7.2d, v24.2d	073be06e	usqadd v7.2d, v24.2d
+line	usqadd b0, b31	e03b207e	usqadd b0, b31
+line	usqadd h1, h30	c13b607e	usqadd h1, h30
+line	usqadd s2, s29	a23ba07e	usqadd s2, s29
+line	usqadd d3, d28	833be07e	usqadd d3, d28
+line	sqneg v0.8b, v31.8b	e07b202e	sqneg v0.8b, v31.8b
+line	sqneg v1.16b, v30.16b	c17b206e	sqneg v1.16b, v30.16b
+line	sqneg v2.4h, v29.4h	a27b602e	sqneg v2.4h, v29.4h
+line	sqneg v3.8h, v28.8h	837b606e	sqneg v3.8h, v28.8h
+line	sqneg v4.2s, v27.2s	647ba02e	sqneg v4.2s, v27.2s
+line	sqneg v5.4s, v26.4s	457ba06e	sqneg v5.4s, v26.4s
+line	sqneg v7.2d, v24.2d	077be06e	sqneg v7.2d, v24.2d
+line	sqneg b0, b31	e07b207e	sqneg b0, b31
+line	sqneg h1, h30	c17b607e	sqneg h1, h30
+line	sqneg s2, s29	a27ba07e	sqneg s2, s29
+line	sqneg d3, d28	837be07e	sqneg d3, d28
+line	abs d0, d1	20b8e05e	abs d0, d1
+line	abs d30, d31	febbe05e	abs d30, d31
+line	neg d0, d1	20b8e07e	neg d0, d1
+line	neg d30, d31	febbe07e	neg d30, d31
+line	saddlp v0.4h, v31.8b	e02b200e	saddlp v0.4h, v31.8b
+line	saddlp v1.8h, v30.16b	c12b204e	saddlp v1.8h, v30.16b
+line	saddlp v2.2s, v29.4h	a22b600e	saddlp v2.2s, v29.4h
+line	saddlp v3.4s, v28.8h	832b604e	saddlp v3.4s, v28.8h
+line	saddlp v4.1d, v27.2s	642ba00e	saddlp v4.1d, v27.2s
+line	saddlp v5.2d, v26.4s	452ba04e	saddlp v5.2d, v26.4s
+line	sadalp v0.4h, v31.8b	e06b200e	sadalp v0.4h, v31.8b
+line	sadalp v1.8h, v30.16b	c16b204e	sadalp v1.8h, v30.16b
+line	sadalp v2.2s, v29.4h	a26b600e	sadalp v2.2s, v29.4h
+line	sadalp v3.4s, v28.8h	836b604e	sadalp v3.4s, v28.8h
+line	sadalp v4.1d, v27.2s	646ba00e	sadalp v4.1d, v27.2s
+line	sadalp v5.2d, v26.4s	456ba04e	sadalp v5.2d, v26.4s
+line	uaddlp v0.4h, v31.8b	e02b202e	uaddlp v0.4h, v31.8b
+line	uaddlp v1.8h, v30.16b	c12b206e	uaddlp v1.8h, v30.16b
+line	uaddlp v2.2s, v29.4h	a22b602e	uaddlp v2.2s, v29.4h
+line	uaddlp v3.4s, v28.8h	832b606e	uaddlp v3.4s, v28.8h
+line	uaddlp v4.1d, v27.2s	642ba02e	uaddlp v4.1d, v27.2s
+line	uaddlp v5.2d, v26.4s	452ba06e	uaddlp v5.2d, v26.4s
+line	uadalp v0.4h, v31.8b	e06b202e	uadalp v0.4h, v31.8b
+line	uadalp v1.8h, v30.16b	c16b206e	uadalp v1.8h, v30.16b
+line	uadalp v2.2s, v29.4h	a26b602e	uadalp v2.2s, v29.4h
+line	uadalp v3.4s, v28.8h	836b606e	uadalp v3.4s, v28.8h
+line	uadalp v4.1d, v27.2s	646ba02e	uadalp v4.1d, v27.2s
+line	uadalp v5.2d, v26.4s	456ba06e	uadalp v5.2d, v26.4s
+line	cmgt v0.8b, v31.8b, #0	e08b200e	cmgt v0.8b, v31.8b, #0
+line	cmgt v1.16b, v30.16b, #0	c18b204e	cmgt v1.16b, v30.16b, #0
+line	cmgt v2.4h, v29.4h, #0	a28b600e	cmgt v2.4h, v29.4h, #0
+line	cmgt v3.8h, v28.8h, #0	838b604e	cmgt v3.8h, v28.8h, #0
+line	cmgt v4.2s, v27.2s, #0	648ba00e	cmgt v4.2s, v27.2s, #0
+line	cmgt v5.4s, v26.4s, #0	458ba04e	cmgt v5.4s, v26.4s, #0
+line	cmgt v7.2d, v24.2d, #0	078be04e	cmgt v7.2d, v24.2d, #0
+line	cmgt d0, d1, #0	2088e05e	cmgt d0, d1, #0
+line	cmgt d30, d31, #0	fe8be05e	cmgt d30, d31, #0
+line	cmeq v0.8b, v31.8b, #0	e09b200e	cmeq v0.8b, v31.8b, #0
+line	cmeq v1.16b, v30.16b, #0	c19b204e	cmeq v1.16b, v30.16b, #0
+line	cmeq v2.4h, v29.4h, #0	a29b600e	cmeq v2.4h, v29.4h, #0
+line	cmeq v3.8h, v28.8h, #0	839b604e	cmeq v3.8h, v28.8h, #0
+line	cmeq v4.2s, v27.2s, #0	649ba00e	cmeq v4.2s, v27.2s, #0
+line	cmeq v5.4s, v26.4s, #0	459ba04e	cmeq v5.4s, v26.4s, #0
+line	cmeq v7.2d, v24.2d, #0	079be04e	cmeq v7.2d, v24.2d, #0
+line	cmeq d0, d1, #0	2098e05e	cmeq d0, d1, #0
+line	cmeq d30, d31, #0	fe9be05e	cmeq d30, d31, #0
+line	cmlt v0.8b, v31.8b, #0	e0ab200e	cmlt v0.8b, v31.8b, #0
+line	cmlt v1.16b, v30.16b, #0	c1ab204e	cmlt v1.16b, v30.16b, #0
+line	cmlt v2.4h, v29.4h, #0	a2ab600e	cmlt v2.4h, v29.4h, #0
+line	cmlt v3.8h, v28.8h, #0	83ab604e	cmlt v3.8h, v28.8h, #0
+line	cmlt v4.2s, v27.2s, #0	64aba00e	cmlt v4.2s, v27.2s, #0
+line	cmlt v5.4s, v26.4s, #0	45aba04e	cmlt v5.4s, v26.4s, #0
+line	cmlt v7.2d, v24.2d, #0	07abe04e	cmlt v7.2d, v24.2d, #0
+line	cmlt d0, d1, #0	20a8e05e	cmlt d0, d1, #0
+line	cmlt d30, d31, #0	feabe05e	cmlt d30, d31, #0
+line	cmge v0.8b, v31.8b, #0	e08b202e	cmge v0.8b, v31.8b, #0
+line	cmge v1.16b, v30.16b, #0	c18b206e	cmge v1.16b, v30.16b, #0
+line	cmge v2.4h, v29.4h, #0	a28b602e	cmge v2.4h, v29.4h, #0
+line	cmge v3.8h, v28.8h, #0	838b606e	cmge v3.8h, v28.8h, #0
+line	cmge v4.2s, v27.2s, #0	648ba02e	cmge v4.2s, v27.2s, #0
+line	cmge v5.4s, v26.4s, #0	458ba06e	cmge v5.4s, v26.4s, #0
+line	cmge v7.2d, v24.2d, #0	078be06e	cmge v7.2d, v24.2d, #0
+line	cmge d0, d1, #0	2088e07e	cmge d0, d1, #0
+line	cmge d30, d31, #0	fe8be07e	cmge d30, d31, #0
+line	cmle v0.8b, v31.8b, #0	e09b202e	cmle v0.8b, v31.8b, #0
+line	cmle v1.16b, v30.16b, #0	c19b206e	cmle v1.16b, v30.16b, #0
+line	cmle v2.4h, v29.4h, #0	a29b602e	cmle v2.4h, v29.4h, #0
+line	cmle v3.8h, v28.8h, #0	839b606e	cmle v3.8h, v28.8h, #0
+line	cmle v4.2s, v27.2s, #0	649ba02e	cmle v4.2s, v27.2s, #0
+line	cmle v5.4s, v26.4s, #0	459ba06e	cmle v5.4s, v26.4s, #0
+line	cmle v7.2d, v24.2d, #0	079be06e	cmle v7.2d, v24.2d, #0
+line	cmle d0, d1, #0	2098e07e	cmle d0, d1, #0
+line	cmle d30, d31, #0	fe9be07e	cmle d30, d31, #0
+line	fcmgt v2.4h, v29.4h, #0.0	a2cbf80e	fcmgt v2.4h, v29.4h, #0.0
+line	fcmgt v3.8h, v28.8h, #0.0	83cbf84e	fcmgt v3.8h, v28.8h, #0.0
+line	fcmgt v4.2s, v27.2s, #0.0	64cba00e	fcmgt v4.2s, v27.2s, #0.0
+line	fcmgt v5.4s, v26.4s, #0.0	45cba04e	fcmgt v5.4s, v26.4s, #0.0
+line	fcmgt v7.2d, v24.2d, #0.0	07cbe04e	fcmgt v7.2d, v24.2d, #0.0
+line	fcmgt h1, h30, #0.0	c1cbf85e	fcmgt h1, h30, #0.0
+line	fcmgt s2, s29, #0.0	a2cba05e	fcmgt s2, s29, #0.0
+line	fcmgt d3, d28, #0.0	83cbe05e	fcmgt d3, d28, #0.0
+line	fcmgt s9, s10, #0	49c9a05e	fcmgt s9, s10, #0.0
+line	fcmeq v2.4h, v29.4h, #0.0	a2dbf80e	fcmeq v2.4h, v29.4h, #0.0
+line	fcmeq v3.8h, v28.8h, #0.0	83dbf84e	fcmeq v3.8h, v28.8h, #0.0
+line	fcmeq v4.2s, v27.2s, #0.0	64dba00e	fcmeq v4.2s, v27.2s, #0.0
+line	fcmeq v5.4s, v26.4s, #0.0	45dba04e	fcmeq v5.4s, v26.4s, #0.0
+line	fcmeq v7.2d, v24.2d, #0.0	07dbe04e	fcmeq v7.2d, v24.2d, #0.0
+line	fcmeq h1, h30, #0.0	c1dbf85e	fcmeq h1, h30, #0.0
+line	fcmeq s2, s29, #0.0	a2dba05e	fcmeq s2, s29, #0.0
+line	fcmeq d3, d28, #0.0	83dbe05e	fcmeq d3, d28, #0.0
+line	fcmeq s9, s10, #0	49d9a05e	fcmeq s9, s10, #0.0
+line	fcmlt v2.4h, v29.4h, #0.0	a2ebf80e	fcmlt v2.4h, v29.4h, #0.0
+line	fcmlt v3.8h, v28.8h, #0.0	83ebf84e	fcmlt v3.8h, v28.8h, #0.0
+line	fcmlt v4.2s, v27.2s, #0.0	64eba00e	fcmlt v4.2s, v27.2s, #0.0
+line	fcmlt v5.4s, v26.4s, #0.0	45eba04e	fcmlt v5.4s, v26.4s, #0.0
+line	fcmlt v7.2d, v24.2d, #0.0	07ebe04e	fcmlt v7.2d, v24.2d, #0.0
+line	fcmlt h1, h30, #0.0	c1ebf85e	fcmlt h1, h30, #0.0
+line	fcmlt s2, s29, #0.0	a2eba05e	fcmlt s2, s29, #0.0
+line	fcmlt d3, d28, #0.0	83ebe05e	fcmlt d3, d28, #0.0
+line	fcmlt s9, s10, #0	49e9a05e	fcmlt s9, s10, #0.0
+line	fcmge v2.4h, v29.4h, #0.0	a2cbf82e	fcmge v2.4h, v29.4h, #0.0
+line	fcmge v3.8h, v28.8h, #0.0	83cbf86e	fcmge v3.8h, v28.8h, #0.0
+line	fcmge v4.2s, v27.2s, #0.0	64cba02e	fcmge v4.2s, v27.2s, #0.0
+line	fcmge v5.4s, v26.4s, #0.0	45cba06e	fcmge v5.4s, v26.4s, #0.0
+line	fcmge v7.2d, v24.2d, #0.0	07cbe06e	fcmge v7.2d, v24.2d, #0.0
+line	fcmge h1, h30, #0.0	c1cbf87e	fcmge h1, h30, #0.0
+line	fcmge s2, s29, #0.0	a2cba07e	fcmge s2, s29, #0.0
+line	fcmge d3, d28, #0.0	83cbe07e	fcmge d3, d28, #0.0
+line	fcmge s9, s10, #0	49c9a07e	fcmge s9, s10, #0.0
+line	fcmle v2.4h, v29.4h, #0.0	a2dbf82e	fcmle v2.4h, v29.4h, #0.0
+line	fcmle v3.8h, v28.8h, #0.0	83dbf86e	fcmle v3.8h, v28.8h, #0.0
+line	fcmle v4.2s, v27.2s, #0.0	64dba02e	fcmle v4.2s, v27.2s, #0.0
+line	fcmle v5.4s, v26.4s, #0.0	45dba06e	fcmle v5.4s, v26.4s, #0.0
+line	fcmle v7.2d, v24.2d, #0.0	07dbe06e	fcmle v7.2d, v24.2d, #0.0
+line	fcmle h1, h30, #0.0	c1dbf87e	fcmle h1, h30, #0.0
+line	fcmle s2, s29, #0.0	a2dba07e	fcmle s2, s29, #0.0
+line	fcmle d3, d28, #0.0	83dbe07e	fcmle d3, d28, #0.0
+line	fcmle s9, s10, #0	49d9a07e	fcmle s9, s10, #0.0
+line	xtn v0.8b, v1.8h	2028210e	xtn v0.8b, v1.8h
+line	xtn v2.4h, v3.4s	6228610e	xtn v2.4h, v3.4s
+line	xtn v30.2s, v31.2d	fe2ba10e	xtn v30.2s, v31.2d
+line	xtn2 v0.16b, v1.8h	2028214e	xtn2 v0.16b, v1.8h
+line	xtn2 v2.8h, v3.4s	6228614e	xtn2 v2.8h, v3.4s
+line	xtn2 v30.4s, v31.2d	fe2ba14e	xtn2 v30.4s, v31.2d
+line	sqxtn v0.8b, v1.8h	2048210e	sqxtn v0.8b, v1.8h
+line	sqxtn v2.4h, v3.4s	6248610e	sqxtn v2.4h, v3.4s
+line	sqxtn v30.2s, v31.2d	fe4ba10e	sqxtn v30.2s, v31.2d
+line	sqxtn2 v0.16b, v1.8h	2048214e	sqxtn2 v0.16b, v1.8h
+line	sqxtn2 v2.8h, v3.4s	6248614e	sqxtn2 v2.8h, v3.4s
+line	sqxtn2 v30.4s, v31.2d	fe4ba14e	sqxtn2 v30.4s, v31.2d
+line	sqxtn b0, h1	2048215e	sqxtn b0, h1
+line	sqxtn h2, s3	6248615e	sqxtn h2, s3
+line	sqxtn s30, d31	fe4ba15e	sqxtn s30, d31
+line	sqxtun v0.8b, v1.8h	2028212e	sqxtun v0.8b, v1.8h
+line	sqxtun v2.4h, v3.4s	6228612e	sqxtun v2.4h, v3.4s
+line	sqxtun v30.2s, v31.2d	fe2ba12e	sqxtun v30.2s, v31.2d
+line	sqxtun2 v0.16b, v1.8h	2028216e	sqxtun2 v0.16b, v1.8h
+line	sqxtun2 v2.8h, v3.4s	6228616e	sqxtun2 v2.8h, v3.4s
+line	sqxtun2 v30.4s, v31.2d	fe2ba16e	sqxtun2 v30.4s, v31.2d
+line	sqxtun b0, h1	2028217e	sqxtun b0, h1
+line	sqxtun h2, s3	6228617e	sqxtun h2, s3
+line	sqxtun s30, d31	fe2ba17e	sqxtun s30, d31
+line	uqxtn v0.8b, v1.8h	2048212e	uqxtn v0.8b, v1.8h
+line	uqxtn v2.4h, v3.4s	6248612e	uqxtn v2.4h, v3.4s
+line	uqxtn v30.2s, v31.2d	fe4ba12e	uqxtn v30.2s, v31.2d
+line	uqxtn2 v0.16b, v1.8h	2048216e	uqxtn2 v0.16b, v1.8h
+line	uqxtn2 v2.8h, v3.4s	6248616e	uqxtn2 v2.8h, v3.4s
+line	uqxtn2 v30.4s, v31.2d	fe4ba16e	uqxtn2 v30.4s, v31.2d
+line	uqxtn b0, h1	2048217e	uqxtn b0, h1
+line	uqxtn h2, s3	6248617e	uqxtn h2, s3
+line	uqxtn s30, d31	fe4ba17e	uqxtn s30, d31
+line	shll v0.8h, v1.8b, #8	2038212e	shll v0.8h, v1.8b, #8
+line	shll v2.4s, v3.4h, #16	6238612e	shll v2.4s, v3.4h, #16
+line	shll v30.2d, v31.2s, #32	fe3ba12e	shll v30.2d, v31.2s, #32
+line	shll2 v0.8h, v1.16b, #8	2038216e	shll2 v0.8h, v1.16b, #8
+line	shll2 v30.2d, v31.4s, #32	fe3ba16e	shll2 v30.2d, v31.4s, #32
+line	fcvtn v0.4h, v1.4s	2068210e	fcvtn v0.4h, v1.4s
+line	fcvtn v30.2s, v31.2d	fe6b610e	fcvtn v30.2s, v31.2d
+line	fcvtn2 v0.8h, v1.4s	2068214e	fcvtn2 v0.8h, v1.4s
+line	fcvtn2 v30.4s, v31.2d	fe6b614e	fcvtn2 v30.4s, v31.2d
+line	fcvtl v0.4s, v1.4h	2078210e	fcvtl v0.4s, v1.4h
+line	fcvtl v30.2d, v31.2s	fe7b610e	fcvtl v30.2d, v31.2s
+line	fcvtl2 v0.4s, v1.8h	2078214e	fcvtl2 v0.4s, v1.8h
+line	fcvtl2 v30.2d, v31.4s	fe7b614e	fcvtl2 v30.2d, v31.4s
+line	fcvtxn v0.2s, v1.2d	2068612e	fcvtxn v0.2s, v1.2d
+line	fcvtxn2 v30.4s, v31.2d	fe6b616e	fcvtxn2 v30.4s, v31.2d
+line	fcvtxn s2, d3	6268617e	fcvtxn s2, d3
+line	bfcvtn v0.4h, v1.4s	2068a10e	bfcvtn v0.4h, v1.4s
+line	bfcvtn2 v30.8h, v31.4s	fe6ba14e	bfcvtn2 v30.8h, v31.4s
+line	frintn v2.4h, v29.4h	a28b790e	frintn v2.4h, v29.4h
+line	frintn v3.8h, v28.8h	838b794e	frintn v3.8h, v28.8h
+line	frintn v4.2s, v27.2s	648b210e	frintn v4.2s, v27.2s
+line	frintn v5.4s, v26.4s	458b214e	frintn v5.4s, v26.4s
+line	frintn v7.2d, v24.2d	078b614e	frintn v7.2d, v24.2d
+line	frintm v2.4h, v29.4h	a29b790e	frintm v2.4h, v29.4h
+line	frintm v3.8h, v28.8h	839b794e	frintm v3.8h, v28.8h
+line	frintm v4.2s, v27.2s	649b210e	frintm v4.2s, v27.2s
+line	frintm v5.4s, v26.4s	459b214e	frintm v5.4s, v26.4s
+line	frintm v7.2d, v24.2d	079b614e	frintm v7.2d, v24.2d
+line	frintp v2.4h, v29.4h	a28bf90e	frintp v2.4h, v29.4h
+line	frintp v3.8h, v28.8h	838bf94e	frintp v3.8h, v28.8h
+line	frintp v4.2s, v27.2s	648ba10e	frintp v4.2s, v27.2s
+line	frintp v5.4s, v26.4s	458ba14e	frintp v5.4s, v26.4s
+line	frintp v7.2d, v24.2d	078be14e	frintp v7.2d, v24.2d
+line	frintz v2.4h, v29.4h	a29bf90e	frintz v2.4h, v29.4h
+line	frintz v3.8h, v28.8h	839bf94e	frintz v3.8h, v28.8h
+line	frintz v4.2s, v27.2s	649ba10e	frintz v4.2s, v27.2s
+line	frintz v5.4s, v26.4s	459ba14e	frintz v5.4s, v26.4s
+line	frintz v7.2d, v24.2d	079be14e	frintz v7.2d, v24.2d
+line	frinta v2.4h, v29.4h	a28b792e	frinta v2.4h, v29.4h
+line	frinta v3.8h, v28.8h	838b796e	frinta v3.8h, v28.8h
+line	frinta v4.2s, v27.2s	648b212e	frinta v4.2s, v27.2s
+line	frinta v5.4s, v26.4s	458b216e	frinta v5.4s, v26.4s
+line	frinta v7.2d, v24.2d	078b616e	frinta v7.2d, v24.2d
+line	frintx v2.4h, v29.4h	a29b792e	frintx v2.4h, v29.4h
+line	frintx v3.8h, v28.8h	839b796e	frintx v3.8h, v28.8h
+line	frintx v4.2s, v27.2s	649b212e	frintx v4.2s, v27.2s
+line	frintx v5.4s, v26.4s	459b216e	frintx v5.4s, v26.4s
+line	frintx v7.2d, v24.2d	079b616e	frintx v7.2d, v24.2d
+line	frinti v2.4h, v29.4h	a29bf92e	frinti v2.4h, v29.4h
+line	frinti v3.8h, v28.8h	839bf96e	frinti v3.8h, v28.8h
+line	frinti v4.2s, v27.2s	649ba12e	frinti v4.2s, v27.2s
+line	frinti v5.4s, v26.4s	459ba16e	frinti v5.4s, v26.4s
+line	frinti v7.2d, v24.2d	079be16e	frinti v7.2d, v24.2d
+line	fabs v2.4h, v29.4h	a2fbf80e	fabs v2.4h, v29.4h
+line	fabs v3.8h, v28.8h	83fbf84e	fabs v3.8h, v28.8h
+line	fabs v4.2s, v27.2s	64fba00e	fabs v4.2s, v27.2s
+line	fabs v5.4s, v26.4s	45fba04e	fabs v5.4s, v26.4s
+line	fabs v7.2d, v24.2d	07fbe04e	fabs v7.2d, v24.2d
+line	fneg v2.4h, v29.4h	a2fbf82e	fneg v2.4h, v29.4h
+line	fneg v3.8h, v28.8h	83fbf86e	fneg v3.8h, v28.8h
+line	fneg v4.2s, v27.2s	64fba02e	fneg v4.2s, v27.2s
+line	fneg v5.4s, v26.4s	45fba06e	fneg v5.4s, v26.4s
+line	fneg v7.2d, v24.2d	07fbe06e	fneg v7.2d, v24.2d
+line	fsqrt v2.4h, v29.4h	a2fbf92e	fsqrt v2.4h, v29.4h
+line	fsqrt v3.8h, v28.8h	83fbf96e	fsqrt v3.8h, v28.8h
+line	fsqrt v4.2s, v27.2s	64fba12e	fsqrt v4.2s, v27.2s
+line	fsqrt v5.4s, v26.4s	45fba16e	fsqrt v5.4s, v26.4s
+line	fsqrt v7.2d, v24.2d	07fbe16e	fsqrt v7.2d, v24.2d
+line	fcvtns v2.4h, v29.4h	a2ab790e	fcvtns v2.4h, v29.4h
+line	fcvtns v3.8h, v28.8h	83ab794e	fcvtns v3.8h, v28.8h
+line	fcvtns v4.2s, v27.2s	64ab210e	fcvtns v4.2s, v27.2s
+line	fcvtns v5.4s, v26.4s	45ab214e	fcvtns v5.4s, v26.4s
+line	fcvtns v7.2d, v24.2d	07ab614e	fcvtns v7.2d, v24.2d
+line	fcvtms v2.4h, v29.4h	a2bb790e	fcvtms v2.4h, v29.4h
+line	fcvtms v3.8h, v28.8h	83bb794e	fcvtms v3.8h, v28.8h
+line	fcvtms v4.2s, v27.2s	64bb210e	fcvtms v4.2s, v27.2s
+line	fcvtms v5.4s, v26.4s	45bb214e	fcvtms v5.4s, v26.4s
+line	fcvtms v7.2d, v24.2d	07bb614e	fcvtms v7.2d, v24.2d
+line	fcvtas v2.4h, v29.4h	a2cb790e	fcvtas v2.4h, v29.4h
+line	fcvtas v3.8h, v28.8h	83cb794e	fcvtas v3.8h, v28.8h
+line	fcvtas v4.2s, v27.2s	64cb210e	fcvtas v4.2s, v27.2s
+line	fcvtas v5.4s, v26.4s	45cb214e	fcvtas v5.4s, v26.4s
+line	fcvtas v7.2d, v24.2d	07cb614e	fcvtas v7.2d, v24.2d
+line	fcvtps v2.4h, v29.4h	a2abf90e	fcvtps v2.4h, v29.4h
+line	fcvtps v3.8h, v28.8h	83abf94e	fcvtps v3.8h, v28.8h
+line	fcvtps v4.2s, v27.2s	64aba10e	fcvtps v4.2s, v27.2s
+line	fcvtps v5.4s, v26.4s	45aba14e	fcvtps v5.4s, v26.4s
+line	fcvtps v7.2d, v24.2d	07abe14e	fcvtps v7.2d, v24.2d
+line	fcvtzs v2.4h, v29.4h	a2bbf90e	fcvtzs v2.4h, v29.4h
+line	fcvtzs v3.8h, v28.8h	83bbf94e	fcvtzs v3.8h, v28.8h
+line	fcvtzs v4.2s, v27.2s	64bba10e	fcvtzs v4.2s, v27.2s
+line	fcvtzs v5.4s, v26.4s	45bba14e	fcvtzs v5.4s, v26.4s
+line	fcvtzs v7.2d, v24.2d	07bbe14e	fcvtzs v7.2d, v24.2d
+line	fcvtnu v2.4h, v29.4h	a2ab792e	fcvtnu v2.4h, v29.4h
+line	fcvtnu v3.8h, v28.8h	83ab796e	fcvtnu v3.8h, v28.8h
+line	fcvtnu v4.2s, v27.2s	64ab212e	fcvtnu v4.2s, v27.2s
+line	fcvtnu v5.4s, v26.4s	45ab216e	fcvtnu v5.4s, v26.4s
+line	fcvtnu v7.2d, v24.2d	07ab616e	fcvtnu v7.2d, v24.2d
+line	fcvtmu v2.4h, v29.4h	a2bb792e	fcvtmu v2.4h, v29.4h
+line	fcvtmu v3.8h, v28.8h	83bb796e	fcvtmu v3.8h, v28.8h
+line	fcvtmu v4.2s, v27.2s	64bb212e	fcvtmu v4.2s, v27.2s
+line	fcvtmu v5.4s, v26.4s	45bb216e	fcvtmu v5.4s, v26.4s
+line	fcvtmu v7.2d, v24.2d	07bb616e	fcvtmu v7.2d, v24.2d
+line	fcvtau v2.4h, v29.4h	a2cb792e	fcvtau v2.4h, v29.4h
+line	fcvtau v3.8h, v28.8h	83cb796e	fcvtau v3.8h, v28.8h
+line	fcvtau v4.2s, v27.2s	64cb212e	fcvtau v4.2s, v27.2s
+line	fcvtau v5.4s, v26.4s	45cb216e	fcvtau v5.4s, v26.4s
+line	fcvtau v7.2d, v24.2d	07cb616e	fcvtau v7.2d, v24.2d
+line	fcvtpu v2.4h, v29.4h	a2abf92e	fcvtpu v2.4h, v29.4h
+line	fcvtpu v3.8h, v28.8h	83abf96e	fcvtpu v3.8h, v28.8h
+line	fcvtpu v4.2s, v27.2s	64aba12e	fcvtpu v4.2s, v27.2s
+line	fcvtpu v5.4s, v26.4s	45aba16e	fcvtpu v5.4s, v26.4s
+line	fcvtpu v7.2d, v24.2d	07abe16e	fcvtpu v7.2d, v24.2d
+line	fcvtzu v2.4h, v29.4h	a2bbf92e	fcvtzu v2.4h, v29.4h
+line	fcvtzu v3.8h, v28.8h	83bbf96e	fcvtzu v3.8h, v28.8h
+line	fcvtzu v4.2s, v27.2s	64bba12e	fcvtzu v4.2s, v27.2s
+line	fcvtzu v5.4s, v26.4s	45bba16e	fcvtzu v5.4s, v26.4s
+line	fcvtzu v7.2d, v24.2d	07bbe16e	fcvtzu v7.2d, v24.2d
+line	frecpe v2.4h, v29.4h	a2dbf90e	frecpe v2.4h, v29.4h
+line	frecpe v3.8h, v28.8h	83dbf94e	frecpe v3.8h, v28.8h
+line	frecpe v4.2s, v27.2s	64dba10e	frecpe v4.2s, v27.2s
+line	frecpe v5.4s, v26.4s	45dba14e	frecpe v5.4s, v26.4s
+line	frecpe v7.2d, v24.2d	07dbe14e	frecpe v7.2d, v24.2d
+line	frsqrte v2.4h, v29.4h	a2dbf92e	frsqrte v2.4h, v29.4h
+line	frsqrte v3.8h, v28.8h	83dbf96e	frsqrte v3.8h, v28.8h
+line	frsqrte v4.2s, v27.2s	64dba12e	frsqrte v4.2s, v27.2s
+line	frsqrte v5.4s, v26.4s	45dba16e	frsqrte v5.4s, v26.4s
+line	frsqrte v7.2d, v24.2d	07dbe16e	frsqrte v7.2d, v24.2d
+line	scvtf v0.4h, v1.4h	20d8790e	scvtf v0.4h, v1.4h
+line	scvtf v30.8h, v31.8h	fedb794e	scvtf v30.8h, v31.8h
+line	ucvtf v0.4h, v1.4h	20d8792e	ucvtf v0.4h, v1.4h
+line	ucvtf v30.8h, v31.8h	fedb796e	ucvtf v30.8h, v31.8h
+line	frint32z v4.2s, v27.2s	64eb210e	frint32z v4.2s, v27.2s
+line	frint32z v5.4s, v26.4s	45eb214e	frint32z v5.4s, v26.4s
+line	frint32z v7.2d, v24.2d	07eb614e	frint32z v7.2d, v24.2d
+line	frint64z v4.2s, v27.2s	64fb210e	frint64z v4.2s, v27.2s
+line	frint64z v5.4s, v26.4s	45fb214e	frint64z v5.4s, v26.4s
+line	frint64z v7.2d, v24.2d	07fb614e	frint64z v7.2d, v24.2d
+line	frint32x v4.2s, v27.2s	64eb212e	frint32x v4.2s, v27.2s
+line	frint32x v5.4s, v26.4s	45eb216e	frint32x v5.4s, v26.4s
+line	frint32x v7.2d, v24.2d	07eb616e	frint32x v7.2d, v24.2d
+line	frint64x v4.2s, v27.2s	64fb212e	frint64x v4.2s, v27.2s
+line	frint64x v5.4s, v26.4s	45fb216e	frint64x v5.4s, v26.4s
+line	frint64x v7.2d, v24.2d	07fb616e	frint64x v7.2d, v24.2d
+line	urecpe v0.2s, v1.2s	20c8a10e	urecpe v0.2s, v1.2s
+line	urecpe v30.4s, v31.4s	fecba14e	urecpe v30.4s, v31.4s
+line	ursqrte v0.2s, v1.2s	20c8a12e	ursqrte v0.2s, v1.2s
+line	ursqrte v30.4s, v31.4s	fecba16e	ursqrte v30.4s, v31.4s
+line	fcvtns h0, h1	20a8795e	fcvtns h0, h1
+line	fcvtns s2, s3	62a8215e	fcvtns s2, s3
+line	fcvtns d30, d31	feab615e	fcvtns d30, d31
+line	fcvtms h0, h1	20b8795e	fcvtms h0, h1
+line	fcvtms s2, s3	62b8215e	fcvtms s2, s3
+line	fcvtms d30, d31	febb615e	fcvtms d30, d31
+line	fcvtas h0, h1	20c8795e	fcvtas h0, h1
+line	fcvtas s2, s3	62c8215e	fcvtas s2, s3
+line	fcvtas d30, d31	fecb615e	fcvtas d30, d31
+line	fcvtps h0, h1	20a8f95e	fcvtps h0, h1
+line	fcvtps s2, s3	62a8a15e	fcvtps s2, s3
+line	fcvtps d30, d31	feabe15e	fcvtps d30, d31
+line	fcvtzs h0, h1	20b8f95e	fcvtzs h0, h1
+line	fcvtzs s2, s3	62b8a15e	fcvtzs s2, s3
+line	fcvtzs d30, d31	febbe15e	fcvtzs d30, d31
+line	fcvtnu h0, h1	20a8797e	fcvtnu h0, h1
+line	fcvtnu s2, s3	62a8217e	fcvtnu s2, s3
+line	fcvtnu d30, d31	feab617e	fcvtnu d30, d31
+line	fcvtmu h0, h1	20b8797e	fcvtmu h0, h1
+line	fcvtmu s2, s3	62b8217e	fcvtmu s2, s3
+line	fcvtmu d30, d31	febb617e	fcvtmu d30, d31
+line	fcvtau h0, h1	20c8797e	fcvtau h0, h1
+line	fcvtau s2, s3	62c8217e	fcvtau s2, s3
+line	fcvtau d30, d31	fecb617e	fcvtau d30, d31
+line	fcvtpu h0, h1	20a8f97e	fcvtpu h0, h1
+line	fcvtpu s2, s3	62a8a17e	fcvtpu s2, s3
+line	fcvtpu d30, d31	feabe17e	fcvtpu d30, d31
+line	fcvtzu h0, h1	20b8f97e	fcvtzu h0, h1
+line	fcvtzu s2, s3	62b8a17e	fcvtzu s2, s3
+line	fcvtzu d30, d31	febbe17e	fcvtzu d30, d31
+line	scvtf h0, h1	20d8795e	scvtf h0, h1
+line	scvtf s2, s3	62d8215e	scvtf s2, s3
+line	scvtf d30, d31	fedb615e	scvtf d30, d31
+line	ucvtf h0, h1	20d8797e	ucvtf h0, h1
+line	ucvtf s2, s3	62d8217e	ucvtf s2, s3
+line	ucvtf d30, d31	fedb617e	ucvtf d30, d31
+line	frecpe h0, h1	20d8f95e	frecpe h0, h1
+line	frecpe s2, s3	62d8a15e	frecpe s2, s3
+line	frecpe d30, d31	fedbe15e	frecpe d30, d31
+line	frsqrte h0, h1	20d8f97e	frsqrte h0, h1
+line	frsqrte s2, s3	62d8a17e	frsqrte s2, s3
+line	frsqrte d30, d31	fedbe17e	frsqrte d30, d31
+line	frecpx h0, h1	20f8f95e	frecpx h0, h1
+line	frecpx s2, s3	62f8a15e	frecpx s2, s3
+line	frecpx d30, d31	fefbe15e	frecpx d30, d31
+line	saddlv h0, v1.8b	2038300e	saddlv h0, v1.8b
+line	saddlv h2, v3.16b	6238304e	saddlv h2, v3.16b
+line	saddlv s4, v5.4h	a438700e	saddlv s4, v5.4h
+line	saddlv s6, v7.8h	e638704e	saddlv s6, v7.8h
+line	saddlv d30, v31.4s	fe3bb04e	saddlv d30, v31.4s
+line	uaddlv h0, v1.8b	2038302e	uaddlv h0, v1.8b
+line	uaddlv h2, v3.16b	6238306e	uaddlv h2, v3.16b
+line	uaddlv s4, v5.4h	a438702e	uaddlv s4, v5.4h
+line	uaddlv s6, v7.8h	e638706e	uaddlv s6, v7.8h
+line	uaddlv d30, v31.4s	fe3bb06e	uaddlv d30, v31.4s
+line	fmaxnmv s0, v1.4s	20c8306e	fmaxnmv s0, v1.4s
+line	fmaxnmv h2, v3.4h	62c8300e	fmaxnmv h2, v3.4h
+line	fmaxnmv h30, v31.8h	fecb304e	fmaxnmv h30, v31.8h
+line	fminnmv s0, v1.4s	20c8b06e	fminnmv s0, v1.4s
+line	fminnmv h2, v3.4h	62c8b00e	fminnmv h2, v3.4h
+line	fminnmv h30, v31.8h	fecbb04e	fminnmv h30, v31.8h
+line	fmaxv s0, v1.4s	20f8306e	fmaxv s0, v1.4s
+line	fmaxv h2, v3.4h	62f8300e	fmaxv h2, v3.4h
+line	fmaxv h30, v31.8h	fefb304e	fmaxv h30, v31.8h
+line	fminv s0, v1.4s	20f8b06e	fminv s0, v1.4s
+line	fminv h2, v3.4h	62f8b00e	fminv h2, v3.4h
+line	fminv h30, v31.8h	fefbb04e	fminv h30, v31.8h
+line	addp d0, v1.2d	20b8f15e	addp d0, v1.2d
+line	addp d30, v31.2d	febbf15e	addp d30, v31.2d
+line	faddp s0, v1.2s	20d8307e	faddp s0, v1.2s
+line	faddp d2, v3.2d	62d8707e	faddp d2, v3.2d
+line	faddp h30, v31.2h	fedb305e	faddp h30, v31.2h
+line	fmaxp s0, v1.2s	20f8307e	fmaxp s0, v1.2s
+line	fmaxp d2, v3.2d	62f8707e	fmaxp d2, v3.2d
+line	fmaxp h30, v31.2h	fefb305e	fmaxp h30, v31.2h
+line	fminp s0, v1.2s	20f8b07e	fminp s0, v1.2s
+line	fminp d2, v3.2d	62f8f07e	fminp d2, v3.2d
+line	fminp h30, v31.2h	fefbb05e	fminp h30, v31.2h
+line	fmaxnmp s0, v1.2s	20c8307e	fmaxnmp s0, v1.2s
+line	fmaxnmp d2, v3.2d	62c8707e	fmaxnmp d2, v3.2d
+line	fmaxnmp h30, v31.2h	fecb305e	fmaxnmp h30, v31.2h
+line	fminnmp s0, v1.2s	20c8b07e	fminnmp s0, v1.2s
+line	fminnmp d2, v3.2d	62c8f07e	fminnmp d2, v3.2d
+line	fminnmp h30, v31.2h	fecbb05e	fminnmp h30, v31.2h
+line	sshr v0.8b, v31.8b, #1	e0070f0f	sshr v0.8b, v31.8b, #1
+line	sshr v1.16b, v30.16b, #8	c107084f	sshr v1.16b, v30.16b, #8
+line	sshr v2.4h, v29.4h, #1	a2071f0f	sshr v2.4h, v29.4h, #1
+line	sshr v3.8h, v28.8h, #16	8307104f	sshr v3.8h, v28.8h, #16
+line	sshr v4.2s, v27.2s, #1	64073f0f	sshr v4.2s, v27.2s, #1
+line	sshr v5.4s, v26.4s, #32	4507204f	sshr v5.4s, v26.4s, #32
+line	sshr v7.2d, v24.2d, #64	0707404f	sshr v7.2d, v24.2d, #64
+line	sshr d3, d28, #64	8307405f	sshr d3, d28, #64
+line	sshr d7, d24, #1	07077f5f	sshr d7, d24, #1
+line	ssra v0.8b, v31.8b, #1	e0170f0f	ssra v0.8b, v31.8b, #1
+line	ssra v1.16b, v30.16b, #8	c117084f	ssra v1.16b, v30.16b, #8
+line	ssra v2.4h, v29.4h, #1	a2171f0f	ssra v2.4h, v29.4h, #1
+line	ssra v3.8h, v28.8h, #16	8317104f	ssra v3.8h, v28.8h, #16
+line	ssra v4.2s, v27.2s, #1	64173f0f	ssra v4.2s, v27.2s, #1
+line	ssra v5.4s, v26.4s, #32	4517204f	ssra v5.4s, v26.4s, #32
+line	ssra v7.2d, v24.2d, #64	0717404f	ssra v7.2d, v24.2d, #64
+line	ssra d3, d28, #64	8317405f	ssra d3, d28, #64
+line	ssra d7, d24, #1	07177f5f	ssra d7, d24, #1
+line	srshr v0.8b, v31.8b, #1	e0270f0f	srshr v0.8b, v31.8b, #1
+line	srshr v1.16b, v30.16b, #8	c127084f	srshr v1.16b, v30.16b, #8
+line	srshr v2.4h, v29.4h, #1	a2271f0f	srshr v2.4h, v29.4h, #1
+line	srshr v3.8h, v28.8h, #16	8327104f	srshr v3.8h, v28.8h, #16
+line	srshr v4.2s, v27.2s, #1	64273f0f	srshr v4.2s, v27.2s, #1
+line	srshr v5.4s, v26.4s, #32	4527204f	srshr v5.4s, v26.4s, #32
+line	srshr v7.2d, v24.2d, #64	0727404f	srshr v7.2d, v24.2d, #64
+line	srshr d3, d28, #64	8327405f	srshr d3, d28, #64
+line	srshr d7, d24, #1	07277f5f	srshr d7, d24, #1
+line	srsra v0.8b, v31.8b, #1	e0370f0f	srsra v0.8b, v31.8b, #1
+line	srsra v1.16b, v30.16b, #8	c137084f	srsra v1.16b, v30.16b, #8
+line	srsra v2.4h, v29.4h, #1	a2371f0f	srsra v2.4h, v29.4h, #1
+line	srsra v3.8h, v28.8h, #16	8337104f	srsra v3.8h, v28.8h, #16
+line	srsra v4.2s, v27.2s, #1	64373f0f	srsra v4.2s, v27.2s, #1
+line	srsra v5.4s, v26.4s, #32	4537204f	srsra v5.4s, v26.4s, #32
+line	srsra v7.2d, v24.2d, #64	0737404f	srsra v7.2d, v24.2d, #64
+line	srsra d3, d28, #64	8337405f	srsra d3, d28, #64
+line	srsra d7, d24, #1	07377f5f	srsra d7, d24, #1
+line	ushr v0.8b, v31.8b, #1	e0070f2f	ushr v0.8b, v31.8b, #1
+line	ushr v1.16b, v30.16b, #8	c107086f	ushr v1.16b, v30.16b, #8
+line	ushr v2.4h, v29.4h, #1	a2071f2f	ushr v2.4h, v29.4h, #1
+line	ushr v3.8h, v28.8h, #16	8307106f	ushr v3.8h, v28.8h, #16
+line	ushr v4.2s, v27.2s, #1	64073f2f	ushr v4.2s, v27.2s, #1
+line	ushr v5.4s, v26.4s, #32	4507206f	ushr v5.4s, v26.4s, #32
+line	ushr v7.2d, v24.2d, #64	0707406f	ushr v7.2d, v24.2d, #64
+line	ushr d3, d28, #64	8307407f	ushr d3, d28, #64
+line	ushr d7, d24, #1	07077f7f	ushr d7, d24, #1
+line	usra v0.8b, v31.8b, #1	e0170f2f	usra v0.8b, v31.8b, #1
+line	usra v1.16b, v30.16b, #8	c117086f	usra v1.16b, v30.16b, #8
+line	usra v2.4h, v29.4h, #1	a2171f2f	usra v2.4h, v29.4h, #1
+line	usra v3.8h, v28.8h, #16	8317106f	usra v3.8h, v28.8h, #16
+line	usra v4.2s, v27.2s, #1	64173f2f	usra v4.2s, v27.2s, #1
+line	usra v5.4s, v26.4s, #32	4517206f	usra v5.4s, v26.4s, #32
+line	usra v7.2d, v24.2d, #64	0717406f	usra v7.2d, v24.2d, #64
+line	usra d3, d28, #64	8317407f	usra d3, d28, #64
+line	usra d7, d24, #1	07177f7f	usra d7, d24, #1
+line	urshr v0.8b, v31.8b, #1	e0270f2f	urshr v0.8b, v31.8b, #1
+line	urshr v1.16b, v30.16b, #8	c127086f	urshr v1.16b, v30.16b, #8
+line	urshr v2.4h, v29.4h, #1	a2271f2f	urshr v2.4h, v29.4h, #1
+line	urshr v3.8h, v28.8h, #16	8327106f	urshr v3.8h, v28.8h, #16
+line	urshr v4.2s, v27.2s, #1	64273f2f	urshr v4.2s, v27.2s, #1
+line	urshr v5.4s, v26.4s, #32	4527206f	urshr v5.4s, v26.4s, #32
+line	urshr v7.2d, v24.2d, #64	0727406f	urshr v7.2d, v24.2d, #64
+line	urshr d3, d28, #64	8327407f	urshr d3, d28, #64
+line	urshr d7, d24, #1	07277f7f	urshr d7, d24, #1
+line	ursra v0.8b, v31.8b, #1	e0370f2f	ursra v0.8b, v31.8b, #1
+line	ursra v1.16b, v30.16b, #8	c137086f	ursra v1.16b, v30.16b, #8
+line	ursra v2.4h, v29.4h, #1	a2371f2f	ursra v2.4h, v29.4h, #1
+line	ursra v3.8h, v28.8h, #16	8337106f	ursra v3.8h, v28.8h, #16
+line	ursra v4.2s, v27.2s, #1	64373f2f	ursra v4.2s, v27.2s, #1
+line	ursra v5.4s, v26.4s, #32	4537206f	ursra v5.4s, v26.4s, #32
+line	ursra v7.2d, v24.2d, #64	0737406f	ursra v7.2d, v24.2d, #64
+line	ursra d3, d28, #64	8337407f	ursra d3, d28, #64
+line	ursra d7, d24, #1	07377f7f	ursra d7, d24, #1
+line	sri v0.8b, v31.8b, #1	e0470f2f	sri v0.8b, v31.8b, #1
+line	sri v1.16b, v30.16b, #8	c147086f	sri v1.16b, v30.16b, #8
+line	sri v2.4h, v29.4h, #1	a2471f2f	sri v2.4h, v29.4h, #1
+line	sri v3.8h, v28.8h, #16	8347106f	sri v3.8h, v28.8h, #16
+line	sri v4.2s, v27.2s, #1	64473f2f	sri v4.2s, v27.2s, #1
+line	sri v5.4s, v26.4s, #32	4547206f	sri v5.4s, v26.4s, #32
+line	sri v7.2d, v24.2d, #64	0747406f	sri v7.2d, v24.2d, #64
+line	sri d3, d28, #64	8347407f	sri d3, d28, #64
+line	sri d7, d24, #1	07477f7f	sri d7, d24, #1
+line	shl v0.8b, v31.8b, #0	e057080f	shl v0.8b, v31.8b, #0
+line	shl v1.16b, v30.16b, #7	c1570f4f	shl v1.16b, v30.16b, #7
+line	shl v2.4h, v29.4h, #0	a257100f	shl v2.4h, v29.4h, #0
+line	shl v3.8h, v28.8h, #15	83571f4f	shl v3.8h, v28.8h, #15
+line	shl v4.2s, v27.2s, #0	6457200f	shl v4.2s, v27.2s, #0
+line	shl v5.4s, v26.4s, #31	45573f4f	shl v5.4s, v26.4s, #31
+line	shl v7.2d, v24.2d, #63	07577f4f	shl v7.2d, v24.2d, #63
+line	shl d3, d28, #63	83577f5f	shl d3, d28, #63
+line	shl d7, d24, #0	0757405f	shl d7, d24, #0
+line	sli v0.8b, v31.8b, #0	e057082f	sli v0.8b, v31.8b, #0
+line	sli v1.16b, v30.16b, #7	c1570f6f	sli v1.16b, v30.16b, #7
+line	sli v2.4h, v29.4h, #0	a257102f	sli v2.4h, v29.4h, #0
+line	sli v3.8h, v28.8h, #15	83571f6f	sli v3.8h, v28.8h, #15
+line	sli v4.2s, v27.2s, #0	6457202f	sli v4.2s, v27.2s, #0
+line	sli v5.4s, v26.4s, #31	45573f6f	sli v5.4s, v26.4s, #31
+line	sli v7.2d, v24.2d, #63	07577f6f	sli v7.2d, v24.2d, #63
+line	sli d3, d28, #63	83577f7f	sli d3, d28, #63
+line	sli d7, d24, #0	0757407f	sli d7, d24, #0
+line	sqshl v0.8b, v31.8b, #0	e077080f	sqshl v0.8b, v31.8b, #0
+line	sqshl v1.16b, v30.16b, #7	c1770f4f	sqshl v1.16b, v30.16b, #7
+line	sqshl v2.4h, v29.4h, #0	a277100f	sqshl v2.4h, v29.4h, #0
+line	sqshl v3.8h, v28.8h, #15	83771f4f	sqshl v3.8h, v28.8h, #15
+line	sqshl v4.2s, v27.2s, #0	6477200f	sqshl v4.2s, v27.2s, #0
+line	sqshl v5.4s, v26.4s, #31	45773f4f	sqshl v5.4s, v26.4s, #31
+line	sqshl v7.2d, v24.2d, #63	07777f4f	sqshl v7.2d, v24.2d, #63
+line	sqshl b0, b31, #7	e0770f5f	sqshl b0, b31, #7
+line	sqshl b4, b27, #0	6477085f	sqshl b4, b27, #0
+line	sqshl h1, h30, #15	c1771f5f	sqshl h1, h30, #15
+line	sqshl h5, h26, #0	4577105f	sqshl h5, h26, #0
+line	sqshl s2, s29, #31	a2773f5f	sqshl s2, s29, #31
+line	sqshl s6, s25, #0	2677205f	sqshl s6, s25, #0
+line	sqshl d3, d28, #63	83777f5f	sqshl d3, d28, #63
+line	sqshl d7, d24, #0	0777405f	sqshl d7, d24, #0
+line	uqshl v0.8b, v31.8b, #0	e077082f	uqshl v0.8b, v31.8b, #0
+line	uqshl v1.16b, v30.16b, #7	c1770f6f	uqshl v1.16b, v30.16b, #7
+line	uqshl v2.4h, v29.4h, #0	a277102f	uqshl v2.4h, v29.4h, #0
+line	uqshl v3.8h, v28.8h, #15	83771f6f	uqshl v3.8h, v28.8h, #15
+line	uqshl v4.2s, v27.2s, #0	6477202f	uqshl v4.2s, v27.2s, #0
+line	uqshl v5.4s, v26.4s, #31	45773f6f	uqshl v5.4s, v26.4s, #31
+line	uqshl v7.2d, v24.2d, #63	07777f6f	uqshl v7.2d, v24.2d, #63
+line	uqshl b0, b31, #7	e0770f7f	uqshl b0, b31, #7
+line	uqshl b4, b27, #0	6477087f	uqshl b4, b27, #0
+line	uqshl h1, h30, #15	c1771f7f	uqshl h1, h30, #15
+line	uqshl h5, h26, #0	4577107f	uqshl h5, h26, #0
+line	uqshl s2, s29, #31	a2773f7f	uqshl s2, s29, #31
+line	uqshl s6, s25, #0	2677207f	uqshl s6, s25, #0
+line	uqshl d3, d28, #63	83777f7f	uqshl d3, d28, #63
+line	uqshl d7, d24, #0	0777407f	uqshl d7, d24, #0
+line	sqshlu v0.8b, v31.8b, #0	e067082f	sqshlu v0.8b, v31.8b, #0
+line	sqshlu v1.16b, v30.16b, #7	c1670f6f	sqshlu v1.16b, v30.16b, #7
+line	sqshlu v2.4h, v29.4h, #0	a267102f	sqshlu v2.4h, v29.4h, #0
+line	sqshlu v3.8h, v28.8h, #15	83671f6f	sqshlu v3.8h, v28.8h, #15
+line	sqshlu v4.2s, v27.2s, #0	6467202f	sqshlu v4.2s, v27.2s, #0
+line	sqshlu v5.4s, v26.4s, #31	45673f6f	sqshlu v5.4s, v26.4s, #31
+line	sqshlu v7.2d, v24.2d, #63	07677f6f	sqshlu v7.2d, v24.2d, #63
+line	sqshlu b0, b31, #7	e0670f7f	sqshlu b0, b31, #7
+line	sqshlu b4, b27, #0	6467087f	sqshlu b4, b27, #0
+line	sqshlu h1, h30, #15	c1671f7f	sqshlu h1, h30, #15
+line	sqshlu h5, h26, #0	4567107f	sqshlu h5, h26, #0
+line	sqshlu s2, s29, #31	a2673f7f	sqshlu s2, s29, #31
+line	sqshlu s6, s25, #0	2667207f	sqshlu s6, s25, #0
+line	sqshlu d3, d28, #63	83677f7f	sqshlu d3, d28, #63
+line	sqshlu d7, d24, #0	0767407f	sqshlu d7, d24, #0
+line	shrn v0.8b, v1.8h, #1	20840f0f	shrn v0.8b, v1.8h, #1
+line	shrn v2.4h, v3.4s, #16	6284100f	shrn v2.4h, v3.4s, #16
+line	shrn v30.2s, v31.2d, #32	fe87200f	shrn v30.2s, v31.2d, #32
+line	shrn2 v0.16b, v1.8h, #8	2084084f	shrn2 v0.16b, v1.8h, #8
+line	shrn2 v30.4s, v31.2d, #1	fe873f4f	shrn2 v30.4s, v31.2d, #1
+line	rshrn v0.8b, v1.8h, #1	208c0f0f	rshrn v0.8b, v1.8h, #1
+line	rshrn v2.4h, v3.4s, #16	628c100f	rshrn v2.4h, v3.4s, #16
+line	rshrn v30.2s, v31.2d, #32	fe8f200f	rshrn v30.2s, v31.2d, #32
+line	rshrn2 v0.16b, v1.8h, #8	208c084f	rshrn2 v0.16b, v1.8h, #8
+line	rshrn2 v30.4s, v31.2d, #1	fe8f3f4f	rshrn2 v30.4s, v31.2d, #1
+line	sqshrn v0.8b, v1.8h, #1	20940f0f	sqshrn v0.8b, v1.8h, #1
+line	sqshrn v2.4h, v3.4s, #16	6294100f	sqshrn v2.4h, v3.4s, #16
+line	sqshrn v30.2s, v31.2d, #32	fe97200f	sqshrn v30.2s, v31.2d, #32
+line	sqshrn2 v0.16b, v1.8h, #8	2094084f	sqshrn2 v0.16b, v1.8h, #8
+line	sqshrn2 v30.4s, v31.2d, #1	fe973f4f	sqshrn2 v30.4s, v31.2d, #1
+line	sqshrn b0, h1, #8	2094085f	sqshrn b0, h1, #8
+line	sqshrn h2, s3, #1	62941f5f	sqshrn h2, s3, #1
+line	sqshrn s30, d31, #32	fe97205f	sqshrn s30, d31, #32
+line	sqrshrn v0.8b, v1.8h, #1	209c0f0f	sqrshrn v0.8b, v1.8h, #1
+line	sqrshrn v2.4h, v3.4s, #16	629c100f	sqrshrn v2.4h, v3.4s, #16
+line	sqrshrn v30.2s, v31.2d, #32	fe9f200f	sqrshrn v30.2s, v31.2d, #32
+line	sqrshrn2 v0.16b, v1.8h, #8	209c084f	sqrshrn2 v0.16b, v1.8h, #8
+line	sqrshrn2 v30.4s, v31.2d, #1	fe9f3f4f	sqrshrn2 v30.4s, v31.2d, #1
+line	sqrshrn b0, h1, #8	209c085f	sqrshrn b0, h1, #8
+line	sqrshrn h2, s3, #1	629c1f5f	sqrshrn h2, s3, #1
+line	sqrshrn s30, d31, #32	fe9f205f	sqrshrn s30, d31, #32
+line	sqshrun v0.8b, v1.8h, #1	20840f2f	sqshrun v0.8b, v1.8h, #1
+line	sqshrun v2.4h, v3.4s, #16	6284102f	sqshrun v2.4h, v3.4s, #16
+line	sqshrun v30.2s, v31.2d, #32	fe87202f	sqshrun v30.2s, v31.2d, #32
+line	sqshrun2 v0.16b, v1.8h, #8	2084086f	sqshrun2 v0.16b, v1.8h, #8
+line	sqshrun2 v30.4s, v31.2d, #1	fe873f6f	sqshrun2 v30.4s, v31.2d, #1
+line	sqshrun b0, h1, #8	2084087f	sqshrun b0, h1, #8
+line	sqshrun h2, s3, #1	62841f7f	sqshrun h2, s3, #1
+line	sqshrun s30, d31, #32	fe87207f	sqshrun s30, d31, #32
+line	sqrshrun v0.8b, v1.8h, #1	208c0f2f	sqrshrun v0.8b, v1.8h, #1
+line	sqrshrun v2.4h, v3.4s, #16	628c102f	sqrshrun v2.4h, v3.4s, #16
+line	sqrshrun v30.2s, v31.2d, #32	fe8f202f	sqrshrun v30.2s, v31.2d, #32
+line	sqrshrun2 v0.16b, v1.8h, #8	208c086f	sqrshrun2 v0.16b, v1.8h, #8
+line	sqrshrun2 v30.4s, v31.2d, #1	fe8f3f6f	sqrshrun2 v30.4s, v31.2d, #1
+line	sqrshrun b0, h1, #8	208c087f	sqrshrun b0, h1, #8
+line	sqrshrun h2, s3, #1	628c1f7f	sqrshrun h2, s3, #1
+line	sqrshrun s30, d31, #32	fe8f207f	sqrshrun s30, d31, #32
+line	uqshrn v0.8b, v1.8h, #1	20940f2f	uqshrn v0.8b, v1.8h, #1
+line	uqshrn v2.4h, v3.4s, #16	6294102f	uqshrn v2.4h, v3.4s, #16
+line	uqshrn v30.2s, v31.2d, #32	fe97202f	uqshrn v30.2s, v31.2d, #32
+line	uqshrn2 v0.16b, v1.8h, #8	2094086f	uqshrn2 v0.16b, v1.8h, #8
+line	uqshrn2 v30.4s, v31.2d, #1	fe973f6f	uqshrn2 v30.4s, v31.2d, #1
+line	uqshrn b0, h1, #8	2094087f	uqshrn b0, h1, #8
+line	uqshrn h2, s3, #1	62941f7f	uqshrn h2, s3, #1
+line	uqshrn s30, d31, #32	fe97207f	uqshrn s30, d31, #32
+line	uqrshrn v0.8b, v1.8h, #1	209c0f2f	uqrshrn v0.8b, v1.8h, #1
+line	uqrshrn v2.4h, v3.4s, #16	629c102f	uqrshrn v2.4h, v3.4s, #16
+line	uqrshrn v30.2s, v31.2d, #32	fe9f202f	uqrshrn v30.2s, v31.2d, #32
+line	uqrshrn2 v0.16b, v1.8h, #8	209c086f	uqrshrn2 v0.16b, v1.8h, #8
+line	uqrshrn2 v30.4s, v31.2d, #1	fe9f3f6f	uqrshrn2 v30.4s, v31.2d, #1
+line	uqrshrn b0, h1, #8	209c087f	uqrshrn b0, h1, #8
+line	uqrshrn h2, s3, #1	629c1f7f	uqrshrn h2, s3, #1
+line	uqrshrn s30, d31, #32	fe9f207f	uqrshrn s30, d31, #32
+line	sshll v0.8h, v1.8b, #7	20a40f0f	sshll v0.8h, v1.8b, #7
+line	sshll v2.4s, v3.4h, #1	62a4110f	sshll v2.4s, v3.4h, #1
+line	sshll v30.2d, v31.2s, #31	fea73f0f	sshll v30.2d, v31.2s, #31
+line	sshll2 v4.8h, v5.16b, #0	a4a4084f	sshll2 v4.8h, v5.16b, #0
+line	sshll2 v28.2d, v29.4s, #3	bca7234f	sshll2 v28.2d, v29.4s, #3
+line	ushll v0.8h, v1.8b, #7	20a40f2f	ushll v0.8h, v1.8b, #7
+line	ushll v2.4s, v3.4h, #1	62a4112f	ushll v2.4s, v3.4h, #1
+line	ushll v30.2d, v31.2s, #31	fea73f2f	ushll v30.2d, v31.2s, #31
+line	ushll2 v4.8h, v5.16b, #0	a4a4086f	ushll2 v4.8h, v5.16b, #0
+line	ushll2 v28.2d, v29.4s, #3	bca7236f	ushll2 v28.2d, v29.4s, #3
+line	sxtl v0.8h, v1.8b	20a4080f	sshll v0.8h, v1.8b, #0
+line	sxtl v2.2d, v3.2s	62a4200f	sshll v2.2d, v3.2s, #0
+line	sxtl2 v4.4s, v5.8h	a4a4104f	sshll2 v4.4s, v5.8h, #0
+line	uxtl v0.8h, v1.8b	20a4082f	ushll v0.8h, v1.8b, #0
+line	uxtl v2.2d, v3.2s	62a4202f	ushll v2.2d, v3.2s, #0
+line	uxtl2 v4.4s, v5.8h	a4a4106f	ushll2 v4.4s, v5.8h, #0
+line	scvtf v0.4h, v1.4h, #1	20e41f0f	scvtf v0.4h, v1.4h, #1
+line	scvtf v2.8h, v3.8h, #16	62e4104f	scvtf v2.8h, v3.8h, #16
+line	scvtf v4.2s, v5.2s, #32	a4e4200f	scvtf v4.2s, v5.2s, #32
+line	scvtf v6.4s, v7.4s, #3	e6e43d4f	scvtf v6.4s, v7.4s, #3
+line	scvtf v30.2d, v31.2d, #64	fee7404f	scvtf v30.2d, v31.2d, #64
+line	scvtf h0, h1, #16	20e4105f	scvtf h0, h1, #16
+line	scvtf s2, s3, #1	62e43f5f	scvtf s2, s3, #1
+line	scvtf d30, d31, #64	fee7405f	scvtf d30, d31, #64
+line	ucvtf v0.4h, v1.4h, #1	20e41f2f	ucvtf v0.4h, v1.4h, #1
+line	ucvtf v2.8h, v3.8h, #16	62e4106f	ucvtf v2.8h, v3.8h, #16
+line	ucvtf v4.2s, v5.2s, #32	a4e4202f	ucvtf v4.2s, v5.2s, #32
+line	ucvtf v6.4s, v7.4s, #3	e6e43d6f	ucvtf v6.4s, v7.4s, #3
+line	ucvtf v30.2d, v31.2d, #64	fee7406f	ucvtf v30.2d, v31.2d, #64
+line	ucvtf h0, h1, #16	20e4107f	ucvtf h0, h1, #16
+line	ucvtf s2, s3, #1	62e43f7f	ucvtf s2, s3, #1
+line	ucvtf d30, d31, #64	fee7407f	ucvtf d30, d31, #64
+line	fcvtzs v0.4h, v1.4h, #1	20fc1f0f	fcvtzs v0.4h, v1.4h, #1
+line	fcvtzs v2.8h, v3.8h, #16	62fc104f	fcvtzs v2.8h, v3.8h, #16
+line	fcvtzs v4.2s, v5.2s, #32	a4fc200f	fcvtzs v4.2s, v5.2s, #32
+line	fcvtzs v6.4s, v7.4s, #3	e6fc3d4f	fcvtzs v6.4s, v7.4s, #3
+line	fcvtzs v30.2d, v31.2d, #64	feff404f	fcvtzs v30.2d, v31.2d, #64
+line	fcvtzs h0, h1, #16	20fc105f	fcvtzs h0, h1, #16
+line	fcvtzs s2, s3, #1	62fc3f5f	fcvtzs s2, s3, #1
+line	fcvtzs d30, d31, #64	feff405f	fcvtzs d30, d31, #64
+line	fcvtzu v0.4h, v1.4h, #1	20fc1f2f	fcvtzu v0.4h, v1.4h, #1
+line	fcvtzu v2.8h, v3.8h, #16	62fc106f	fcvtzu v2.8h, v3.8h, #16
+line	fcvtzu v4.2s, v5.2s, #32	a4fc202f	fcvtzu v4.2s, v5.2s, #32
+line	fcvtzu v6.4s, v7.4s, #3	e6fc3d6f	fcvtzu v6.4s, v7.4s, #3
+line	fcvtzu v30.2d, v31.2d, #64	feff406f	fcvtzu v30.2d, v31.2d, #64
+line	fcvtzu h0, h1, #16	20fc107f	fcvtzu h0, h1, #16
+line	fcvtzu s2, s3, #1	62fc3f7f	fcvtzu s2, s3, #1
+line	fcvtzu d30, d31, #64	feff407f	fcvtzu d30, d31, #64
+line	movi v0.2s, #0xff, msl #8	e0c7070f	movi v0.2s, #0xff, msl #8
+line	movi v31.4s, #0x1, msl #16	3fd4004f	movi v31.4s, #0x1, msl #16
+line	movi d0, #0xff00ff00ff00ff00	40e5052f	movi d0, #0xff00ff00ff00ff00
+line	movi d31, #0x0	1fe4002f	movi d31, #0x0
+line	mvni v0.2s, #0x12, msl #8	40c6002f	mvni v0.2s, #0x12, msl #8
+line	mvni v31.4s, #0xff, msl #16	ffd7076f	mvni v31.4s, #0xff, msl #16
+line	orr v0.4h, #0x12	4096000f	orr v0.4h, #0x12
+line	orr v1.8h, #0xff, lsl #8	e1b7074f	orr v1.8h, #0xff, lsl #8
+line	orr v2.2s, #0x1	2214000f	orr v2.2s, #0x1
+line	orr v3.4s, #0x80, lsl #8	0334044f	orr v3.4s, #0x80, lsl #8
+line	orr v4.2s, #0xff, lsl #16	e457070f	orr v4.2s, #0xff, lsl #16
+line	orr v31.4s, #0x7f, lsl #24	ff77034f	orr v31.4s, #0x7f, lsl #24
+line	orr v5.4s, #255, lsl #0	e517074f	orr v5.4s, #0xff
+line	bic v0.4h, #0x12	4096002f	bic v0.4h, #0x12
+line	bic v1.8h, #0xff, lsl #8	e1b7076f	bic v1.8h, #0xff, lsl #8
+line	bic v2.2s, #0x1	2214002f	bic v2.2s, #0x1
+line	bic v3.4s, #0x80, lsl #8	0334046f	bic v3.4s, #0x80, lsl #8
+line	bic v4.2s, #0xff, lsl #16	e457072f	bic v4.2s, #0xff, lsl #16
+line	bic v31.4s, #0x7f, lsl #24	ff77036f	bic v31.4s, #0x7f, lsl #24
+line	bic v5.4s, #255, lsl #0	e517076f	bic v5.4s, #0xff
+line	fmov v0.4h, #1.0	00fe030f	fmov v0.4h, #1.0
+line	fmov v1.8h, #-2.0	01fc044f	fmov v1.8h, #-2.0
+line	fmov v2.2s, #0.125	02f4020f	fmov v2.2s, #0.125
+line	fmov v3.4s, #31.0	e3f7014f	fmov v3.4s, #31.0
+line	fmov v31.2d, #-0.5	1ff4076f	fmov v31.2d, #-0.5
+line	tbl v0.8b, {v1.16b}, v2.8b	2000020e	tbl v0.8b, {v1.16b}, v2.8b
+line	tbl v3.16b, {v4.16b, v5.16b}, v6.16b	8320064e	tbl v3.16b, {v4.16b, v5.16b}, v6.16b
+line	tbl v7.8b, {v30.16b, v31.16b, v0.16b}, v8.8b	c743080e	tbl v7.8b, {v30.16b, v31.16b, v0.16b}, v8.8b
+line	tbl v31.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v9.16b	9f63094e	tbl v31.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v9.16b
+line	tbl v10.16b, {v11.16b-v14.16b}, v12.16b	6a610c4e	tbl v10.16b, {v11.16b, v12.16b, v13.16b, v14.16b}, v12.16b
+line	tbx v0.8b, {v1.16b}, v2.8b	2010020e	tbx v0.8b, {v1.16b}, v2.8b
+line	tbx v3.16b, {v4.16b, v5.16b}, v6.16b	8330064e	tbx v3.16b, {v4.16b, v5.16b}, v6.16b
+line	tbx v7.8b, {v30.16b, v31.16b, v0.16b}, v8.8b	c753080e	tbx v7.8b, {v30.16b, v31.16b, v0.16b}, v8.8b
+line	tbx v31.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v9.16b	9f73094e	tbx v31.16b, {v28.16b, v29.16b, v30.16b, v31.16b}, v9.16b
+line	tbx v10.16b, {v11.16b-v14.16b}, v12.16b	6a710c4e	tbx v10.16b, {v11.16b, v12.16b, v13.16b, v14.16b}, v12.16b
+line	dup b0, v1.b[15]	20041f5e	dup b0, v1.b[15]
+line	dup h2, v3.h[7]	62041e5e	dup h2, v3.h[7]
+line	dup s4, v5.s[3]	a4041c5e	dup s4, v5.s[3]
+line	dup d30, v31.d[1]	fe07185e	dup d30, v31.d[1]
+line	mov b0, v1.b[3]	2004075e	dup b0, v1.b[3]
+line	mov d2, v3.d[0]	6204085e	dup d2, v3.d[0]
+line	mvn v0.8b, v1.8b	2058202e	not v0.8b, v1.8b
+line	mvn v2.16b, v3.16b	6258206e	not v2.16b, v3.16b
 line	aese v0.16b, v1.16b	error	arm64 "aese v0.16b, v1.16b": unsupported SIMD op "aese"
 line	aesd v0.16b, v1.16b	error	arm64 "aesd v0.16b, v1.16b": unsupported SIMD op "aesd"
 line	aesmc v0.16b, v1.16b	error	arm64 "aesmc v0.16b, v1.16b": unsupported SIMD op "aesmc"
@@ -2890,19 +4195,19 @@ line	svc #65536	error	arm64 "svc #65536": svc immediate must be 0..0xFFFF
 line	msr pan, #2	error	arm64 "msr pan, #2": msr pan expects #imm in 0..1
 line	dmb #16	error	arm64 "dmb #16": bad barrier option "#16"
 line	add v0.4s, v1.4s, v2.2s	error	arm64 "add v0.4s, v1.4s, v2.2s": SIMD arrangement mismatch
-line	add v0.1d, v1.1d, v2.1d	error	arm64 "add v0.1d, v1.1d, v2.1d": invalid .1d arrangement
-line	mul v0.2d, v1.2d, v2.2d	error	arm64 "mul v0.2d, v1.2d, v2.2d": element size not allowed for this op
-line	and v0.4s, v1.4s, v2.4s	error	arm64 "and v0.4s, v1.4s, v2.4s": element size not allowed for this op
-line	fadd v0.8b, v1.8b, v2.8b	error	arm64 "fadd v0.8b, v1.8b, v2.8b": invalid FP vector arrangement
-line	shl v0.4s, v1.4s, #32	error	arm64 "shl v0.4s, v1.4s, #32": left shift 32 out of range [0,32)
-line	sshr v0.4s, v1.4s, #0	error	arm64 "sshr v0.4s, v1.4s, #0": right shift 0 out of range [1,32]
-line	addv s0, v1.2s	error	arm64 "addv s0, v1.2s": invalid arrangement for reduction
+line	add v0.1d, v1.1d, v2.1d	error	arm64 "add v0.1d, v1.1d, v2.1d": invalid arrangement for this instruction
+line	mul v0.2d, v1.2d, v2.2d	error	arm64 "mul v0.2d, v1.2d, v2.2d": invalid arrangement for this instruction
+line	and v0.4s, v1.4s, v2.4s	error	arm64 "and v0.4s, v1.4s, v2.4s": invalid arrangement for this instruction
+line	fadd v0.8b, v1.8b, v2.8b	error	arm64 "fadd v0.8b, v1.8b, v2.8b": invalid arrangement for this instruction
+line	shl v0.4s, v1.4s, #32	error	arm64 "shl v0.4s, v1.4s, #32": shift out of range
+line	sshr v0.4s, v1.4s, #0	error	arm64 "sshr v0.4s, v1.4s, #0": shift out of range
+line	addv s0, v1.2s	error	arm64 "addv s0, v1.2s": invalid arrangement for a reduction
 line	dup v0.2d, w0	error	arm64 "dup v0.2d, w0": dup source width mismatch
 line	umov x0, v1.s[1]	error	arm64 "umov x0, v1.s[1]": invalid umov width
 line	smov w0, v1.s[1]	error	arm64 "smov w0, v1.s[1]": invalid smov width
 line	ins v0.s[1], x0	error	arm64 "ins v0.s[1], x0": ins source width mismatch
 line	ext v0.16b, v1.16b, v2.16b, #16	error	arm64 "ext v0.16b, v1.16b, v2.16b, #16": ext index 16 out of range [0,16)
-line	movi v0.2d, #0x1234	error	arm64 "movi v0.2d, #0x1234": movi .2d immediate 0x1234: each byte must be 0x00 or 0xff
+line	movi v0.2d, #0x1234	error	arm64 "movi v0.2d, #0x1234": movi's 64-bit immediate: each byte 0x00 or 0xff
 line	fmov d0, w1	error	arm64 "fmov d0, w1": fmov GPR/FP width mismatch
 line	fcvt s0, s1	error	arm64 "fcvt s0, s1": bad fcvt operands
 line	casp x1, x2, x3, x4, [x5]	error	arm64 "casp x1, x2, x3, x4, [x5]": a register pair must start at an even register

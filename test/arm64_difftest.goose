@@ -12,6 +12,10 @@
 //   disassemble(assemble(t)) is t for every canonical line.
 // - Words near the sweep's (operand fields changed at random): where
 //   goose-asm decodes one, its text against objdump's, and assembling it.
+// - The Advanced SIMD combinations (arm64_combos.goose): every SIMD
+//   mnemonic over arrangements, sizes and elements, valid and not; every
+//   line both llvm-mc and GNU as take goose-asm must take with their word
+//   and read back, and it must take none that both refuse.
 // - Objects: the object cases against GNU as, byte for byte, and against
 //   llvm-mc, section by section (contents, relocations, symbols).
 //
@@ -34,6 +38,7 @@ import sys from "SorinS/goose-sys@v1.0.0";
 import sys.process;
 import arm64_sweep;
 import arm64_objects;
+import arm64_combos;
 
 var llvm_mc: u8[>..];
 var gas:     u8[>..];
@@ -88,16 +93,28 @@ root struct Ref {
     took:  bool[>..] = [],
 }
 
-// run_llvm assembles every line with llvm-mc, a label before each, and
-// reads the encodings it shows.
-fn run_llvm(sw: a64sweep::Sweep&, r: Ref&) {
+// sweep_text is the sweep's lines, one a line.
+fn sweep_text(sw: a64sweep::Sweep&) -> u8[>..] {
+    var t: u8[>..] = [];
+    for i in sw.lines.len { format(t, a64sweep::line_text(sw, i), "\n"); }
+    return t;
+}
+
+// run_llvm assembles n lines (text, one a line) with llvm-mc, a label
+// before each, and reads the encodings it shows.
+fn run_llvm(text: const u8[:], n: i64, r: Ref&) {
     var src: u8[>..] = [];
     src.append(".text\n");
-    for i in sw.lines.len { format(src, "L", i, ":\n", a64sweep::line_text(sw, i), "\n"); }
+    var k = 0;
+    for l in split(text, '\n') {
+        if k == n { break; }
+        format(src, "L", k, ":\n", l, "\n");
+        k += 1;
+    }
     if !write_file(str(tmp, "/mc.s"), src) { abort("cannot write mc.s"); }
     var out: u8[>..] = [];
     run(llvm_mc, ["-triple=aarch64", "-mattr=+all", "-show-encoding", "mc.s"], out);
-    for i in sw.lines.len { r.words.push(0); r.took.push(false); }
+    for i in n { r.words.push(0); r.took.push(false); }
     var cur = -1;
     for line in split(out, '\n') {
         let t = trim(line);
@@ -129,29 +146,27 @@ fn run_llvm(sw: a64sweep::Sweep&, r: Ref&) {
     }
 }
 
-// run_gas assembles every line with GNU as and reads its listing.
-fn run_gas(sw: a64sweep::Sweep&, r: Ref&) {
-    var src: u8[>..] = [];
-    for i in sw.lines.len { format(src, a64sweep::line_text(sw, i), "\n"); }
-    if !write_file(str(tmp, "/gas.s"), src) { abort("cannot write gas.s"); }
+// run_gas assembles n lines with GNU as and reads its listing.
+fn run_gas(text: const u8[:], n: i64, r: Ref&) {
+    if !write_file(str(tmp, "/gas.s"), text) { abort("cannot write gas.s"); }
     var out: u8[>..] = [];
     delete_file(str(tmp, "/gas.lst"));
     run(gas, ["-al=gas.lst", gas_march, "-o", "gas.o", "gas.s"], out, true);
     var lst: u8[>..] = [];
-    for i in sw.lines.len { r.words.push(0); r.took.push(false); }
+    for i in n { r.words.push(0); r.took.push(false); }
     if !read_file(str(tmp, "/gas.lst"), lst) { abort("GNU as wrote no listing"); }
     for line in split(lst, '\n') {
         let f = words(line);
         if f.len < 3 { continue; }
-        let n, ok = parse_int(f[0], 10);
-        if !ok || n < 1 || n > sw.lines.len || f[1].len != 4 || f[2].len != 8 { continue; }
+        let ln, ok = parse_int(f[0], 10);
+        if !ok || ln < 1 || ln > n || f[1].len != 4 || f[2].len != 8 { continue; }
         let v, ok2 = hexval(f[2]);
         if !ok2 { continue; }
         // the listing shows the bytes in memory order
         let b = v as u32;
         let w = (b >> 24) | ((b >> 8) & 0xFF00) | ((b << 8) & 0xFF0000) | (b << 24);
-        r.words[n - 1] = w;
-        r.took[n - 1] = true;
+        r.words[ln - 1] = w;
+        r.took[ln - 1] = true;
     }
     // a line GNU as refused is listed with placeholder bytes: its errors,
     // gas.s:LINE: Error: ..., say which
@@ -160,8 +175,8 @@ fn run_gas(sw: a64sweep::Sweep&, r: Ref&) {
         let rest = line[6..];
         let colon = position(rest, ':');
         if colon < 1 { continue; }
-        let n, ok = parse_int(rest[..colon], 10);
-        if ok && n >= 1 && n <= sw.lines.len { r.took[n - 1] = false; }
+        let ln, ok = parse_int(rest[..colon], 10);
+        if ok && ln >= 1 && ln <= n { r.took[ln - 1] = false; }
     }
 }
 
@@ -565,10 +580,11 @@ fn main() {
         ok_ours.push(err.len == 0 && b.len == 4);
         ours.push(if err.len == 0 && b.len == 4 { word_of(b) } else { 0 });
     }
+    let swt = sweep_text(sw);
     var llvm = Ref { .. };
-    run_llvm(sw, llvm);
+    run_llvm(swt, sw.lines.len, llvm);
     var gnu = Ref { .. };
-    run_gas(sw, gnu);
+    run_gas(swt, sw.lines.len, gnu);
 
     // per form and class, against each reference
     for ri in 2 {
@@ -695,6 +711,42 @@ fn main() {
           " more where objdump names a system register goose-asm writes by its encoding; ",
           reenc, " assemble back to the word, ", noncanon, " to another (a field the hardware ignores set)");
     if agree + named != decoded { fail(str(decoded - agree - named, " near-word disassemblies differ from objdump's")); }
+
+    // the Advanced SIMD combinations: every line both assemblers take
+    // goose-asm takes with their word, and it takes none neither takes
+    var combos = a64combos::Combos { .. };
+    a64combos::build(combos);
+    let nc = combos.ends.len;
+    var ctext: u8[>..] = [];
+    for ci in nc { format(ctext, a64combos::line(combos, ci), "\n"); }
+    var cl = Ref { .. };
+    run_llvm(ctext, nc, cl);
+    var cg = Ref { .. };
+    run_gas(ctext, nc, cg);
+    var c_taken = 0;
+    var c_one = 0;
+    for ci in nc {
+        let t = a64combos::line(combos, ci);
+        let b, err = arm64::assemble(t);
+        let lt = cl.took[ci];
+        let gt = cg.took[ci];
+        if err.len == 0 && b.len == 4 {
+            let w = word_of(b);
+            c_taken += 1;
+            if !lt && !gt { fail(str("combination: goose-asm takes ", arm64::quoted(t), ", which llvm-mc and GNU as refuse")); }
+            if (lt && cl.words[ci] != w) || (gt && cg.words[ci] != w) { fail(str("combination ", arm64::quoted(t), ": goose-asm ", hex8(w), ", llvm-mc ", hex8(cl.words[ci]), ", GNU as ", hex8(cg.words[ci]))); }
+            let d, derr = arm64::disassemble(w);
+            let b2, e2 = arm64::assemble(d);
+            if derr.len > 0 || e2.len > 0 || b2.len != 4 || word_of(b2) != w { fail(str("combination ", arm64::quoted(t), ": ", hex8(w), " reads as ", arm64::quoted(d), derr)); }
+        } else if lt && gt {
+            fail(str("combination: llvm-mc and GNU as take ", arm64::quoted(t), ", goose-asm refuses: ", err));
+        } else if lt || gt {
+            c_one += 1;
+            format(report, "combination ", if lt { "llvm-mc" } else { "GNU as" }, " alone takes: ", t, " (", hex8(if lt { cl.words[ci] } else { cg.words[ci] }), ")\n");
+        }
+    }
+    print("SIMD combinations: ", nc, " lines; goose-asm takes ", c_taken, ", each as llvm-mc and GNU as write it, and reads each back; ",
+          c_one, " lines one of them takes and goose-asm does not (in the report)");
 
     // objects
     var cases = a64objects::Cases { .. };

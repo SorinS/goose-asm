@@ -124,8 +124,17 @@ fn dis_word(out: u8[>..]&, w: u32) -> u8[>..] {
     if (w >> 24) & 0xBF == 0x0C { return dis_ld_st_multi(out, w); }
     if (w >> 24) & 0xBF == 0x0D { return dis_ld_st_single(out, w); }
     if (w >> 24) & 0x9F == 0x0F {
-        if bits(w, 10, 1) == 0 { return dis_by_elem(out, w); }
-        if bits(w, 23, 1) == 0 { return dis_shift_imm(out, w); }
+        if bits(w, 10, 1) == 0 { return dis_elem(out, w, false); }
+        if bits(w, 23, 1) == 0 {
+            if bits(w, 19, 4) == 0 { return dis_modimm(out, w); }
+            return dis_shift(out, w, false);
+        }
+        return unknown_word(w);
+    }
+    if (w >> 24) & 0xDF == 0x5E { return dis_simd_scalar(out, w); }
+    if (w >> 24) & 0xDF == 0x5F {
+        if bits(w, 10, 1) == 0 { return dis_elem(out, w, true); }
+        if bits(w, 23, 1) == 0 && bits(w, 19, 4) != 0 { return dis_shift(out, w, true); }
         return unknown_word(w);
     }
     if bits(w, 25, 5) == 0x14 || bits(w, 25, 5) == 0x16 { return dis_pair(out, w); }

@@ -32,6 +32,8 @@ import arm64.loadstore;
 import arm64.system;
 import arm64.fp;
 import arm64.neon;
+import arm64.advsimd;
+import arm64.advsimd2;
 import arm64.atomic;
 import arm64.memory;
 import arm64.integer;
@@ -222,6 +224,7 @@ fn mnemonics() -> u8[..16][>..] {
     for m in EXTRA_MNEMONICS { all.push(m); }
     for m in EXTRA_MNEMONICS2 { all.push(m); }
     for m in EXTRA_MNEMONICS3 { all.push(m); }
+    simd_mnemonics(all);
     for c in COND_NAMES {
         var b: u8[..16] = "b.";
         b.append(c);
@@ -244,6 +247,31 @@ fn is_mnemonic(s: const u8[:]) -> bool {
         if m == s { return true; }
     }
     return false;
+}
+
+// simd_mnemonics adds the Advanced SIMD tables' mnemonics, and the "2"
+// of each that has one.
+fn simd_mnemonics(all: u8[..16][>..]&) {
+    fn add(name: const u8[:], two: bool) {
+        var n: u8[..16] = [];
+        n.append(name);
+        all.push(n);
+        if two {
+            n.push('2');
+            all.push(n);
+        }
+    }
+    for &e in same3_table() { add(e.name, false); }
+    for e in DIFF3 { add(e.name, true); }
+    for e in EXTRA3 { add(e.name, false); }
+    for &e in misc2_table() {
+        add(e.name, e.kind == M2_NARROW || e.kind == M2_SHLL || e.kind == M2_FCVTN || e.kind == M2_FCVTL || e.kind == M2_FCVTXN ||
+                    e.kind == M2_BFCVTN);
+    }
+    for e in ACROSS { add(e.name, false); }
+    for e in SHIFTS { add(e.name, e.kind == SH_NARROW || e.kind == SH_LONG); }
+    for e in ELEMS { add(e.name, e.kind == E_LONG); }
+    for m in ["fcmla", "tbl", "tbx", "sxtl", "uxtl", "sxtl2", "uxtl2", "fmov"] { add(m, false); }
 }
 
 fn put_word(out: u8[>..]&, w: u32) {
