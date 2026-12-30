@@ -16,7 +16,7 @@
 namespace asm;
 
 // The package's version.
-let VERSION = "0.4.0";
+let VERSION = "0.5.0";
 
 import std;
 import text;

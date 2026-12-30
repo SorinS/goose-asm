@@ -73,7 +73,7 @@ written and the exit code is 1.
 A program declares the package once, in its root file:
 
 ```goose
-import asm from "SorinS/goose-asm@v0.4.0";   // or a path to a checkout: "../goose-asm.git"
+import asm from "SorinS/goose-asm@v0.5.0";   // or a path to a checkout: "../goose-asm.git"
 
 fn main() {
     // One instruction, in 64-bit mode: the bytes, and an error or "".
