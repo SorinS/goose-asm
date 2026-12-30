@@ -2,20 +2,20 @@
 
 An x86 and x86-64 assembler for [Goose](https://github.com/aardappel/goose),
 written in Goose. It reads NASM's language, its preprocessor included, and
-writes a flat binary, an ELF64 object or a COFF object for Windows byte for
-byte as `nasm -f bin`, `-f elf64`, `-f win64` and `-f win32` do, with
-nasm's warnings and a listing in nasm's format. NASM's own instruction
-table, `insns.dat`, drives it: its macros are expanded as nasm's
-`preinsns.pl` expands them, forms are picked as nasm's matcher picks them
-and encoded as nasm's encoder encodes them.
+writes a flat binary, an ELF64 object, a Mach-O object for x86-64 macOS or a
+COFF object for Windows byte for byte as `nasm -f bin`, `-f elf64`, `-f
+macho64`, `-f win64` and `-f win32` do, with nasm's warnings and a listing
+in nasm's format. NASM's own instruction table, `insns.dat`, drives it: its
+macros are expanded as nasm's `preinsns.pl` expands them, forms are picked
+as nasm's matcher picks them and encoded as nasm's encoder encodes them.
 
 | | | |
 |---|---|---|
 | `asm` | the library | single instructions, whole programs and their listings, the preprocessor, the per-line entry points an editor uses |
-| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] [-g] [--cfi] file.asm` |
+| `goose-asm` | the command | `goose-asm [-f bin\|elf64\|macho64\|win64\|win32] [-o out] [-l list] [-d NAME[=VALUE]] [-u NAME] [--before LINE] [-i dir] [-g] [--cfi] file.asm` |
 | `goose-ndisasm` | the disassembler's command | `goose-ndisasm [-b 16\|32\|64] [-o origin] [-e skip] [--labels\|--source] file`: ndisasm's listing, or a program that assembles back to the same bytes ([The disassembler](#the-disassembler)) |
-| `asm.arm64` | the AArch64 half | an AArch64 assembler and disassembler in GNU as's syntax, to a flat image or an ELF64 object as GNU as writes it ([AArch64](#aarch64)) |
-| `goose-asm-arm64` | its command | `goose-asm-arm64 [-f bin\|elf] [-o out] [--origin ADDR] file.s`, `goose-asm-arm64 -d file.bin` |
+| `asm.arm64` | the AArch64 half | an AArch64 assembler and disassembler in GNU as's syntax, to a flat image, an ELF64 object as GNU as writes it, or a Mach-O object for Apple silicon ([AArch64](#aarch64)) |
+| `goose-asm-arm64` | its command | `goose-asm-arm64 [-f bin\|elf\|macho] [--gprefix STR] [-o out] [--origin ADDR] file.s`, `goose-asm-arm64 -d file.bin` |
 
 ## Using it
 
@@ -27,6 +27,7 @@ bin/goose-asm -o hello examples/hello.asm   # the same bytes as nasm -f bin -o h
 bin/goose-asm -dNO_VGA -l kernel.lst kernel.asm   # nasm's -d and its listing
 bin/goose-asm -E -i inc prog.asm            # the preprocessed text
 bin/goose-asm -f elf64 examples/elf/hello.asm && cc examples/elf/hello.o -o hello   # an object to link
+bin/goose-asm -f macho64 --gprefix _ examples/macho/hello.asm && cc -arch x86_64 examples/macho/hello.o -o hello   # macOS
 ```
 
 The output formats, as nasm names them:
@@ -35,21 +36,24 @@ The output formats, as nasm names them:
 |---|---|---|---|
 | `bin` (the default) | a flat binary: the sections laid out as nasm's `outbin`, `org` | 64-bit mode (`BITS` to change) | boot sectors, kernels, firmware, shellcode, emulators |
 | `elf64` | a relocatable ELF64 object (`.o`) | 64-bit mode | Linux, the BSDs: `cc`, `ld` (bfd, gold, lld) |
+| `macho64` | a Mach-O object for x86-64 (`.o`) | 64-bit mode | macOS on an Intel Mac, or under Rosetta on Apple silicon: `cc -arch x86_64`, Apple's `ld` |
 | `win64` | a COFF object for x64 Windows (`.obj`) | 64-bit mode | `link`, `lld-link` |
 | `win32` | a COFF object for x86 Windows (`.obj`) | 32-bit mode | `link`, `lld-link` |
 
 `make example-elf` links and runs [examples/elf](examples/elf) with the C
-library; `make example-win` links [examples/win](examples/win) into PE
-executables with lld-link. Without `-o` the output is the input's name
-without its extension, with `.o` for ELF and `.obj` for COFF
-(`goose-asm.out` where that would be the input itself). A COFF object
-holds the time it was made and the input's name, as nasm's does;
+library; `make example-macho` links and runs [examples/macho](examples/macho)
+on macOS (x86-64, under Rosetta on Apple silicon); `make example-win` links
+[examples/win](examples/win) into PE executables with lld-link. Without
+`-o` the output is the input's name without its extension, with `.o` for
+ELF and Mach-O and `.obj` for COFF (`goose-asm.out` where that would be the
+input itself). A COFF object holds the time it was made and the input's
+name, as nasm's does;
 `--reproducible` leaves both out, as nasm's does. `-d NAME[=VALUE]`
 (or `-D`) defines a macro before the first line, `-u NAME` (or `-U`)
 undefines one, `-p FILE` (or `-P`) includes a file first. `%include` and
 `incbin` look in the current directory, then in each `-i` (or `-I`)
 directory. `-l FILE` writes a listing in nasm's format. `-g` (or `-F
-dwarf`, `-gdwarf`) adds nasm's DWARF to an ELF64 object ([Debug
+dwarf`, `-gdwarf`) adds nasm's DWARF to an ELF64 or a Mach-O object ([Debug
 information](#debug-information)); `--cfi` adds unwind information for the
 functions goose-asm can follow ([Unwind information](#unwind-information)).
 `--gprefix STR`,
@@ -96,7 +100,7 @@ and the message names the line: `asm "mov eax, foo": undefined symbol "foo"`.
 | `assemble_program(src)` | a whole program to a flat image |
 | `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span per instruction line, the entry point (`global`, `_start` or `main`), the externs; at a load address |
 | `assemble_listing_for(l, src, origin, resolve)` | with `%include` and `incbin` resolved by `resolve`, a function value: `{ name, text => … }` appends the file and returns "" or an error |
-| `assemble_file(l, src, opts, resolve)` | as the command assembles: `Options` holds the predefinitions (`%define`, `%undef` and `%include` lines, as `-d`, `-u` and `-p` make them), the input's name, the output format (`"bin"` or `"elf64"`), the symbol prefixes and suffixes (`mangle`), whether to keep what a listing needs (`listing`), debug information (`debug: "dwarf"` and the input's directory, `debug_dir`) and unwind information (`cfi`); `l.bytes` is the flat binary or the object file, `l.warns` the warnings, `l.cfi_why` the functions given no unwind information and why |
+| `assemble_file(l, src, opts, resolve)` | as the command assembles: `Options` holds the predefinitions (`%define`, `%undef` and `%include` lines, as `-d`, `-u` and `-p` make them), the input's name, the output format (`"bin"`, `"elf64"`, `"macho64"`, `"win64"`, `"win32"`), the symbol prefixes and suffixes (`mangle`), whether to keep what a listing needs (`listing`), debug information (`debug: "dwarf"`, the input's directory, `debug_dir`, and for Mach-O its name there, `debug_base`) and unwind information (`cfi`); `l.bytes` is the flat binary or the object file, `l.warns` the warnings, `l.cfi_why` the functions given no unwind information and why |
 | `listing_text(out, l)` | the listing of an `assemble_file` made with `listing: true`, in nasm's format |
 | `preprocess(src)`, `preprocess_into(r, src)`, `preprocess_with(r, src, resolve)`, `preprocess_opts(r, src, predefs, name, format, resolve)` | the preprocessor alone: the text, and where each line came from |
 | `collect_symbols(s, src)`, `collect_labels(s, src)` | the names a buffer defines (labels, EQU constants, externs) |
@@ -188,6 +192,25 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   and the rest, against a section's symbol or the extern's own; `common`
   with its alignment; `osabi`; `[gprefix _]`, `%pragma output gprefix _`
   and the other symbol prefixes and suffixes.
+- **Mach-O objects** for x86-64 macOS, as nasm's `outmacho` writes them:
+  `__TEXT,__text` first and always there, the other sections in the order
+  they were made, by nasm's names (`.text`, `.data`, `.rodata`, `.bss` and
+  the DWARF ones) or by Mach-O's (`section __DATA,__mine`), with the types
+  and attributes nasm takes (`data`, `code`, `mixed`, `bss`, `zerofill`,
+  `no_dead_strip`, `live_support`, `strip_static_syms`, `debug`) and their
+  alignments (`align=`, raised by `align` and `sectalign`), `.rodata`'s
+  `__DATA,__const` in `__TEXT` when nothing relocates it; one
+  `LC_SEGMENT_64`, `LC_SYMTAB`, and `LC_BUILD_VERSION` when `build_version`
+  asks for it; the symbols local first, then the defined and the undefined
+  external ones sorted by name, `private_extern` globals, commons, absolute
+  symbols; each relocation against a symbol, as nasm's 64-bit Mach-O has it
+  (the target's own, or the symbol at or before it in its section, found as
+  nasm's red-black tree finds it), its addend in the field:
+  `X86_64_RELOC_BRANCH` for a call, jmp or jcc (and, nasm's rule, for any
+  relative field after their opcodes), `SIGNED`, `UNSIGNED` (64-bit
+  addresses only), `GOT_LOAD` and `GOT` for `wrt ..gotpcrel`, `TLV` for
+  `wrt ..tlvp`; `no_dead_strip`, `build_version`, `%pragma macho` and the
+  symbol prefixes and suffixes (`--gprefix _` for C's names).
 - **Symbols**: labels with or without a colon (`msg db 'hi'`), local labels
   (`.loop`, scoped to the last label without a dot, with `..@` and nasm's
   other `..` names), `equ` in both spellings, `$` and `$$`, `org`,
@@ -279,19 +302,26 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
   difference, and each line goose-asm refuses that nasm takes, is written
   to a report.
 - **Objects**: every program of the corpus that goose-asm assembles is also
-  assembled as an ELF64 and a win64 object (and each 32-bit one as a win32
-  object), by goose-asm and by nasm, and the objects and the listings
-  compared byte for byte; so are the baseline's object cases (sections,
-  symbols of every kind, relocations, warnings, prefixes, exports) and the
-  examples.
+  assembled as an ELF64, a Mach-O and a win64 object (and each 32-bit one
+  as a win32 object), by goose-asm and by nasm, and the objects and the
+  listings compared byte for byte; so are the baseline's object cases
+  (sections, symbols of every kind, relocations, warnings, prefixes,
+  exports; for Mach-O each relocation type and the symbol it names, the
+  directives, and what Mach-O cannot hold) and the examples.
 - **Linking**: `make example-elf` links examples/elf with the C library and
   runs it: `main` calling `puts` through the PLT, functions C calls that
   call C back and use its data through the GOT, their own data in every
   kind of section, a common block, a table of absolute addresses, a TLS
   variable, and a position-dependent program with 32-bit absolute
-  addresses.
+  addresses. `make example-macho` links examples/macho on macOS for x86-64
+  (under Rosetta on Apple silicon) and runs it: `main` calling `puts`,
+  functions C calls that call C back and use its data through the GOT
+  (`GOT_LOAD`) and its thread-local variable through its descriptor
+  (`TLV`), their own data in `__TEXT,__const`, `__DATA,__data` and
+  `__bss`, a common block, a table of absolute addresses, a private
+  external function; assembled plain, with `-g` and with `--cfi`.
 - **The regression baseline** (`make test`) holds goose-asm to its recorded
-  results for all 45,255 cases, the sweep's lines among them: bytes, error
+  results for all 45,417 cases, the sweep's lines among them: bytes, error
   messages, listings, objects, preprocessor output.
 
 ### Results
@@ -307,7 +337,9 @@ declares one (`var l = asm::Listing { .. };`) and passes it in.
 | the corpus as ELF64 objects | 768 objects, all identical, and all 768 listings | 733 of 747 identical, 674 listings; 23 more 2.14 refuses |
 | the corpus as win64 objects | 767 objects, all identical, and all 767 listings; goose-asm refuses 1 (`loop 0x10`, where nasm writes the instruction without its field) | 732 of 746 identical, 673 listings; 23 more 2.14 refuses; the rest differ where 2.14 encodes otherwise or keeps an unused extern |
 | the corpus as win32 objects (its 32-bit lines and programs) | 178 objects, all identical, and all 178 listings | 173 of 176 identical, 153 listings; 2 more 2.14 refuses |
+| the corpus as Mach-O objects (macho64) | 745 objects, all identical, and all 745 listings; the others both refuse (32-bit addresses, which Mach-O cannot hold, and the like) | not run |
 | the baseline's object cases, examples/elf and examples/win | 18 of 18 and 5 of 5 identical, listings too | 11 of 15 cases identical, 5 listings; 3 more 2.14 refuses; 5 of 5 examples identical |
+| the baseline's Mach-O object cases and examples/macho | 12 of 12 and 2 of 2 identical, listings too; the 19 cases Mach-O cannot hold both refuse | not run |
 
 **Programs**: the [BareMetal](https://github.com/ReturnInfinity/BareMetal)
 exokernel (32 files, 6,669 lines of NASM), assembled as its build.sh does,
@@ -320,16 +352,22 @@ bootloader [Pure64](https://github.com/ReturnInfinity/Pure64), 16-, 32- and
 **Objects**: the 257 assembly files the compiler
 [goose-goose](https://github.com/SorinS/goose-goose) writes for its tests
 (`tests/b1`, `tests/bench`) assemble with `-f elf64`, and with `-f win64`,
-to nasm 3.02's objects byte for byte. examples/elf, linked by GCC 14.1 and
-by clang 17, each with ld.bfd, ld.gold and ld.lld 17, as
-position-independent executables and not (Ubuntu 20.04, x86-64): all 30
-programs link and run correctly. Against
-nasm 2.14.02 the objects that differ do so where nasm 3 changed: 2.14 keeps
-an extern nothing uses, aligns a section declared with attributes but no
-`align=` to its default rather than to 1, and lacks some of 3's warnings.
-examples/win, linked by lld-link against import libraries llvm-dlltool
-makes, gives a PE32+ and a PE32 executable; they have not run on Windows
-yet.
+to nasm 3.02's objects byte for byte; the 1,535 it writes for its 49 test
+programs (`--all --lines`) assemble with `-f macho64 --gprefix _ -g -F
+dwarf` to nasm 3.02's Mach-O objects byte for byte, and goose-goose's
+difftest passes all 49 programs on macOS under Rosetta with goose-asm as
+the assembler (`-asm macho -as goose-asm -asflags "-f macho64 --gprefix _
+-g -F dwarf"`), as it does with nasm. examples/macho, linked by Apple
+clang 21 and ld for x86-64 and run under Rosetta, runs correctly, plain,
+with `-g` and with `--cfi`. examples/elf, linked by GCC 14.1 and by clang
+17, each with ld.bfd, ld.gold and ld.lld 17, as position-independent
+executables and not (Ubuntu 20.04, x86-64): all 30 programs link and run
+correctly. Against nasm 2.14.02 the objects that differ do so where nasm 3
+changed: 2.14 keeps an extern nothing uses, aligns a section declared with
+attributes but no `align=` to its default rather than to 1, and lacks some
+of 3's warnings. examples/win, linked by lld-link against import libraries
+llvm-dlltool makes, gives a PE32+ and a PE32 executable; they have not run
+on Windows yet.
 
 The integer forms not encoded are APX's (REX2, and EVEX's map 4 with the
 new data destinations, `{nf}`, `{zu}`, `ccmp` and `ctest`), which nasm 3.02
@@ -440,11 +478,19 @@ Against nasm 3.02, these and no others:
   refused, where nasm writes the instruction without the field; a label
   in a `.text` no directive named is an undefined external, as nasm makes
   it, so name `.text` (`section .text`) in a Windows program.
+- **Mach-O**: `subsections_via_symbols` (and `%pragma macho
+  subsections_via_symbols`) is refused: nasm puts each global label in a
+  subsection of its own, which changes how the program assembles (every
+  reference across functions relocated, no short jumps), and goose-asm
+  keeps one section whole. A constant defined relative to an extern (`k
+  equ ext + 4`), on which nasm stops with a panic, is refused.
 - **Extensions**: goose-asm takes `wrt ..gotpcrel` in an ELF64 object as
   `..got` (the name nasm gives it in Mach-O), and a bare `gprefix _` (and
   the other prefix directives) as well as the bracketed `[gprefix _]`, which
-  is the only one nasm takes; and `ptr` after a size (`qword ptr [rbx]`),
-  which nasm refuses.
+  is the only one nasm takes; in a Mach-O object the bracketed forms of its
+  directives (`[build_version macos, 11, 0]`), which nasm takes as standard
+  macros and `%pragma macho` only; and `ptr` after a size (`qword ptr
+  [rbx]`), which nasm refuses.
 
 **Against nasm 2.14.02**, goose-asm follows nasm 3.02's table and
 preprocessor, and the report records where 2.14 does otherwise:
@@ -508,6 +554,17 @@ data or a reservation is typed as an object, with the size nasm's debug
 formats give it (nasm's quirks included: `do` 32 bytes, `dy` 64, `dz`
 none, `reso` 16).
 
+A Mach-O object gets nasm's DWARF for Mach-O, byte for byte as `nasm -f
+macho64 -g -F dwarf` writes it: `__DWARF,__debug_abbrev`, `__debug_info`,
+`__debug_line` and `__debug_str` after the program's sections, DWARF 2,
+with no relocations; the compilation unit names the producer, the input's
+name in its real path and that path's directory (`Options.debug_base` and
+`debug_dir`), its high address the sum of the sizes of the sections that
+hold instructions; a line program per such section, with the rows the ELF
+one has, each from address 0 and ended by an advance of one byte, and the
+files' directories and base names as nasm lists them (the directories
+numbered from 0, nasm's).
+
 The lines are nasm's: a macro's lines are where its body was written,
 unless the macro is `.nolist`, whose lines are its call's. `%line N[+M]
 [FILE]` and cpp's line markers (`# N "FILE"`) number the lines as nasm's
@@ -521,14 +578,17 @@ source.
 | `make difftest`, nasm 3.02 | |
 |---|---|
 | the corpus as ELF64 objects with `-g -F dwarf`, and 14 programs for the lines (macros, `.nolist` ones, `%rep`, `%line` with and without a step or a file, line markers, goose-goose's `%line N+0` with file switches) | 782 objects, all identical |
-| `%line`'s forms: the 35 of Graken's corpus with nasm's verdicts, and 27 more (what ends the directive's name, strings and blanks in the file's name, a line marker's C escapes, control characters, numbers past 32 bits) | nasm refuses 32, and goose-asm refuses them with the same kind of error; the 30 it takes give the same objects, listings and warnings |
-| lines that end at a carriage return, CR LF, a NUL or a ^Z, a backslash before each; `%line` in a skipped branch, a macro's body and `%rep` | 27 programs, all as nasm's |
+| the same as Mach-O objects (`-f macho64 -g -F dwarf`) | 757 objects, all identical |
+| `%line`'s forms: the 35 of Graken's corpus with nasm's verdicts, and 27 more (what ends the directive's name, strings and blanks in the file's name, a line marker's C escapes, control characters, numbers past 32 bits) | nasm refuses 32, and goose-asm refuses them with the same kind of error; the 30 it takes give the same objects, listings and warnings; as ELF64 and as Mach-O objects |
+| lines that end at a carriage return, CR LF, a NUL or a ^Z, a backslash before each; `%line` in a skipped branch, a macro's body and `%rep` | 27 programs, all as nasm's, as ELF64 and as Mach-O objects |
 
 Over 1,716 assembly files goose-goose wrote for its tests, with `%line
 N+0 FILE.goose` before each run of instructions (and with none, with
 `+1` steps, with file switches), the objects, listings and warnings are
 nasm's; `llvm-dwarfdump --verify` finds no errors in examples/elf's
-objects.
+objects. The 1,535 files goose-goose writes for its 49 test programs
+(with `--all --lines`), assembled with `-f macho64 --gprefix _ -g -F
+dwarf`, are nasm's Mach-O objects byte for byte.
 
 ## Unwind information
 
@@ -567,6 +627,18 @@ an FDE per function, `R_X86_64_PC32` to its section's symbol, and
 `R_X86_64_64` and `R_X86_64_32` in `.debug_frame`; `remember_state` and
 `restore_state` around an epilogue with code after it).
 
+A Mach-O object gets `__TEXT,__eh_frame` for the same functions (nasm
+writes no unwind information for Mach-O either), in LLVM's encoding for
+Mach-O: the CIE with pc-relative 8-byte addresses, FDEs padded to 8
+bytes, each FDE's start the distance from its field to the function in
+the object, which needs no relocation (Apple's linker reads it against the
+object's sections), and no `.debug_frame`. Apple's linker gives every
+symbol of a section an unwind entry of its own, a local label too
+(goose-goose's `.Lbounds`), and a symbol no FDE starts at gets none; so a
+function's FDE is cut at each symbol inside it, each piece's program
+starting with the rules in force there. The linker makes compact unwind
+information of the pieces it can, and keeps the others as DWARF.
+
 - `test/units.goose`: a function with a frame, a call, an epilogue and a
   panic path after it, and a leaf, give clang's bytes with and without
   `-g`, relocated alike; shapes it cannot follow get none and leave the
@@ -588,19 +660,29 @@ an FDE per function, `R_X86_64_PC32` to its section's symbol, and
   (rsp's offset from the CFA along every path, the saved registers'
   slots) against llvm-dwarfdump's unwind rows at each reachable
   instruction.
+- Mach-O: `test/units.goose` holds a function's pieces to their bytes;
+  `make unwind-cfi-macho` (macOS, `test/cfi/run-macho.sh`) links the same
+  shapes for x86-64 with C and C++, run under Rosetta on Apple silicon:
+  `_Unwind_Backtrace` from the callees finds the asm function and `main`
+  (8 walks), and the C++ exceptions thrown through the asm frames are
+  caught with the catcher's callee-saved registers intact, with `--cfi`
+  and with `-g --cfi`; without `--cfi` both fail. Over the 1,535 files
+  goose-goose writes for its 49 test programs, the Mach-O FDEs give the
+  unwind rows of the ELF ones at every byte (`llvm-dwarfdump --eh-frame`).
 
 **For goose-goose.** With `ASM=goose-asm`, adding `--cfi` to the
-assembler's flags (`-f elf64 --cfi`, and `-g` for line tables) lets its
-functions unwind like the C around them; with nasm they have no unwind
-information. `%line N+0 FILE.goose` before each run of instructions makes
-`-g`'s line table, the listing and the messages point into the Goose
-source, and changes no byte of the code. Graken's NASM reader, which reads
-the `.asm` files for the proofs, would have to accept (and skip) `%line`
-lines, or be given the files without them. The shapes above are the
-contract: a panic call last before a label or the function's end (it is
-taken not to return), callee-saved pushes before a single `sub rsp`, the
-frame torn down in full before a tail call; a function outside them gets
-no unwind information rather than wrong information.
+assembler's flags (`-f elf64 --cfi`, and `-g` for line tables; on macOS
+`-f macho64 --gprefix _ -g -F dwarf --cfi`) lets its functions unwind like
+the C around them; with nasm they have no unwind information. `%line N+0
+FILE.goose` before each run of instructions makes `-g`'s line table, the
+listing and the messages point into the Goose source, and changes no byte
+of the code. Graken's NASM reader, which reads the `.asm` files for the
+proofs, would have to accept (and skip) `%line` lines, or be given the
+files without them. The shapes above are the contract: a panic call last
+before a label or the function's end (it is taken not to return),
+callee-saved pushes before a single `sub rsp`, the frame torn down in full
+before a tail call; a function outside them gets no unwind information
+rather than wrong information.
 
 ## The disassembler
 
@@ -665,25 +747,18 @@ process (9.9 MB/s).
 
 ## What is missing
 
-- **Output formats**: a flat binary, ELF64 and COFF (win64, win32)
-  objects; no Mach-O (`macho64`, `macho32`), ELF32 or x32, DJGPP COFF
-  (`coff`), OMF (`obj`), `as86`, `aout`, `dbg`, `ith` or `srec`; no map
-  file.
-- **Debug information**: DWARF for ELF64 only. No STABS (`-F stabs`), no
-  CodeView (`-F cv8`, for win64 and win32), which would take nasm's
-  `codeview.c`, about 800 lines: `.debug$S` with each source file's MD5
-  (so the files' bytes) and real path, the string table, a line table per
-  section and the symbol records (`S_OBJNAME` with the object's full path,
-  `S_COMPILE2`, a record per label and data label), and `.debug$T` with
-  the data labels' types. `macho64`, which
-  Intel Macs and Rosetta run, would take a writer like the COFF one
-  (nasm's `outmacho`): `__TEXT`/`__DATA` sections named from nasm's table,
-  one `LC_SEGMENT_64` with them, `LC_SYMTAB` and `LC_DYSYMTAB` with the
-  symbols sorted local, defined external, undefined, nasm's choice of
-  relocation (`X86_64_RELOC_BRANCH`, `SIGNED` and its `_1`/`_2`/`_4`,
-  `UNSIGNED`, `GOT_LOAD`, `GOT`, `TLV`, `SUBTRACTOR` pairs) against symbols
-  or sections as nasm picks, `wrt ..gotpcrel` and `..tlvp`, and the
-  `subsections_via_symbols` and `no_dead_strip` directives.
+- **Output formats**: a flat binary, ELF64, Mach-O for x86-64 and COFF
+  (win64, win32) objects; no Mach-O for 32-bit x86 (`macho32`), ELF32 or
+  x32, DJGPP COFF (`coff`), OMF (`obj`), `as86`, `aout`, `dbg`, `ith` or
+  `srec`; no map file.
+- **Mach-O**: `subsections_via_symbols` (above).
+- **Debug information**: DWARF for ELF64 and Mach-O only. No STABS (`-F
+  stabs`), no CodeView (`-F cv8`, for win64 and win32), which would take
+  nasm's `codeview.c`, about 800 lines: `.debug$S` with each source file's
+  MD5 (so the files' bytes) and real path, the string table, a line table
+  per section and the symbol records (`S_OBJNAME` with the object's full
+  path, `S_COMPILE2`, a record per label and data label), and `.debug$T`
+  with the data labels' types.
 - **COFF**: COMDAT sections (`comdat=`), `wrt ..symtab`, CodeView debug
   information.
 - **Sections**: `follows=` and `vfollows=` in a flat binary.
@@ -784,14 +859,16 @@ the package itself needs nothing).
 make build          # bin/goose-asm
 make test           # the tests under the JIT at -O0, -O2 and --debug, and the example
 make test-native    # the tests built with the C compiler (GOOSE_CC)
-make difftest       # against nasm (NASM=path; REPORT=file for the list of differences), about a minute
+make difftest       # against nasm (NASM=path; REPORT=file for the list of differences; OBJECTS=1 the corpus and its objects alone), a minute or two
 make example-elf    # examples/elf linked (CC, LINKFLAGS) and run: Linux x86-64
+make example-macho  # examples/macho linked (CC -arch x86_64) and run: macOS, an Intel Mac or Rosetta
 make example-win    # examples/win linked into PE executables (LLD_LINK, DLLTOOL)
 make bench          # the speed against nasm
 make bench-lines    # the single-line calls' speed, per line (in-process)
 make difftest-disasm  # the disassembler against ndisasm (NDISASM=path); LLVM_MC, OBJDUMP=path for their names
 make bench-disasm   # goose-ndisasm's speed against ndisasm
 make unwind-cfi     # unwinding through --cfi's .eh_frame (x86-64 Linux; CC, CXX, GDB)
+make unwind-cfi-macho  # unwinding through --cfi's __TEXT,__eh_frame (macOS, x86-64: Intel or Rosetta; CC, CXX)
 make baseline       # rewrite the regression baseline and insns.exp after an intended change (read the diff)
 ```
 
@@ -807,8 +884,9 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
   64-bit-only forms refused in 32-bit mode, single lines against a buffer's
   labels, quoting and number parsing, a listing against nasm's, a
   pre-included file (`-p`), lines put before the source (`--before`), the
-  symbol prefixes, `..gotpcrel`.
-- `test/regression.goose`: the 45,255 cases of the baseline.
+  symbol prefixes, `..gotpcrel`, a Mach-O object's header and load
+  commands, `--cfi`'s Mach-O bytes.
+- `test/regression.goose`: the 45,417 cases of the baseline.
 - `test/fastpath.goose`: the single-line calls against the whole pipeline
   they skip for a line that is one instruction: every single line of the
   baseline (its lines and those of its programs) in the three modes, and
@@ -821,12 +899,13 @@ The compiler is `GOOSE`, else `goose` on the PATH, else
 - `test/disasm.goose`: the disassembler's cases, the sweep's round trip in
   the three modes, the 64-bit sweep as one program; `test/ndisasm.goose`
   and `test/identity.goose`: against ndisasm, llvm-mc and objdump
-  (`make difftest-disasm`); `test/cfi/`: `make unwind-cfi`'s programs.
+  (`make difftest-disasm`); `test/cfi/`: `make unwind-cfi`'s and `make
+  unwind-cfi-macho`'s programs.
 
 | goose v2026.7 | `make test` | `make test-native` | `make difftest` |
 |---|---|---|---|
-| macOS arm64 | 18/18 and the example | 4/4 with clang | nasm 3.02: all pass |
-| Linux x86-64 | 12/12 and the example | 4/4 with clang 17, with GCC 14.1 | nasm 2.14.02: all pass |
+| macOS arm64 | 18/18 and the example | 5/5 with clang | nasm 3.02: all pass |
+| Linux x86-64 (0.4.0) | 12/12 and the example | 4/4 with clang 17, with GCC 14.1 | nasm 2.14.02: all pass |
 
 goose v2026.6 gives the same results, with the same difftest reports.
 
@@ -846,30 +925,35 @@ preproc.goose                 nasm's preprocessor
 program.goose                 programs: statements, passes, labels, directives, data, warnings
 sections.goose                sections, their attributes, and the flat binary's layout (nasm's outbin)
 elf.goose                     ELF64 objects (nasm's outelf): sections, symbols, relocations
+macho.goose                   Mach-O objects for x86-64 (nasm's outmacho): sections, symbols, relocations, DWARF
 coff.goose                    COFF objects for win64 and win32 (nasm's outcoff)
 listing.goose                 the listing in nasm's format
 dwarf.goose                   nasm's DWARF for -g -F dwarf (outelf's dwarf_ functions)
-cfi.goose                     --cfi: the functions it can follow, .eh_frame and .debug_frame
+cfi.goose                     --cfi: the functions it can follow, .eh_frame and .debug_frame, Mach-O's __eh_frame
 disasm.goose                  the disassembler: insns.dat's forms as decoding programs, listings, programs
 tools/goose-asm.goose         the command
 tools/goose-ndisasm.goose     the disassembler's command
 arm64.goose, arm64/           the AArch64 half (namespace arm64): its entry, then core.goose (lines, registers),
                               expr.goose, reloc.goose, encode.goose, dataproc.goose, alias.goose, loadstore.goose,
-                              system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose, elf.goose
+                              system.goose, fp.goose, neon.goose, disasm.goose, disasm_neon.goose, program.goose, elf.goose,
+                              macho.goose
 tools/goose-asm-arm64.goose   its command
 tools/arm64-decode/           DeepMind's AArch64 decoder, driven for the check (Decode.lean, build.sh)
 examples/                     hello.asm, assembled, listed and checked by hello.goose
 examples/elf/                 programs to link with the C library (make example-elf)
+examples/macho/               programs to link with the C library on macOS, x86-64 (make example-macho)
 examples/win/                 programs to link against kernel32 (make example-win)
-examples/arm64/               AArch64 programs to link with the C library (make example-arm64), or to run
-                              on QEMU with a runtime of their own (qemu-rt.s, make example-arm64-qemu)
+examples/arm64/               AArch64 programs to link with the C library (make example-arm64; as Mach-O objects on
+                              macOS, make example-arm64-macho, with macho.s), or to run on QEMU with a runtime of
+                              their own (qemu-rt.s, make example-arm64-qemu)
 test/                         the tests (programs of their own, excluded from the package)
 test/fixtures/                the regression baseline (expected.txt) and its inputs (cases.txt, random.txt)
 test/fixtures/arm64-expected.txt  the AArch64 half's baseline
 test/arm64*.goose             the AArch64 tests: units and baseline, the sweep, the object cases, the difftest,
-                              the DeepMind check
+                              the Mach-O objects against clang, the DeepMind check
 test/nasm/                    the difftest's reports, per nasm version
-test/cfi/                     make unwind-cfi: goose-goose's function shapes, C and C++ callers, the runner
+test/cfi/                     make unwind-cfi and unwind-cfi-macho: goose-goose's function shapes, C and C++
+                              callers, the runners
 scripts/bench/                the benchmarks: against nasm (bench.goose), the single-line calls (lines.goose),
                               the disassembler against ndisasm (disasm.goose)
 ```
@@ -879,9 +963,10 @@ scripts/bench/                the benchmarks: against nasm (bench.goose), the si
 `asm.arm64` is an assembler and disassembler for AArch64 (A64), in the
 syntax GNU as and llvm-mc read for ELF targets, written in Goose, and
 `goose-asm-arm64` is its command. It assembles one instruction, a program
-to a flat image, or a program to an ELF64 object for AArch64 laid out byte
-for byte as GNU as writes it; it disassembles a word to the instruction's
-canonical text, which assembles to the same word.
+to a flat image, a program to an ELF64 object for AArch64 laid out byte
+for byte as GNU as writes it, or a program to a Mach-O object for arm64
+that Apple's linker links (macOS on Apple silicon); it disassembles a word
+to the instruction's canonical text, which assembles to the same word.
 
 ### One package, two namespaces
 
@@ -915,6 +1000,7 @@ package's entry comes with it: 1.5 MB built.
 ```bash
 make build-arm64                                   # bin/goose-asm-arm64
 bin/goose-asm-arm64 -f elf -o hello.o hello.s      # the same bytes as GNU as's hello.o
+bin/goose-asm-arm64 -f macho --gprefix _ -o hello.o hello.s && cc hello.o -o hello   # macOS
 bin/goose-asm-arm64 --origin 0x80000 -o kernel.bin kernel.s   # a flat binary at a load address
 bin/goose-asm-arm64 -d kernel.bin > kernel.s       # text that assembles to the same bytes
 ```
@@ -922,12 +1008,15 @@ bin/goose-asm-arm64 -d kernel.bin > kernel.s       # text that assembles to the 
 A command of its own: GNU's syntax shares none of nasm's flags, directives
 or preprocessor, so `goose-asm` keeps nasm's options. `-f bin` (the
 default) writes the sections that have contents, in the order they were
-made, each at its alignment; `-f elf` an object. Without `-o` the output is
-the input's name without its extension (with `.o` for an object). `-d`
-writes one instruction a line with its address and word in a comment; a
-word the assembler does not know, or would write otherwise (a field the
-hardware ignores set), is `.inst`. An error names the file and the line,
-nothing is written, and the exit code is 1.
+made, each at its alignment; `-f elf` an ELF64 object; `-f macho` a Mach-O
+one, where `--gprefix STR` puts STR before the global and undefined
+symbols' names (`--gprefix _` gives C's names on Darwin their leading
+underscore, so that the source keeps them as on Linux). Without `-o` the
+output is the input's name without its extension (with `.o` for an
+object). `-d` writes one instruction a line with its address and word in a
+comment; a word the assembler does not know, or would write otherwise (a
+field the hardware ignores set), is `.inst`. An error names the file and
+the line, nothing is written, and the exit code is 1.
 
 ### The library
 
@@ -937,6 +1026,7 @@ nothing is written, and the exit code is 1.
 | `assemble_program(src)` | a program to a flat image at address 0 |
 | `assemble_listing(l, src)`, `assemble_listing_at(l, src, origin)` | the same into a `Listing`: the bytes, a span (line, address, length) per statement that made bytes, the error's line; at a load address |
 | `assemble_object(l, src)` | a program to an ELF64 object (`l.bytes`) |
+| `assemble_macho(l, src, prefix)` | a program to a Mach-O object for arm64 (`l.bytes`), the global and undefined symbols' names after `prefix` (`"_"` for C's on Darwin) |
 | `collect_labels(labels, src)`, `assemble_line(line, labels)` | the labels of a buffer (a `Labels`), and one line of it against them, as an editor checks a line |
 | `disassemble(w)`, `disassemble_bytes(b)` | the canonical text of a word, or of 4 bytes |
 | `mnemonics()`, `is_mnemonic(s)` | every mnemonic it takes (`b.<cond>` among them), sorted |
@@ -1021,6 +1111,29 @@ fail returns its error last, empty for none, naming the line:
   two ways: it puts a GOT entry for a local symbol against the symbol's
   section, and it pads each section's place in the file to the section's
   alignment. The objects link and run the same.
+- **Mach-O objects**, as llvm-mc (Apple clang's assembler) lays them out:
+  `LC_SEGMENT_64`, `LC_BUILD_VERSION` (macOS 11.0, the first on Apple
+  silicon, unless `.build_version macos, 13, 0` says otherwise),
+  `LC_SYMTAB` and `LC_DYSYMTAB`; `.text`, `.data`, `.bss` and `.rodata` in
+  `__TEXT,__text`, `__DATA,__data`, `__DATA,__bss` and `__TEXT,__const`
+  (`__DATA,__const` when it is relocated), any other section by Apple's
+  name (`.section __TEXT,__cstring,cstring_literals`, with a type and
+  attributes), `.note.GNU-stack` left out, the zerofill sections last;
+  the symbols local first, a section's `ltmpN` among them as llvm-mc makes
+  them, then the defined and the undefined external ones sorted by name,
+  `.weak` a weak definition or reference, `.hidden` a private external,
+  `.type` and `.size` taken and changing nothing; each relocation against a
+  symbol, the target's own or for a local label the one at or before it in
+  its section: `ARM64_RELOC_BRANCH26` for `bl` and `b`, `PAGE21` for
+  `adrp`, `PAGEOFF12` for `:lo12:` (the instruction says the scale),
+  `GOT_LOAD_PAGE21` and `GOT_LOAD_PAGEOFF12` for `:got:` and
+  `:got_lo12:`, an `ARM64_RELOC_ADDEND` before any of the first three for
+  an addend, `UNSIGNED` for an address (its addend in the field), a
+  `SUBTRACTOR` and `UNSIGNED` pair for an address less `.`. A branch, `adr`
+  or an address difference within its section is resolved, as llvm-mc
+  resolves it; `b.cond`, `cbz`, `tbz`, `adr`, a literal load and the MOVW
+  operators have no Mach-O relocation, and their target must be in their
+  own section.
 - **Refused**: the unpredictable forms, as llvm-mc refuses them (GNU as
   warns): a written-back base that is also a transfer register, a pair
   load of one register twice; the stack pointer where a field means the
@@ -1040,7 +1153,8 @@ to the same word anywhere.
   points, the bitmask immediate both ways over every field, programs, a
   listing, labels for one line, a load address, errors; and the regression
   baseline: the coverage sweep's 1,890 lines (bytes or error, and
-  disassembly) and 24 objects, under `-O0`, `-O2` and `--debug`.
+  disassembly), 24 objects, and those and 8 more as Mach-O objects, under
+  `-O0`, `-O2` and `--debug`.
 - `make difftest-arm64` against llvm-mc, GNU as and GNU objdump (`LLVM_MC`,
   `GAS`, `GAS_MARCH`, `OBJDUMP`): the coverage sweep (each instruction form
   by class, with low and high registers, the stack pointer and the zero
@@ -1059,6 +1173,19 @@ to the same word anywhere.
   (Linux on AArch64); `make example-arm64-qemu` links it for bare metal with
   GNU ld, beside a runtime of its own (examples/arm64/qemu-rt.s), and runs it
   on QEMU's virt machine, where no AArch64 Linux is at hand.
+- Mach-O: the baseline holds every object case as a Mach-O object too, and
+  the Mach-O cases (addends, the symbol a relocation names, GOT loads, an
+  address less `.` in another section, sections by Apple's names, weak and
+  private external symbols, `.build_version`, and what Mach-O cannot
+  relocate). `make difftest-arm64-macho` (`test/arm64_macho.goose`) writes
+  each case that assembles as a Mach-O object again in Apple's syntax
+  (`@PAGE`, `@PAGEOFF`, `@GOTPAGE`, `@GOTPAGEOFF`, the underscore, `L` for
+  `.L`, `.weak_definition`, `.private_extern`) for `clang -c -arch arm64`:
+  each section's bytes must be the same, and the symbols and relocations
+  must mean the same (each symbol by its name, type and place, each
+  relocation by its place, type and the place it reaches with its addend).
+  `make example-arm64-macho` links examples/arm64 (hello, calls, and
+  macho.s's Mach-O relocations) with C and runs them natively.
 
 ### Results
 
@@ -1135,6 +1262,22 @@ of MOVW relocations), linked by GNU ld 2.47 for bare metal and run on QEMU
 with GCC and clang, as position-independent executables and not: not run
 yet.
 
+**Mach-O**: against Apple clang 21 (macOS 26, Apple silicon), 17 of
+the 20 cases goose-asm assembles as Mach-O objects have clang's
+section bytes, symbols and relocations; three differ, all known: in
+`byte-then-code` llvm-mc does not align the instruction after a `.byte`
+(goose-asm pads it to a word, as GNU as does); in `constants-and-bindings`
+llvm-mc takes `L` for Darwin's temporary prefix (GNU's is `.L`, which
+goose-asm follows) and gives an `.equ` constant the description 0x20; in
+examples/arm64/calls.s an address less `.` within its section (`.word
+seven - .`) is a number in goose-asm's object, a `SUBTRACTOR` and
+`UNSIGNED` pair in clang's. The 11 cases goose-asm refuses are
+ELF's (sections Mach-O has no place for, MOVW operators, a 16-bit
+relocation) and the Mach-O cases' errors; clang refuses one in Apple's
+syntax (`.pushsection`). examples/arm64's hello, calls
+and macho, linked by Apple's ld through clang, run correctly on Apple
+silicon, the linker silent.
+
 ### What is missing
 
 - **Instructions** (the sweep's list): `crc32`; the LSE atomics and
@@ -1162,8 +1305,10 @@ yet.
   DWARF), `.uleb128`, `.sleb128`, `.float`, `.double`, groups, mergeable
   sections.
 - **Relocations**: TLS, the PC-relative MOVW ones, the other GOT forms.
-- **Objects**: Mach-O for Apple silicon (out of scope for now), ELF32
-  (ILP32).
+- **Objects**: ELF32 (ILP32). In a Mach-O object: `.subsections_via_symbols`,
+  thread-local variables, any ELF section name but `.text`, `.data`, `.bss`
+  and `.rodata` (`.init_array` and the rest), and Apple's syntax for
+  relocations (`sym@PAGE`): the input is GNU's.
 
 ## License
 
