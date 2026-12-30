@@ -166,10 +166,13 @@ fn test_errors() {
 
 // The unpredictable forms the assembler refuses, as llvm-mc does (GNU as
 // warns), and the architecture's optional #0 after an atomic's base, which
-// GNU as takes and llvm-mc does not.
+// GNU as takes and llvm-mc does not; and two lines one assembler takes
+// otherwise: llvm-mc reads 33 fixed-point bits of a W register as 1, GNU as
+// an fmov immediate written in hexadecimal as the value's bits.
 fn test_unpredictable() {
-    let bad: const u8[:][8] = ["stxr w0, x0, [x1]", "stxr w1, x0, [x1]", "stxr wzr, wzr, [x1]", "stlxp w1, x0, x1, [x2]",
-                               "stxp w2, x0, x1, [x2]", "ldraa x0, [x0, #8]!", "prfm #24, [x0, x1]", "prfum ir, [x0]"];
+    let bad: const u8[:][10] = ["stxr w0, x0, [x1]", "stxr w1, x0, [x1]", "stxr wzr, wzr, [x1]", "stlxp w1, x0, x1, [x2]",
+                                "stxp w2, x0, x1, [x2]", "ldraa x0, [x0, #8]!", "prfm #24, [x0, x1]", "prfum ir, [x0]",
+                                "scvtf s0, w1, #33", "fmov d0, #0x3ff0000000000000"];
     for t in bad {
         let b, err = arm64::assemble(t);
         check(err.len > 0, str("refuses ", t));

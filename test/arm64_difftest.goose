@@ -270,6 +270,37 @@ fn norm(text: const u8[:], addr: i64, objdump_side: bool) -> u8[>..] {
         n.push(r[i]);
         i += 1;
     }
+    // floating-point immediates (#1.0, objdump's #1.000000000000000000e+00)
+    // as one decimal of their value
+    var f: u8[>..] = [];
+    i = 0;
+    while i < n.len {
+        if n[i] == '#' {
+            var j = i + 1;
+            var dotted = false;
+            while j < n.len && ((n[j] >= '0' && n[j] <= '9') || n[j] == '.' || n[j] == 'e' || n[j] == 'E' ||
+                                ((n[j] == '-' || n[j] == '+') && (j == i + 1 || n[j - 1] == 'e' || n[j - 1] == 'E'))) {
+                if n[j] == '.' || n[j] == 'e' || n[j] == 'E' { dotted = true; }
+                j += 1;
+            }
+            if dotted {
+                let v, ok = parse_flt(n[i + 1..j]);
+                if ok {
+                    var d: u8[>..] = [];
+                    format_flt(d, v, 10);
+                    while d.len > 2 && d[d.len - 1] == '0' && d[d.len - 2] != '.' { d.pop(); }
+                    f.push('#');
+                    f.append(d);
+                    i = j;
+                    continue;
+                }
+            }
+        }
+        f.push(n[i]);
+        i += 1;
+    }
+    n.clear();
+    n.append(f);
     // the mnemonic, its operands
     let sp = position(n, ' ');
     let m = if sp < 0 { n[..] } else { n[..sp] };

@@ -255,6 +255,7 @@ fn encode_simd(m: const u8[:], ops: const u8[:][:]) -> u32, u8[>..] {
     if m == "umov" || m == "smov" { return encode_mov_to_gpr(m, ops); }
     if m == "ins" { return encode_ins(ops); }
     if m == "mov" { return encode_simd_mov(ops); }
+    if m == "fmov" { return encode_fmov(ops); }
     if is_struct_mnemonic(m) { return encode_ld_st_struct(m, ops); }
     return 0, str("unsupported SIMD op ", quoted(m));
 }

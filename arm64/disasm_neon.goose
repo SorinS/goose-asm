@@ -410,7 +410,8 @@ fn dis_fp_arith3(out: u8[>..]&, w: u32) -> u8[>..] {
 // conditional compare and select, and conversions to and from general
 // registers.
 fn dis_fp_data(out: u8[>..]&, w: u32) -> u8[>..] {
-    if bits(w, 21, 1) != 1 || bits(w, 29, 1) != 0 { return unknown_word(w); }
+    if bits(w, 29, 1) != 0 { return unknown_word(w); }
+    if bits(w, 21, 1) == 0 { return dis_fp_fixed(out, w); }
     let k = bits(w, 10, 2);
     let sfb = bits(w, 31, 1);
     if k != 0 || bits(w, 10, 6) != 0 {
@@ -422,6 +423,16 @@ fn dis_fp_data(out: u8[>..]&, w: u32) -> u8[>..] {
     if k == 1 { return dis_fp_ccmp(out, w); }
     let field6 = bits(w, 10, 6);
     if field6 == 0 { return dis_fp_conv_int(out, w); }
+    if (field6 & 7) == 4 {
+        // fmov of an immediate: imm8 in bits 20-13, bits 9-5 zero
+        let wd = fp_width(bits(w, 22, 2));
+        if wd == 0 || bits(w, 5, 5) != 0 { return unknown_word(w); }
+        out.append("fmov ");
+        put_fp_reg(out, bits(w, 0, 5), wd);
+        out.append(", ");
+        put_fp_imm(out, bits(w, 13, 8));
+        return ok();
+    }
     if (field6 & 0x1F) == 0x10 { return dis_fp_arith1(out, w); }
     if (field6 & 0xF) == 0x8 && bits(w, 14, 2) == 0 { return dis_fp_compare(out, w); }
     return unknown_word(w);
@@ -446,6 +457,13 @@ fn dis_fp_arith1(out: u8[>..]&, w: u32) -> u8[>..] {
     let ftype = bits(w, 22, 2);
     let rn = bits(w, 5, 5);
     let rd = bits(w, 0, 5);
+    if opcode == 6 && ftype == 1 {
+        out.append("bfcvt ");
+        put_fp_reg(out, rd, 16);
+        out.append(", ");
+        put_fp_reg(out, rn, 32);
+        return ok();
+    }
     if (opcode >> 2) == 1 {
         // fcvt: the source's width in ftype, the destination's in the opcode
         let src = fp_width(ftype);
@@ -457,10 +475,10 @@ fn dis_fp_arith1(out: u8[>..]&, w: u32) -> u8[>..] {
         put_fp_reg(out, rn, src);
         return ok();
     }
-    if opcode > 15 { return unknown_word(w); }
+    if opcode > 19 { return unknown_word(w); }
     let name = FP_ARITH1_NAMES[opcode as i64];
     let wd = fp_width(ftype);
-    if name.len == 0 || wd == 0 { return unknown_word(w); }
+    if name.len == 0 || wd == 0 || (opcode >= 16 && wd == 16) { return unknown_word(w); }
     format(out, name, " ");
     put_fp_reg(out, rd, wd);
     out.append(", ");
@@ -476,6 +494,25 @@ fn dis_fp_conv_int(out: u8[>..]&, w: u32) -> u8[>..] {
     let wd = fp_width(ftype);
     let rn = bits(w, 5, 5);
     let rd = bits(w, 0, 5);
+    if ftype == 2 && is64 && rmode == 1 && (opcode == 6 || opcode == 7) {
+        // fmov between an X register and the top half of a vector
+        out.append("fmov ");
+        if opcode == 7 {
+            format(out, "v", rd, ".d[1], ");
+            put_reg(out, rn, true, false);
+        } else {
+            put_reg(out, rd, true, false);
+            format(out, ", v", rn, ".d[1]");
+        }
+        return ok();
+    }
+    if ftype == 1 && !is64 && rmode == 3 && opcode == 6 {
+        out.append("fjcvtzs ");
+        put_reg(out, rd, false, false);
+        out.append(", ");
+        put_fp_reg(out, rn, 64);
+        return ok();
+    }
     if wd == 0 { return unknown_word(w); }
     let k = rmode << 3 | opcode;
     if k == 7 || k == 6 {
@@ -500,14 +537,41 @@ fn dis_fp_conv_int(out: u8[>..]&, w: u32) -> u8[>..] {
         put_reg(out, rn, is64, false);
         return ok();
     }
-    if k == (3 << 3 | 0) || k == (3 << 3 | 1) {
-        format(out, if opcode == 0 { "fcvtzs " } else { "fcvtzu " });
+    let name = fcvt_int_name(rmode, opcode);
+    if name.len > 0 {
+        format(out, name, " ");
         put_reg(out, rd, is64, false);
         out.append(", ");
         put_fp_reg(out, rn, wd);
         return ok();
     }
     return unknown_word(w);
+}
+
+// dis_fp_fixed decodes the conversions to and from fixed point: scvtf and
+// ucvtf (rmode 00, opcode 010 and 011), fcvtzs and fcvtzu (11, 000 and
+// 001), the bits after the point 64 - scale (1-32 for a W register).
+fn dis_fp_fixed(out: u8[>..]&, w: u32) -> u8[>..] {
+    let is64 = bits(w, 31, 1) == 1;
+    let wd = fp_width(bits(w, 22, 2));
+    let rmode = bits(w, 19, 2);
+    let opcode = bits(w, 16, 3);
+    let scale = bits(w, 10, 6);
+    if wd == 0 || (!is64 && scale < 32) { return unknown_word(w); }
+    let to_fp = rmode == 0 && (opcode == 2 || opcode == 3);
+    if !to_fp && !(rmode == 3 && opcode < 2) { return unknown_word(w); }
+    format(out, fcvt_int_name(rmode, opcode), " ");
+    if to_fp {
+        put_fp_reg(out, bits(w, 0, 5), wd);
+        out.append(", ");
+        put_reg(out, bits(w, 5, 5), is64, false);
+    } else {
+        put_reg(out, bits(w, 0, 5), is64, false);
+        out.append(", ");
+        put_fp_reg(out, bits(w, 5, 5), wd);
+    }
+    format(out, ", #", 64 - scale);
+    return ok();
 }
 
 fn dis_fp_compare(out: u8[>..]&, w: u32) -> u8[>..] {

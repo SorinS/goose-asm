@@ -1060,6 +1060,67 @@ fn floating_point(s: Sweep&) {
         ln(s, str(m, " d28, d29, d30, d31"));
         ln(s, str(m, " h4, h5, h6, h7"));
     }
+    form(s, C_FP, "fmov (immediate)");
+    ln(s, "fmov d0, #1.0");
+    ln(s, "fmov s1, #-2.5");
+    ln(s, "fmov h2, #0.5");
+    ln(s, "fmov d31, #31.0");
+    ln(s, "fmov s30, #0.125");
+    ln(s, "fmov d3, #-0.1328125");
+    ln(s, "fmov s4, #1.9375");
+    ln(s, "fmov h5, #-15.5");
+    ln(s, "fmov d6, #2.0");
+    al(s, "fmov s7, #1");
+    al(s, "fmov d8, #3.0e1");
+    form(s, C_FP, "fmov (zero)");
+    al(s, "fmov d0, #0.0");
+    al(s, "fmov s1, #0.0");
+    for m in ["fcvtns", "fcvtnu", "fcvtas", "fcvtau", "fcvtps", "fcvtpu", "fcvtms", "fcvtmu"] {
+        form(s, C_FP, str(m, " (to a general register)"));
+        ln(s, str(m, " w0, s1"));
+        ln(s, str(m, " x2, d3"));
+        ln(s, str(m, " x4, s5"));
+        ln(s, str(m, " w6, d7"));
+        ln(s, str(m, " w8, h9"));
+        ln(s, str(m, " xzr, h31"));
+    }
+    for m in ["scvtf", "ucvtf"] {
+        form(s, C_FP, str(m, " (fixed point)"));
+        ln(s, str(m, " s0, w1, #1"));
+        ln(s, str(m, " s2, w3, #32"));
+        ln(s, str(m, " d4, x5, #64"));
+        ln(s, str(m, " d6, w7, #16"));
+        ln(s, str(m, " s8, x9, #33"));
+        ln(s, str(m, " h10, w11, #3"));
+        ln(s, str(m, " h31, xzr, #64"));
+    }
+    for m in ["fcvtzs", "fcvtzu"] {
+        form(s, C_FP, str(m, " (fixed point)"));
+        ln(s, str(m, " w0, s1, #1"));
+        ln(s, str(m, " w2, s3, #32"));
+        ln(s, str(m, " x4, d5, #64"));
+        ln(s, str(m, " w6, d7, #8"));
+        ln(s, str(m, " x8, s9, #40"));
+        ln(s, str(m, " w10, h11, #5"));
+        ln(s, str(m, " xzr, h31, #64"));
+    }
+    form(s, C_FP, "fmov (top half of a vector)");
+    ln(s, "fmov x0, v1.d[1]");
+    ln(s, "fmov v2.d[1], x3");
+    ln(s, "fmov xzr, v31.d[1]");
+    ln(s, "fmov v31.d[1], xzr");
+    al(s, "fmov x4, V5.D[1]");
+    form(s, C_FP, "fjcvtzs");
+    ln(s, "fjcvtzs w0, d1");
+    ln(s, "fjcvtzs wzr, d31");
+    for m in ["frint32x", "frint32z", "frint64x", "frint64z"] {
+        form(s, C_FP, m);
+        ln(s, str(m, " s0, s1"));
+        ln(s, str(m, " d30, d31"));
+    }
+    form(s, C_FP, "bfcvt");
+    ln(s, "bfcvt h0, s1");
+    ln(s, "bfcvt h31, s30");
 }
 
 fn advanced_simd(s: Sweep&) {
@@ -1209,10 +1270,6 @@ fn advanced_simd(s: Sweep&) {
 
 // missing_forms lists common A64 forms the assembler does not implement.
 fn missing_forms(s: Sweep&) {
-    let fp: const u8[:][18] = ["fmov d0, #1.0", "fmov s1, #-2.5", "fmov h2, #0.5", "fcvtns w0, s1", "fcvtnu x0, d1", "fcvtas w0, d1",
-        "fcvtau x0, s1", "fcvtps w0, s1", "fcvtpu x0, d1", "fcvtms w0, s1", "fcvtmu x0, d1", "fmov x0, v1.d[1]",
-        "fmov v0.d[1], x1", "scvtf d0, x1, #3", "fcvtzs x0, d1, #3", "fjcvtzs w0, d1", "frint32x s0, s1", "frint64z d0, d1"];
-    for t in fp { missing(s, C_FP, t); ln(s, t); }
     let v: const u8[:][76] = [
         "mla v0.4s, v1.4s, v2.4s", "mls v0.8h, v1.8h, v2.8h", "sqadd v0.16b, v1.16b, v2.16b", "uqsub v0.4s, v1.4s, v2.4s",
         "shadd v0.8b, v1.8b, v2.8b", "urhadd v0.4h, v1.4h, v2.4h", "sshl v0.2d, v1.2d, v2.2d", "ushl v0.4s, v1.4s, v2.4s",
@@ -1275,4 +1332,8 @@ fn invalid(s: Sweep&) {
         "ld2 {v0.1d, v1.1d}, [x0]", "ld1 {v0.s, v1.s}[1], [x0]", "ld1r {v0.4s}, [x0], #8", "ld1 {v0.s}[4], [x0]",
         "ld2 {v0.s, v2.s}[1], [x0]", "ld2 {v0.4s, v1.4s}, [x0], #16"];
     for t in bad4 { form(s, C_BAD, t); ln(s, t); }
+    let bad5: const u8[:][9] = [
+        "fmov s0, #0.1", "fmov d0, #32.0", "fmov h0, #0.0625", "fmov x0, v1.d[0]", "fcvtzs w0, s1, #0", "fcvtns w0, w1",
+        "frint32x h0, h1", "bfcvt s0, h1", "fjcvtzs x0, d1"];
+    for t in bad5 { form(s, C_BAD, t); ln(s, t); }
 }

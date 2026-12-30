@@ -117,7 +117,9 @@ fn build_insns() {
     add_names(["fadd", "fsub", "fmul", "fdiv", "fmax", "fmin", "fmaxnm", "fminnm", "fnmul",
                "fabs", "fneg", "fsqrt", "fmov", "fcvt", "scvtf", "ucvtf", "fcvtzs", "fcvtzu",
                "fcmp", "fcmpe", "fcsel", "fccmp", "fccmpe", "fmadd", "fmsub", "fnmadd", "fnmsub",
-               "frintn", "frintp", "frintm", "frintz", "frinta", "frintx", "frinti"], CLS_FP);
+               "frintn", "frintp", "frintm", "frintz", "frinta", "frintx", "frinti",
+               "fcvtns", "fcvtnu", "fcvtas", "fcvtau", "fcvtps", "fcvtpu", "fcvtms", "fcvtmu", "fjcvtzs",
+               "frint32x", "frint32z", "frint64x", "frint64z", "bfcvt"], CLS_FP);
     add_insn("b", CLS_BRANCH).op = 0;
     add_insn("bl", CLS_BRANCH).op = 1;
     add_insn("cbz", CLS_CMPBRANCH).op = 0;
